@@ -5,7 +5,7 @@
 ; RASM-86-linket færdigbillede: faste segmentvaerdier, INGEN fixup-records.
 ; Kilder: kode=annoteret (uaendret), data=annoteret (uaendret)
 
-%include "rspsrc/clock_cmdhdr.asm"
+%include "clock_cmdhdr.asm"
 %include "rsp_clock_code.asm"
 %include "rsp_clock_data.asm"
 

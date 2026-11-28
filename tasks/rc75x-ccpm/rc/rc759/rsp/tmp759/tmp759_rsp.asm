@@ -5,7 +5,7 @@
 ; RASM-86-linket færdigbillede: faste segmentvaerdier, INGEN fixup-records.
 ; Kilder: kode=annoteret (uaendret), data=annoteret (uaendret)
 
-%include "rspsrc/tmp759_cmdhdr.asm"
+%include "tmp759_cmdhdr.asm"
 %include "rsp_tmp759.asm"
 %include "rsp_tmp759_data.asm"
 

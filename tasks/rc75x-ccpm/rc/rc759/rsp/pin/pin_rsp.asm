@@ -5,7 +5,7 @@
 ; RASM-86-linket færdigbillede: faste segmentvaerdier, INGEN fixup-records.
 ; Kilder: kode=annoteret (uaendret), data=annoteret (uaendret)
 
-%include "rspsrc/pin_cmdhdr.asm"
+%include "pin_cmdhdr.asm"
 %include "rsp_pin_code.asm"
 %include "rsp_pin_data.asm"
 

@@ -5,7 +5,7 @@
 ; RASM-86-linket færdigbillede: faste segmentvaerdier, INGEN fixup-records.
 ; Kilder: kode=annoteret (uaendret), data=annoteret (uaendret)
 
-%include "rspsrc/scroll_cmdhdr.asm"
+%include "scroll_cmdhdr.asm"
 %include "rsp_scroll_code.asm"
 %include "rsp_scroll_data.asm"
 
