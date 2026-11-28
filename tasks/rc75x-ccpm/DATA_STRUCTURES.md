@@ -20,6 +20,7 @@ Kildereferencer:
 7. [System Data Area (SYSDAT) Variabler](#7-system-data-area-sysdat-variabler)
 8. [Intel 82586 Netværksdeskriptorer (NETDRV)](#8-intel-82586-netv%C3%A6rksdeskriptorer-netdrv)
 9. [BDOS Funktionskald og Konventioner](#9-bdos-funktionskald-og-konventioner)
+10. [System Flags (Logiske Interrupt-flags)](#10-system-flags-logiske-interrupt-flags)
 
 ---
 
@@ -450,4 +451,63 @@ I Concurrent CP/M-86 kaldes BDOS internt fra RSPs eller brugerprogrammer via sof
 | 160 | `A0h` | `f_setdeflst` | Set Default List Device |
 | 162 | `A2h` | `f_cconattch` | Conditional / Wait Attach List Device |
 | 164 | `A4h` | `f_getdeflst` | Get Default List Device |
+
+---
+
+## 10. System Flags (Logiske Interrupt-flags)
+
+Concurrent CP/M-86 anvender **System Flags** (også kaldet *Logical Interrupt Flags*) som operativsystemets fundamentale synkroniserings- og signaleringsmekanisme mellem:
+1. **Hardware Interrupt Handlers (ISRs i XIOS)** og **Systemprocesser (RSPs)**.
+2. **XIOS driverkald** og **baggrundsprocesser** (f.eks. ved blød skærmrulning).
+3. **Flere samtidige processer** (inter-process synkronisering).
+
+### 10.1 Flag-arkitektur og Datastruktur
+
+Hvert flag administreres via en 3-byte indgang i flag-tabellen i SYSDAT (`kern/flg.def` og `kern/flag.rtm`):
+- `flg_pd` (2 bytes / word):
+  - `00000h`: Flaget er frit / kan allokeres.
+  - `0FFFFh` (`flag_off`): Flaget er allokeret, men inaktivt / ikke sat.
+  - `0FFFEh` (`flag_on`): Flaget er sat af en ISR/proces, men ingen proces venter p.t.
+  - `0xxxxh`: Segment- eller tabeloffset for den `Process Descriptor (PD)`, der p.t. venter på flaget.
+- `flg_ignore` (1 byte):
+  - `0FFh` (`flag_zig`): Normal tilstand.
+  - Værdier under `0FFh` bruges til håndtering af gentagne interrupts/overruns.
+
+En proces suspenderer sig selv ved at kalde **BDOS func 132 (`f_flagwait`)** med flagnummeret i `DX`. Processens tilstand sættes til `ps_flagwait` (`8`). Når en ISR eller proces kalder **RTM func 3 (`f_inflagset` / `rtm_set_flag`)** eller **BDOS func 133 (`f_flagset`)**, vækkes processen omgående og flyttes til *Ready List* (`RLR`).
+
+### 10.2 Standard DRI Flag-definitioner (`kern/system.def`)
+
+I standard Digital Research Concurrent CP/M-86 er de tre første flags reserveret til timer-del-systemet:
+- **Flag 1 (`flag_tick`)**: System timer-tick (50 Hz eller 60 Hz). Sat af XIOS timer ISR.
+- **Flag 2 (`flag_sec`)**: Sekund-tick (1 Hz). Sat af XIOS ur-rutine / RTC. Vækker `CLOCK.RSP` til opdatering af tid og statuslinje.
+- **Flag 3 (`flag_min`)**: Minut-tick. Bruges af systemet til periodisk baggrundsvedligeholdelse.
+
+### 10.3 RC759 Piccoline XIOS Flag-tildeling
+
+I Regnecentralen RC759 Piccoline anvender XIOS (`xios_code.asm`) og de tilhørende RSPs følgende specifikke systemflags:
+
+| Flag (dec) | Flag (hex) | Oprindelse | Modtager / Forbruger | Formål & Beskrivelse |
+|:---|:---|:---|:---|:---|
+| **1** | `01h` | XIOS 80186 Timer ISR (`xt_tick`) | Kernel RTM | System-tick (50 Hz periodisk tæller). |
+| **2** | `02h` | XIOS RTC ISR (`.rtc_1sec_done`) | `CLOCK.RSP` | 1-sekunds RTC-tick. Vækker `CLOCK.A86` til opdatering af systemur og statuslinje. |
+| **3** | `03h` | CCP/M Kernel | Kernel / RSPs | Minut-tick (standard DRI reservation). |
+| **4** | `04h` | XIOS CRTC Output Handler | `SCROLL.RSP` | **Scroll Trigger Flag**: Sættes af XIOS når skærmoutput når bunden af skærmen/vinduet. Vækker `SCROLL.A86` (`wait_flag4`) til at udføre hardware-assisteret blød rulning via Intel 82730. |
+| **5** | `05h` | XIOS Tastatur Handler | XIOS / PIN.RSP | Scancode-buffer klar: Sat når en scancode er lagt i `kbd_char_buffer`. |
+| **8** | `08h` | XIOS Floppy ISR (`fdc_wait_flag`) | XIOS disk I/O | FDC Transfer Complete: Sat af floppy-disk controlleren når en DMA-overførsel er afsluttet. |
+| **9** | `09h` | `SCROLL.RSP` | XIOS | **Scroll Step Flag**: Sættes af `SCROLL.A86` (`mov dx, 9; call set_flag_dx`) for hvert trin under blød rulning. |
+| **10** | `0Ah` | `SCROLL.RSP` | XIOS | **Scroll Ready / Idle Flag**: Sættes af `SCROLL.A86` (`set_flag10: mov dx, 10; mov cl, 85h`) når rulleoperationen er afsluttet og scrolleren er klar til næste opgave. |
+| **12** | `0Ch` | XIOS Parallel Printer ISR | XIOS / RTM | Centronics printer klar / interrupt fra printerporten (`PORT_PRN_CTRL`). |
+| **16** | `10h` | XIOS Ethernet ISR (Intel 82586) | `NETDRV.RSP` / `NETDRVB.RSP` | RC-Net LAN Event: Sat ved modtagelse/afsendelse af netværkspakke. `NETDRV.A86` venter på Flag 16 via `bdos_wait_flag_16`. |
+| **19** | `13h` | XIOS Tastatur Handler | XIOS | Prefix-tast / specialtast translateret. |
+| **24** | `18h` | XIOS Konsolstyring | XIOS | Virtuel konsol skift/tilstandsændring for skærmvisning. |
+| **25** | `19h` | XIOS DPC Printer ISR | XIOS | Delt Printer Controller (DPC) interrupt (`PORT_DPC_PRN_CTRL`). |
+
+### 10.4 Handshake mellem XIOS og SCROLL.RSP (Flag 4, 9 og 10)
+
+Blød rulning på Piccoline er et integreret samspil mellem hardware (Intel 82730 tekstcoprocessor), XIOS og baggrundsprocessen `SCROLL.RSP`:
+1. **Hvile**: `SCROLL.RSP` signalerer **Flag 10** for at markere, at scrolleren er ledig, og blokerer derefter på **Flag 4** (`f_flagwait`, 4).
+2. **Trigger**: Når en proces udskriver et linjeskift ved skærmens bund, registrerer XIOS behovet for rulning, konfigurerer trinantal og sætter **Flag 4** (`rtm_set_flag`, 4), hvorefter XIOS afgiver CPU'en (`RTM_SVC_YIELD`).
+3. **Trinvis rulning**: `SCROLL.RSP` vågner, låser DMA-ressourcen (`MXdma0`), kalder XIOS trinrutine (`int 28h, al=2`), signalerer **Flag 9** (trin udført) og yielder CPU (`f_delay`, 0). Dette gentages for alle trin.
+4. **Afslutning**: Når rulningen er fuldført, frigiver `SCROLL.RSP` DMA-låsen, sætter **Flag 10** (klar) og blokerer igen på **Flag 4**.
+
 
