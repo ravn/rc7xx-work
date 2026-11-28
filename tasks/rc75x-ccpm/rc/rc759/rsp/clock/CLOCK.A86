@@ -23,9 +23,9 @@ bdos_system_call:
 	ret
 
 clock_process_entry:
-	mov ds, word ptr .sysdat_segment_base
-	mov dl, byte ptr .sysdat_console_device_count
-	mov si, word ptr .sysdat_memory_space_table
+	mov ds, .sysdat_segment_base
+	mov dl, .sysdat_console_device_count
+	mov si, .sysdat_memory_space_table
 	mov es, 10h[si]
 
 clock_tick_loop:
@@ -39,7 +39,7 @@ clock_tick_loop:
 	xor cx, cx
 	cmp dl, 0
 	jnz decrement_console_index
-	mov dl, byte ptr .sysdat_console_device_count
+	mov dl, .sysdat_console_device_count
 
 decrement_console_index:
 	dec dl
@@ -207,4 +207,5 @@ clock_stack_top:
 	dw 3					; initial flags
 	dw 0, 0					; initial IP/CS
 
-	end
+	end
+
