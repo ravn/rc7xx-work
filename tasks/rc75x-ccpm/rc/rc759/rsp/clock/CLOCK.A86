@@ -1,32 +1,101 @@
-CSEG
-	db 0cdh, 0e0h, 0c3h, 08eh, 01eh, 0, 0, 08ah, 016h, 09fh, 0, 08bh, 036h, 068h, 0, 08eh
-	db 044h, 010h, 052h, 0b9h, 084h, 0, 0bah, 2, 0, 0e8h, 0e4h, 0ffh, 05ah, 0b8h, 8, 0
-	db 033h, 0c9h, 080h, 0fah, 0, 075h, 4, 08ah, 016h, 09fh, 0, 0feh, 0cah, 052h, 0ffh, 01eh
-	db 028h, 0, 05ah, 0bbh, 07eh, 0, 0f8h, 08ah, 047h, 4, 0feh, 0c0h, 027h, 088h, 047h, 4
-	db 03ch, 060h, 073h, 3, 0e9h, 0cbh, 0ffh, 0c6h, 047h, 4, 0, 0f8h, 08ah, 047h, 3, 0feh
-	db 0c0h, 027h, 088h, 047h, 3, 03ch, 060h, 073h, 3, 0e9h, 0b6h, 0ffh, 0c6h, 047h, 3, 0
-	db 0f8h, 08ah, 047h, 2, 0feh, 0c0h, 027h, 088h, 047h, 2, 03ch, 024h, 073h, 3, 0e9h, 0a1h
-	db 0ffh, 0c6h, 047h, 2, 0, 0ffh, 7, 0e9h, 098h, 0ffh, 0, 0, 0, 0, 0, 0
-DSEG
+
+; ===========================================================================
+; Regnecentralen RC759 Piccoline — CLOCK.A86
+; Resident System Process (RSP) til tids- og datostyring via system-tick
+; Samles med DRI RASM-86 v1.2 og linkes med LINK-86 [DATA[ORIGIN[0]]]
+; ===========================================================================
+
+cseg
+bdos_call:
+	int 0e0h
+	ret
+
+entry:
+	mov ds, word ptr .0
+	mov dl, byte ptr .9fh
+	mov si, word ptr .68h
+	mov es, 10h[si]
+
+loop_clock:
+	push dx
+	mov cx, 84h
+	mov dx, 2
+	call bdos_call
+	pop dx
+
+	mov ax, 8
+	xor cx, cx
+	cmp dl, 0
+	jnz dec_cns
+	mov dl, byte ptr .9fh
+
+dec_cns:
+	dec dl
+	push dx
+	callf dword ptr .28h
+	pop dx
+
+	mov bx, 7eh
+	clc
+	mov al, byte ptr 4[bx]
+	inc al
+	daa
+	mov byte ptr 4[bx], al
+	cmp al, 60h
+	jnc upd_min
+	jmp loop_clock
+
+upd_min:
+	mov byte ptr 4[bx], 0
+	clc
+	mov al, byte ptr 3[bx]
+	inc al
+	daa
+	mov byte ptr 3[bx], al
+	cmp al, 60h
+	jnc upd_hour
+	jmp loop_clock
+
+upd_hour:
+	mov byte ptr 3[bx], 0
+	clc
+	mov al, byte ptr 2[bx]
+	inc al
+	daa
+	mov byte ptr 2[bx], al
+	cmp al, 24h
+	jnc upd_day
+	jmp loop_clock
+
+upd_day:
+	mov byte ptr 2[bx], 0
+	inc word ptr 0[bx]
+	jmp loop_clock
+
+	db 0, 0, 0, 0, 0, 0
+
+dseg
+; RSP Header
+rsphdr:
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0beh, 2, 0, 043h, 04ch, 04fh, 043h, 04bh, 020h, 020h, 020h
-	db 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 03ah, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 1, 0, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 3, 0, 0, 0, 0, 0
+
+; Process Descriptor (PD)
+pd_start:
+	dw 0, 0
+	db 0
+	db 190
+	dw 2
+	db 'CLOCK   '
+	dw 4
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+
+; User Data Area (UDA)
+uda_start:
+	dw 13ah
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 1, 0
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	dw 3
+	dw 0, 0
+
 	end
-

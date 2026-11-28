@@ -1,12 +1,94 @@
-CSEG
+cseg
+; ===========================================================================
+; Regnecentralen RC759 Piccoline — NETDRV / NETDRVB Code Segment
+; RC-Net Datalink Driver for Intel 82586 Ethernet LAN Controller
+; Fælles master-kildetekst for Revision A og Revision B
+; ===========================================================================
+
+; cpu 186 
+
+; %include "rasm86.inc" 
+
+; %define NETDRV_REV 'A' 
+
+MAX_CONNS	equ	64h	
+CONN_TABLE_PAD	equ	7714	
+CONN_TABLE_SIZE	equ	1D4Ch	
+TRAILING_PAD	equ	2	
+SHIFT	equ	13ECh	
+
+; ---------------------------------------------------------------------------
+; Symbolske adresser forskudt med SHIFT for Revision B
+; ---------------------------------------------------------------------------
+sap_conn_state_base	equ	3291h	
+timer_tick_counter_1eac	equ	3298h	
+conn_flag_1f0c	equ	32f8h	
+conn_flag_1f0d	equ	32f9h	
+timer_tick_counter_1f14	equ	3300h	
+conn_flag_1f74	equ	3360h	
+lan_multicast_table	equ	3361h	
+lan_multicast_addr2	equ	3367h	
+lan_multicast_addr3	equ	336dh	
+i82586_scb	equ	3374h	
+scb_status	equ	3376h	
+scb_command	equ	3378h	
+scb_cbl_offset	equ	337ah	
+scb_rfa_offset	equ	337ch	
+scb_crc_errs	equ	3384h	
+scb_aln_errs	equ	3386h	
+scb_rsc_errs	equ	338ah	
+scb_ovrn_errs	equ	338ch	
+cb_status	equ	3392h	
+cb_command	equ	3394h	
+tbd_buffer_addr	equ	339ch	
+lan_hw_config_bytes	equ	3854h	
+lan_init_ir5_isr	equ	3b1eh	
+lan_ia_cmd	equ	3b84h	
+lan_cfg_cmd	equ	3b8ah	
+lan_mc_cmd	equ	3b90h	
+lan_rbd_pool	equ	3baeh	
+timer_short_active	equ	51e0h	
+timer_short_queue_head	equ	51e1h	
+timer_long_hdr	equ	52c2h	
+timer_long_queue_head	equ	52c3h	
+timer_tick_flag	equ	53a4h	
+saved_stacks	equ	5625h	
+saved_bdos_vector	equ	5627h	
+saved_bdos_segment	equ	5629h	
+saved_ir5_vector	equ	562bh	
+saved_ir5_segment	equ	562dh	
+saved_ds	equ	562fh	
+saved_ss	equ	5631h	
+saved_sp	equ	5633h	
+lan_private_stack_top	equ	56b5h	
+pending_event_flags	equ	56b7h	
+pending_rec_flag	equ	56b8h	
+lan_reset_flag	equ	57f8h	
+
+; RSP Header (16 bytes)
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; Process Descriptor 1
+pd_netdrv:	
+	db 00h, 00h, 00h, 00h, 00h, 20h, 03h, 00h	
+	db 4Eh, 45h, 54h, 44h, 52h, 56h, 42h, 20h	; 'NETDRVB '
+	db 04h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; Padding (16 bytes)
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	
+
+; UDA NETDRV scratch (52 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 020h, 3, 0, 04eh, 045h, 054h, 044h, 052h, 056h, 042h, 020h
-	db 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0	
+
+; NETDRV u_sp (2 bytes)
+	db 5Eh, 01h	
+
+; UDA NETDRV scratch (202 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 05eh, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -17,10 +99,19 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	
+
+; NETDRV Stack Guard (30 bytes)
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh	
+
+; NETDRV Initial Stack Registers (SP=0x015E, IP=0x0726) (32 bytes)
+	db 26h, 07h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; NETDRV Stack Area (242 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 026h, 7
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -34,17 +125,30 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0	
+
+; PD REC (Process Descriptor, priority 2) (32 bytes)
+	db 0D0h, 04h, 00h, 00h, 00h, 02h, 03h, 00h, 52h, 45h, 43h, 20h, 20h, 20h, 20h, 20h	
+	db 2Ah, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; Padding (16 bytes)
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	
+
+; UDA REC scratch (52 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0	
+
+; REC u_sp (2 bytes)
+	db 0BEh, 03h	
+
+; UDA REC scratch (202 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0d0h, 4, 0, 0, 0, 2, 3, 0, 052h, 045h, 043h, 020h, 020h, 020h, 020h, 020h
-	db 02ah, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0beh, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -52,13 +156,22 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	
+
+; REC Stack Guard (30 bytes)
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh	
+
+; REC Initial Stack Registers (SP=0x03BE, IP=0x0E15) (32 bytes)
+	db 15h, 0Eh, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; REC Stack Area (242 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 015h, 00eh
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -69,24 +182,48 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0	
+
+; PD XMIT (Process Descriptor, priority 3) (32 bytes)
+	db 00h, 00h, 00h, 00h, 00h, 03h, 03h, 00h, 58h, 4Dh, 49h, 54h, 20h, 20h, 20h, 20h	
+	db 50h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; Padding (16 bytes)
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	
+
+; UDA XMIT scratch (52 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0	
+
+; XMIT u_sp (2 bytes)
+	db 1Eh, 06h	
+
+; UDA XMIT scratch (202 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 3, 3, 0, 058h, 04dh, 049h, 054h, 020h, 020h, 020h, 020h
-	db 050h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 01eh, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	
+
+; XMIT Stack Guard (30 bytes)
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh	
+
+; XMIT Initial Stack Registers (SP=0x061E, IP=0x0BF8) (32 bytes)
+	db 0F8h, 0Bh, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; XMIT Stack Area (232 bytes)
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -95,14 +232,1643 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0f8h, 00bh
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0	
+
+; ---------------------------------------------------------------------------
+; NETDRV Main Entry & Dispatch Loop
+; ---------------------------------------------------------------------------
+netdrv_entry:	
+	cli	; 0726
+	mov sp, 264h	; 0727
+	mov ax, cs	; 072A
+	mov ss, ax	; 072C
+	sti	; 072E
+	mov cs:word ptr .saved_ds, ds	; 072F
+	call lan_init_hardware	; 0734
+	mov dx, 0bbeh	; 0737
+	mov cl, 87h	; 073A
+	int 0e0h	; 073C
+	mov dx, 0baeh	; 073E
+	mov cl, 87h	; 0741
+	int 0e0h	; 0743
+loc_0745:	
+	mov cl, 89h	; 0745
+	mov dx, 0baeh	; 0747
+	int 0e0h	; 074A
+	mov bl, cs:byte ptr .0bd6h	; 074C
+	cmp bl, 9	; 0751
+	ja loc_0745	; 0754
+	xor bh, bh	; xor bh, bh               ; 0756
+	shl bx, 1	; 0758
+	add bx, 762h	; 075A
+	call word ptr [bx]	; 075E
+	jmps loc_0745	; 0760
+
+; netdrv_req_table
+netdrv_req_table:	
+	dw netdrv_req_activate	; 0x0776
+	dw netdrv_req_deactivate	; 0x0823
+	dw netdrv_req_udata	; 0x08D4
+	dw netdrv_req_udata_ack	; 0x0941
+	dw netdrv_req_test	; 0x096B
+	dw netdrv_req_data	; 0x09CD
+	dw netdrv_req_disconnect_ack	; 0x0AB8
+	dw netdrv_req_07	; 0x0B22
+	dw netdrv_req_08	; 0x0B35
+	dw netdrv_req_09	; 0x0B66
+
+; ---------------------------------------------------------------------------
+; NETDRV Request Handlers (Part 1)
+; ---------------------------------------------------------------------------
+netdrv_req_activate:	
+	mov bx, 0bd7h	; 0776
+	mov al, byte ptr [bx]	; 0779
+	cmp al, 0	; 077B
+	je loc_0783	; 077D
+	cmp al, 3fh	; 077F
+	jle loc_0788	; 0781
+loc_0783:	
+	mov al, 8	; 0783
+	jmp loc_0810	; 0785
+loc_0788:	
+	mov cl, 2	; 0788
+	shl byte ptr [bx], cl	; 078A
+	xor al, al	; xor al, al               ; 078C
+	call sap_lookup_by_local_num	; 078E
+	jae loc_0798	; 0791
+	mov al, 7	; 0793
+	jmp loc_0810	; 0795
+loc_0798:	
+	push si	; 0798
+	mov al, byte ptr [bx]	; 0799
+	call sap_lookup_by_local_num	; 079B
+	pop di	; 079E
+	jb loc_07A6	; 079F
+	mov al, 6	; 07A1
+	jmp loc_0810	; 07A3
+loc_07A6:	
+	cmp word ptr 6[bx], 2eh	; 07A6
+	jle loc_07B1	; 07AA
+	mov al, 9	; 07AC
+	jmp loc_0810	; 07AE
+loc_07B1:	
+	mov si, bx	; mov si, bx               ; 07B1
+	mov es, cs:word ptr .saved_ds	; 07B3
+	mov cx, 3	; 07B8
+	push di	; 07BB
+	pushf	; 07BC
+	cli	; 07BD
+	rep movsw	; 07BE
+	popf	; 07C0
+	pop di	; 07C1
+	cmp byte ptr 1[bx], 0	; 07C2
+	je loc_07CD	; 07C6
+	mov al, 0	; 07C8
+	jmp loc_0810	; 07CA
+loc_07CD:	
+	push ds	; 07CD
+	lds si, 8[bx]	; 07CE
+	mov al, es:byte ptr [bx]	; 07D1
+	mov byte ptr [si], al	; 07D4
+	mov byte ptr 1[si], al	; 07D6
+	mov byte ptr 2[si], 3	; 07D9
+	mov byte ptr 3[si], 0	; 07DD
+	mov cx, es:word ptr 6[bx]	; 07E1
+	mov es:word ptr 9[di], cx	; 07E5
+	push di	; 07E9
+	add di, 0bh	; 07EA
+	push si	; 07ED
+	push cx	; 07EE
+	rep movsb	; 07EF
+	pop cx	; 07F1
+	pop si	; 07F2
+	mov byte ptr 3[si], 1	; 07F3
+	pop di	; 07F7
+	push di	; 07F8
+	add di, 39h	; 07F9
+	rep movsb	; 07FC
+	pop si	; 07FE
+	pop ds	; 07FF
+	mov dx, 0bbeh	; 0800
+	mov di, 0be5h	; 0803
+	call sap_increment_tx_seq	; 0806
+	mov word ptr 7[si], 14h	; 0809
+	mov al, 0	; 080E
+loc_0810:	
+	les di, 8[bx]	; 0810
+	mov es:byte ptr 1[di], 0	; 0813
+	mov es:byte ptr 2[di], al	; 0818
+	mov ax, word ptr 4[bx]	; 081C
+	call q_write_temp_confirm	; 081F
+	ret	; 0822
+netdrv_req_deactivate:	
+	mov bx, 0bd7h	; 0823
+	les si, 1[bx]	; 0826
+	mov es:byte ptr 1[si], 1	; 0829
+	mov es:byte ptr 2[si], 0	; 082E
+	push si	; 0833
+	push es	; 0834
+	mov cl, 2	; 0835
+	shl byte ptr [bx], cl	; 0837
+	mov al, byte ptr [bx]	; 0839
+	call sap_lookup_by_local_num	; 083B
+	jb loc_084E	; 083E
+	mov ax, word ptr 4[si]	; 0840
+	push ax	; 0843
+	call sap_deactivate_cleanup	; 0844
+	pop ax	; 0847
+	pop es	; 0848
+	pop di	; 0849
+	call q_write_temp_confirm	; 084A
+	ret	; 084D
+loc_084E:	
+	pop es	; 084E
+	pop si	; 084F
+	ret	; 0850
+sap_deactivate_cleanup:	
+	pushf	; 0851
+	cli	; 0852
+	cmp byte ptr 67h[si], 0ffh	; 0853
+	jne loc_0865	; 0857
+	popf	; 0859
+	push si	; 085A
+	mov cl, 8dh	; 085B
+	mov dx, 1	; 085D
+	int 0e0h	; 0860
+	pop si	; 0862
+	jmps sap_deactivate_cleanup	; 0863
+loc_0865:	
+	mov dl, byte ptr 1[si]	; 0865
+	mov di, si	; mov di, si               ; 0868
+	mov es, cs:word ptr .saved_ds	; 086A
+	mov cx, 68h	; 086F
+	xor al, al	; xor al, al               ; 0872
+	rep stosb	; 0874
+	cmp dl, 1	; 0876
+	je loc_08A2	; 0879
+	mov cx, MAX_CONNS	; 087B
+	mov di, 1545h	; 087E
+loc_0881:	
+	push di	; 0881
+	push si	; 0882
+	cmp word ptr 7[di], si	; 0883
+	jne loc_0890	; 0886
+	add di, 7	; 0888
+	call sap_confirm_write	; 088B
+	jmps loc_089B	; 088E
+loc_0890:	
+	cmp word ptr 29h[di], si	; 0890
+	jne loc_089B	; 0893
+	add di, 29h	; 0895
+	call sap_confirm_write	; 0898
+loc_089B:	
+	pop si	; 089B
+	pop di	; 089C
+	add di, 4bh	; 089D
+	loop loc_0881	; 08A0
+loc_08A2:	
+	popf	; 08A2
+	ret	; 08A3
+sap_confirm_write:	
+	push cx	; 08A4
+	push ax	; 08A5
+	cmp word ptr 0eh[di], 0	; 08A6
+	jne loc_08B2	; 08AA
+	cmp word ptr 0ch[di], 0	; 08AC
+	je loc_08B9	; 08B0
+loc_08B2:	
+	push di	; 08B2
+	mov si, di	; mov si, di               ; 08B3
+	call timer_dequeue_short	; 08B5
+	pop di	; 08B8
+loc_08B9:	
+	cmp word ptr 9[di], 0	; 08B9
+	jne loc_08C5	; 08BD
+	cmp word ptr 7[di], 0	; 08BF
+	je loc_08CC	; 08C3
+loc_08C5:	
+	push di	; 08C5
+	mov si, di	; mov si, di               ; 08C6
+	call timer_dequeue_long	; 08C8
+	pop di	; 08CB
+loc_08CC:	
+	pop ax	; 08CC
+	mov cx, 22h	; 08CD
+	rep stosb	; 08D0
+	pop cx	; 08D2
+	ret	; 08D3
+netdrv_req_udata:	
+	mov bx, 0bd7h	; 08D4
+	mov cl, 2	; 08D7
+	shl byte ptr 1[bx], cl	; 08D9
+	shl byte ptr [bx], cl	; 08DC
+	mov al, byte ptr 1[bx]	; 08DE
+	call sap_lookup_by_local_num	; 08E1
+	jb loc_0922	; 08E4
+	cmp byte ptr 1[si], 1	; 08E6
+	jne loc_0927	; 08EA
+	cmp word ptr 8[bx], 434h	; 08EC
+	ja loc_0923	; 08F1
+	les di, 0ah[bx]	; 08F3
+	mov es:byte ptr 1[di], al	; 08F6
+	mov al, byte ptr [bx]	; 08FA
+	mov es:byte ptr [di], al	; 08FC
+	mov es:byte ptr 2[di], 3	; 08FF
+	mov es, cs:word ptr .saved_ds	; 0904
+	mov di, 0be5h	; 0909
+	mov al, 1	; 090C
+	stosb	; 090E
+	push si	; 090F
+	mov si, bx	; mov si, bx               ; 0910
+	add si, 2	; 0912
+	mov cx, 6	; 0915
+	rep movsw	; 0918
+	pop si	; 091A
+	mov ax, word ptr 4[si]	; 091B
+	stosw	; 091E
+	call q_write_xmit_req	; 091F
+loc_0922:	
+	ret	; 0922
+loc_0923:	
+	mov al, 9	; 0923
+	jmps loc_0929	; 0925
+loc_0927:	
+	mov al, 5	; 0927
+loc_0929:	
+	les di, 0ah[bx]	; 0929
+	mov ah, byte ptr [bx]	; 092C
+	mov es:byte ptr [di], ah	; 092E
+	mov es:byte ptr 1[di], 2	; 0931
+	mov es:byte ptr 2[di], al	; 0936
+	mov ax, word ptr 4[si]	; 093A
+	call q_write_temp_confirm	; 093D
+	ret	; 0940
+netdrv_req_udata_ack:	
+	mov bx, 0bd7h	; 0941
+	mov cl, 2	; 0944
+	shl byte ptr 7[bx], cl	; 0946
+	shl byte ptr 6[bx], cl	; 0949
+	mov al, byte ptr 7[bx]	; 094C
+	jb loc_096A	; 094F
+	les di, 0ah[bx]	; 0951
+	mov al, byte ptr 6[bx]	; 0954
+	mov es:byte ptr [di], al	; 0957
+	mov es:byte ptr 1[di], 3	; 095A
+	mov es:byte ptr 2[di], 0ffh	; 095F
+	mov ax, word ptr 4[si]	; 0964
+	call q_write_temp_confirm	; 0967
+loc_096A:	
+	ret	; 096A
+netdrv_req_test:	
+	mov bx, 0bd7h	; 096B
+	mov cl, 2	; 096E
+	shl byte ptr 1[bx], cl	; 0970
+	shl byte ptr [bx], cl	; 0973
+	mov al, byte ptr 1[bx]	; 0975
+	call sap_lookup_by_local_num	; 0978
+	jb loc_09B3	; 097B
+	cmp word ptr 8[bx], 434h	; 097D
+	ja loc_09B4	; 0982
+	les di, 0ah[bx]	; 0984
+	mov es:byte ptr 1[di], al	; 0987
+	mov al, byte ptr [bx]	; 098B
+	mov es:byte ptr [di], al	; 098D
+	mov es:byte ptr 2[di], 0f3h	; 0990
+	mov es, cs:word ptr .saved_ds	; 0995
+	mov di, 0be5h	; 099A
+	mov al, 1	; 099D
+	stosb	; 099F
+	push si	; 09A0
+	mov si, bx	; mov si, bx               ; 09A1
+	add si, 2	; 09A3
+	mov cx, 6	; 09A6
+	rep movsw	; 09A9
+	pop si	; 09AB
+	mov ax, word ptr 4[si]	; 09AC
+	stosw	; 09AF
+	call q_write_xmit_req	; 09B0
+loc_09B3:	
+	ret	; 09B3
+loc_09B4:	
+	les di, 0ah[bx]	; 09B4
+	mov ah, byte ptr [bx]	; 09B7
+	mov es:byte ptr [di], ah	; 09B9
+	mov es:byte ptr 1[di], 4	; 09BC
+	mov es:byte ptr 2[di], 9	; 09C1
+	mov ax, word ptr 4[si]	; 09C6
+	call q_write_temp_confirm	; 09C9
+	ret	; 09CC
+netdrv_req_data:	
+	mov bx, 0bd7h	; 09CD
+	mov cl, 2	; 09D0
+	shl byte ptr 2[bx], cl	; 09D2
+	shl byte ptr 1[bx], cl	; 09D5
+	mov al, byte ptr 2[bx]	; 09D8
+	call sap_lookup_by_local_num	; 09DB
+	jae loc_09E3	; 09DE
+	jmp loc_0A62	; 09E0
+loc_09E3:	
+	cmp byte ptr 1[si], 0	; 09E3
+	je loc_09EE	; 09E7
+	mov al, 4	; 09E9
+	jmp loc_0A63	; 09EB
+loc_09EE:	
+	cmp word ptr 3[bx], 434h	; 09EE
+	jbe loc_09FA	; 09F3
+	mov al, 9	; 09F5
+	jmp loc_0A63	; 09F7
+loc_09FA:	
+	mov al, byte ptr [bx]	; 09FA
+	call sap_lookup_connection	; 09FC
+	jae loc_0A06	; 09FF
+	mov al, 1	; 0A01
+	jmp loc_0A63	; 0A03
+loc_0A06:	
+	push bx	; 0A06
+	xor bh, bh	; xor bh, bh               ; 0A07
+	mov bl, byte ptr 2[si]	; 0A09
+	jmp cs:word ptr 0a11h[bx]	; 0A0C
+
+; sap_state_table_0a11
+sap_state_table_0a11:	
+	dw 0A24h	; 0x0A24
+	dw 0A2Bh	; 0x0A2B
+	dw 0A41h	; 0x0A41
+	dw 0A1Dh	; 0x0A1D
+	dw 0A24h	; 0x0A24
+	dw 0A1Dh	; 0x0A1D
+
+; ---------------------------------------------------------------------------
+; NETDRV Request Handlers (Part 2)
+; ---------------------------------------------------------------------------
+	pop bx	; 0A1D
+	mov si, word ptr [si]	; 0A1E
+	mov al, 2	; 0A20
+	jmps loc_0A63	; 0A22
+	pop bx	; 0A24
+	mov si, word ptr [si]	; 0A25
+	mov al, 1	; 0A27
+	jmps loc_0A63	; 0A29
+	pop bx	; 0A2B
+	call sap_conn_abort	; 0A2C
+	mov word ptr 1dh[si], di	; 0A2F
+	mov word ptr 1fh[si], es	; 0A32
+	mov ax, word ptr 3[bx]	; 0A35
+	mov word ptr 1bh[si], ax	; 0A38
+	mov byte ptr 2[si], 0ah	; 0A3B
+	jmps loc_0A62	; 0A3F
+	pop bx	; 0A41
+	call sap_conn_abort	; 0A42
+	mov word ptr 15h[si], di	; 0A45
+	mov word ptr 17h[si], es	; 0A48
+	mov ax, word ptr 3[bx]	; 0A4B
+	mov word ptr 13h[si], ax	; 0A4E
+	mov byte ptr 10h[si], 5	; 0A51
+	mov byte ptr 2[si], 6	; 0A55
+	mov dx, 0bbeh	; 0A59
+	mov di, 0be5h	; 0A5C
+	call sap_deliver_confirm_success	; 0A5F
+loc_0A62:	
+	ret	; 0A62
+loc_0A63:	
+	les di, 5[bx]	; 0A63
+	mov cl, 2	; 0A66
+	shr es:byte ptr [di], cl	; 0A68
+	mov es:byte ptr 2[di], al	; 0A6B
+	mov es:byte ptr 1[di], 5	; 0A6F
+	mov al, byte ptr 1[bx]	; 0A74
+	mov es:byte ptr [di], al	; 0A77
+	mov ax, word ptr 4[si]	; 0A7A
+	call q_write_temp_confirm	; 0A7D
+	ret	; 0A80
+sap_conn_abort:	
+	les di, 5[bx]	; 0A81
+	mov al, byte ptr 1[bx]	; 0A84
+	mov es:byte ptr [di], al	; 0A87
+	mov al, byte ptr 2[bx]	; 0A8A
+	mov es:byte ptr 1[di], al	; 0A8D
+	mov es:byte ptr 2[di], 3	; 0A91
+	mov es:byte ptr 3[di], 3	; 0A96
+	mov al, byte ptr 11h[si]	; 0A9B
+	mov es:byte ptr 4[di], al	; 0A9E
+	mov al, byte ptr 4[si]	; 0AA2
+	mov es:byte ptr 5[di], al	; 0AA5
+	cmp byte ptr 11h[si], 0	; 0AA9
+	je loc_0AB4	; 0AAD
+	dec byte ptr 11h[si]	; 0AAF
+	jmps loc_0AB7	; 0AB2
+loc_0AB4:	
+	inc byte ptr 11h[si]	; 0AB4
+loc_0AB7:	
+	ret	; 0AB7
+netdrv_req_disconnect_ack:	
+	mov bx, 0bd7h	; 0AB8
+	mov cl, 2	; 0ABB
+	shl byte ptr 2[bx], cl	; 0ABD
+	shl byte ptr 1[bx], cl	; 0AC0
+	mov al, byte ptr 2[bx]	; 0AC3
+	call sap_lookup_by_local_num	; 0AC6
+	jb loc_0B21	; 0AC9
+	push si	; 0ACB
+	push ax	; 0ACC
+	mov al, byte ptr [bx]	; 0ACD
+	call sap_lookup_connection	; 0ACF
+	jb loc_0B07	; 0AD2
+	pushf	; 0AD4
+	cli	; 0AD5
+	cmp byte ptr 2[si], 8	; 0AD6
+	jne loc_0B06	; 0ADA
+	mov di, si	; mov di, si               ; 0ADC
+	mov es, cs:word ptr .saved_ds	; 0ADE
+	mov cx, 22h	; 0AE3
+	xor al, al	; xor al, al               ; 0AE6
+	rep stosb	; 0AE8
+	popf	; 0AEA
+	les di, 5[bx]	; 0AEB
+	mov es:byte ptr 1[di], 6	; 0AEE
+	mov es:byte ptr 2[di], 0	; 0AF3
+	pop ax	; 0AF8
+	pop si	; 0AF9
+	cmp al, 8	; 0AFA
+	je loc_0B21	; 0AFC
+	mov ax, word ptr 4[si]	; 0AFE
+	call q_write_temp_confirm	; 0B01
+	jmps loc_0B21	; 0B04
+loc_0B06:	
+	popf	; 0B06
+loc_0B07:	
+	pop ax	; 0B07
+	pop si	; 0B08
+	mov ax, word ptr 4[si]	; 0B09
+	push ax	; 0B0C
+	call sap_deactivate_cleanup	; 0B0D
+	les di, 5[bx]	; 0B10
+	mov es:byte ptr 1[di], 6	; 0B13
+	mov es:byte ptr 2[di], 0ah	; 0B18
+	pop ax	; 0B1D
+	call q_write_temp_confirm	; 0B1E
+loc_0B21:	
+	ret	; 0B21
+netdrv_req_07:	
+	mov di, 0bbeh	; 0B22
+	mov word ptr 6[di], 0bd6h	; 0B25
+	push di	; 0B2A
+	call q_write_xmit_req	; 0B2B
+	pop di	; 0B2E
+	mov word ptr 6[di], 0be5h	; 0B2F
+	ret	; 0B34
+netdrv_req_08:	
+	mov bx, 0bd7h	; 0B35
+	mov cx, MAX_CONNS	; 0B38
+	xor al, al	; xor al, al               ; 0B3B
+	les di, dword ptr [bx]	; 0B3D
+	mov si, 1545h	; 0B3F
+	inc di	; 0B42
+loc_0B43:	
+	cmp byte ptr [si], 0	; 0B43
+	je loc_0B55	; 0B46
+	inc si	; 0B48
+	push cx	; 0B49
+	mov cx, 3	; 0B4A
+	rep movsw	; 0B4D
+	sub si, 7	; 0B4F
+	pop cx	; 0B52
+	inc al	; 0B53
+loc_0B55:	
+	add si, 4bh	; 0B55
+	loop loc_0B43	; 0B58
+	les di, dword ptr [bx]	; 0B5A
+	mov es:byte ptr [di], al	; 0B5C
+	mov ax, word ptr 4[bx]	; 0B5F
+	call q_write_temp_confirm	; 0B62
+	ret	; 0B65
+netdrv_req_09:	
+	mov bx, 0bd7h	; 0B66
+	les di, dword ptr [bx]	; 0B69
+	mov si, scb_rfa_offset	; 0B6B
+	mov cx, 4	; 0B6E
+	rep movsw	; 0B71
+	mov ax, cs:word ptr .1541h	; 0B73
+	stosw	; 0B77
+	mov ax, cs:word ptr .0e12h	; 0B78
+	stosw	; 0B7C
+	mov ax, cs:word ptr .1543h	; 0B7D
+	stosw	; 0B81
+	mov ax, cs:word ptr .153fh	; 0B82
+	stosw	; 0B86
+	les di, dword ptr [bx]	; 0B87
+	mov ax, word ptr 4[bx]	; 0B89
+	call q_write_temp_confirm	; 0B8C
+	ret	; 0B8F
+q_write_xmit_req:	
+	mov dx, 0bbeh	; 0B90
+	mov cl, 8bh	; 0B93
+	int 0e0h	; 0B95
+	ret	; 0B97
+q_write_temp_confirm:	
+	mov cs:word ptr .0bd0h, ax	; 0B98
+	mov cs:word ptr .0bf4h, di	; 0B9C
+	mov cs:word ptr .0bf6h, es	; 0BA1
+	mov dx, 0bceh	; 0BA6
+	mov cl, 8bh	; 0BA9
+	int 0e0h	; 0BAB
+	ret	; 0BAD
+
+; Queue Parameter Blocks (74 bytes)
+qpb_link_req:	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 0D6h, 0Bh, 6Ch, 69h, 6Eh, 6Bh, 5Fh, 72h, 65h, 71h	
+qpb_xmit_req:	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 0E5h, 0Bh, 58h, 4Dh, 49h, 54h, 5Fh, 52h, 45h, 51h	
+qpb_temp_confirm:	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 0F4h, 0Bh, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; ---------------------------------------------------------------------------
+; XMIT Main Entry & Dispatch Loop
+; ---------------------------------------------------------------------------
+xmit_entry:	
+	cli	; 0BF8
+	mov ax, cs	; 0BF9
+	mov ss, ax	; 0BFB
+	mov sp, 724h	; 0BFD
+	sti	; 0C00
+	mov cl, 87h	; 0C01
+	mov dx, 0de7h	; 0C03
+	int 0e0h	; 0C06
+loc_0C08:	
+	mov cl, 89h	; 0C08
+	mov dx, 0de7h	; 0C0A
+	int 0e0h	; 0C0D
+	mov al, cs:byte ptr .0e03h	; 0C0F
+	cmp al, 7	; 0C13
+	jg loc_0C08	; 0C15
+	xor ah, ah	; xor ah, ah               ; 0C17
+	mov si, ax	; mov si, ax               ; 0C19
+	shl si, 1	; 0C1B
+	mov bx, 0e04h	; 0C1D
+	jmp cs:word ptr 0c25h[si]	; 0C20
+
+; xmit_req_table
+xmit_req_table:	
+	dw xmit_req_00	; 0x0C35
+	dw xmit_req_01	; 0x0C98
+	dw xmit_req_02	; 0x0CC7
+	dw xmit_req_03	; 0x0CDD
+	dw xmit_req_04	; 0x0C62
+	dw xmit_req_05	; 0x0CEF
+	dw loc_0C08	; 0x0C08
+	dw xmit_req_07	; 0x0CF5
+
+; ---------------------------------------------------------------------------
+; XMIT Transmit Handlers
+; ---------------------------------------------------------------------------
+xmit_req_00:	
+	pushf	; 0C35
+	cli	; 0C36
+	mov si, word ptr [bx]	; 0C37
+	cmp byte ptr 21h[si], 1	; 0C39
+	jne loc_0C5E	; 0C3D
+	mov al, byte ptr 2[bx]	; 0C3F
+	cmp al, byte ptr 11h[si]	; 0C42
+	jne loc_0C5E	; 0C45
+	mov byte ptr 21h[si], 2	; 0C47
+	popf	; 0C4B
+	push si	; 0C4C
+	call xmit_prepare_frame	; 0C4D
+	call xmit_start_tx_dma	; 0C50
+	pop si	; 0C53
+	call timer_enqueue_short	; 0C54
+	mov byte ptr 21h[si], 1	; 0C57
+	jmp loc_0C08	; 0C5B
+loc_0C5E:	
+	popf	; 0C5E
+	jmp loc_0C08	; 0C5F
+xmit_req_04:	
+	pushf	; 0C62
+	cli	; 0C63
+	mov si, word ptr [bx]	; 0C64
+	cmp byte ptr 21h[si], 1	; 0C66
+	jne loc_0C5E	; 0C6A
+	cmp byte ptr 2[si], 2	; 0C6C
+	je loc_0C78	; 0C70
+	cmp byte ptr 2[si], 0ah	; 0C72
+	jne loc_0C5E	; 0C76
+loc_0C78:	
+	mov byte ptr 21h[si], 2	; 0C78
+	popf	; 0C7C
+	push si	; 0C7D
+	call xmit_prepare_frame	; 0C7E
+	mov si, tbd_buffer_addr	; 0C81
+	mov al, byte ptr 2[bx]	; 0C84
+	mov byte ptr 4[si], al	; 0C87
+	call xmit_start_tx_dma	; 0C8A
+	pop si	; 0C8D
+	call timer_enqueue_short	; 0C8E
+	mov byte ptr 21h[si], 1	; 0C91
+	jmp loc_0C08	; 0C95
+xmit_req_01:	
+	push bx	; 0C98
+	call xmit_dequeue_and_free	; 0C99
+	pop bx	; 0C9C
+	les si, 8[bx]	; 0C9D
+	mov cl, 2	; 0CA0
+	shr es:byte ptr [si], cl	; 0CA2
+	mov al, es:byte ptr 2[si]	; 0CA5
+	mov es:byte ptr 2[si], 0	; 0CA9
+	cmp al, 3	; 0CAE
+	jne loc_0CB9	; 0CB0
+	mov es:byte ptr 1[si], 2	; 0CB2
+	jmps loc_0CBE	; 0CB7
+loc_0CB9:	
+	mov es:byte ptr 1[si], 4	; 0CB9
+loc_0CBE:	
+	mov ax, word ptr 0ch[bx]	; 0CBE
+	call xmit_queue_write_internal	; 0CC1
+	jmp loc_0C08	; 0CC4
+xmit_req_02:	
+	mov si, bx	; mov si, bx               ; 0CC7
+	call xmit_copy_mac_header	; 0CC9
+	mov di, tbd_buffer_addr	; 0CCC
+	mov cx, 3	; 0CCF
+	rep movsw	; 0CD2
+	mov cx, 6	; 0CD4
+	call xmit_start_tx_dma	; 0CD7
+	jmp loc_0C08	; 0CDA
+xmit_req_03:	
+	push bx	; 0CDD
+	call xmit_dequeue_and_free	; 0CDE
+	pop bx	; 0CE1
+	mov ax, word ptr 0ch[bx]	; 0CE2
+	push ds	; 0CE5
+	push ax	; 0CE6
+	int 29h	; 0CE7
+	add sp, 4	; 0CE9
+	jmp loc_0C08	; 0CEC
+xmit_req_05:	
+	call xmit_dequeue_and_free	; 0CEF
+	jmp loc_0C08	; 0CF2
+xmit_req_07:	
+	push bx	; 0CF5
+	mov cs:word ptr .scb_aln_errs, 8005h	; 0CF6
+	mov ax, 100h	; 0CFD
+	call channel_attention_delay	; 0D00
+	mov ax, ds	; 0D03
+	add ax, 0050h	; 0D05
+	mov es, ax	; 0D08
+	mov dx, 16h	; 0D0A
+	call bdos_wait_flag_16	; 0D0D
+	pop bx	; 0D10
+	les si, dword ptr [bx]	; 0D11
+	mov es:byte ptr [si], 7	; 0D13
+	mov ax, cs:word ptr .scb_rsc_errs	; 0D17
+	mov es:word ptr 1[si], ax	; 0D1B
+	mov ax, word ptr 4[bx]	; 0D1F
+	call xmit_queue_write_internal	; 0D22
+	mov cs:word ptr .scb_rsc_errs, cb_command	; 0D25
+	mov cs:word ptr .scb_crc_errs, 0	; 0D2C
+	jmp loc_0C08	; 0D33
+xmit_prepare_frame:	
+	push si	; 0D36
+	mov si, word ptr 19h[si]	; 0D37
+	inc si	; 0D3A
+	call xmit_copy_mac_header	; 0D3B
+	pop si	; 0D3E
+	push di	; 0D3F
+	push ds	; 0D40
+	mov cx, word ptr 13h[si]	; 0D41
+	push cx	; 0D44
+	lds si, 15h[si]	; 0D45
+	mov di, tbd_buffer_addr	; 0D48
+	rep movsb	; 0D4B
+	pop cx	; 0D4D
+	pop ds	; 0D4E
+	pop di	; 0D4F
+	ret	; 0D50
+xmit_dequeue_and_free:	
+	mov si, bx	; mov si, bx               ; 0D51
+	call xmit_copy_mac_header	; 0D53
+	mov di, tbd_buffer_addr	; 0D56
+	push di	; 0D59
+	push ds	; 0D5A
+	mov cx, word ptr 6[bx]	; 0D5B
+	lds si, 8[bx]	; 0D5E
+	rep movsb	; 0D61
+	pop ds	; 0D63
+	pop di	; 0D64
+	mov cx, word ptr 6[bx]	; 0D65
+	call xmit_start_tx_dma	; 0D68
+	ret	; 0D6B
+xmit_copy_mac_header:	
+	mov es, cs:word ptr .saved_ds	; 0D6C
+	mov di, scb_ovrn_errs	; 0D71
+	mov cx, 3	; 0D74
+	rep movsw	; 0D77
+	ret	; 0D79
+xmit_start_tx_dma:	
+	db 086h, 0cdh ; xchg cl, ch	; xchg ch, cl              ; 0D7A
+	mov cs:word ptr .cb_status, cx	; 0D7C
+	db 086h, 0cdh ; xchg cl, ch	; xchg ch, cl              ; 0D81
+	cmp cx, 2eh	; 0D83
+	jae loc_0D8B	; 0D86
+	mov cx, 2eh	; 0D88
+loc_0D8B:	
+	or cx, 8000h	; 0D8B
+	mov cs:word ptr .cb_command, cx	; 0D8F
+	mov cs:word ptr .scb_aln_errs, 8004h	; 0D94
+	mov cs:byte ptr .0e14h, 2	; 0D9B
+loc_0DA1:	
+	mov ax, 100h	; 0DA1
+	call channel_attention_delay	; 0DA4
+	mov ax, ds	; 0DA7
+	add ax, 0050h	; 0DA9
+	mov es, ax	; 0DAC
+	mov dx, 16h	; 0DAE
+	call bdos_wait_flag_16	; 0DB1
+	inc cs:word ptr .0e12h	; 0DB4
+	mov ax, cs:word ptr .scb_crc_errs	; 0DB9
+	mov cs:word ptr .scb_crc_errs, 0	; 0DBD
+	test ax, 0a000h	; 0DC4
+	jne loc_0DD0	; 0DC7
+	dec cs:byte ptr .0e14h	; 0DC9
+	jne loc_0DA1	; 0DCE
+loc_0DD0:	
+	ret	; 0DD0
+xmit_queue_write_internal:	
+	mov cs:word ptr .0df9h, ax	; 0DD1
+	mov cs:word ptr .0dffh, si	; 0DD5
+	mov cs:word ptr .0e01h, es	; 0DDA
+	mov dx, 0df7h	; 0DDF
+	mov cl, 8bh	; 0DE2
+	int 0e0h	; 0DE4
+	ret	; 0DE6
+
+; XMIT Internal Queue & Scratch State (46 bytes)
+qpb_xmit_internal:	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 03h, 0Eh, 58h, 4Dh, 49h, 54h, 5Fh, 52h, 45h, 51h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 0FFh, 0Dh, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; ---------------------------------------------------------------------------
+; REC Main Entry & Dispatch Loop
+; ---------------------------------------------------------------------------
+rec_entry:	
+	cli	; 0E15
+	mov ax, cs	; 0E16
+	mov ss, ax	; 0E18
+	mov sp, 4c4h	; 0E1A
+	sti	; 0E1D
+	mov dx, 1503h	; 0E1E
+	mov cl, 87h	; 0E21
+	int 0e0h	; 0E23
+loc_0E25:	
+	pushf	; 0E25
+	cli	; 0E26
+	mov cs:byte ptr .timer_tick_flag, 0ffh	; 0E27
+	mov cs:byte ptr .conn_flag_1f0c, 0	; 0E2D
+	mov cs:byte ptr .conn_flag_1f74, 0	; 0E33
+	popf	; 0E39
+	mov ax, ds	; 0E3A
+	add ax, 002Ah	; 0E3C
+	mov es, ax	; 0E3F
+	mov dx, 17h	; 0E41
+	call bdos_wait_flag_16	; 0E44
+	pushf	; 0E47
+	cli	; 0E48
+	mov cs:byte ptr .timer_tick_flag, 0	; 0E49
+	mov cs:byte ptr .conn_flag_1f0c, 0ffh	; 0E4F
+	mov cs:byte ptr .conn_flag_1f74, 0ffh	; 0E55
+	cmp cs:byte ptr .pending_rec_flag, 0ffh	; 0E5B
+	je loc_0E67	; 0E61
+	popf	; 0E63
+	jmp loc_0F03	; 0E64
+loc_0E67:	
+	mov cs:byte ptr .pending_rec_flag, 0	; 0E67
+	xor cx, cx	; xor cx, cx               ; 0E6D
+	xchg cs:word ptr .152eh, cx	; 0E6F
+	mov bx, 0	; 0E74
+	xchg cs:word ptr .1530h, bx	; 0E77
+	mov cs:word ptr .1532h, 0	; 0E7C
+	popf	; 0E83
+	add cs:word ptr .1541h, cx	; 0E84
+	or cx, cx	; or cx, cx                ; 0E89
+	je loc_0E90	; 0E8B
+	call rec_handle_ack_nak	; 0E8D
+loc_0E90:	
+	cmp cs:byte ptr .1534h, 0	; 0E90
+	je loc_0F03	; 0E96
+loc_0E98:	
+	pushf	; 0E98
+	cli	; 0E99
+	cmp cs:byte ptr .1535h, 0	; 0E9A
+	je loc_0EAA	; 0EA0
+	cmp cs:byte ptr .153ah, 0	; 0EA2
+	jne loc_0EBC	; 0EA8
+loc_0EAA:	
+	cmp cs:byte ptr .pending_rec_flag, 0ffh	; 0EAA
+	je loc_0E67	; 0EB0
+	popf	; 0EB2
+	mov cl, 8dh	; 0EB3
+	mov dx, 1	; 0EB5
+	int 0e0h	; 0EB8
+	jmps loc_0E98	; 0EBA
+loc_0EBC:	
+	mov si, cs:word ptr .1536h	; 0EBC
+	mov di, cs:word ptr .153bh	; 0EC1
+	mov word ptr 6[si], di	; 0EC6
+	mov cs:word ptr .scb_cbl_offset, si	; 0EC9
+	mov cs:byte ptr .1535h, 0	; 0ECE
+	mov cs:word ptr .1536h, 0	; 0ED4
+	mov cs:word ptr .1538h, 0	; 0EDB
+	mov cs:byte ptr .153ah, 0	; 0EE2
+	mov cs:word ptr .153bh, 0	; 0EE8
+	mov cs:word ptr .153dh, 0	; 0EEF
+	mov cs:byte ptr .1534h, 0	; 0EF6
+	popf	; 0EFC
+	mov ax, 10h	; 0EFD
+	call channel_attention_delay	; 0F00
+loc_0F03:	
+	xor al, al	; xor al, al               ; 0F03
+	xchg cs:byte ptr .pending_event_flags, al	; 0F05
+	cmp al, 0	; 0F0A
+	jne loc_0F11	; 0F0C
+	jmp loc_0E25	; 0F0E
+loc_0F11:	
+	test al, 1	; 0F11
+	je loc_0F1A	; 0F13
+	push ax	; 0F15
+	call rec_check_sap_active	; 0F16
+	pop ax	; 0F19
+loc_0F1A:	
+	test al, 2	; 0F1A
+	je loc_0F23	; 0F1C
+	push ax	; 0F1E
+	call rec_validate_connection	; 0F1F
+	pop ax	; 0F22
+loc_0F23:	
+	test al, 4	; 0F23
+	je loc_0F2F	; 0F25
+	push ax	; 0F27
+	mov si, sap_conn_state_base	; 0F28
+	call rec_update_seq_num	; 0F2B
+	pop ax	; 0F2E
+loc_0F2F:	
+	test al, 8	; 0F2F
+	je loc_0F39	; 0F31
+	mov si, conn_flag_1f0d	; 0F33
+	call rec_update_seq_num	; 0F36
+loc_0F39:	
+	jmp loc_0E25	; 0F39
+rec_check_sap_active:	
+	call timer_check_short_expired	; 0F3C
+	or cx, cx	; or cx, cx                ; 0F3F
+	jne loc_0F44	; 0F41
+	ret	; 0F43
+loc_0F44:	
+	push cx	; 0F44
+	mov di, word ptr 0ch[si]	; 0F45
+	push di	; 0F48
+	cmp byte ptr 2[si], 2	; 0F49
+	je loc_0F8F	; 0F4D
+	cmp byte ptr 2[si], 0ah	; 0F4F
+	je loc_0F8F	; 0F53
+	dec byte ptr 10h[si]	; 0F55
+	je loc_0F6A	; 0F58
+	mov di, 151fh	; 0F5A
+	mov dx, 1503h	; 0F5D
+	inc cs:word ptr .1543h	; 0F60
+	call sap_deliver_confirm_success	; 0F65
+	jmps loc_0FA4	; 0F68
+loc_0F6A:	
+	les di, 15h[si]	; 0F6A
+	mov cl, 2	; 0F6D
+	shr es:byte ptr [di], cl	; 0F6F
+	mov es:byte ptr 1[di], 5	; 0F72
+	mov es:byte ptr 2[di], 1	; 0F77
+	push si	; 0F7C
+	mov si, word ptr [si]	; 0F7D
+	call rec_queue_write_client	; 0F7F
+	pop si	; 0F82
+	call timer_dequeue_long	; 0F83
+	mov byte ptr 2[si], 8	; 0F86
+	call rec_parse_frame_header	; 0F8A
+	jmps loc_0FA4	; 0F8D
+loc_0F8F:	
+	dec byte ptr 10h[si]	; 0F8F
+	je loc_0F9E	; 0F92
+	inc cs:word ptr .1543h	; 0F94
+	call sap_deliver_indication_event	; 0F99
+	jmps loc_0FA4	; 0F9C
+loc_0F9E:	
+	call timer_dequeue_long	; 0F9E
+	call rec_parse_frame_header	; 0FA1
+loc_0FA4:	
+	pop si	; 0FA4
+	pop cx	; 0FA5
+	loop loc_0F44	; 0FA6
+	ret	; 0FA8
+rec_validate_connection:	
+	call timer_check_long_expired	; 0FA9
+	or cx, cx	; or cx, cx                ; 0FAC
+	jne loc_0FB1	; 0FAE
+	ret	; 0FB0
+loc_0FB1:	
+	push cx	; 0FB1
+	mov di, word ptr 7[si]	; 0FB2
+	push di	; 0FB5
+	call rec_parse_frame_header	; 0FB6
+	mov word ptr 7[si], 0	; 0FB9
+	mov word ptr 9[si], 0	; 0FBE
+	pop si	; 0FC3
+	pop cx	; 0FC4
+	loop loc_0FB1	; 0FC5
+	ret	; 0FC7
+rec_parse_frame_header:	
+	xor bh, bh	; xor bh, bh               ; 0FC8
+	mov bl, byte ptr 2[si]	; 0FCA
+	jmp cs:word ptr 0fd2h[bx]	; 0FCD
+
+; rec_dispatch_table_0fd2
+rec_dispatch_table_0fd2:	
+	dw loc_1017	; 0x1017
+	dw loc_1017	; 0x1017
+	dw loc_1017	; 0x1017
+	dw 0FF9h	; 0x0FF9
+	dw loc_1017	; 0x1017
+	dw 0FDEh	; 0x0FDE
+
+; ---------------------------------------------------------------------------
+; REC Dispatch Handlers
+; ---------------------------------------------------------------------------
+	les di, 1dh[si]	; 0FDE
+	mov cl, 2	; 0FE1
+	shr es:byte ptr [di], cl	; 0FE3
+	mov es:byte ptr 1[di], 5	; 0FE6
+	mov es:byte ptr 2[di], 1	; 0FEB
+	push si	; 0FF0
+	mov si, word ptr [si]	; 0FF1
+	call rec_queue_write_client	; 0FF3
+	pop si	; 0FF6
+	jmps loc_1017	; 0FF7
+	push si	; 0FF9
+	call timer_dequeue_short	; 0FFA
+	pop si	; 0FFD
+	les di, 15h[si]	; 0FFE
+	mov cl, 2	; 1001
+	shr es:byte ptr [di], cl	; 1003
+	mov es:byte ptr 1[di], 5	; 1006
+	mov es:byte ptr 2[di], 1	; 100B
+	push si	; 1010
+	mov si, word ptr [si]	; 1011
+	call rec_queue_write_client	; 1013
+	pop si	; 1016
+loc_1017:	
+	mov byte ptr 2[si], 8	; 1017
+	call get_remote_conn_index	; 101B
+	mov byte ptr 4[si], al	; 101E
+	mov byte ptr 3[si], 0	; 1021
+	mov bx, si	; mov bx, si               ; 1025
+	add bx, 3	; 1027
+	push si	; 102A
+	mov si, word ptr [si]	; 102B
+	call rec_queue_write_alt	; 102D
+	pop si	; 1030
+	ret	; 1031
+rec_update_seq_num:	
+	mov dx, 1503h	; 1032
+	mov di, 151fh	; 1035
+	call sap_increment_tx_seq	; 1038
+	ret	; 103B
+rec_handle_ack_nak:	
+	push cx	; 103C
+	mov si, word ptr 4[bx]	; 103D
+	push si	; 1040
+	mov si, word ptr 6[bx]	; 1041
+	test word ptr [si], 8000h	; 1044
+	jne loc_104F	; 1048
+	call int29_ack_return_buffer	; 104A
+	jmps loc_108E	; 104D
+loc_104F:	
+	mov di, word ptr 4[si]	; 104F
+	mov ax, word ptr 6[si]	; 1052
+	push di	; 1055
+	mov cx, 4	; 1056
+loc_1059:	
+	clc	; 1059
+	rcr ax, 1	; 105A
+	rcr di, 1	; 105C
+	loop loc_1059	; 105E
+	mov es, di	; 1060
+	pop di	; 1062
+	and di, 000Fh	; 1063
+	cmp es:byte ptr 2[di], 3	; 1067
+	jne loc_1073	; 106C
+	call rec_dispatch_event	; 106E
+	jmps loc_108E	; 1071
+loc_1073:	
+	cmp es:byte ptr 2[di], 0f3h	; 1073
+	jne loc_107F	; 1078
+	call rec_deliver_data_ind	; 107A
+	jmps loc_108E	; 107D
+loc_107F:	
+	cmp es:byte ptr 2[di], 0bfh	; 107F
+	jne loc_108B	; 1084
+	call rec_deliver_connect_ind	; 1086
+	jmps loc_108E	; 1089
+loc_108B:	
+	call int29_ack_return_buffer	; 108B
+loc_108E:	
+	pop bx	; 108E
+	pop cx	; 108F
+	loop rec_handle_ack_nak	; 1090
+	ret	; 1092
+rec_dispatch_event:	
+	mov al, es:byte ptr [di]	; 1093
+	call sap_lookup_by_local_num	; 1096
+	jae loc_10A1	; 1099
+	call int29_ack_return_buffer	; 109B
+	jmp loc_10C8	; 109E
+loc_10A1:	
+	mov ax, word ptr 14h[bx]	; 10A1
+	db 086h, 0c4h ; xchg al, ah	; xchg ah, al              ; 10A4
+	mov word ptr 2[bx], ax	; 10A6
+	mov word ptr 8[bx], di	; 10A9
+	mov word ptr 0ah[bx], es	; 10AC
+	cmp byte ptr 1[si], 0	; 10AF
+	je loc_10C9	; 10B3
+	cmp cs:byte ptr .1534h, 0ffh	; 10B5
+	jne loc_10C2	; 10BB
+	call int29_ack_return_buffer	; 10BD
+	jmps loc_10C8	; 10C0
+loc_10C2:	
+	mov byte ptr [bx], 2	; 10C2
+	call rec_queue_write_alt	; 10C5
+loc_10C8:	
+	ret	; 10C8
+loc_10C9:	
+	push bx	; 10C9
+	xor bh, bh	; xor bh, bh               ; 10CA
+	mov bl, es:byte ptr 3[di]	; 10CC
+	cmp bl, 4	; 10D0
+	jle loc_10D8	; 10D3
+	jmp loc_10E9	; 10D5
+loc_10D8:	
+	shl bx, 1	; 10D8
+	jmp cs:word ptr 10dfh[bx]	; 10DA
+
+; rec_event_table
+rec_event_table:	
+	dw rec_event_disconnect_ind	; 0x10ED
+	dw rec_event_test_ind	; 0x118B
+	dw rec_event_udata_ind	; 0x11F4
+	dw rec_event_connect_ind	; 0x1270
+	dw rec_event_data_ind	; 0x12CF
+
+; ---------------------------------------------------------------------------
+; REC Receive Handlers (Part 1)
+; ---------------------------------------------------------------------------
+loc_10E9:	
+	call int29_ack_return_buffer	; 10E9
+	ret	; 10EC
+rec_event_disconnect_ind:	
+	mov ax, word ptr 11h[si]	; 10ED
+	and ax, es:word ptr 6[di]	; 10F0
+	jne loc_10F9	; 10F4
+	jmp loc_1186	; 10F6
+loc_10F9:	
+	pop bx	; 10F9
+	push di	; 10FA
+	push es	; 10FB
+	call rec_match_source_sap	; 10FC
+	pop es	; 10FF
+	pop di	; 1100
+	jb loc_1107	; 1101
+	push bx	; 1103
+	jmp loc_1186	; 1104
+loc_1107:	
+	mov byte ptr [bx], 3	; 1107
+	mov byte ptr 1[bx], al	; 110A
+	push bx	; 110D
+	xor bh, bh	; xor bh, bh               ; 110E
+	mov bl, byte ptr 2[si]	; 1110
+	jmp cs:word ptr 1118h[bx]	; 1113
+
+; rec_state_table_1118
+rec_state_table_1118:	
+	dw 1143h	; 0x1143
+	dw 1124h	; 0x1124
+	dw 1124h	; 0x1124
+	dw 1124h	; 0x1124
+	dw loc_1186	; 0x1186
+	dw 1124h	; 0x1124
+
+; ---------------------------------------------------------------------------
+; REC Receive Handlers (Part 2)
+; ---------------------------------------------------------------------------
+	call timer_dequeue_long	; 1124
+	mov al, es:byte ptr 5[di]	; 1127
+	or al, al	; or al, al                ; 112B
+	jne loc_1132	; 112D
+	jmp loc_1174	; 112F
+loc_1132:	
+	cmp al, byte ptr 3[si]	; 1132
+	jae loc_113A	; 1135
+	jmp loc_1174	; 1137
+loc_113A:	
+	mov byte ptr 3[si], al	; 113A
+	call timer_enqueue_long	; 113D
+	jmp loc_1186	; 1140
+	cmp cs:byte ptr .1534h, 0ffh	; 1143
+	je loc_1186	; 1149
+	pop bx	; 114B
+	push si	; 114C
+	mov si, word ptr [si]	; 114D
+	call rec_queue_write_alt	; 114F
+	pop si	; 1152
+	mov byte ptr 2[si], 2	; 1153
+	mov byte ptr 10h[si], 5	; 1157
+	mov bx, word ptr [si]	; 115B
+	mov ax, word ptr 9[bx]	; 115D
+	mov word ptr 13h[si], ax	; 1160
+	add bx, 39h	; 1163
+	mov word ptr 15h[si], bx	; 1166
+	mov word ptr 17h[si], ds	; 1169
+	call sap_deliver_indication_event	; 116C
+	call timer_enqueue_long	; 116F
+	jmps loc_118A	; 1172
+loc_1174:	
+	cmp byte ptr 2[si], 2	; 1174
+	je loc_1180	; 1178
+	cmp byte ptr 2[si], 0ah	; 117A
+	jne loc_1183	; 117E
+loc_1180:	
+	call timer_dequeue_short	; 1180
+loc_1183:	
+	call rec_parse_frame_header	; 1183
+loc_1186:	
+	pop bx	; 1186
+	call int29_ack_return_buffer	; 1187
+loc_118A:	
+	ret	; 118A
+rec_event_test_ind:	
+	pop bx	; 118B
+	push di	; 118C
+	push es	; 118D
+	call rec_match_source_sap	; 118E
+	pop es	; 1191
+	pop di	; 1192
+	jb loc_1199	; 1193
+	push bx	; 1195
+	jmp loc_11EF	; 1196
+loc_1199:	
+	mov byte ptr [bx], 3	; 1199
+	mov byte ptr 1[bx], al	; 119C
+	push bx	; 119F
+	xor bh, bh	; xor bh, bh               ; 11A0
+	mov bl, byte ptr 2[si]	; 11A2
+	jmp cs:word ptr 11aah[bx]	; 11A5
+
+; rec_state_table_11aa
+rec_state_table_11aa:	
+	dw 11B6h	; 0x11B6
+	dw 11E0h	; 0x11E0
+	dw 11E9h	; 0x11E9
+	dw 11E9h	; 0x11E9
+	dw loc_11EF	; 0x11EF
+	dw 11E0h	; 0x11E0
+
+; ---------------------------------------------------------------------------
+; REC Receive Handlers (Part 3)
+; ---------------------------------------------------------------------------
+	cmp cs:byte ptr .1534h, 0ffh	; 11B6
+	je loc_11EF	; 11BC
+	mov ah, es:byte ptr 5[di]	; 11BE
+	mov byte ptr 3[si], ah	; 11C2
+	mov ah, es:byte ptr 4[di]	; 11C5
+	mov byte ptr 4[si], ah	; 11C9
+	mov byte ptr 2[si], 4	; 11CC
+	pop bx	; 11D0
+	call sap_build_disconnect_ind	; 11D1
+	push si	; 11D4
+	mov si, word ptr [si]	; 11D5
+	call rec_queue_write_alt	; 11D7
+	pop si	; 11DA
+	call timer_enqueue_long	; 11DB
+	jmps loc_11F3	; 11DE
+	mov ah, es:byte ptr 4[di]	; 11E0
+	call sap_build_disconnect_ind	; 11E4
+	jmps loc_11EF	; 11E7
+	call timer_dequeue_long	; 11E9
+	call rec_parse_frame_header	; 11EC
+loc_11EF:	
+	pop bx	; 11EF
+	call int29_ack_return_buffer	; 11F0
+loc_11F3:	
+	ret	; 11F3
+rec_event_udata_ind:	
+	mov al, es:byte ptr 5[di]	; 11F4
+	call sap_lookup_connection	; 11F8
+	jb loc_1251	; 11FB
+	mov al, es:byte ptr 4[di]	; 11FD
+	mov byte ptr 4[si], al	; 1201
+	xor bh, bh	; xor bh, bh               ; 1204
+	mov bl, byte ptr 2[si]	; 1206
+	jmp cs:word ptr 120eh[bx]	; 1209
+
+; rec_state_table_120e
+rec_state_table_120e:	
+	dw loc_1251	; 0x1251
+	dw 1247h	; 0x1247
+	dw loc_1251	; 0x1251
+	dw loc_1251	; 0x1251
+	dw loc_1251	; 0x1251
+	dw 121Ah	; 0x121A
+
+; ---------------------------------------------------------------------------
+; REC Receive Handlers (Part 4)
+; ---------------------------------------------------------------------------
+	call rec_deliver_udata_ind	; 121A
+	call timer_dequeue_short	; 121D
+	push si	; 1220
+	mov es, cs:word ptr .saved_ds	; 1221
+	mov di, si	; mov di, si               ; 1226
+	add si, 1bh	; 1228
+	add di, 13h	; 122B
+	mov cx, 3	; 122E
+	rep movsw	; 1231
+	pop si	; 1233
+	mov byte ptr 10h[si], 5	; 1234
+	mov byte ptr 2[si], 6	; 1238
+	mov di, 151fh	; 123C
+	mov dx, 1503h	; 123F
+	call sap_deliver_confirm_success	; 1242
+	jmps loc_1251	; 1245
+	call rec_deliver_udata_ind	; 1247
+	call timer_dequeue_short	; 124A
+	mov byte ptr 2[si], 4	; 124D
+loc_1251:	
+	pop bx	; 1251
+	call int29_ack_return_buffer	; 1252
+	ret	; 1255
+rec_deliver_udata_ind:	
+	pushf	; 1256
+	cli	; 1257
+	cmp byte ptr 21h[si], 2	; 1258
+	je loc_1264	; 125C
+	mov byte ptr 21h[si], 0	; 125E
+	popf	; 1262
+	ret	; 1263
+loc_1264:	
+	popf	; 1264
+	db 060h	; pusha ; 1265
+	mov cl, 8dh	; 1266
+	mov dx, 0	; 1268
+	int 0e0h	; 126B
+	db 061h	; popa ; 126D
+	jmps rec_deliver_udata_ind	; 126E
+rec_event_connect_ind:	
+	cmp cs:byte ptr .1534h, 0ffh	; 1270
+	je loc_12CA	; 1276
+	pop bx	; 1278
+	mov byte ptr [bx], 4	; 1279
+	mov al, es:byte ptr 5[di]	; 127C
+	mov byte ptr 1[bx], al	; 1280
+	push bx	; 1283
+	call sap_lookup_connection	; 1284
+	jb loc_12CA	; 1287
+	mov bl, byte ptr 2[si]	; 1289
+	xor bh, bh	; xor bh, bh               ; 128C
+	jmp cs:word ptr 1293h[bx]	; 128E
+
+; rec_state_table_1293
+rec_state_table_1293:	
+	dw loc_12CA	; 0x12CA
+	dw loc_12CA	; 0x12CA
+	dw 129Fh	; 0x129F
+	dw 129Fh	; 0x129F
+	dw loc_12CA	; 0x12CA
+	dw loc_12CA	; 0x12CA
+
+; ---------------------------------------------------------------------------
+; REC Receive Handlers (Part 5)
+; ---------------------------------------------------------------------------
+	mov al, byte ptr 12h[si]	; 129F
+	mov ah, es:byte ptr 4[di]	; 12A2
+	cmp al, ah	; cmp al, ah               ; 12A6
+	jne loc_12C5	; 12A8
+	cmp byte ptr 12h[si], 0	; 12AA
+	je loc_12B5	; 12AE
+	dec byte ptr 12h[si]	; 12B0
+	jmps loc_12B8	; 12B3
+loc_12B5:	
+	inc byte ptr 12h[si]	; 12B5
+loc_12B8:	
+	pop bx	; 12B8
+	call sap_build_connect_ind	; 12B9
+	push si	; 12BC
+	mov si, word ptr [si]	; 12BD
+	call rec_queue_write_alt	; 12BF
+	pop si	; 12C2
+	jmps loc_12CE	; 12C3
+loc_12C5:	
+	pop bx	; 12C5
+	push bx	; 12C6
+	call sap_build_connect_ind	; 12C7
+loc_12CA:	
+	pop bx	; 12CA
+	call int29_ack_return_buffer	; 12CB
+loc_12CE:	
+	ret	; 12CE
+rec_event_data_ind:	
+	mov al, es:byte ptr 5[di]	; 12CF
+	call sap_lookup_connection	; 12D3
+	jb loc_1320	; 12D6
+	mov al, byte ptr 11h[si]	; 12D8
+	xor al, es:byte ptr 4[di]	; 12DB
+	je loc_1320	; 12DF
+	cmp byte ptr 2[si], 6	; 12E1
+	jne loc_1320	; 12E5
+loc_12E7:	
+	pushf	; 12E7
+	cli	; 12E8
+	cmp byte ptr 21h[si], 2	; 12E9
+	je loc_12F6	; 12ED
+	mov byte ptr 21h[si], 0	; 12EF
+	popf	; 12F3
+	jmps loc_1302	; 12F4
+loc_12F6:	
+	popf	; 12F6
+	db 060h	; pusha ; 12F7
+	mov cl, 8dh	; 12F8
+	mov dx, 0	; 12FA
+	int 0e0h	; 12FD
+	db 061h	; popa ; 12FF
+	jmps loc_12E7	; 1300
+loc_1302:	
+	call timer_dequeue_short	; 1302
+	les di, 15h[si]	; 1305
+	mov cl, 2	; 1308
+	shr es:byte ptr [di], cl	; 130A
+	mov es:byte ptr 1[di], 5	; 130D
+	mov es:byte ptr 2[di], 0	; 1312
+	mov byte ptr 2[si], 4	; 1317
+	mov si, word ptr [si]	; 131B
+	call rec_queue_write_client	; 131D
+loc_1320:	
+	pop bx	; 1320
+	call int29_ack_return_buffer	; 1321
+	ret	; 1324
+rec_deliver_data_ind:	
+	test es:byte ptr 1[di], 1	; 1325
+	je loc_132F	; 132A
+	jmp loc_13AC	; 132C
+loc_132F:	
+	mov ah, es:byte ptr [di]	; 132F
+	cmp ah, 0	; 1332
+	je loc_134B	; 1335
+	cmp ah, cs:byte ptr .sap_conn_state_base	; 1337
+	je loc_134B	; 133C
+	cmp ah, cs:byte ptr .conn_flag_1f0d	; 133E
+	je loc_134B	; 1343
+	call int29_ack_return_buffer	; 1345
+	jmp loc_13D5	; 1348
+loc_134B:	
+	or ah, 1	; 134B
+	mov al, es:byte ptr 1[di]	; 134E
+	mov es:byte ptr [di], al	; 1352
+	mov es:byte ptr 1[di], ah	; 1355
+	push es	; 1359
+	push di	; 135A
+	mov es, cs:word ptr .saved_ds	; 135B
+	mov di, 151fh	; 1360
+	cmp cs:byte ptr .1534h, 0ffh	; 1363
+	je loc_136F	; 1369
+	mov al, 3	; 136B
+	jmps loc_1371	; 136D
+loc_136F:	
+	mov al, 2	; 136F
+loc_1371:	
+	stosb	; 1371
+	mov si, bx	; mov si, bx               ; 1372
+	add si, 0eh	; 1374
+	mov cx, 3	; 1377
+	rep movsw	; 137A
+	cmp cs:byte ptr .1534h, 0ffh	; 137C
+	je loc_1396	; 1382
+	mov ax, word ptr 14h[bx]	; 1384
+	db 086h, 0c4h ; xchg al, ah	; xchg ah, al              ; 1387
+	stosw	; 1389
+	pop ax	; 138A
+	stosw	; 138B
+	pop ax	; 138C
+	stosw	; 138D
+	mov ax, bx	; mov ax, bx               ; 138E
+	stosw	; 1390
+	mov byte ptr [bx], 0ffh	; 1391
+	jmps loc_13A4	; 1394
+loc_1396:	
+	mov ax, ds	; 1396
+	pop si	; 1398
+	pop ds	; 1399
+	push ax	; 139A
+	mov cx, 3	; 139B
+	rep movsb	; 139E
+	pop ds	; 13A0
+	call int29_ack_return_buffer	; 13A1
+loc_13A4:	
+	mov dx, 1503h	; 13A4
+	mov cl, 8bh	; 13A7
+	int 0e0h	; 13A9
+	ret	; 13AB
+loc_13AC:	
+	cmp cs:byte ptr .1534h, 0ffh	; 13AC
+	je loc_13D2	; 13B2
+	mov al, es:byte ptr [di]	; 13B4
+	call sap_lookup_by_local_num	; 13B7
+	jb loc_13D2	; 13BA
+	mov byte ptr [bx], 1	; 13BC
+	mov ax, word ptr 14h[bx]	; 13BF
+	db 086h, 0c4h ; xchg al, ah	; xchg ah, al              ; 13C2
+	mov word ptr 2[bx], ax	; 13C4
+	mov word ptr 8[bx], di	; 13C7
+	mov word ptr 0ah[bx], es	; 13CA
+	call rec_queue_write_alt	; 13CD
+	jmps loc_13D5	; 13D0
+loc_13D2:	
+	call int29_ack_return_buffer	; 13D2
+loc_13D5:	
+	ret	; 13D5
+rec_deliver_connect_ind:	
+	test es:byte ptr 1[di], 1	; 13D6
+	je loc_13DF	; 13DB
+	jmps loc_1421	; 13DD
+loc_13DF:	
+	mov al, 0	; 13DF
+	cmp al, 0	; 13E1
+	je loc_13F5	; 13E3
+	cmp al, cs:byte ptr .sap_conn_state_base	; 13E5
+	je loc_13F5	; 13EA
+	cmp al, cs:byte ptr .conn_flag_1f0d	; 13EC
+	je loc_13F5	; 13F1
+	jmps loc_1421	; 13F3
+loc_13F5:	
+	mov si, 151fh	; 13F5
+	or al, 1	; 13F8
+	mov byte ptr 2[si], al	; 13FA
+	mov al, 1	; 13FD
+	mov byte ptr 1[si], al	; 13FF
+	mov al, es:byte ptr 2[di]	; 1402
+	mov byte ptr 3[si], al	; 1406
+	mov byte ptr 4[si], 81h	; 1409
+	mov byte ptr 5[si], 0	; 140D
+	mov byte ptr 6[si], 0	; 1411
+	mov byte ptr [si], 2	; 1415
+	push bx	; 1418
+	mov dx, 1503h	; 1419
+	mov cl, 8bh	; 141C
+	int 0e0h	; 141E
+	pop bx	; 1420
+loc_1421:	
+	call int29_ack_return_buffer	; 1421
+	ret	; 1424
+int29_ack_return_buffer:	
+	push ds	; 1425
+	push bx	; 1426
+	mov byte ptr [bx], 0ffh	; 1427
+	int 29h	; 142A
+	pop bx	; 142C
+	pop ds	; 142D
+	ret	; 142E
+rec_match_source_sap:	
+	mov es, cs:word ptr .saved_ds	; 142F
+	push si	; 1434
+	mov di, bx	; mov di, bx               ; 1435
+	add di, 0eh	; 1437
+	mov si, 1545h	; 143A
+	mov cx, MAX_CONNS	; 143D
+	xor al, al	; xor al, al               ; 1440
+loc_1442:	
+	cmp byte ptr [si], 0	; 1442
+	je loc_1455	; 1445
+	push cx	; 1447
+	push di	; 1448
+	push si	; 1449
+	inc si	; 144A
+	mov cx, 3	; 144B
+	repe cmpsw	; 144E
+	pop si	; 1450
+	pop di	; 1451
+	pop cx	; 1452
+	je loc_145F	; 1453
+loc_1455:	
+	add si, 4bh	; 1455
+	inc al	; 1458
+	loop loc_1442	; 145A
+	jmp loc_149C	; 145C
+loc_145F:	
+	pop di	; 145F
+	cmp word ptr 7[si], di	; 1460
+	jne loc_146A	; 1463
+	add si, 7	; 1465
+	jmps loc_149A	; 1468
+loc_146A:	
+	cmp word ptr 29h[si], di	; 146A
+	jne loc_1474	; 146D
+	add si, 29h	; 146F
+	jmps loc_149A	; 1472
+loc_1474:	
+	cmp word ptr 7[si], 0	; 1474
+	jne loc_1486	; 1478
+	mov dx, si	; mov dx, si               ; 147A
+	add si, 7	; 147C
+	mov word ptr 19h[si], dx	; 147F
+	mov word ptr [si], di	; 1482
+	jmps loc_149A	; 1484
+loc_1486:	
+	cmp word ptr 29h[si], 0	; 1486
+	jne loc_1498	; 148A
+	mov dx, si	; mov dx, si               ; 148C
+	add si, 29h	; 148E
+	mov word ptr 19h[si], dx	; 1491
+	mov word ptr [si], di	; 1494
+	jmps loc_149A	; 1496
+loc_1498:	
+	clc	; 1498
+	ret	; 1499
+loc_149A:	
+	stc	; 149A
+	ret	; 149B
+loc_149C:	
+	mov cx, MAX_CONNS	; 149C
+	mov si, 1545h	; 149F
+	xor dl, dl	; xor dl, dl               ; 14A2
+loc_14A4:	
+	cmp byte ptr [si], 0	; 14A4
+	je loc_14B4	; 14A7
+	add si, 4bh	; 14A9
+	inc dl	; 14AC
+	loop loc_14A4	; 14AE
+	pop si	; 14B0
+	clc	; 14B1
+	jmps loc_14D0	; 14B2
+loc_14B4:	
+	push si	; 14B4
+	mov di, si	; mov di, si               ; 14B5
+	mov al, 0ffh	; 14B7
+	stosb	; 14B9
+	mov si, bx	; mov si, bx               ; 14BA
+	add si, 0eh	; 14BC
+	mov cx, 3	; 14BF
+	rep movsw	; 14C2
+	pop si	; 14C4
+	mov word ptr 19h[di], si	; 14C5
+	pop si	; 14C8
+	mov word ptr [di], si	; 14C9
+	mov si, di	; mov si, di               ; 14CB
+	mov al, dl	; mov al, dl               ; 14CD
+	stc	; 14CF
+loc_14D0:	
+	ret	; 14D0
+rec_queue_write_client:	
+	mov ax, word ptr 4[si]	; 14D1
+	mov cs:word ptr .1515h, ax	; 14D4
+	mov cs:word ptr .151bh, di	; 14D8
+	mov cs:word ptr .151dh, es	; 14DD
+	jmps loc_14F5	; 14E2
+rec_queue_write_alt:	
+	mov ax, word ptr 2[si]	; 14E4
+	mov cs:word ptr .1515h, ax	; 14E7
+	mov cs:word ptr .151bh, bx	; 14EB
+	mov cs:word ptr .151dh, ds	; 14F0
+loc_14F5:	
+	push bx	; 14F5
+	push di	; 14F6
+	push si	; 14F7
+	mov dx, 1513h	; 14F8
+	mov cl, 8bh	; 14FB
+	int 0e0h	; 14FD
+	pop si	; 14FF
+	pop di	; 1500
+	pop bx	; 1501
+	ret	; 1502
+
+; REC Internal Queue & Scratch State (50 bytes)
+qpb_rec_internal:	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 1Fh, 15h, 58h, 4Dh, 49h, 54h, 5Fh, 52h, 45h, 51h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 1Bh, 15h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 0FFh	
+
+; ---------------------------------------------------------------------------
+; SAP State Tables & Connection Tables (0x1535..)
+; ---------------------------------------------------------------------------
+	db 06h, 0D0h, 37h, 3Eh, 38h, 06h, 54h, 38h, 86h, 38h	
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -113,232 +1879,7 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0fah, 0bch, 064h, 2, 08ch, 0c8h, 08eh, 0d0h, 0fbh, 02eh
-	db 08ch, 01eh, 02fh, 056h, 0e8h, 059h, 031h, 0bah, 0beh, 00bh, 0b1h, 087h, 0cdh, 0e0h, 0bah, 0aeh
-	db 00bh, 0b1h, 087h, 0cdh, 0e0h, 0b1h, 089h, 0bah, 0aeh, 00bh, 0cdh, 0e0h, 02eh, 08ah, 01eh, 0d6h
-	db 00bh, 080h, 0fbh, 9, 077h, 0efh, 032h, 0ffh, 0d1h, 0e3h, 081h, 0c3h, 062h, 7, 0ffh, 017h
-	db 0ebh, 0e3h, 076h, 7, 023h, 8, 0d4h, 8, 041h, 9, 06bh, 9, 0cdh, 9, 0b8h, 00ah
-	db 022h, 00bh, 035h, 00bh, 066h, 00bh, 0bbh, 0d7h, 00bh, 08ah, 7, 03ch, 0, 074h, 4, 03ch
-	db 03fh, 07eh, 5, 0b0h, 8, 0e9h, 088h, 0, 0b1h, 2, 0d2h, 027h, 032h, 0c0h, 0e8h, 028h
-	db 04fh, 073h, 5, 0b0h, 7, 0e9h, 078h, 0, 056h, 08ah, 7, 0e8h, 01bh, 04fh, 05fh, 072h
-	db 5, 0b0h, 6, 0e9h, 06ah, 0, 083h, 07fh, 6, 02eh, 07eh, 5, 0b0h, 9, 0e9h, 05fh
-	db 0, 08bh, 0f3h, 02eh, 08eh, 6, 02fh, 056h, 0b9h, 3, 0, 057h, 09ch, 0fah, 0f3h, 0a5h
-	db 09dh, 05fh, 080h, 07fh, 1, 0, 074h, 5, 0b0h, 0, 0e9h, 043h, 0, 01eh, 0c5h, 077h
-	db 8, 026h, 08ah, 7, 088h, 4, 088h, 044h, 1, 0c6h, 044h, 2, 3, 0c6h, 044h, 3
-	db 0, 026h, 08bh, 04fh, 6, 026h, 089h, 04dh, 9, 057h, 083h, 0c7h, 00bh, 056h, 051h, 0f3h
-	db 0a4h, 059h, 05eh, 0c6h, 044h, 3, 1, 05fh, 057h, 083h, 0c7h, 039h, 0f3h, 0a4h, 05eh, 01fh
-	db 0bah, 0beh, 00bh, 0bfh, 0e5h, 00bh, 0e8h, 0f4h, 04eh, 0c7h, 044h, 7, 014h, 0, 0b0h, 0
-	db 0c4h, 07fh, 8, 026h, 0c6h, 045h, 1, 0, 026h, 088h, 045h, 2, 08bh, 047h, 4, 0e8h
-	db 076h, 3, 0c3h, 0bbh, 0d7h, 00bh, 0c4h, 077h, 1, 026h, 0c6h, 044h, 1, 1, 026h, 0c6h
-	db 044h, 2, 0, 056h, 6, 0b1h, 2, 0d2h, 027h, 08ah, 7, 0e8h, 07bh, 04eh, 072h, 00eh
-	db 08bh, 044h, 4, 050h, 0e8h, 00ah, 0, 058h, 7, 05fh, 0e8h, 04bh, 3, 0c3h, 7, 05eh
-	db 0c3h, 09ch, 0fah, 080h, 07ch, 067h, 0ffh, 075h, 00ch, 09dh, 056h, 0b1h, 08dh, 0bah, 1, 0
-	db 0cdh, 0e0h, 05eh, 0ebh, 0ech, 08ah, 054h, 1, 08bh, 0feh, 02eh, 08eh, 6, 02fh, 056h, 0b9h
-	db 068h, 0, 032h, 0c0h, 0f3h, 0aah, 080h, 0fah, 1, 074h, 027h, 0b9h, 064h, 0, 0bfh, 045h
-	db 015h, 057h, 056h, 039h, 075h, 7, 075h, 8, 083h, 0c7h, 7, 0e8h, 016h, 0, 0ebh, 00bh
-	db 039h, 075h, 029h, 075h, 6, 083h, 0c7h, 029h, 0e8h, 9, 0, 05eh, 05fh, 083h, 0c7h, 04bh
-	db 0e2h, 0dfh, 09dh, 0c3h, 051h, 050h, 083h, 07dh, 00eh, 0, 075h, 6, 083h, 07dh, 00ch, 0
-	db 074h, 7, 057h, 08bh, 0f7h, 0e8h, 07ah, 049h, 05fh, 083h, 07dh, 9, 0, 075h, 6, 083h
-	db 07dh, 7, 0, 074h, 7, 057h, 08bh, 0f7h, 0e8h, 04bh, 04ah, 05fh, 058h, 0b9h, 022h, 0
-	db 0f3h, 0aah, 059h, 0c3h, 0bbh, 0d7h, 00bh, 0b1h, 2, 0d2h, 067h, 1, 0d2h, 027h, 08ah, 047h
-	db 1, 0e8h, 0d5h, 04dh, 072h, 03ch, 080h, 07ch, 1, 1, 075h, 03bh, 081h, 07fh, 8, 034h
-	db 4, 077h, 030h, 0c4h, 07fh, 00ah, 026h, 088h, 045h, 1, 08ah, 7, 026h, 088h, 5, 026h
-	db 0c6h, 045h, 2, 3, 02eh, 08eh, 6, 02fh, 056h, 0bfh, 0e5h, 00bh, 0b0h, 1, 0aah, 056h
-	db 08bh, 0f3h, 083h, 0c6h, 2, 0b9h, 6, 0, 0f3h, 0a5h, 05eh, 08bh, 044h, 4, 0abh, 0e8h
-	db 06eh, 2, 0c3h, 0b0h, 9, 0ebh, 2, 0b0h, 5, 0c4h, 07fh, 00ah, 08ah, 027h, 026h, 088h
-	db 025h, 026h, 0c6h, 045h, 1, 2, 026h, 088h, 045h, 2, 08bh, 044h, 4, 0e8h, 058h, 2
-	db 0c3h, 0bbh, 0d7h, 00bh, 0b1h, 2, 0d2h, 067h, 7, 0d2h, 067h, 6, 08ah, 047h, 7, 072h
-	db 019h, 0c4h, 07fh, 00ah, 08ah, 047h, 6, 026h, 088h, 5, 026h, 0c6h, 045h, 1, 3, 026h
-	db 0c6h, 045h, 2, 0ffh, 08bh, 044h, 4, 0e8h, 02eh, 2, 0c3h, 0bbh, 0d7h, 00bh, 0b1h, 2
-	db 0d2h, 067h, 1, 0d2h, 027h, 08ah, 047h, 1, 0e8h, 03eh, 04dh, 072h, 036h, 081h, 07fh, 8
-	db 034h, 4, 077h, 030h, 0c4h, 07fh, 00ah, 026h, 088h, 045h, 1, 08ah, 7, 026h, 088h, 5
-	db 026h, 0c6h, 045h, 2, 0f3h, 02eh, 08eh, 6, 02fh, 056h, 0bfh, 0e5h, 00bh, 0b0h, 1, 0aah
-	db 056h, 08bh, 0f3h, 083h, 0c6h, 2, 0b9h, 6, 0, 0f3h, 0a5h, 05eh, 08bh, 044h, 4, 0abh
-	db 0e8h, 0ddh, 1, 0c3h, 0c4h, 07fh, 00ah, 08ah, 027h, 026h, 088h, 025h, 026h, 0c6h, 045h, 1
-	db 4, 026h, 0c6h, 045h, 2, 9, 08bh, 044h, 4, 0e8h, 0cch, 1, 0c3h, 0bbh, 0d7h, 00bh
-	db 0b1h, 2, 0d2h, 067h, 2, 0d2h, 067h, 1, 08ah, 047h, 2, 0e8h, 0dbh, 04ch, 073h, 3
-	db 0e9h, 07fh, 0, 080h, 07ch, 1, 0, 074h, 5, 0b0h, 4, 0e9h, 075h, 0, 081h, 07fh
-	db 3, 034h, 4, 076h, 5, 0b0h, 9, 0e9h, 069h, 0, 08ah, 7, 0e8h, 0d4h, 04ch, 073h
-	db 5, 0b0h, 1, 0e9h, 05dh, 0, 053h, 032h, 0ffh, 08ah, 05ch, 2, 02eh, 0ffh, 0a7h, 011h
-	db 00ah, 024h, 00ah, 02bh, 00ah, 041h, 00ah, 01dh, 00ah, 024h, 00ah, 01dh, 00ah, 05bh, 08bh, 034h
-	db 0b0h, 2, 0ebh, 03fh, 05bh, 08bh, 034h, 0b0h, 1, 0ebh, 038h, 05bh, 0e8h, 052h, 0, 089h
-	db 07ch, 01dh, 08ch, 044h, 01fh, 08bh, 047h, 3, 089h, 044h, 01bh, 0c6h, 044h, 2, 00ah, 0ebh
-	db 021h, 05bh, 0e8h, 03ch, 0, 089h, 07ch, 015h, 08ch, 044h, 017h, 08bh, 047h, 3, 089h, 044h
-	db 013h, 0c6h, 044h, 010h, 5, 0c6h, 044h, 2, 6, 0bah, 0beh, 00bh, 0bfh, 0e5h, 00bh, 0e8h
-	db 0e7h, 04ch, 0c3h, 0c4h, 07fh, 5, 0b1h, 2, 026h, 0d2h, 02dh, 026h, 088h, 045h, 2, 026h
-	db 0c6h, 045h, 1, 5, 08ah, 047h, 1, 026h, 088h, 5, 08bh, 044h, 4, 0e8h, 018h, 1
-	db 0c3h, 0c4h, 07fh, 5, 08ah, 047h, 1, 026h, 088h, 5, 08ah, 047h, 2, 026h, 088h, 045h
-	db 1, 026h, 0c6h, 045h, 2, 3, 026h, 0c6h, 045h, 3, 3, 08ah, 044h, 011h, 026h, 088h
-	db 045h, 4, 08ah, 044h, 4, 026h, 088h, 045h, 5, 080h, 07ch, 011h, 0, 074h, 5, 0feh
-	db 04ch, 011h, 0ebh, 3, 0feh, 044h, 011h, 0c3h, 0bbh, 0d7h, 00bh, 0b1h, 2, 0d2h, 067h, 2
-	db 0d2h, 067h, 1, 08ah, 047h, 2, 0e8h, 0f0h, 04bh, 072h, 056h, 056h, 050h, 08ah, 7, 0e8h
-	db 1, 04ch, 072h, 033h, 09ch, 0fah, 080h, 07ch, 2, 8, 075h, 02ah, 08bh, 0feh, 02eh, 08eh
-	db 6, 02fh, 056h, 0b9h, 022h, 0, 032h, 0c0h, 0f3h, 0aah, 09dh, 0c4h, 07fh, 5, 026h, 0c6h
-	db 045h, 1, 6, 026h, 0c6h, 045h, 2, 0, 058h, 05eh, 03ch, 8, 074h, 023h, 08bh, 044h
-	db 4, 0e8h, 094h, 0, 0ebh, 01bh, 09dh, 058h, 05eh, 08bh, 044h, 4, 050h, 0e8h, 041h, 0fdh
-	db 0c4h, 07fh, 5, 026h, 0c6h, 045h, 1, 6, 026h, 0c6h, 045h, 2, 00ah, 058h, 0e8h, 077h
-	db 0, 0c3h, 0bfh, 0beh, 00bh, 0c7h, 045h, 6, 0d6h, 00bh, 057h, 0e8h, 062h, 0, 05fh, 0c7h
-	db 045h, 6, 0e5h, 00bh, 0c3h, 0bbh, 0d7h, 00bh, 0b9h, 064h, 0, 032h, 0c0h, 0c4h, 03fh, 0beh
-	db 045h, 015h, 047h, 080h, 03ch, 0, 074h, 00dh, 046h, 051h, 0b9h, 3, 0, 0f3h, 0a5h, 083h
-	db 0eeh, 7, 059h, 0feh, 0c0h, 083h, 0c6h, 04bh, 0e2h, 0e9h, 0c4h, 03fh, 026h, 088h, 5, 08bh
-	db 047h, 4, 0e8h, 033h, 0, 0c3h, 0bbh, 0d7h, 00bh, 0c4h, 03fh, 0beh, 07ch, 033h, 0b9h, 4
-	db 0, 0f3h, 0a5h, 02eh, 0a1h, 041h, 015h, 0abh, 02eh, 0a1h, 012h, 00eh, 0abh, 02eh, 0a1h, 043h
-	db 015h, 0abh, 02eh, 0a1h, 03fh, 015h, 0abh, 0c4h, 03fh, 08bh, 047h, 4, 0e8h, 9, 0, 0c3h
-	db 0bah, 0beh, 00bh, 0b1h, 08bh, 0cdh, 0e0h, 0c3h, 02eh, 0a3h, 0d0h, 00bh, 02eh, 089h, 03eh, 0f4h
-	db 00bh, 02eh, 08ch, 6, 0f6h, 00bh, 0bah, 0ceh, 00bh, 0b1h, 08bh, 0cdh, 0e0h, 0c3h, 0, 0
-	db 0, 0, 0, 0, 0d6h, 00bh, 06ch, 069h, 06eh, 06bh, 05fh, 072h, 065h, 071h, 0, 0
-	db 0, 0, 0, 0, 0e5h, 00bh, 058h, 04dh, 049h, 054h, 05fh, 052h, 045h, 051h, 0, 0
-	db 0, 0, 0, 0, 0f4h, 00bh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0fah, 08ch, 0c8h, 08eh, 0d0h, 0bch, 024h, 7
-	db 0fbh, 0b1h, 087h, 0bah, 0e7h, 00dh, 0cdh, 0e0h, 0b1h, 089h, 0bah, 0e7h, 00dh, 0cdh, 0e0h, 02eh
-	db 0a0h, 3, 00eh, 03ch, 7, 07fh, 0f1h, 032h, 0e4h, 08bh, 0f0h, 0d1h, 0e6h, 0bbh, 4, 00eh
-	db 02eh, 0ffh, 0a4h, 025h, 00ch, 035h, 00ch, 098h, 00ch, 0c7h, 00ch, 0ddh, 00ch, 062h, 00ch, 0efh
-	db 00ch, 8, 00ch, 0f5h, 00ch, 09ch, 0fah, 08bh, 037h, 080h, 07ch, 021h, 1, 075h, 01fh, 08ah
-	db 047h, 2, 03ah, 044h, 011h, 075h, 017h, 0c6h, 044h, 021h, 2, 09dh, 056h, 0e8h, 0e6h, 0
-	db 0e8h, 027h, 1, 05eh, 0e8h, 08ch, 045h, 0c6h, 044h, 021h, 1, 0e9h, 0aah, 0ffh, 09dh, 0e9h
-	db 0a6h, 0ffh, 09ch, 0fah, 08bh, 037h, 080h, 07ch, 021h, 1, 075h, 0f2h, 080h, 07ch, 2, 2
-	db 074h, 6, 080h, 07ch, 2, 00ah, 075h, 0e6h, 0c6h, 044h, 021h, 2, 09dh, 056h, 0e8h, 0b5h
-	db 0, 0beh, 09ch, 033h, 08ah, 047h, 2, 088h, 044h, 4, 0e8h, 0edh, 0, 05eh, 0e8h, 052h
-	db 045h, 0c6h, 044h, 021h, 1, 0e9h, 070h, 0ffh, 053h, 0e8h, 0b5h, 0, 05bh, 0c4h, 077h, 8
-	db 0b1h, 2, 026h, 0d2h, 02ch, 026h, 08ah, 044h, 2, 026h, 0c6h, 044h, 2, 0, 03ch, 3
-	db 075h, 7, 026h, 0c6h, 044h, 1, 2, 0ebh, 5, 026h, 0c6h, 044h, 1, 4, 08bh, 047h
-	db 00ch, 0e8h, 00dh, 1, 0e9h, 041h, 0ffh, 08bh, 0f3h, 0e8h, 0a0h, 0, 0bfh, 09ch, 033h, 0b9h
-	db 3, 0, 0f3h, 0a5h, 0b9h, 6, 0, 0e8h, 0a0h, 0, 0e9h, 02bh, 0ffh, 053h, 0e8h, 070h
-	db 0, 05bh, 08bh, 047h, 00ch, 01eh, 050h, 0cdh, 029h, 083h, 0c4h, 4, 0e9h, 019h, 0ffh, 0e8h
-	db 05fh, 0, 0e9h, 013h, 0ffh, 053h, 02eh, 0c7h, 6, 086h, 033h, 5, 080h, 0b8h, 0, 1
-	db 0e8h, 5, 04bh, 08ch, 0d8h, 5, 050h, 0, 08eh, 0c0h, 0bah, 016h, 0, 0e8h, 01ah, 04bh
-	db 05bh, 0c4h, 037h, 026h, 0c6h, 4, 7, 02eh, 0a1h, 08ah, 033h, 026h, 089h, 044h, 1, 08bh
-	db 047h, 4, 0e8h, 0ach, 0, 02eh, 0c7h, 6, 08ah, 033h, 094h, 033h, 02eh, 0c7h, 6, 084h
-	db 033h, 0, 0, 0e9h, 0d2h, 0feh, 056h, 08bh, 074h, 019h, 046h, 0e8h, 02eh, 0, 05eh, 057h
-	db 01eh, 08bh, 04ch, 013h, 051h, 0c5h, 074h, 015h, 0bfh, 09ch, 033h, 0f3h, 0a4h, 059h, 01fh, 05fh
-	db 0c3h, 08bh, 0f3h, 0e8h, 016h, 0, 0bfh, 09ch, 033h, 057h, 01eh, 08bh, 04fh, 6, 0c5h, 077h
-	db 8, 0f3h, 0a4h, 01fh, 05fh, 08bh, 04fh, 6, 0e8h, 00fh, 0, 0c3h, 02eh, 08eh, 6, 02fh
-	db 056h, 0bfh, 08ch, 033h, 0b9h, 3, 0, 0f3h, 0a5h, 0c3h, 086h, 0cdh, 02eh, 089h, 00eh, 092h
-	db 033h, 086h, 0cdh, 083h, 0f9h, 02eh, 073h, 3, 0b9h, 02eh, 0, 081h, 0c9h, 0, 080h, 02eh
-	db 089h, 00eh, 094h, 033h, 02eh, 0c7h, 6, 086h, 033h, 4, 080h, 02eh, 0c6h, 6, 014h, 00eh
-	db 2, 0b8h, 0, 1, 0e8h, 061h, 04ah, 08ch, 0d8h, 5, 050h, 0, 08eh, 0c0h, 0bah, 016h
-	db 0, 0e8h, 076h, 04ah, 02eh, 0ffh, 6, 012h, 00eh, 02eh, 0a1h, 084h, 033h, 02eh, 0c7h, 6
-	db 084h, 033h, 0, 0, 0a9h, 0, 0a0h, 075h, 7, 02eh, 0feh, 00eh, 014h, 00eh, 075h, 0d1h
-	db 0c3h, 02eh, 0a3h, 0f9h, 00dh, 02eh, 089h, 036h, 0ffh, 00dh, 02eh, 08ch, 6, 1, 00eh, 0bah
-	db 0f7h, 00dh, 0b1h, 08bh, 0cdh, 0e0h, 0c3h, 0, 0, 0, 0, 0, 0, 3, 00eh, 058h
-	db 04dh, 049h, 054h, 05fh, 052h, 045h, 051h, 0, 0, 0, 0, 0, 0, 0ffh, 00dh, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0fah, 08ch, 0c8h, 08eh, 0d0h, 0bch, 0c4h, 4, 0fbh, 0bah, 3
-	db 015h, 0b1h, 087h, 0cdh, 0e0h, 09ch, 0fah, 02eh, 0c6h, 6, 0a4h, 053h, 0ffh, 02eh, 0c6h, 6
-	db 0f8h, 032h, 0, 02eh, 0c6h, 6, 060h, 033h, 0, 09dh, 08ch, 0d8h, 5, 02ah, 0, 08eh
-	db 0c0h, 0bah, 017h, 0, 0e8h, 0e3h, 049h, 09ch, 0fah, 02eh, 0c6h, 6, 0a4h, 053h, 0, 02eh
-	db 0c6h, 6, 0f8h, 032h, 0ffh, 02eh, 0c6h, 6, 060h, 033h, 0ffh, 02eh, 080h, 03eh, 0b8h, 056h
-	db 0ffh, 074h, 4, 09dh, 0e9h, 09ch, 0, 02eh, 0c6h, 6, 0b8h, 056h, 0, 033h, 0c9h, 02eh
-	db 087h, 00eh, 02eh, 015h, 0bbh, 0, 0, 02eh, 087h, 01eh, 030h, 015h, 02eh, 0c7h, 6, 032h
-	db 015h, 0, 0, 09dh, 02eh, 1, 00eh, 041h, 015h, 00bh, 0c9h, 074h, 3, 0e8h, 0ach, 1
-	db 02eh, 080h, 03eh, 034h, 015h, 0, 074h, 06bh, 09ch, 0fah, 02eh, 080h, 03eh, 035h, 015h, 0
-	db 074h, 8, 02eh, 080h, 03eh, 03ah, 015h, 0, 075h, 012h, 02eh, 080h, 03eh, 0b8h, 056h, 0ffh
-	db 074h, 0b5h, 09dh, 0b1h, 08dh, 0bah, 1, 0, 0cdh, 0e0h, 0ebh, 0dch, 02eh, 08bh, 036h, 036h
-	db 015h, 02eh, 08bh, 03eh, 03bh, 015h, 089h, 07ch, 6, 02eh, 089h, 036h, 07ah, 033h, 02eh, 0c6h
-	db 6, 035h, 015h, 0, 02eh, 0c7h, 6, 036h, 015h, 0, 0, 02eh, 0c7h, 6, 038h, 015h
-	db 0, 0, 02eh, 0c6h, 6, 03ah, 015h, 0, 02eh, 0c7h, 6, 03bh, 015h, 0, 0, 02eh
-	db 0c7h, 6, 03dh, 015h, 0, 0, 02eh, 0c6h, 6, 034h, 015h, 0, 09dh, 0b8h, 010h, 0
-	db 0e8h, 5, 049h, 032h, 0c0h, 02eh, 086h, 6, 0b7h, 056h, 03ch, 0, 075h, 3, 0e9h, 014h
-	db 0ffh, 0a8h, 1, 074h, 5, 050h, 0e8h, 023h, 0, 058h, 0a8h, 2, 074h, 5, 050h, 0e8h
-	db 087h, 0, 058h, 0a8h, 4, 074h, 8, 050h, 0beh, 091h, 032h, 0e8h, 4, 1, 058h, 0a8h
-	db 8, 074h, 6, 0beh, 0f9h, 032h, 0e8h, 0f9h, 0, 0e9h, 0e9h, 0feh, 0e8h, 051h, 043h, 00bh
-	db 0c9h, 075h, 1, 0c3h, 051h, 08bh, 07ch, 00ch, 057h, 080h, 07ch, 2, 2, 074h, 040h, 080h
-	db 07ch, 2, 00ah, 074h, 03ah, 0feh, 04ch, 010h, 074h, 010h, 0bfh, 01fh, 015h, 0bah, 3, 015h
-	db 02eh, 0ffh, 6, 043h, 015h, 0e8h, 0e1h, 047h, 0ebh, 03ah, 0c4h, 07ch, 015h, 0b1h, 2, 026h
-	db 0d2h, 02dh, 026h, 0c6h, 045h, 1, 5, 026h, 0c6h, 045h, 2, 1, 056h, 08bh, 034h, 0e8h
-	db 04fh, 5, 05eh, 0e8h, 090h, 043h, 0c6h, 044h, 2, 8, 0e8h, 03bh, 0, 0ebh, 015h, 0feh
-	db 04ch, 010h, 074h, 00ah, 02eh, 0ffh, 6, 043h, 015h, 0e8h, 0c7h, 047h, 0ebh, 6, 0e8h, 075h
-	db 043h, 0e8h, 024h, 0, 05eh, 059h, 0e2h, 09ch, 0c3h, 0e8h, 0c6h, 043h, 00bh, 0c9h, 075h, 1
-	db 0c3h, 051h, 08bh, 07ch, 7, 057h, 0e8h, 00fh, 0, 0c7h, 044h, 7, 0, 0, 0c7h, 044h
-	db 9, 0, 0, 05eh, 059h, 0e2h, 0eah, 0c3h, 032h, 0ffh, 08ah, 05ch, 2, 02eh, 0ffh, 0a7h
-	db 0d2h, 00fh, 017h, 010h, 017h, 010h, 017h, 010h, 0f9h, 00fh, 017h, 010h, 0deh, 00fh, 0c4h, 07ch
-	db 01dh, 0b1h, 2, 026h, 0d2h, 02dh, 026h, 0c6h, 045h, 1, 5, 026h, 0c6h, 045h, 2, 1
-	db 056h, 08bh, 034h, 0e8h, 0dbh, 4, 05eh, 0ebh, 01eh, 056h, 0e8h, 035h, 042h, 05eh, 0c4h, 07ch
-	db 015h, 0b1h, 2, 026h, 0d2h, 02dh, 026h, 0c6h, 045h, 1, 5, 026h, 0c6h, 045h, 2, 1
-	db 056h, 08bh, 034h, 0e8h, 0bbh, 4, 05eh, 0c6h, 044h, 2, 8, 0e8h, 0feh, 047h, 088h, 044h
-	db 4, 0c6h, 044h, 3, 0, 08bh, 0deh, 083h, 0c3h, 3, 056h, 08bh, 034h, 0e8h, 0b4h, 4
-	db 05eh, 0c3h, 0bah, 3, 015h, 0bfh, 01fh, 015h, 0e8h, 0c2h, 046h, 0c3h, 051h, 08bh, 077h, 4
-	db 056h, 08bh, 077h, 6, 0f7h, 4, 0, 080h, 075h, 5, 0e8h, 0d8h, 3, 0ebh, 03fh, 08bh
-	db 07ch, 4, 08bh, 044h, 6, 057h, 0b9h, 4, 0, 0f8h, 0d1h, 0d8h, 0d1h, 0dfh, 0e2h, 0f9h
-	db 08eh, 0c7h, 05fh, 081h, 0e7h, 00fh, 0, 026h, 080h, 07dh, 2, 3, 075h, 5, 0e8h, 022h
-	db 0, 0ebh, 01bh, 026h, 080h, 07dh, 2, 0f3h, 075h, 5, 0e8h, 0a8h, 2, 0ebh, 00fh, 026h
-	db 080h, 07dh, 2, 0bfh, 075h, 5, 0e8h, 04dh, 3, 0ebh, 3, 0e8h, 097h, 3, 05bh, 059h
-	db 0e2h, 0aah, 0c3h, 026h, 08ah, 5, 0e8h, 020h, 046h, 073h, 6, 0e8h, 087h, 3, 0e9h, 027h
-	db 0, 08bh, 047h, 014h, 086h, 0c4h, 089h, 047h, 2, 089h, 07fh, 8, 08ch, 047h, 00ah, 080h
-	db 07ch, 1, 0, 074h, 014h, 02eh, 080h, 03eh, 034h, 015h, 0ffh, 075h, 5, 0e8h, 065h, 3
-	db 0ebh, 6, 0c6h, 7, 2, 0e8h, 01ch, 4, 0c3h, 053h, 032h, 0ffh, 026h, 08ah, 05dh, 3
-	db 080h, 0fbh, 4, 07eh, 3, 0e9h, 011h, 0, 0d1h, 0e3h, 02eh, 0ffh, 0a7h, 0dfh, 010h, 0edh
-	db 010h, 08bh, 011h, 0f4h, 011h, 070h, 012h, 0cfh, 012h, 0e8h, 039h, 3, 0c3h, 08bh, 044h, 011h
-	db 026h, 023h, 045h, 6, 075h, 3, 0e9h, 08dh, 0, 05bh, 057h, 6, 0e8h, 030h, 3, 7
-	db 05fh, 072h, 4, 053h, 0e9h, 07fh, 0, 0c6h, 7, 3, 088h, 047h, 1, 053h, 032h, 0ffh
-	db 08ah, 05ch, 2, 02eh, 0ffh, 0a7h, 018h, 011h, 043h, 011h, 024h, 011h, 024h, 011h, 024h, 011h
-	db 086h, 011h, 024h, 011h, 0e8h, 0efh, 041h, 026h, 08ah, 045h, 5, 00ah, 0c0h, 075h, 3, 0e9h
-	db 042h, 0, 03ah, 044h, 3, 073h, 3, 0e9h, 03ah, 0, 088h, 044h, 3, 0e8h, 085h, 041h
-	db 0e9h, 043h, 0, 02eh, 080h, 03eh, 034h, 015h, 0ffh, 074h, 03bh, 05bh, 056h, 08bh, 034h, 0e8h
-	db 092h, 3, 05eh, 0c6h, 044h, 2, 2, 0c6h, 044h, 010h, 5, 08bh, 01ch, 08bh, 047h, 9
-	db 089h, 044h, 013h, 083h, 0c3h, 039h, 089h, 05ch, 015h, 08ch, 05ch, 017h, 0e8h, 0f4h, 045h, 0e8h
-	db 053h, 041h, 0ebh, 016h, 080h, 07ch, 2, 2, 074h, 6, 080h, 07ch, 2, 00ah, 075h, 3
-	db 0e8h, 0afh, 040h, 0e8h, 042h, 0feh, 05bh, 0e8h, 09bh, 2, 0c3h, 05bh, 057h, 6, 0e8h, 09eh
-	db 2, 7, 05fh, 072h, 4, 053h, 0e9h, 056h, 0, 0c6h, 7, 3, 088h, 047h, 1, 053h
-	db 032h, 0ffh, 08ah, 05ch, 2, 02eh, 0ffh, 0a7h, 0aah, 011h, 0b6h, 011h, 0e0h, 011h, 0e9h, 011h
-	db 0e9h, 011h, 0efh, 011h, 0e0h, 011h, 02eh, 080h, 03eh, 034h, 015h, 0ffh, 074h, 031h, 026h, 08ah
-	db 065h, 5, 088h, 064h, 3, 026h, 08ah, 065h, 4, 088h, 064h, 4, 0c6h, 044h, 2, 4
-	db 05bh, 0e8h, 0bbh, 045h, 056h, 08bh, 034h, 0e8h, 00ah, 3, 05eh, 0e8h, 0e7h, 040h, 0ebh, 013h
-	db 026h, 08ah, 065h, 4, 0e8h, 0a8h, 045h, 0ebh, 6, 0e8h, 02ah, 041h, 0e8h, 0d9h, 0fdh, 05bh
-	db 0e8h, 032h, 2, 0c3h, 026h, 08ah, 045h, 5, 0e8h, 0d8h, 044h, 072h, 054h, 026h, 08ah, 045h
-	db 4, 088h, 044h, 4, 032h, 0ffh, 08ah, 05ch, 2, 02eh, 0ffh, 0a7h, 00eh, 012h, 051h, 012h
-	db 047h, 012h, 051h, 012h, 051h, 012h, 051h, 012h, 01ah, 012h, 0e8h, 039h, 0, 0e8h, 012h, 040h
-	db 056h, 02eh, 08eh, 6, 02fh, 056h, 08bh, 0feh, 083h, 0c6h, 01bh, 083h, 0c7h, 013h, 0b9h, 3
-	db 0, 0f3h, 0a5h, 05eh, 0c6h, 044h, 010h, 5, 0c6h, 044h, 2, 6, 0bfh, 01fh, 015h, 0bah
-	db 3, 015h, 0e8h, 4, 045h, 0ebh, 00ah, 0e8h, 00ch, 0, 0e8h, 0e5h, 03fh, 0c6h, 044h, 2
-	db 4, 05bh, 0e8h, 0d0h, 1, 0c3h, 09ch, 0fah, 080h, 07ch, 021h, 2, 074h, 6, 0c6h, 044h
-	db 021h, 0, 09dh, 0c3h, 09dh, 060h, 0b1h, 08dh, 0bah, 0, 0, 0cdh, 0e0h, 061h, 0ebh, 0e6h
-	db 02eh, 080h, 03eh, 034h, 015h, 0ffh, 074h, 052h, 05bh, 0c6h, 7, 4, 026h, 08ah, 045h, 5
-	db 088h, 047h, 1, 053h, 0e8h, 04ch, 044h, 072h, 041h, 08ah, 05ch, 2, 032h, 0ffh, 02eh, 0ffh
-	db 0a7h, 093h, 012h, 0cah, 012h, 0cah, 012h, 09fh, 012h, 09fh, 012h, 0cah, 012h, 0cah, 012h, 08ah
-	db 044h, 012h, 026h, 08ah, 065h, 4, 03ah, 0c4h, 075h, 01bh, 080h, 07ch, 012h, 0, 074h, 5
-	db 0feh, 04ch, 012h, 0ebh, 3, 0feh, 044h, 012h, 05bh, 0e8h, 0e7h, 044h, 056h, 08bh, 034h, 0e8h
-	db 022h, 2, 05eh, 0ebh, 9, 05bh, 053h, 0e8h, 0d9h, 044h, 05bh, 0e8h, 057h, 1, 0c3h, 026h
-	db 08ah, 045h, 5, 0e8h, 0fdh, 043h, 072h, 048h, 08ah, 044h, 011h, 026h, 032h, 045h, 4, 074h
-	db 03fh, 080h, 07ch, 2, 6, 075h, 039h, 09ch, 0fah, 080h, 07ch, 021h, 2, 074h, 7, 0c6h
-	db 044h, 021h, 0, 09dh, 0ebh, 00ch, 09dh, 060h, 0b1h, 08dh, 0bah, 0, 0, 0cdh, 0e0h, 061h
-	db 0ebh, 0e5h, 0e8h, 02dh, 03fh, 0c4h, 07ch, 015h, 0b1h, 2, 026h, 0d2h, 02dh, 026h, 0c6h, 045h
-	db 1, 5, 026h, 0c6h, 045h, 2, 0, 0c6h, 044h, 2, 4, 08bh, 034h, 0e8h, 0b1h, 1
-	db 05bh, 0e8h, 1, 1, 0c3h, 026h, 0f6h, 045h, 1, 1, 074h, 3, 0e9h, 07dh, 0, 026h
-	db 08ah, 025h, 080h, 0fch, 0, 074h, 014h, 02eh, 03ah, 026h, 091h, 032h, 074h, 00dh, 02eh, 03ah
-	db 026h, 0f9h, 032h, 074h, 6, 0e8h, 0ddh, 0, 0e9h, 08ah, 0, 080h, 0cch, 1, 026h, 08ah
-	db 045h, 1, 026h, 088h, 5, 026h, 088h, 065h, 1, 6, 057h, 02eh, 08eh, 6, 02fh, 056h
-	db 0bfh, 01fh, 015h, 02eh, 080h, 03eh, 034h, 015h, 0ffh, 074h, 4, 0b0h, 3, 0ebh, 2, 0b0h
-	db 2, 0aah, 08bh, 0f3h, 083h, 0c6h, 00eh, 0b9h, 3, 0, 0f3h, 0a5h, 02eh, 080h, 03eh, 034h
-	db 015h, 0ffh, 074h, 012h, 08bh, 047h, 014h, 086h, 0c4h, 0abh, 058h, 0abh, 058h, 0abh, 08bh, 0c3h
-	db 0abh, 0c6h, 7, 0ffh, 0ebh, 00eh, 08ch, 0d8h, 05eh, 01fh, 050h, 0b9h, 3, 0, 0f3h, 0a4h
-	db 01fh, 0e8h, 081h, 0, 0bah, 3, 015h, 0b1h, 08bh, 0cdh, 0e0h, 0c3h, 02eh, 080h, 03eh, 034h
-	db 015h, 0ffh, 074h, 01eh, 026h, 08ah, 5, 0e8h, 0ffh, 042h, 072h, 016h, 0c6h, 7, 1, 08bh
-	db 047h, 014h, 086h, 0c4h, 089h, 047h, 2, 089h, 07fh, 8, 08ch, 047h, 00ah, 0e8h, 014h, 1
-	db 0ebh, 3, 0e8h, 050h, 0, 0c3h, 026h, 0f6h, 045h, 1, 1, 074h, 2, 0ebh, 042h, 0b0h
-	db 0, 03ch, 0, 074h, 010h, 02eh, 03ah, 6, 091h, 032h, 074h, 9, 02eh, 03ah, 6, 0f9h
-	db 032h, 074h, 2, 0ebh, 02ch, 0beh, 01fh, 015h, 00ch, 1, 088h, 044h, 2, 0b0h, 1, 088h
-	db 044h, 1, 026h, 08ah, 045h, 2, 088h, 044h, 3, 0c6h, 044h, 4, 081h, 0c6h, 044h, 5
-	db 0, 0c6h, 044h, 6, 0, 0c6h, 4, 2, 053h, 0bah, 3, 015h, 0b1h, 08bh, 0cdh, 0e0h
-	db 05bh, 0e8h, 1, 0, 0c3h, 01eh, 053h, 0c6h, 7, 0ffh, 0cdh, 029h, 05bh, 01fh, 0c3h, 02eh
-	db 08eh, 6, 02fh, 056h, 056h, 08bh, 0fbh, 083h, 0c7h, 00eh, 0beh, 045h, 015h, 0b9h, 064h, 0
-	db 032h, 0c0h, 080h, 03ch, 0, 074h, 00eh, 051h, 057h, 056h, 046h, 0b9h, 3, 0, 0f3h, 0a7h
-	db 05eh, 05fh, 059h, 074h, 00ah, 083h, 0c6h, 04bh, 0feh, 0c0h, 0e2h, 0e6h, 0e9h, 03dh, 0, 05fh
-	db 039h, 07ch, 7, 075h, 5, 083h, 0c6h, 7, 0ebh, 030h, 039h, 07ch, 029h, 075h, 5, 083h
-	db 0c6h, 029h, 0ebh, 026h, 083h, 07ch, 7, 0, 075h, 00ch, 08bh, 0d6h, 083h, 0c6h, 7, 089h
-	db 054h, 019h, 089h, 03ch, 0ebh, 014h, 083h, 07ch, 029h, 0, 075h, 00ch, 08bh, 0d6h, 083h, 0c6h
-	db 029h, 089h, 054h, 019h, 089h, 03ch, 0ebh, 2, 0f8h, 0c3h, 0f9h, 0c3h, 0b9h, 064h, 0, 0beh
-	db 045h, 015h, 032h, 0d2h, 080h, 03ch, 0, 074h, 00bh, 083h, 0c6h, 04bh, 0feh, 0c2h, 0e2h, 0f4h
-	db 05eh, 0f8h, 0ebh, 01ch, 056h, 08bh, 0feh, 0b0h, 0ffh, 0aah, 08bh, 0f3h, 083h, 0c6h, 00eh, 0b9h
-	db 3, 0, 0f3h, 0a5h, 05eh, 089h, 075h, 019h, 05eh, 089h, 035h, 08bh, 0f7h, 08ah, 0c2h, 0f9h
-	db 0c3h, 08bh, 044h, 4, 02eh, 0a3h, 015h, 015h, 02eh, 089h, 03eh, 01bh, 015h, 02eh, 08ch, 6
-	db 01dh, 015h, 0ebh, 011h, 08bh, 044h, 2, 02eh, 0a3h, 015h, 015h, 02eh, 089h, 01eh, 01bh, 015h
-	db 02eh, 08ch, 01eh, 01dh, 015h, 053h, 057h, 056h, 0bah, 013h, 015h, 0b1h, 08bh, 0cdh, 0e0h, 05eh
-	db 05fh, 05bh, 0c3h, 0, 0, 0, 0, 0, 0, 01fh, 015h, 058h, 04dh, 049h, 054h, 05fh
-	db 052h, 045h, 051h, 0, 0, 0, 0, 0, 0, 01bh, 015h, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0ffh, 6, 0d0h, 037h, 03eh, 038h, 6, 054h, 038h, 086h, 038h, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -711,6 +2252,502 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0	
+
+; ---------------------------------------------------------------------------
+; Multicast Addresses, i82586 SCB & Command Descriptors
+; ---------------------------------------------------------------------------
+	db 03h, 00h, 00h, 00h, 00h, 00h, 01h, 00h, 00h, 00h, 00h, 00h, 0FFh, 0FFh, 0FFh, 0FFh	
+	db 0FFh, 0FFh, 00h, 00h, 00h, 00h, 00h, 7Ah, 3Bh, 0D0h, 37h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 94h, 33h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 80h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 0E6h, 37h, 0FFh, 0FFh, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 0FCh, 37h, 0FFh, 0FFh, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 12h	
+	db 38h, 0FFh, 0FFh, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 28h, 38h, 0FFh, 0FFh, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 3Eh, 38h, 0FFh, 0FFh, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 80h, 00h, 00h, 0FFh, 0FFh, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+	db 00h, 00h, 00h, 00h, 00h, 5Eh, 38h, 00h, 00h, 00h, 00h, 38h, 04h, 00h, 00h, 68h	
+	db 38h, 00h, 00h, 00h, 00h, 38h, 04h, 00h, 00h, 72h, 38h, 00h, 00h, 00h, 00h, 38h	
+	db 04h, 00h, 00h, 7Ch, 38h, 00h, 00h, 00h, 00h, 38h, 04h, 00h, 00h, 86h, 38h, 00h	
+	db 00h, 00h, 00h, 38h, 04h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 38h, 84h	
+
+; ---------------------------------------------------------------------------
+; LAN Controller Hardware Initialization & Setup
+; ---------------------------------------------------------------------------
+loc_24A4:	
+lan_init_hardware:	
+	mov ax, 4	; 24A4
+	int 28h	; 24A7
+	cmp es:byte ptr 0dh[si], 0ffh	; 24A9
+	je loc_24B3	; 24AE
+	jmp loc_26B9	; 24B0
+loc_24B3:	
+	mov cl, 9ah	; 24B3
+	int 0e0h	; 24B5
+	mov cs:word ptr .saved_stacks, es	; 24B7
+	mov ax, es:word ptr 38h[bx]	; 24BC
+	mov cs:word ptr .saved_ir5_vector, ax	; 24C0
+	mov ax, es:word ptr 3ah[bx]	; 24C4
+	mov cs:word ptr .saved_ir5_segment, ax	; 24C8
+	mov ax, es:word ptr [bx]	; 24CC
+	mov cs:word ptr .saved_bdos_vector, ax	; 24CF
+	mov ax, es:word ptr 2[bx]	; 24D3
+	mov cs:word ptr .saved_bdos_segment, ax	; 24D7
+	mov es, cs:word ptr .saved_ds	; 24DB
+	mov ax, ds	; 24E0
+	mov es, ax	; 24E2
+	mov di, 1545h	; 24E4
+	mov cx, CONN_TABLE_SIZE	; 24E7
+	xor al, al	; xor al, al               ; 24EA
+	rep stosb	; 24EC
+	mov bx, tbd_buffer_addr	; 24EE
+	mov di, cb_command	; 24F1
+	call calc_20bit_phys_addr	; 24F4
+	mov bx, offset lan_init_hardware	; 24F7
+	mov cx, 6	; 24FA
+	mov di, lan_hw_config_bytes	; 24FD
+loc_2500:	
+	push cx	; 2500
+	call calc_20bit_phys_addr	; 2501
+	pop cx	; 2504
+	add di, 0ah	; 2505
+	add bx, 438h	; 2508
+	loop loc_2500	; 250C
+	mov ax, 3000h	; 250E
+	mov es, ax	; 2511
+	mov di, 0fff6h	; 2513
+	mov es:word ptr [di], 0	; 2516
+	mov ax, 3000h	; 251B
+	mov bx, 0ffe0h	; 251E
+	mov cl, 4	; 2521
+	rol ax, cl	; 2523
+	mov ch, al	; mov ch, al               ; 2525
+	and al, 0f0h	; 2527
+	add ax, bx	; add ax, bx               ; 2529
+	adc ch, 0	; 252B
+	and ch, 0fh	; 252E
+	db 086h, 0e9h ; xchg ch, cl	; xchg cl, ch              ; 2531
+	xor ch, ch	; xor ch, ch               ; 2533
+	mov es:word ptr 6[di], ax	; 2535
+	mov es:word ptr 8[di], cx	; 2539
+	push ds	; 253D
+	mov ax, 0f000h	; 253E
+	mov ds, ax	; 2541
+	mov es, cs:word ptr .saved_ds	; 2543
+	mov di, lan_rbd_pool	; 2548
+	mov si, 6000h	; 254B
+	mov cx, 4	; 254E
+	rep movsw	; 2551
+	mov ax, ds	; 2553
+	pop ds	; 2555
+	mov es, ax	; 2556
+	mov di, 6000h	; 2558
+	mov es:word ptr [di], 1	; 255B
+	mov es:word ptr 2[di], i82586_scb	; 2560
+	mov ax, ds	; 2566
+	mov cl, 4	; 2568
+	shl ax, cl	; 256A
+	mov es:word ptr 4[di], ax	; 256C
+	mov ax, ds	; 2570
+	mov cl, 0ch	; 2572
+	shr ax, cl	; 2574
+	mov es:word ptr 6[di], ax	; 2576
+	mov ax, 3000h	; 257A
+	mov es, ax	; 257D
+	mov di, 0ffe0h	; 257F
+	mov es:word ptr [di], 1	; 2582
+	mov es:word ptr 2[di], i82586_scb	; 2587
+	mov ax, ds	; 258D
+	mov cl, 4	; 258F
+	shl ax, cl	; 2591
+	mov es:word ptr 4[di], ax	; 2593
+	mov ax, ds	; 2597
+	mov cl, 0ch	; 2599
+	shr ax, cl	; 259B
+	mov es:word ptr 6[di], ax	; 259D
+	cli	; 25A1
+	xor ax, ax	; xor ax, ax               ; 25A2
+	mov es, ax	; 25A4
+	mov ax, offset init_isr_ir5	; 25A6
+	mov di, 94h	; 25A9
+	stosw	; 25AC
+	mov ax, cs	; 25AD
+	stosw	; 25AF
+	mov ax, offset isr_ack_int29	; 25B0
+	mov di, 0a4h	; 25B3
+	stosw	; 25B6
+	mov ax, cs	; 25B7
+	stosw	; 25B9
+	mov dx, 2	; 25BA
+	mov al, 80h	; 25BD
+	out dx, al	; 25BF
+	sti	; 25C0
+	mov ax, ds	; 25C1
+	mov es, ax	; 25C3
+	mov dx, 100h	; 25C5
+	in al, dx	; 25C8
+	mov ax, ds	; 25C9
+	add ax, 0004h	; 25CB
+	mov es, ax	; 25CE
+	mov dx, 16h	; 25D0
+	call bdos_wait_flag_16	; 25D3
+	mov di, 6000h	; 25D6
+	mov si, lan_rbd_pool	; 25D9
+	mov cx, 4	; 25DC
+	mov ax, 0f000h	; 25DF
+	mov es, ax	; 25E2
+	rep movsw	; 25E4
+	mov ax, ds	; 25E6
+	mov es, ax	; 25E8
+	mov di, lan_cfg_cmd	; 25EA
+	call setup_xios_call_vector	; 25ED
+	mov ax, 100h	; 25F0
+	call channel_attention_delay	; 25F3
+	mov ax, ds	; 25F6
+	add ax, 0004h	; 25F8
+	mov es, ax	; 25FB
+	mov dx, 16h	; 25FD
+	call bdos_wait_flag_16	; 2600
+	mov si, lan_ia_cmd	; 2603
+	cmp word ptr [si], 0a000h	; 2606
+	je loc_260F	; 260A
+	jmp loc_26B9	; 260C
+loc_260F:	
+	mov si, lan_mc_cmd	; 260F
+	cmp word ptr [si], 0a000h	; 2612
+	je loc_261B	; 2616
+	jmp loc_26B9	; 2618
+loc_261B:	
+	cli	; 261B
+	xor ax, ax	; xor ax, ax               ; 261C
+	mov es, ax	; 261E
+	mov ax, offset lan_isr_ir5	; 2620
+	mov di, 94h	; 2623
+	stosw	; 2626
+	mov ax, cs	; 2627
+	stosw	; 2629
+	sti	; 262A
+	mov ax, 20h	; 262B
+	mov dx, offset timer_tick_routine	; 262E
+	mov cx, cs	; 2631
+	int 28h	; 2633
+	mov ax, 22h	; 2635
+	mov dx, offset lan_controller_reset	; 2638
+	mov cx, cs	; 263B
+	int 28h	; 263D
+	mov ax, ds	; 263F
+	mov es, ax	; 2641
+	mov cs:word ptr .scb_command, scb_crc_errs	; 2643
+	mov si, 500h	; 264A
+	mov word ptr 50h[si], cs	; 264D
+	mov word ptr 52h[si], ds	; 2650
+	mov word ptr 54h[si], es	; 2653
+	mov word ptr 56h[si], ss	; 2656
+	mov si, 2a0h	; 2659
+	mov word ptr 50h[si], cs	; 265C
+	mov word ptr 52h[si], ds	; 265F
+	mov word ptr 54h[si], es	; 2662
+	mov word ptr 56h[si], ss	; 2665
+	mov dx, 270h	; 2668
+	mov cl, 90h	; 266B
+	int 0e0h	; 266D
+	pushf	; 266F
+	cli	; 2670
+	mov si, cs:word ptr .1536h	; 2671
+	mov di, cs:word ptr .153bh	; 2676
+	mov word ptr 6[si], di	; 267B
+	mov cs:word ptr .scb_cbl_offset, si	; 267E
+	mov cs:byte ptr .1535h, 0	; 2683
+	mov cs:word ptr .1536h, 0	; 2689
+	mov cs:word ptr .1538h, 0	; 2690
+	mov cs:byte ptr .153ah, 0	; 2697
+	mov cs:word ptr .153bh, 0	; 269D
+	mov cs:word ptr .153dh, 0	; 26A4
+	mov cs:byte ptr .1534h, 0	; 26AB
+	popf	; 26B1
+	mov ax, 10h	; 26B2
+	call channel_attention_delay	; 26B5
+	ret	; 26B8
+loc_26B9:	
+	mov dx, 0baeh	; 26B9
+	mov cl, 87h	; 26BC
+	int 0e0h	; 26BE
+	or ax, ax	; or ax, ax                ; 26C0
+	jne loc_26CB	; 26C2
+	mov dx, 0baeh	; 26C4
+	mov cl, 88h	; 26C7
+	int 0e0h	; 26C9
+loc_26CB:	
+	mov dx, 0bbeh	; 26CB
+	mov cl, 87h	; 26CE
+	int 0e0h	; 26D0
+	or ax, ax	; or ax, ax                ; 26D2
+	jne loc_26DD	; 26D4
+	mov dx, 0bbeh	; 26D6
+	mov cl, 88h	; 26D9
+	int 0e0h	; 26DB
+loc_26DD:	
+	mov cl, 8fh	; 26DD
+	mov dl, 0ffh	; 26DF
+	int 0e0h	; 26E1
+loc_26E3:	
+calc_20bit_phys_addr:	
+	mov ax, ds	; 26E3
+	mov cl, 4	; 26E5
+	rol ax, cl	; 26E7
+	mov ch, al	; mov ch, al               ; 26E9
+	and al, 0f0h	; 26EB
+	add ax, bx	; add ax, bx               ; 26ED
+	adc ch, 0	; 26EF
+	and ch, 0fh	; 26F2
+	db 086h, 0e9h ; xchg ch, cl	; xchg cl, ch              ; 26F5
+	xor ch, ch	; xor ch, ch               ; 26F7
+	mov word ptr 4[di], ax	; 26F9
+	mov word ptr 6[di], cx	; 26FC
+	ret	; 26FF
+loc_2700:	
+setup_xios_call_vector:	
+	push di	; 2700
+	mov ax, 3	; 2701
+	int 28h	; 2704
+	pop di	; 2706
+	mov ax, es:word ptr 5[si]	; 2707
+	mov dx, es:word ptr 1[si]	; 270B
+	shl dx, 1	; 270F
+	clc	; 2711
+	rcl ax, 1	; 2712
+	jae loc_2717	; 2714
+	inc dx	; 2716
+loc_2717:	
+	mov si, lan_init_ir5_isr	; 2717
+	add ax, word ptr [si]	; 271A
+	mov word ptr [di], ax	; 271C
+	adc dx, word ptr 2[si]	; 271E
+	mov word ptr 2[di], dx	; 2721
+	mov ax, 0	; 2724
+	adc ax, word ptr 4[si]	; 2727
+	mov word ptr 4[di], ax	; 272A
+	mov ax, ds	; 272D
+	mov es, ax	; 272F
+	ret	; 2731
+	add byte ptr [bx+si], al	; 2732
+	add byte ptr [bx+si], al	; 2734
+	add byte ptr [bx+si], al	; 2736
+
+; ---------------------------------------------------------------------------
+; Temporary IR5 ISR during Initialization
+; ---------------------------------------------------------------------------
+init_isr_ir5:	
+	push ax	; 2738
+	mov cs:word ptr .saved_ss, ss	; 2739
+	mov cs:word ptr .saved_sp, sp	; 273E
+	mov sp, lan_private_stack_top	; 2743
+	mov ax, cs	; 2746
+	mov ss, ax	; 2748
+	db 060h	; pusha ; 274A
+	push ds	; 274B
+	mov ds, ax	; 274C
+	mov ax, cs:word ptr .i82586_scb	; 274E
+	and ax, 0f000h	; 2752
+	mov cs:word ptr .scb_status, ax	; 2755
+	mov dx, 16h	; 2759
+	call bdos_set_flag_dx	; 275C
+	mov cs:byte ptr .lan_reset_flag, 0ffh	; 275F
+	or cs:word ptr .scb_status, 0	; 2765
+	mov dx, 100h	; 276C
+	in al, dx	; 276F
+	mov al, 20h	; 2770
+	out 0, al	; 2772
+	mov dx, 0ff22h	; 2774
+	mov ax, 8000h	; 2777
+	out dx, ax	; 277A
+	pop ds	; 277B
+	db 061h	; popa ; 277C
+	mov sp, cs:word ptr .saved_sp	; 277D
+	mov ss, cs:word ptr .saved_ss	; 2782
+	pop ax	; 2787
+	jmpf cs:dword ptr .saved_ir5_vector	; 2788
+
+; ---------------------------------------------------------------------------
+; Initialization Jump Vector & Configuration Descriptors
+; ---------------------------------------------------------------------------
+	db 00h, 00h, 00h, 02h, 00h, 84h, 3Bh, 04h, 08h, 00h, 66h, 00h, 00h, 01h, 00h, 90h	
+	db 3Bh, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 03h, 00h, 0A4h, 3Bh, 0Ch, 00h, 03h	
+	db 00h, 00h, 00h, 00h, 00h, 01h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 02h, 80h, 84h	
+	db 3Bh, 04h, 08h, 00h, 26h	
+
+; ---------------------------------------------------------------------------
+; Intel 82586 Receive Buffer Pool (RBD / Frame Buffers)
+; ---------------------------------------------------------------------------
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -821,10 +2858,6 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 3, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0ffh, 0ffh, 0ffh
-	db 0ffh, 0ffh, 0ffh, 0, 0, 0, 0, 0, 07ah, 03bh, 0d0h, 037h, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 094h, 033h, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 080h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -892,68 +2925,8 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0e6h, 037h, 0ffh, 0ffh, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0fch, 037h, 0ffh, 0ffh, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 012h, 038h, 0ffh, 0ffh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 028h, 038h, 0ffh, 0ffh, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 03eh, 038h, 0ffh, 0ffh
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 080h, 0, 0, 0ffh, 0ffh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 05eh, 038h, 0, 0, 0, 0, 038h, 4, 0, 0
-	db 068h, 038h, 0, 0, 0, 0, 038h, 4, 0, 0, 072h, 038h, 0, 0, 0, 0
-	db 038h, 4, 0, 0, 07ch, 038h, 0, 0, 0, 0, 038h, 4, 0, 0, 086h, 038h
-	db 0, 0, 0, 0, 038h, 4, 0, 0, 0, 0, 0, 0, 0, 0, 038h, 084h
-	db 0b8h, 4, 0, 0cdh, 028h, 026h, 080h, 07ch, 00dh, 0ffh, 074h, 3, 0e9h, 6, 2, 0b1h
-	db 09ah, 0cdh, 0e0h, 02eh, 08ch, 6, 025h, 056h, 026h, 08bh, 047h, 038h, 02eh, 0a3h, 02bh, 056h
-	db 026h, 08bh, 047h, 03ah, 02eh, 0a3h, 02dh, 056h, 026h, 08bh, 7, 02eh, 0a3h, 027h, 056h, 026h
-	db 08bh, 047h, 2, 02eh, 0a3h, 029h, 056h, 02eh, 08eh, 6, 02fh, 056h, 08ch, 0d8h, 08eh, 0c0h
-	db 0bfh, 045h, 015h, 0b9h, 04ch, 01dh, 032h, 0c0h, 0f3h, 0aah, 0bbh, 09ch, 033h, 0bfh, 094h, 033h
-	db 0e8h, 0ech, 1, 0bbh, 090h, 038h, 0b9h, 6, 0, 0bfh, 054h, 038h, 051h, 0e8h, 0dfh, 1
-	db 059h, 083h, 0c7h, 00ah, 081h, 0c3h, 038h, 4, 0e2h, 0f2h, 0b8h, 0, 030h, 08eh, 0c0h, 0bfh
-	db 0f6h, 0ffh, 026h, 0c7h, 5, 0, 0, 0b8h, 0, 030h, 0bbh, 0e0h, 0ffh, 0b1h, 4, 0d3h
-	db 0c0h, 08ah, 0e8h, 024h, 0f0h, 3, 0c3h, 080h, 0d5h, 0, 080h, 0e5h, 00fh, 086h, 0e9h, 032h
-	db 0edh, 026h, 089h, 045h, 6, 026h, 089h, 04dh, 8, 01eh, 0b8h, 0, 0f0h, 08eh, 0d8h, 02eh
-	db 08eh, 6, 02fh, 056h, 0bfh, 0aeh, 03bh, 0beh, 0, 060h, 0b9h, 4, 0, 0f3h, 0a5h, 08ch
-	db 0d8h, 01fh, 08eh, 0c0h, 0bfh, 0, 060h, 026h, 0c7h, 5, 1, 0, 026h, 0c7h, 045h, 2
-	db 074h, 033h, 08ch, 0d8h, 0b1h, 4, 0d3h, 0e0h, 026h, 089h, 045h, 4, 08ch, 0d8h, 0b1h, 00ch
-	db 0d3h, 0e8h, 026h, 089h, 045h, 6, 0b8h, 0, 030h, 08eh, 0c0h, 0bfh, 0e0h, 0ffh, 026h, 0c7h
-	db 5, 1, 0, 026h, 0c7h, 045h, 2, 074h, 033h, 08ch, 0d8h, 0b1h, 4, 0d3h, 0e0h, 026h
-	db 089h, 045h, 4, 08ch, 0d8h, 0b1h, 00ch, 0d3h, 0e8h, 026h, 089h, 045h, 6, 0fah, 033h, 0c0h
-	db 08eh, 0c0h, 0b8h, 024h, 03bh, 0bfh, 094h, 0, 0abh, 08ch, 0c8h, 0abh, 0b8h, 087h, 055h, 0bfh
-	db 0a4h, 0, 0abh, 08ch, 0c8h, 0abh, 0bah, 2, 0, 0b0h, 080h, 0eeh, 0fbh, 08ch, 0d8h, 08eh
-	db 0c0h, 0bah, 0, 1, 0ech, 08ch, 0d8h, 5, 4, 0, 08eh, 0c0h, 0bah, 016h, 0, 0e8h
-	db 068h, 01eh, 0bfh, 0, 060h, 0beh, 0aeh, 03bh, 0b9h, 4, 0, 0b8h, 0, 0f0h, 08eh, 0c0h
-	db 0f3h, 0a5h, 08ch, 0d8h, 08eh, 0c0h, 0bfh, 08ah, 03bh, 0e8h, 010h, 1, 0b8h, 0, 1, 0e8h
-	db 026h, 01eh, 08ch, 0d8h, 5, 4, 0, 08eh, 0c0h, 0bah, 016h, 0, 0e8h, 03bh, 01eh, 0beh
-	db 084h, 03bh, 081h, 03ch, 0, 0a0h, 074h, 3, 0e9h, 0aah, 0, 0beh, 090h, 03bh, 081h, 03ch
-	db 0, 0a0h, 074h, 3, 0e9h, 09eh, 0, 0fah, 033h, 0c0h, 08eh, 0c0h, 0b8h, 026h, 054h, 0bfh
-	db 094h, 0, 0abh, 08ch, 0c8h, 0abh, 0fbh, 0b8h, 020h, 0, 0bah, 0a5h, 053h, 08ch, 0c9h, 0cdh
-	db 028h, 0b8h, 022h, 0, 0bah, 0f9h, 057h, 08ch, 0c9h, 0cdh, 028h, 08ch, 0d8h, 08eh, 0c0h, 02eh
-	db 0c7h, 6, 078h, 033h, 084h, 033h, 0beh, 0, 5, 08ch, 04ch, 050h, 08ch, 05ch, 052h, 08ch
-	db 044h, 054h, 08ch, 054h, 056h, 0beh, 0a0h, 2, 08ch, 04ch, 050h, 08ch, 05ch, 052h, 08ch, 044h
-	db 054h, 08ch, 054h, 056h, 0bah, 070h, 2, 0b1h, 090h, 0cdh, 0e0h, 09ch, 0fah, 02eh, 08bh, 036h
-	db 036h, 015h, 02eh, 08bh, 03eh, 03bh, 015h, 089h, 07ch, 6, 02eh, 089h, 036h, 07ah, 033h, 02eh
-	db 0c6h, 6, 035h, 015h, 0, 02eh, 0c7h, 6, 036h, 015h, 0, 0, 02eh, 0c7h, 6, 038h
-	db 015h, 0, 0, 02eh, 0c6h, 6, 03ah, 015h, 0, 02eh, 0c7h, 6, 03bh, 015h, 0, 0
-	db 02eh, 0c7h, 6, 03dh, 015h, 0, 0, 02eh, 0c6h, 6, 034h, 015h, 0, 09dh, 0b8h, 010h
-	db 0, 0e8h, 064h, 01dh, 0c3h, 0bah, 0aeh, 00bh, 0b1h, 087h, 0cdh, 0e0h, 00bh, 0c0h, 075h, 7
-	db 0bah, 0aeh, 00bh, 0b1h, 088h, 0cdh, 0e0h, 0bah, 0beh, 00bh, 0b1h, 087h, 0cdh, 0e0h, 00bh, 0c0h
-	db 075h, 7, 0bah, 0beh, 00bh, 0b1h, 088h, 0cdh, 0e0h, 0b1h, 08fh, 0b2h, 0ffh, 0cdh, 0e0h, 08ch
-	db 0d8h, 0b1h, 4, 0d3h, 0c0h, 08ah, 0e8h, 024h, 0f0h, 3, 0c3h, 080h, 0d5h, 0, 080h, 0e5h
-	db 00fh, 086h, 0e9h, 032h, 0edh, 089h, 045h, 4, 089h, 04dh, 6, 0c3h, 057h, 0b8h, 3, 0
-	db 0cdh, 028h, 05fh, 026h, 08bh, 044h, 5, 026h, 08bh, 054h, 1, 0d1h, 0e2h, 0f8h, 0d1h, 0d0h
-	db 073h, 1, 042h, 0beh, 01eh, 03bh, 3, 4, 089h, 5, 013h, 054h, 2, 089h, 055h, 2
-	db 0b8h, 0, 0, 013h, 044h, 4, 089h, 045h, 4, 08ch, 0d8h, 08eh, 0c0h, 0c3h, 0, 0
-	db 0, 0, 0, 0, 050h, 02eh, 08ch, 016h, 031h, 056h, 02eh, 089h, 026h, 033h, 056h, 0bch
-	db 0b5h, 056h, 08ch, 0c8h, 08eh, 0d0h, 060h, 01eh, 08eh, 0d8h, 02eh, 0a1h, 074h, 033h, 025h, 0
-	db 0f0h, 02eh, 0a3h, 076h, 033h, 0bah, 016h, 0, 0e8h, 0f3h, 01ch, 02eh, 0c6h, 6, 0f8h, 057h
-	db 0ffh, 02eh, 081h, 00eh, 076h, 033h, 0, 0, 0bah, 0, 1, 0ech, 0b0h, 020h, 0e6h, 0
-	db 0bah, 022h, 0ffh, 0b8h, 0, 080h, 0efh, 01fh, 061h, 02eh, 08bh, 026h, 033h, 056h, 02eh, 08eh
-	db 016h, 031h, 056h, 058h, 02eh, 0ffh, 02eh, 02bh, 056h, 0, 0, 0, 2, 0, 084h, 03bh
-	db 4, 8, 0, 066h, 0, 0, 1, 0, 090h, 03bh, 0, 0, 0, 0, 0, 0
-	db 0, 0, 3, 0, 0a4h, 03bh, 00ch, 0, 3, 0, 0, 0, 0, 0, 1, 0
-	db 0, 0, 0, 0, 0, 0, 2, 080h, 084h, 03bh, 4, 8, 0, 026h, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -1130,287 +3103,684 @@ CSEG
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 09ch, 0fah, 02eh, 0feh, 6, 0e0h, 051h, 02eh, 080h, 03eh, 0e0h, 051h, 1
-	db 075h, 015h, 02eh, 089h, 036h, 0e1h, 051h, 0c6h, 044h, 00bh, 03fh, 0c7h, 044h, 00eh, 0, 0
-	db 0c7h, 044h, 00ch, 0, 0, 0ebh, 029h, 057h, 032h, 0c0h, 02eh, 08bh, 03eh, 0e1h, 051h, 2
-	db 045h, 00bh, 083h, 07dh, 00ch, 0, 074h, 5, 08bh, 07dh, 00ch, 0ebh, 0f2h, 0b4h, 03fh, 02ah
-	db 0e0h, 088h, 064h, 00bh, 089h, 07ch, 00eh, 0c7h, 044h, 00ch, 0, 0, 089h, 075h, 00ch, 05fh
-	db 09dh, 0c3h, 09ch, 0fah, 057h, 053h, 02eh, 080h, 03eh, 0e0h, 051h, 0, 074h, 044h, 02eh, 0feh
-	db 00eh, 0e0h, 051h, 074h, 03dh, 083h, 07ch, 00ch, 0, 075h, 00ah, 08bh, 07ch, 00eh, 0c7h, 045h
-	db 00ch, 0, 0, 0ebh, 02dh, 083h, 07ch, 00eh, 0, 074h, 014h, 08ah, 044h, 00bh, 08bh, 07ch
-	db 00ch, 0, 045h, 00bh, 08bh, 05ch, 00eh, 089h, 05dh, 00eh, 089h, 07fh, 00ch, 0ebh, 013h, 08bh
-	db 07ch, 00ch, 02eh, 089h, 03eh, 0e1h, 051h, 08ah, 044h, 00bh, 0, 045h, 00bh, 0c7h, 045h, 00eh
-	db 0, 0, 05bh, 05fh, 0c7h, 044h, 00ch, 0, 0, 0c7h, 044h, 00eh, 0, 0, 09dh, 0c3h
-	db 09ch, 0fah, 033h, 0c9h, 02eh, 080h, 03eh, 0e0h, 051h, 0, 074h, 024h, 02eh, 08bh, 036h, 0e1h
-	db 051h, 056h, 080h, 07ch, 00bh, 0, 075h, 00dh, 041h, 02eh, 0feh, 00eh, 0e0h, 051h, 074h, 5
-	db 08bh, 074h, 00ch, 0ebh, 0edh, 02eh, 089h, 036h, 0e1h, 051h, 0c7h, 044h, 00eh, 0, 0, 05eh
-	db 09dh, 0c3h, 0, 0, 0, 09ch, 0fah, 02eh, 0feh, 6, 0c2h, 052h, 02eh, 080h, 03eh, 0c2h
-	db 052h, 1, 075h, 016h, 02eh, 089h, 036h, 0c3h, 052h, 0c7h, 044h, 5, 068h, 010h, 0c7h, 044h
-	db 9, 0, 0, 0c7h, 044h, 7, 0, 0, 0ebh, 02ah, 057h, 033h, 0c0h, 02eh, 08bh, 03eh
-	db 0c3h, 052h, 3, 045h, 5, 083h, 07dh, 7, 0, 074h, 5, 08bh, 07dh, 7, 0ebh, 0f2h
-	db 0bah, 068h, 010h, 02bh, 0d0h, 089h, 054h, 5, 089h, 07ch, 9, 0c7h, 044h, 7, 0, 0
-	db 089h, 075h, 7, 05fh, 09dh, 0c3h, 09ch, 0fah, 057h, 02eh, 080h, 03eh, 0c2h, 052h, 0, 074h
-	db 044h, 02eh, 0feh, 00eh, 0c2h, 052h, 074h, 03dh, 083h, 07ch, 7, 0, 075h, 00ah, 08bh, 07ch
-	db 9, 0c7h, 045h, 7, 0, 0, 0ebh, 02dh, 083h, 07ch, 9, 0, 074h, 014h, 08bh, 044h
-	db 5, 08bh, 07ch, 7, 1, 045h, 5, 08bh, 05ch, 9, 089h, 05dh, 9, 089h, 07fh, 7
-	db 0ebh, 013h, 08bh, 07ch, 7, 02eh, 089h, 03eh, 0c3h, 052h, 08bh, 044h, 5, 1, 045h, 5
-	db 0c7h, 045h, 9, 0, 0, 05fh, 0c7h, 044h, 7, 0, 0, 0c7h, 044h, 9, 0, 0
-	db 09dh, 0c3h, 09ch, 0fah, 033h, 0c9h, 02eh, 080h, 03eh, 0c2h, 052h, 0, 074h, 024h, 02eh, 08bh
-	db 036h, 0c3h, 052h, 056h, 083h, 07ch, 5, 0, 075h, 00dh, 041h, 02eh, 0feh, 00eh, 0c2h, 052h
-	db 074h, 5, 08bh, 074h, 7, 0ebh, 0edh, 02eh, 089h, 036h, 0c3h, 052h, 0c7h, 044h, 9, 0
-	db 0, 05eh, 09dh, 0c3h, 0ffh, 08ch, 0c8h, 08eh, 0d8h, 02eh, 080h, 03eh, 0e0h, 051h, 0, 074h
-	db 016h, 02eh, 08bh, 01eh, 0e1h, 051h, 080h, 07fh, 00bh, 0, 074h, 00bh, 0feh, 04fh, 00bh, 075h
-	db 6, 02eh, 080h, 00eh, 0b7h, 056h, 1, 02eh, 080h, 03eh, 0c2h, 052h, 0, 074h, 016h, 02eh
-	db 08bh, 01eh, 0c3h, 052h, 083h, 07fh, 5, 0, 074h, 00bh, 0ffh, 04fh, 5, 075h, 6, 02eh
-	db 080h, 00eh, 0b7h, 056h, 2, 02eh, 083h, 03eh, 098h, 032h, 0, 074h, 00dh, 02eh, 0ffh, 00eh
-	db 098h, 032h, 075h, 6, 02eh, 080h, 00eh, 0b7h, 056h, 4, 02eh, 083h, 03eh, 0, 033h, 0
-	db 074h, 00dh, 02eh, 0ffh, 00eh, 0, 033h, 075h, 6, 02eh, 080h, 00eh, 0b7h, 056h, 8, 02eh
-	db 080h, 03eh, 0a4h, 053h, 0, 074h, 00eh, 02eh, 080h, 03eh, 0b7h, 056h, 0, 074h, 6, 0bah
-	db 017h, 0, 0e8h, 019h, 4, 0cbh, 050h, 02eh, 08ch, 016h, 031h, 056h, 02eh, 089h, 026h, 033h
-	db 056h, 0bch, 0b5h, 056h, 08ch, 0c8h, 08eh, 0d0h, 060h, 01eh, 08eh, 0d8h, 02eh, 083h, 03eh, 076h
-	db 033h, 0, 075h, 0f8h, 02eh, 0a1h, 074h, 033h, 025h, 0, 0f0h, 02eh, 0a3h, 076h, 033h, 02eh
-	db 0f7h, 6, 076h, 033h, 0, 0a0h, 074h, 6, 0bah, 016h, 0, 0e8h, 0e0h, 3, 02eh, 0f7h
-	db 6, 076h, 033h, 0, 050h, 075h, 00ah, 02eh, 081h, 00eh, 076h, 033h, 0, 0, 0e9h, 0f5h
-	db 0, 02eh, 08bh, 01eh, 07ah, 033h, 083h, 0fbh, 0, 074h, 078h, 0f7h, 7, 0, 040h, 075h
-	db 061h, 081h, 03fh, 0, 0a0h, 075h, 037h, 02eh, 0ffh, 6, 02eh, 015h, 02eh, 083h, 03eh, 030h
-	db 015h, 0, 075h, 00ch, 02eh, 089h, 01eh, 030h, 015h, 02eh, 089h, 01eh, 032h, 015h, 0ebh, 00dh
-	db 02eh, 08bh, 036h, 032h, 015h, 089h, 05ch, 4, 02eh, 089h, 01eh, 032h, 015h, 0f7h, 047h, 2
-	db 0, 080h, 074h, 5, 0bbh, 0, 0, 0ebh, 029h, 08bh, 05fh, 4, 0ebh, 0bdh, 02eh, 0ffh
-	db 6, 03fh, 015h, 08bh, 077h, 4, 08bh, 047h, 2, 01eh, 053h, 0c7h, 7, 0ffh, 0, 0cdh
-	db 029h, 083h, 0c4h, 4, 0a9h, 0, 080h, 074h, 5, 0bbh, 0, 0, 0ebh, 4, 08bh, 0deh
-	db 0ebh, 099h, 02eh, 089h, 01eh, 07ah, 033h, 0bah, 017h, 0, 0e8h, 051h, 3, 02eh, 0c6h, 6
-	db 0b8h, 056h, 0ffh, 02eh, 0f7h, 6, 076h, 033h, 0, 010h, 075h, 00ah, 02eh, 081h, 00eh, 076h
-	db 033h, 0, 0, 0e9h, 060h, 0, 02eh, 080h, 03eh, 035h, 015h, 0, 074h, 04bh, 02eh, 080h
-	db 03eh, 03ah, 015h, 0, 074h, 043h, 02eh, 081h, 00eh, 076h, 033h, 010h, 0, 02eh, 08bh, 036h
-	db 036h, 015h, 02eh, 08bh, 03eh, 03bh, 015h, 089h, 07ch, 6, 02eh, 089h, 036h, 07ah, 033h, 02eh
-	db 0c6h, 6, 035h, 015h, 0, 02eh, 0c7h, 6, 036h, 015h, 0, 0, 02eh, 0c7h, 6, 038h
-	db 015h, 0, 0, 02eh, 0c6h, 6, 03ah, 015h, 0, 02eh, 0c7h, 6, 03bh, 015h, 0, 0
-	db 02eh, 0c7h, 6, 03dh, 015h, 0, 0, 0ebh, 00dh, 02eh, 081h, 00eh, 076h, 033h, 0, 0
-	db 02eh, 0c6h, 6, 034h, 015h, 0ffh, 0bah, 0, 1, 0ech, 0b0h, 020h, 0e6h, 0, 0bah, 022h
-	db 0ffh, 0b8h, 0, 080h, 0efh, 01fh, 061h, 02eh, 08bh, 026h, 033h, 056h, 02eh, 08eh, 016h, 031h
-	db 056h, 058h, 02eh, 0ffh, 02eh, 02bh, 056h, 0fah, 060h, 08bh, 0ech, 01eh, 0c5h, 05eh, 016h, 080h
-	db 03fh, 0, 075h, 3, 0e9h, 08bh, 0, 08bh, 07fh, 6, 083h, 0ffh, 0ffh, 074h, 04ah, 02eh
-	db 080h, 03eh, 03ah, 015h, 0, 075h, 7, 02eh, 089h, 03eh, 03bh, 015h, 0ebh, 00dh, 02eh, 08bh
-	db 036h, 03dh, 015h, 081h, 064h, 8, 0ffh, 07fh, 089h, 07ch, 2, 02eh, 0feh, 6, 03ah, 015h
-	db 0f7h, 045h, 8, 0, 080h, 075h, 014h, 0f7h, 5, 0, 080h, 075h, 00eh, 02eh, 0feh, 6
-	db 03ah, 015h, 0c7h, 5, 0, 0, 08bh, 07dh, 2, 0ebh, 0e5h, 0c7h, 5, 0, 0, 081h
-	db 04dh, 8, 0, 080h, 02eh, 089h, 03eh, 03dh, 015h, 02eh, 0feh, 6, 035h, 015h, 0c7h, 7
-	db 0, 0, 0c7h, 047h, 2, 0, 080h, 0c7h, 047h, 6, 0ffh, 0ffh, 02eh, 080h, 03eh, 035h
-	db 015h, 1, 075h, 00ch, 02eh, 089h, 01eh, 036h, 015h, 02eh, 089h, 01eh, 038h, 015h, 0ebh, 012h
-	db 02eh, 08bh, 036h, 038h, 015h, 0c7h, 044h, 2, 0, 0, 089h, 05ch, 4, 02eh, 089h, 01eh
-	db 038h, 015h, 01fh, 061h, 0cfh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0, 0, 02eh, 03ah, 6, 091h, 032h, 075h, 5
-	db 0beh, 091h, 032h, 0f8h, 0c3h, 02eh, 03ah, 6, 0f9h, 032h, 075h, 5, 0beh, 0f9h, 032h, 0f8h
-	db 0c3h, 0f9h, 0c3h, 057h, 0bfh, 045h, 015h, 032h, 0e4h, 0b9h, 04bh, 0, 0f7h, 0e1h, 3, 0f8h
-	db 039h, 075h, 7, 075h, 8, 08bh, 0f7h, 083h, 0c6h, 7, 0f8h, 0ebh, 00eh, 039h, 075h, 029h
-	db 075h, 8, 08bh, 0f7h, 083h, 0c6h, 029h, 0f8h, 0ebh, 1, 0f9h, 05fh, 0c3h, 08ah, 044h, 6
-	db 03ch, 0feh, 074h, 3, 0feh, 044h, 6, 088h, 044h, 010h, 02eh, 08eh, 6, 02fh, 056h, 0b0h
-	db 5, 0aah, 08ah, 4, 056h, 0beh, 061h, 033h, 03ch, 8, 074h, 00ch, 03ch, 4, 075h, 5
-	db 0beh, 067h, 033h, 0ebh, 3, 0beh, 06dh, 033h, 0b9h, 3, 0, 0f3h, 0a5h, 05eh, 08bh, 044h
-	db 9, 0abh, 08bh, 0c6h, 5, 00bh, 0, 0abh, 08ch, 0d8h, 0abh, 056h, 053h, 0b1h, 08bh, 0cdh
-	db 0e0h, 05bh, 05eh, 0c7h, 044h, 7, 0e8h, 3, 0c3h, 02eh, 08eh, 6, 02fh, 056h, 0b0h, 0
-	db 0aah, 08bh, 0c6h, 0abh, 08ah, 044h, 011h, 0aah, 0c6h, 044h, 021h, 1, 056h, 0b1h, 08bh, 0cdh
-	db 0e0h, 05eh, 0c3h, 0c4h, 07ch, 015h, 08bh, 01ch, 08ah, 047h, 6, 026h, 088h, 045h, 5, 0bfh
-	db 01fh, 015h, 02eh, 08eh, 6, 02fh, 056h, 0b0h, 4, 0aah, 08bh, 0c6h, 0abh, 0e8h, 09ch, 0
-	db 0aah, 0c6h, 044h, 021h, 1, 056h, 0bah, 3, 015h, 0b1h, 08bh, 0cdh, 0e0h, 05eh, 0c3h, 0e8h
-	db 032h, 0, 053h, 0bbh, 01fh, 015h, 0c6h, 047h, 00ah, 2, 088h, 047h, 00bh, 088h, 067h, 00ch
-	db 0e9h, 014h, 0, 0e8h, 01eh, 0, 053h, 0bbh, 01fh, 015h, 0c6h, 047h, 00ah, 4, 088h, 067h
-	db 00bh, 08ah, 044h, 4, 088h, 047h, 00ch, 056h, 057h, 0b1h, 08bh, 0bah, 3, 015h, 0cdh, 0e0h
-	db 05fh, 05eh, 05bh, 0c3h, 050h, 053h, 056h, 6, 057h, 0bfh, 01fh, 015h, 02eh, 08eh, 6, 02fh
-	db 056h, 0b0h, 2, 0aah, 08bh, 0f3h, 083h, 0c6h, 00eh, 0b9h, 3, 0, 0f3h, 0a5h, 05fh, 7
-	db 05eh, 026h, 08ah, 045h, 1, 0bbh, 01fh, 015h, 088h, 047h, 7, 026h, 08ah, 5, 088h, 047h
-	db 8, 0c6h, 047h, 9, 3, 05bh, 058h, 0c3h, 0, 02eh, 080h, 03eh, 0f8h, 057h, 0ffh, 075h
-	db 6, 0b8h, 080h, 0, 0e8h, 1, 0, 0cbh, 09ch, 0fah, 02eh, 083h, 03eh, 076h, 033h, 0
-	db 075h, 0f8h, 02eh, 0a3h, 076h, 033h, 0bah, 0, 1, 0ech, 09dh, 0c3h, 08bh, 044h, 019h, 02dh
-	db 045h, 015h, 033h, 0d2h, 0b9h, 04bh, 0, 0f7h, 0f1h, 0c3h, 01eh, 02eh, 08eh, 01eh, 025h, 056h
-	db 0b9h, 084h, 0, 02eh, 0ffh, 01eh, 027h, 056h, 059h, 08eh, 0d9h, 08eh, 0c1h, 0c3h, 01eh, 02eh
-	db 08eh, 01eh, 025h, 056h, 0b9h, 085h, 0, 02eh, 0ffh, 01eh, 027h, 056h, 01fh, 0c3h, 0, 0
-	end
-
+	db 0, 0, 0, 0, 0	
+
+; ---------------------------------------------------------------------------
+; Short Timer Helper Routines
+; ---------------------------------------------------------------------------
+loc_3DF7:	
+timer_enqueue_short:	
+	pushf	; 3DF7
+	cli	; 3DF8
+	inc cs:byte ptr .timer_short_active	; 3DF9
+	cmp cs:byte ptr .timer_short_active, 1	; 3DFE
+	jne loc_3E1B	; 3E04
+	mov cs:word ptr .timer_short_queue_head, si	; 3E06
+	mov byte ptr 0bh[si], 3fh	; 3E0B
+	mov word ptr 0eh[si], 0	; 3E0F
+	mov word ptr 0ch[si], 0	; 3E14
+	jmps loc_3E44	; 3E19
+loc_3E1B:	
+	push di	; 3E1B
+	xor al, al	; xor al, al               ; 3E1C
+	mov di, cs:word ptr .timer_short_queue_head	; 3E1E
+loc_3E23:	
+	add al, byte ptr 0bh[di]	; 3E23
+	cmp word ptr 0ch[di], 0	; 3E26
+	je loc_3E31	; 3E2A
+	mov di, word ptr 0ch[di]	; 3E2C
+	jmps loc_3E23	; 3E2F
+loc_3E31:	
+	mov ah, 3fh	; 3E31
+	sub ah, al	; sub ah, al               ; 3E33
+	mov byte ptr 0bh[si], ah	; 3E35
+	mov word ptr 0eh[si], di	; 3E38
+	mov word ptr 0ch[si], 0	; 3E3B
+	mov word ptr 0ch[di], si	; 3E40
+	pop di	; 3E43
+loc_3E44:	
+	popf	; 3E44
+	ret	; 3E45
+loc_3E46:	
+timer_dequeue_short:	
+	pushf	; 3E46
+	cli	; 3E47
+	push di	; 3E48
+	push bx	; 3E49
+	cmp cs:byte ptr .timer_short_active, 0	; 3E4A
+	je loc_3E96	; 3E50
+	dec cs:byte ptr .timer_short_active	; 3E52
+	je loc_3E96	; 3E57
+	cmp word ptr 0ch[si], 0	; 3E59
+	jne loc_3E69	; 3E5D
+	mov di, word ptr 0eh[si]	; 3E5F
+	mov word ptr 0ch[di], 0	; 3E62
+	jmps loc_3E96	; 3E67
+loc_3E69:	
+	cmp word ptr 0eh[si], 0	; 3E69
+	je loc_3E83	; 3E6D
+	mov al, byte ptr 0bh[si]	; 3E6F
+	mov di, word ptr 0ch[si]	; 3E72
+	add byte ptr 0bh[di], al	; 3E75
+	mov bx, word ptr 0eh[si]	; 3E78
+	mov word ptr 0eh[di], bx	; 3E7B
+	mov word ptr 0ch[bx], di	; 3E7E
+	jmps loc_3E96	; 3E81
+loc_3E83:	
+	mov di, word ptr 0ch[si]	; 3E83
+	mov cs:word ptr .timer_short_queue_head, di	; 3E86
+	mov al, byte ptr 0bh[si]	; 3E8B
+	add byte ptr 0bh[di], al	; 3E8E
+	mov word ptr 0eh[di], 0	; 3E91
+loc_3E96:	
+	pop bx	; 3E96
+	pop di	; 3E97
+	mov word ptr 0ch[si], 0	; 3E98
+	mov word ptr 0eh[si], 0	; 3E9D
+	popf	; 3EA2
+	ret	; 3EA3
+loc_3EA4:	
+timer_check_short_expired:	
+	pushf	; 3EA4
+	cli	; 3EA5
+	xor cx, cx	; xor cx, cx               ; 3EA6
+	cmp cs:byte ptr .timer_short_active, 0	; 3EA8
+	je loc_3ED4	; 3EAE
+	mov si, cs:word ptr .timer_short_queue_head	; 3EB0
+	push si	; 3EB5
+loc_3EB6:	
+	cmp byte ptr 0bh[si], 0	; 3EB6
+	jne loc_3EC9	; 3EBA
+	inc cx	; 3EBC
+	dec cs:byte ptr .timer_short_active	; 3EBD
+	je loc_3EC9	; 3EC2
+	mov si, word ptr 0ch[si]	; 3EC4
+	jmps loc_3EB6	; 3EC7
+loc_3EC9:	
+	mov cs:word ptr .timer_short_queue_head, si	; 3EC9
+	mov word ptr 0eh[si], 0	; 3ECE
+	pop si	; 3ED3
+loc_3ED4:	
+	popf	; 3ED4
+	ret	; 3ED5
+
+; Long Timer Queue Header State (3 bytes)
+	db 00h, 00h, 00h	
+
+; ---------------------------------------------------------------------------
+; Long Timer Helper Routines
+; ---------------------------------------------------------------------------
+loc_3ED9:	
+timer_enqueue_long:	
+	pushf	; 3ED9
+	cli	; 3EDA
+	inc cs:byte ptr .timer_long_hdr	; 3EDB
+	cmp cs:byte ptr .timer_long_hdr, 1	; 3EE0
+	jne loc_3EFE	; 3EE6
+	mov cs:word ptr .timer_long_queue_head, si	; 3EE8
+	mov word ptr 5[si], 1068h	; 3EED
+	mov word ptr 9[si], 0	; 3EF2
+	mov word ptr 7[si], 0	; 3EF7
+	jmps loc_3F28	; 3EFC
+loc_3EFE:	
+	push di	; 3EFE
+	xor ax, ax	; xor ax, ax               ; 3EFF
+	mov di, cs:word ptr .timer_long_queue_head	; 3F01
+loc_3F06:	
+	add ax, word ptr 5[di]	; 3F06
+	cmp word ptr 7[di], 0	; 3F09
+	je loc_3F14	; 3F0D
+	mov di, word ptr 7[di]	; 3F0F
+	jmps loc_3F06	; 3F12
+loc_3F14:	
+	mov dx, 1068h	; 3F14
+	sub dx, ax	; sub dx, ax               ; 3F17
+	mov word ptr 5[si], dx	; 3F19
+	mov word ptr 9[si], di	; 3F1C
+	mov word ptr 7[si], 0	; 3F1F
+	mov word ptr 7[di], si	; 3F24
+	pop di	; 3F27
+loc_3F28:	
+	popf	; 3F28
+	ret	; 3F29
+loc_3F2A:	
+timer_dequeue_long:	
+	pushf	; 3F2A
+	cli	; 3F2B
+	push di	; 3F2C
+	cmp cs:byte ptr .timer_long_hdr, 0	; 3F2D
+	je loc_3F79	; 3F33
+	dec cs:byte ptr .timer_long_hdr	; 3F35
+	je loc_3F79	; 3F3A
+	cmp word ptr 7[si], 0	; 3F3C
+	jne loc_3F4C	; 3F40
+	mov di, word ptr 9[si]	; 3F42
+	mov word ptr 7[di], 0	; 3F45
+	jmps loc_3F79	; 3F4A
+loc_3F4C:	
+	cmp word ptr 9[si], 0	; 3F4C
+	je loc_3F66	; 3F50
+	mov ax, word ptr 5[si]	; 3F52
+	mov di, word ptr 7[si]	; 3F55
+	add word ptr 5[di], ax	; 3F58
+	mov bx, word ptr 9[si]	; 3F5B
+	mov word ptr 9[di], bx	; 3F5E
+	mov word ptr 7[bx], di	; 3F61
+	jmps loc_3F79	; 3F64
+loc_3F66:	
+	mov di, word ptr 7[si]	; 3F66
+	mov cs:word ptr .timer_long_queue_head, di	; 3F69
+	mov ax, word ptr 5[si]	; 3F6E
+	add word ptr 5[di], ax	; 3F71
+	mov word ptr 9[di], 0	; 3F74
+loc_3F79:	
+	pop di	; 3F79
+	mov word ptr 7[si], 0	; 3F7A
+	mov word ptr 9[si], 0	; 3F7F
+	popf	; 3F84
+	ret	; 3F85
+loc_3F86:	
+timer_check_long_expired:	
+	pushf	; 3F86
+	cli	; 3F87
+	xor cx, cx	; xor cx, cx               ; 3F88
+	cmp cs:byte ptr .timer_long_hdr, 0	; 3F8A
+	je loc_3FB6	; 3F90
+	mov si, cs:word ptr .timer_long_queue_head	; 3F92
+	push si	; 3F97
+loc_3F98:	
+	cmp word ptr 5[si], 0	; 3F98
+	jne loc_3FAB	; 3F9C
+	inc cx	; 3F9E
+	dec cs:byte ptr .timer_long_hdr	; 3F9F
+	je loc_3FAB	; 3FA4
+	mov si, word ptr 7[si]	; 3FA6
+	jmps loc_3F98	; 3FA9
+loc_3FAB:	
+	mov cs:word ptr .timer_long_queue_head, si	; 3FAB
+	mov word ptr 9[si], 0	; 3FB0
+	pop si	; 3FB5
+loc_3FB6:	
+	popf	; 3FB6
+	ret	; 3FB7
+
+; Timer Tick Active Flag (1 bytes)
+	db 0FFh	
+
+; ---------------------------------------------------------------------------
+; Timer Tick Handler
+; ---------------------------------------------------------------------------
+timer_tick_routine:	
+	mov ax, cs	; 3FB9
+	mov ds, ax	; 3FBB
+	cmp cs:byte ptr .timer_short_active, 0	; 3FBD
+	je loc_3FDB	; 3FC3
+	mov bx, cs:word ptr .timer_short_queue_head	; 3FC5
+	cmp byte ptr 0bh[bx], 0	; 3FCA
+	je loc_3FDB	; 3FCE
+	dec byte ptr 0bh[bx]	; 3FD0
+	jne loc_3FDB	; 3FD3
+	or cs:byte ptr .pending_event_flags, 1	; 3FD5
+loc_3FDB:	
+	cmp cs:byte ptr .timer_long_hdr, 0	; 3FDB
+	je loc_3FF9	; 3FE1
+	mov bx, cs:word ptr .timer_long_queue_head	; 3FE3
+	cmp word ptr 5[bx], 0	; 3FE8
+	je loc_3FF9	; 3FEC
+	dec word ptr 5[bx]	; 3FEE
+	jne loc_3FF9	; 3FF1
+	or cs:byte ptr .pending_event_flags, 2	; 3FF3
+loc_3FF9:	
+	cmp cs:word ptr .timer_tick_counter_1eac, 0	; 3FF9
+	je loc_400E	; 3FFF
+	dec cs:word ptr .timer_tick_counter_1eac	; 4001
+	jne loc_400E	; 4006
+	or cs:byte ptr .pending_event_flags, 4	; 4008
+loc_400E:	
+	cmp cs:word ptr .timer_tick_counter_1f14, 0	; 400E
+	je loc_4023	; 4014
+	dec cs:word ptr .timer_tick_counter_1f14	; 4016
+	jne loc_4023	; 401B
+	or cs:byte ptr .pending_event_flags, 8	; 401D
+loc_4023:	
+	cmp cs:byte ptr .timer_tick_flag, 0	; 4023
+	je loc_4039	; 4029
+	cmp cs:byte ptr .pending_event_flags, 0	; 402B
+	je loc_4039	; 4031
+	mov dx, 17h	; 4033
+	call bdos_set_flag_dx	; 4036
+loc_4039:	
+	retf	; 4039
+
+; ---------------------------------------------------------------------------
+; LAN IR5 Hardware ISR
+; ---------------------------------------------------------------------------
+lan_isr_ir5:	
+	push ax	; 403A
+	mov cs:word ptr .saved_ss, ss	; 403B
+	mov cs:word ptr .saved_sp, sp	; 4040
+	mov sp, lan_private_stack_top	; 4045
+	mov ax, cs	; 4048
+	mov ss, ax	; 404A
+	db 060h	; pusha ; 404C
+	push ds	; 404D
+	mov ds, ax	; 404E
+loc_4050:	
+	cmp cs:word ptr .scb_status, 0	; 4050
+	jne loc_4050	; 4056
+	mov ax, cs:word ptr .i82586_scb	; 4058
+	and ax, 0f000h	; 405C
+	mov cs:word ptr .scb_status, ax	; 405F
+	test cs:word ptr .scb_status, 0a000h	; 4063
+	je loc_4072	; 406A
+	mov dx, 16h	; 406C
+	call bdos_set_flag_dx	; 406F
+loc_4072:	
+	test cs:word ptr .scb_status, 5000h	; 4072
+	jne loc_4085	; 4079
+	or cs:word ptr .scb_status, 0	; 407B
+	jmp loc_417A	; 4082
+loc_4085:	
+	mov bx, cs:word ptr .scb_cbl_offset	; 4085
+	cmp bx, 0	; 408A
+	je loc_4107	; 408D
+loc_408F:	
+	test word ptr [bx], 4000h	; 408F
+	jne loc_40F6	; 4093
+	cmp word ptr [bx], 0a000h	; 4095
+	jne loc_40D2	; 4099
+	inc cs:word ptr .152eh	; 409B
+	cmp cs:word ptr .1530h, 0	; 40A0
+	jne loc_40B4	; 40A6
+	mov cs:word ptr .1530h, bx	; 40A8
+	mov cs:word ptr .1532h, bx	; 40AD
+	jmps loc_40C1	; 40B2
+loc_40B4:	
+	mov si, cs:word ptr .1532h	; 40B4
+	mov word ptr 4[si], bx	; 40B9
+	mov cs:word ptr .1532h, bx	; 40BC
+loc_40C1:	
+	test word ptr 2[bx], 8000h	; 40C1
+	je loc_40CD	; 40C6
+	mov bx, 0	; 40C8
+	jmps loc_40F6	; 40CB
+loc_40CD:	
+	mov bx, word ptr 4[bx]	; 40CD
+	jmps loc_408F	; 40D0
+loc_40D2:	
+	inc cs:word ptr .153fh	; 40D2
+	mov si, word ptr 4[bx]	; 40D7
+	mov ax, word ptr 2[bx]	; 40DA
+	push ds	; 40DD
+	push bx	; 40DE
+	mov word ptr [bx], 0ffh	; 40DF
+	int 29h	; 40E3
+	add sp, 4	; 40E5
+	test ax, 8000h	; 40E8
+	je loc_40F2	; 40EB
+	mov bx, 0	; 40ED
+	jmps loc_40F6	; 40F0
+loc_40F2:	
+	mov bx, si	; mov bx, si               ; 40F2
+	jmps loc_408F	; 40F4
+loc_40F6:	
+	mov cs:word ptr .scb_cbl_offset, bx	; 40F6
+	mov dx, 17h	; 40FB
+	call bdos_set_flag_dx	; 40FE
+	mov cs:byte ptr .pending_rec_flag, 0ffh	; 4101
+loc_4107:	
+	test cs:word ptr .scb_status, 1000h	; 4107
+	jne loc_411A	; 410E
+	or cs:word ptr .scb_status, 0	; 4110
+	jmp loc_417A	; 4117
+loc_411A:	
+	cmp cs:byte ptr .1535h, 0	; 411A
+	je loc_416D	; 4120
+	cmp cs:byte ptr .153ah, 0	; 4122
+	je loc_416D	; 4128
+	or cs:word ptr .scb_status, 0010h	; 412A
+	mov si, cs:word ptr .1536h	; 4131
+	mov di, cs:word ptr .153bh	; 4136
+	mov word ptr 6[si], di	; 413B
+	mov cs:word ptr .scb_cbl_offset, si	; 413E
+	mov cs:byte ptr .1535h, 0	; 4143
+	mov cs:word ptr .1536h, 0	; 4149
+	mov cs:word ptr .1538h, 0	; 4150
+	mov cs:byte ptr .153ah, 0	; 4157
+	mov cs:word ptr .153bh, 0	; 415D
+	mov cs:word ptr .153dh, 0	; 4164
+	jmps loc_417A	; 416B
+loc_416D:	
+	or cs:word ptr .scb_status, 0	; 416D
+	mov cs:byte ptr .1534h, 0ffh	; 4174
+loc_417A:	
+	mov dx, 100h	; 417A
+	in al, dx	; 417D
+	mov al, 20h	; 417E
+	out 0, al	; 4180
+	mov dx, 0ff22h	; 4182
+	mov ax, 8000h	; 4185
+	out dx, ax	; 4188
+	pop ds	; 4189
+	db 061h	; popa ; 418A
+	mov sp, cs:word ptr .saved_sp	; 418B
+	mov ss, cs:word ptr .saved_ss	; 4190
+	pop ax	; 4195
+	jmpf cs:dword ptr .saved_ir5_vector	; 4196
+
+; ---------------------------------------------------------------------------
+; Indication Acknowledge ISR
+; ---------------------------------------------------------------------------
+isr_ack_int29:	
+	cli	; 419B
+	db 060h	; pusha ; 419C
+	mov bp, sp	; mov bp, sp               ; 419D
+	push ds	; 419F
+	lds bx, 16h[bp]	; 41A0
+	cmp byte ptr [bx], 0	; 41A3
+	jne loc_41AB	; 41A6
+	jmp loc_4236	; 41A8
+loc_41AB:	
+	mov di, word ptr 6[bx]	; 41AB
+	cmp di, -1	; 41AE
+	je loc_41FD	; 41B1
+	cmp cs:byte ptr .153ah, 0	; 41B3
+	jne loc_41C2	; 41B9
+	mov cs:word ptr .153bh, di	; 41BB
+	jmps loc_41CF	; 41C0
+loc_41C2:	
+	mov si, cs:word ptr .153dh	; 41C2
+	and word ptr 8[si], 7fffh	; 41C7
+	mov word ptr 2[si], di	; 41CC
+loc_41CF:	
+	inc cs:byte ptr .153ah	; 41CF
+loc_41D4:	
+	test word ptr 8[di], 8000h	; 41D4
+	jne loc_41EF	; 41D9
+	test word ptr [di], 8000h	; 41DB
+	jne loc_41EF	; 41DF
+	inc cs:byte ptr .153ah	; 41E1
+	mov word ptr [di], 0	; 41E6
+	mov di, word ptr 2[di]	; 41EA
+	jmps loc_41D4	; 41ED
+loc_41EF:	
+	mov word ptr [di], 0	; 41EF
+	or word ptr 8[di], 8000h	; 41F3
+	mov cs:word ptr .153dh, di	; 41F8
+loc_41FD:	
+	inc cs:byte ptr .1535h	; 41FD
+	mov word ptr [bx], 0	; 4202
+	mov word ptr 2[bx], 8000h	; 4206
+	mov word ptr 6[bx], 0ffffh	; 420B
+	cmp cs:byte ptr .1535h, 1	; 4210
+	jne loc_4224	; 4216
+	mov cs:word ptr .1536h, bx	; 4218
+	mov cs:word ptr .1538h, bx	; 421D
+	jmps loc_4236	; 4222
+loc_4224:	
+	mov si, cs:word ptr .1538h	; 4224
+	mov word ptr 2[si], 0	; 4229
+	mov word ptr 4[si], bx	; 422E
+	mov cs:word ptr .1538h, bx	; 4231
+loc_4236:	
+	pop ds	; 4236
+	db 061h	; popa ; 4237
+	iret	; 4238
+
+; Interrupt State & Saved Stacks (16 bytes)
+	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
+
+; Interrupt Private Stack (130 bytes)
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh, 0CCh
+	db 0CCh, 0CCh	
+
+; Pending Event Flags (2 bytes)
+	db 00h, 00h	
+
+; ---------------------------------------------------------------------------
+; Low-level SAP & Connection Lookup Helpers
+; ---------------------------------------------------------------------------
+loc_42CD:	
+sap_lookup_by_local_num:	
+	cmp al, cs:byte ptr .sap_conn_state_base	; 42CD
+	jne loc_42D9	; 42D2
+	mov si, sap_conn_state_base	; 42D4
+	clc	; 42D7
+	ret	; 42D8
+loc_42D9:	
+	cmp al, cs:byte ptr .conn_flag_1f0d	; 42D9
+	jne loc_42E5	; 42DE
+	mov si, conn_flag_1f0d	; 42E0
+	clc	; 42E3
+	ret	; 42E4
+loc_42E5:	
+	stc	; 42E5
+	ret	; 42E6
+loc_42E7:	
+sap_lookup_connection:	
+	push di	; 42E7
+	mov di, 1545h	; 42E8
+	xor ah, ah	; xor ah, ah               ; 42EB
+	mov cx, 4bh	; 42ED
+	mul cx	; 42F0
+	add di, ax	; add di, ax               ; 42F2
+	cmp word ptr 7[di], si	; 42F4
+	jne loc_4301	; 42F7
+	mov si, di	; mov si, di               ; 42F9
+	add si, 7	; 42FB
+	clc	; 42FE
+	jmps loc_430F	; 42FF
+loc_4301:	
+	cmp word ptr 29h[di], si	; 4301
+	jne loc_430E	; 4304
+	mov si, di	; mov si, di               ; 4306
+	add si, 29h	; 4308
+	clc	; 430B
+	jmps loc_430F	; 430C
+loc_430E:	
+	stc	; 430E
+loc_430F:	
+	pop di	; 430F
+	ret	; 4310
+loc_4311:	
+sap_increment_tx_seq:	
+	mov al, byte ptr 6[si]	; 4311
+	cmp al, 0feh	; 4314
+	je loc_431B	; 4316
+	inc byte ptr 6[si]	; 4318
+loc_431B:	
+	mov byte ptr 10h[si], al	; 431B
+	mov es, cs:word ptr .saved_ds	; 431E
+	mov al, 5	; 4323
+	stosb	; 4325
+	mov al, byte ptr [si]	; 4326
+	push si	; 4328
+	mov si, lan_multicast_table	; 4329
+	cmp al, 8	; 432C
+	je loc_433C	; 432E
+	cmp al, 4	; 4330
+	jne loc_4339	; 4332
+	mov si, lan_multicast_addr2	; 4334
+	jmps loc_433C	; 4337
+loc_4339:	
+	mov si, lan_multicast_addr3	; 4339
+loc_433C:	
+	mov cx, 3	; 433C
+	rep movsw	; 433F
+	pop si	; 4341
+	mov ax, word ptr 9[si]	; 4342
+	stosw	; 4345
+	mov ax, si	; mov ax, si               ; 4346
+	add ax, 000Bh	; 4348
+	stosw	; 434B
+	mov ax, ds	; 434C
+	stosw	; 434E
+	push si	; 434F
+	push bx	; 4350
+	mov cl, 8bh	; 4351
+	int 0e0h	; 4353
+	pop bx	; 4355
+	pop si	; 4356
+	mov word ptr 7[si], 3e8h	; 4357
+	ret	; 435C
+loc_435D:	
+sap_deliver_confirm_success:	
+	mov es, cs:word ptr .saved_ds	; 435D
+	mov al, 0	; 4362
+	stosb	; 4364
+	mov ax, si	; mov ax, si               ; 4365
+	stosw	; 4367
+	mov al, byte ptr 11h[si]	; 4368
+	stosb	; 436B
+	mov byte ptr 21h[si], 1	; 436C
+	push si	; 4370
+	mov cl, 8bh	; 4371
+	int 0e0h	; 4373
+	pop si	; 4375
+	ret	; 4376
+loc_4377:	
+sap_deliver_indication_event:	
+	les di, 15h[si]	; 4377
+	mov bx, word ptr [si]	; 437A
+	mov al, byte ptr 6[bx]	; 437C
+	mov es:byte ptr 5[di], al	; 437F
+	mov di, 151fh	; 4383
+	mov es, cs:word ptr .saved_ds	; 4386
+	mov al, 4	; 438B
+	stosb	; 438D
+	mov ax, si	; mov ax, si               ; 438E
+	stosw	; 4390
+	call get_remote_conn_index	; 4391
+	stosb	; 4394
+	mov byte ptr 21h[si], 1	; 4395
+	push si	; 4399
+	mov dx, 1503h	; 439A
+	mov cl, 8bh	; 439D
+	int 0e0h	; 439F
+	pop si	; 43A1
+	ret	; 43A2
+loc_43A3:	
+sap_build_disconnect_ind:	
+	call sap_init_indication_header	; 43A3
+	push bx	; 43A6
+	mov bx, 151fh	; 43A7
+	mov byte ptr 0ah[bx], 2	; 43AA
+	mov byte ptr 0bh[bx], al	; 43AE
+	mov byte ptr 0ch[bx], ah	; 43B1
+	jmp loc_43CB	; 43B4
+loc_43B7:	
+sap_build_connect_ind:	
+	call sap_init_indication_header	; 43B7
+	push bx	; 43BA
+	mov bx, 151fh	; 43BB
+	mov byte ptr 0ah[bx], 4	; 43BE
+	mov byte ptr 0bh[bx], ah	; 43C2
+	mov al, byte ptr 4[si]	; 43C5
+	mov byte ptr 0ch[bx], al	; 43C8
+loc_43CB:	
+	push si	; 43CB
+	push di	; 43CC
+	mov cl, 8bh	; 43CD
+	mov dx, 1503h	; 43CF
+	int 0e0h	; 43D2
+	pop di	; 43D4
+	pop si	; 43D5
+	pop bx	; 43D6
+	ret	; 43D7
+loc_43D8:	
+sap_init_indication_header:	
+	push ax	; 43D8
+	push bx	; 43D9
+	push si	; 43DA
+	push es	; 43DB
+	push di	; 43DC
+	mov di, 151fh	; 43DD
+	mov es, cs:word ptr .saved_ds	; 43E0
+	mov al, 2	; 43E5
+	stosb	; 43E7
+	mov si, bx	; mov si, bx               ; 43E8
+	add si, 0eh	; 43EA
+	mov cx, 3	; 43ED
+	rep movsw	; 43F0
+	pop di	; 43F2
+	pop es	; 43F3
+	pop si	; 43F4
+	mov al, es:byte ptr 1[di]	; 43F5
+	mov bx, 151fh	; 43F9
+	mov byte ptr 7[bx], al	; 43FC
+	mov al, es:byte ptr [di]	; 43FF
+	mov byte ptr 8[bx], al	; 4402
+	mov byte ptr 9[bx], 3	; 4405
+	pop bx	; 4409
+	pop ax	; 440A
+	ret	; 440B
+
+; LAN Controller Reset Flag Byte (1 bytes)
+	db 00h	
+
+; ---------------------------------------------------------------------------
+; LAN Controller Reset Helper
+; ---------------------------------------------------------------------------
+lan_controller_reset:	
+	cmp cs:byte ptr .lan_reset_flag, 0ffh	; 440D
+	jne loc_441B	; 4413
+	mov ax, 80h	; 4415
+	call channel_attention_delay	; 4418
+loc_441B:	
+	retf	; 441B
+
+; ---------------------------------------------------------------------------
+; Channel Attention Trigger & Flag Sync
+; ---------------------------------------------------------------------------
+loc_441C:	
+channel_attention_delay:	
+	pushf	; 441C
+	cli	; 441D
+loc_441E:	
+	cmp cs:word ptr .scb_status, 0	; 441E
+	jne loc_441E	; 4424
+	mov cs:word ptr .scb_status, ax	; 4426
+	mov dx, 100h	; 442A
+	in al, dx	; 442D
+	popf	; 442E
+	ret	; 442F
+loc_4430:	
+get_remote_conn_index:	
+	mov ax, word ptr 19h[si]	; 4430
+	sub ax, 1545h	; 4433
+	xor dx, dx	; xor dx, dx               ; 4436
+	mov cx, 4bh	; 4438
+	div cx	; 443B
+	ret	; 443D
+loc_443E:	
+bdos_wait_flag_16:	
+	push ds	; 443E
+	mov ds, cs:word ptr .saved_stacks	; 443F
+	mov cx, 84h	; 4444
+	callf cs:dword ptr .saved_bdos_vector	; 4447
+	pop cx	; 444C
+	mov ds, cx	; 444D
+	mov es, cx	; 444F
+	ret	; 4451
+loc_4452:	
+bdos_set_flag_dx:	
+	push ds	; 4452
+	mov ds, cs:word ptr .saved_stacks	; 4453
+	mov cx, 85h	; 4458
+	callf cs:dword ptr .saved_bdos_vector	; 445B
+	pop ds	; 4460
+	ret	; 4461
+
+; ---------------------------------------------------------------------------
+; Trailing Padding to 16-byte boundary
+; ---------------------------------------------------------------------------
+	db 0, 0	
+
+end
