@@ -8,7 +8,7 @@
 cseg
 scroll_main:
 	mov dx, 0a8h
-	mov cl, 87h
+	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue 'MXdma0')
 	call bdos_call
 	jmps wait_trigger
 
@@ -42,33 +42,33 @@ set_flag10:
 	mov dx, 10
 
 set_flag_dx:
-	mov cl, 85h
+	mov cl, 85h	; BDOS func 133: f_flagset (Set Flag DX)
 	jmps bdos_call
 
 wait_flag4:
-	mov cl, 84h
+	mov cl, 84h	; BDOS func 132: f_flagwait (Wait on Flag 4)
 	mov dx, 4
 	jmps bdos_call
 
 lock_dma:
 	mov dx, 0a8h
-	mov cl, 89h
+	mov cl, 89h	; BDOS func 137: f_qread (Read Queue / lock 'MXdma0')
 	jmps bdos_call
 
 unlock_dma:
 	mov dx, 0a8h
-	mov cl, 8bh
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue / release 'MXdma0')
 	jmps bdos_call
 
 step_and_yield:
 	call xios_step
 
 yield_cpu:
-	mov cl, 8dh
+	mov cl, 8dh	; BDOS func 141: f_delay (Delay 0 ticks / Yield CPU)
 	mov dx, 0
 
 bdos_call:
-	int 0e0h
+	int 0e0h	; CCP/M-86 BDOS software interrupt
 	ret
 
 xios_step:
@@ -79,31 +79,97 @@ xios_step:
 	db 0
 
 dseg
-; 16-byte gap / alignment foran PD
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; ===========================================================================
+; RSP Header (16 bytes, offset 0x0000 - 0x000F)
+; Reference: Digital Research CCP/M-86 kern/rsp.def
+; ===========================================================================
+rsphdr:
+	dw 0			; rsp_link: klyngepeger til naeste RSP (saettes af GENSYS)
+	dw 0			; rsp_sdatvar: SYSDAT variabel for antal kopier (0 = fast)
+	db 0			; rsp_ncopies: antal kopier / aktiv kopi
+	db 0			; rsp_reserved: ubenyttet
+	dw 0			; rsp_md: Memory Descriptor pointer
+	dw 0			; rsp_cs: faelles kodesegment for flerkopierede RSPs
+	db 0, 0, 0, 0, 0, 0	; rsp_res2: reserveret polstring (6 bytes)
 
-; Process Descriptor (PD)
+; ===========================================================================
+; Process Descriptor (PD) (offset 0x0010 - 0x003F)
+; Reference: Digital Research CCP/M-86 kern/pd.def
+; ===========================================================================
 pd_start:
-	dw 0, 0
-	db 0
-	db 0b0h
-	dw 2
-	db 'SCROLL  '
-	dw 4
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw 0			; p_link: linkfelt i systemlister (RLR, DLR)
+	dw 0			; p_thread: linkfelt i traadliste
+	db 0			; p_stat: procesaktivitet (0 = ps_run)
+	db 0b0h			; p_prior: prioritet (176 / 0xB0 = skraem-scroller)
+	dw 2			; p_flag: procesflag (0002h = pf_keep)
+	db 'SCROLL  '		; p_name: 8-tegns ASCII procesnavn
+	dw 4			; p_uda: UDA offset i paragraffer (4 para = 0x0040)
+	db 0			; p_dsk: standarddrev (0 = A:)
+	db 0			; p_user: standard brugernummer (0)
+	db 0			; p_ldsk: indlaest drev
+	db 0			; p_luser: indlaest bruger
+	dw 0			; p_mem: pointer til Memory Descriptor liste
+	db 0			; p_cmod: kompatibilitetstilstand (F1..F4)
+	db 0			; p_tkcnt: tempkeep taeller
+	dw 0			; p_wait: venteparameter
+	dw 0			; p_org / p_net: netvaerksknuder
+	dw 0			; p_parent: foraelder Process Descriptor
+	db 0			; p_cns: standard konsol
+	db 0			; p_abort: abort fejlreturkode
+	dw 0			; p_conmode: konsoltilstand
+	db 0			; p_lst: standard printer
+	db 0, 0, 0		; reserveret
+	dw 0, 0			; reserveret
+	dw 0			; p_pret: returkode ved terminering
+	dw 0			; p_scratch: midlertidigt registerord for dispatcher
 
-; User Data Area (UDA)
+; Polstring til UDA (52 bytes nul-polstring)
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0
+
+; ===========================================================================
+; User Data Area (UDA) & Stak (offset 0x0074 - ...)
+; Reference: Digital Research CCP/M-86 kern/uda.def, kern/uda.fmt
+; ===========================================================================
 uda_start:
-	dw 13ah
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 1, 0
-	dw 0cccch, 0cccch, 0cccch
-	db 0, 0, 0, 0, 0, 0, 0, 0
+	dw 13ah			; u_sp: initial stack pointer (offset 0x013A)
+; UDA register-save og overlejringsomraade (42 bytes)
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 1, 0			; u_insys / u_stat_sav
+	dw 0cccch, 0cccch, 0cccch; stak-vagtord (6 bytes)
 
-; MXdma0 Queue Descriptor
-mxdma0_queue:
-	db 'MXdma0  '
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+; ===========================================================================
+; Queue Parameter Block (QPB) for MXdma0 (offset 0x00A8 - 0x00B7)
+; Refereret af SCROLL koden via: mov dx, 0a8h
+; BDOS funktion 135 (Open Queue), 137 (Read Queue), 139 (Write Queue)
+; Reference: Digital Research CCP/M-86 kern/qd.def (QPB struktur)
+; ===========================================================================
+mxdma0_qpb:
+	db 0			; qpb_flgs: kontrolflag
+	db 0			; qpb_net: netvaerksknude (0 = lokal)
+	dw 0			; qpb_qaddr: koeens ID / adresse (udfyldes af BDOS)
+	dw 0			; qpb_nmsgs: antal beskeder
+	dw 0			; qpb_buffptr: offset til data-buffer
+	db 'MXdma0  '		; qpb_name: 8-tegns ASCII koenavn
+
+; Stak- og beskedbufferomraade (122 bytes 0xCC + 6 bytes 0x00)
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
 	db 0, 0, 0, 0, 0, 0
 
 	end

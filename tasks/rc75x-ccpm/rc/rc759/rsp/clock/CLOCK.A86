@@ -7,7 +7,7 @@
 
 cseg
 bdos_call:
-	int 0e0h
+	int 0e0h	; CCP/M-86 BDOS software interrupt
 	ret
 
 entry:
@@ -18,7 +18,7 @@ entry:
 
 loop_clock:
 	push dx
-	mov cx, 84h
+	mov cx, 84h	; BDOS func 132: f_flagwait (Wait on Flag 2 = 1-sec system tick)
 	mov dx, 2
 	call bdos_call
 	pop dx
@@ -75,27 +75,86 @@ upd_day:
 	db 0, 0, 0, 0, 0, 0
 
 dseg
-; RSP Header
+; ===========================================================================
+; RSP Header (16 bytes, offset 0x0000 - 0x000F)
+; Reference: Digital Research CCP/M-86 kern/rsp.def
+; ===========================================================================
 rsphdr:
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw 0			; rsp_link: klyngepeger til naeste RSP (saettes af GENSYS)
+	dw 0			; rsp_sdatvar: SYSDAT variabel for antal kopier (0 = fast)
+	db 0			; rsp_ncopies: antal kopier / aktiv kopi
+	db 0			; rsp_reserved: ubenyttet
+	dw 0			; rsp_md: Memory Descriptor pointer
+	dw 0			; rsp_cs: faelles kodesegment for flerkopierede RSPs
+	db 0, 0, 0, 0, 0, 0	; rsp_res2: reserveret polstring (6 bytes)
 
-; Process Descriptor (PD)
+; ===========================================================================
+; Process Descriptor (PD) (offset 0x0010 - 0x003F)
+; Reference: Digital Research CCP/M-86 kern/pd.def
+; ===========================================================================
 pd_start:
-	dw 0, 0
-	db 0
-	db 190
-	dw 2
-	db 'CLOCK   '
-	dw 4
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	dw 0			; p_link: linkfelt i systemlister (RLR, DLR)
+	dw 0			; p_thread: linkfelt i traadliste
+	db 0			; p_stat: procesaktivitet (0 = ps_run)
+	db 190			; p_prior: prioritet (190 / 0xBE = baggrunds-timer)
+	dw 2			; p_flag: procesflag (0002h = pf_keep)
+	db 'CLOCK   '		; p_name: 8-tegns ASCII procesnavn
+	dw 4			; p_uda: UDA offset i paragraffer (4 para = 0x0040)
+	db 0			; p_dsk: standarddrev (0 = A:)
+	db 0			; p_user: standard brugernummer (0)
+	db 0			; p_ldsk: indlaest drev
+	db 0			; p_luser: indlaest bruger
+	dw 0			; p_mem: pointer til Memory Descriptor liste
+	db 0			; p_cmod: kompatibilitetstilstand (F1..F4)
+	db 0			; p_tkcnt: tempkeep taeller
+	dw 0			; p_wait: venteparameter
+	dw 0			; p_org / p_net: netvaerksknuder
+	dw 0			; p_parent: foraelder Process Descriptor
+	db 0			; p_cns: standard konsol
+	db 0			; p_abort: abort fejlreturkode
+	dw 0			; p_conmode: konsoltilstand
+	db 0			; p_lst: standard printer
+	db 0, 0, 0		; reserveret
+	dw 0, 0			; reserveret
+	dw 0			; p_pret: returkode ved terminering
+	dw 0			; p_scratch: midlertidigt registerord for dispatcher
 
-; User Data Area (UDA)
+; Polstring til UDA (52 bytes nul-polstring)
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0
+
+; ===========================================================================
+; User Data Area (UDA) & Stak (offset 0x0074 - ...)
+; Reference: Digital Research CCP/M-86 kern/uda.def, kern/uda.fmt
+; ===========================================================================
 uda_start:
-	dw 13ah
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 1, 0
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	dw 3
-	dw 0, 0
+	dw 13ah			; u_sp: initial stack pointer (offset 0x013A)
+; UDA register-save og overlejringsomraade (42 bytes)
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 1, 0			; u_insys / u_stat_sav
+; Stakomraade med 0xCC vagtbytes (102 bytes)
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch
+; Initial stakramme
+	dw 3			; initial flags
+	dw 0, 0			; initial IP/CS
 
 	end

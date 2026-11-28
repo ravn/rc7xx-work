@@ -1083,3 +1083,26 @@ Samtlige anonyme `sub_...` rutiner i de centrale RSP-moduler er nu fuldt identif
       * `NETDRVB.A86` (22.784 B) &rarr; **100% byte-match**.
       * Samlet `CCPM1.SYS` (77.568 B) genereret af `GENCCPM.CMD` &rarr; **100% byte-match**.
 
+15. **Struktureret Dokumentation og Annotering af Styresystemets Datastrukturer (2026-11-28)**:
+    - **Oprettelse af teknisk datastruktur-reference**:
+      * Udarbejdet [DATA_STRUCTURES.md](file:///Users/ravn/z80/tasks/rc75x-ccpm/DATA_STRUCTURES.md) med visuelle hukommelseslayouts, bitmasker og felt-for-felt beskrivelser baseret på Digital Researchs originale `.def`/`.fmt` specifikationer (`kern/rsp.def`, `kern/pd.def`, `kern/uda.def`, `kern/uda.fmt`, `kern/qd.def`, `kern/mem.def`, `kern/ccb.def`) samt RC759 *Piccoline Programmer's Guide v2*.
+    - **Systematisk strukturering og annotering af kildeteksterne i `.A86`**:
+      * **`CLOCK.A86`**: 16-byte RSP Header, Process Descriptor (prioritet 190, `pf_keep`), UDA (`u_sp=0x013A`) og stak med 152 guard bytes.
+      * **`SCROLL.A86`**: RSP Header, Process Descriptor (prioritet 176, `pf_keep`), UDA og 16-byte Queue Parameter Block (QPB) for `MXdma0` ved offset `0x00A8` (anvendt af BDOS 135/137/139).
+      * **`VOUT.A86`**: RSP Header (`rsp_sdatvar=0x0047`), Process Descriptor (prioritet 180, `p_mem=0x00FF`), UDA, Queue Descriptor `VOUTQ` (outputkø, 16×2B), `VINQ` (inputkø, 64×2B) og `VCMXQ` (virtuel konsol mutex).
+      * **`PIN.A86`**: RSP Header (`rsp_sdatvar=0x009F`), Process Descriptor (prioritet 96, `pf_sys|pf_keep`), UDA og printer-fejlmeddelelser.
+      * **`TMP759.A86`**: RSP Header (`rsp_sdatvar=0x0047`), Process Descriptor (prioritet 198, CLI), UDA, STARTUP-kommandoblok, QPB `Tmp p` (input), QPB `Tmp d` (display) samt netværks-FCBs (`PASSWORD`, `NAMSVR.DAT`).
+      * **`NETDRV.A86` & `NETDRVB.A86`**: RSP Header, PD 1 `NETDRV`/`NETDRVB` (prioritet 32), UDA, PD 2 `REC` (prioritet 2), UDA, PD 3 `XMIT` (prioritet 3), UDA samt Intel 82586 Ethernet SCB/CB/RFD/RBD deskriptorer.
+    - **Verifikation**:
+      * `./tasks/rc75x-ccpm/build_all.sh` afviklet: Samtlige XIOS-moduler, alle 7 RSP'er og `CCPM1.SYS` opretholder **100% byte-match (0 bytes diff)**.
+
+16. **Dokumentation af BDOS-funktionskald med Officielle DRI-Navne (2026-11-28)**:
+    - **Annotation af registerbaserede BDOS-kald (`mov cl, <func>` / `int 0e0h`)**:
+      * Samtlige registerbaserede BDOS-kald i `.A86`-kilderne er nu systematisk annoteret med Digital Researchs officielle symbolnavne og funktionsnumre fra `kern/modfunc.def` og `pin/mfunc.lit`:
+        - `SCROLL.A86`: `f_qopen` (135 / 87h), `f_flagset` (133 / 85h), `f_flagwait` (132 / 84h), `f_qread` (137 / 89h), `f_qwrite` (139 / 8bh), `f_delay` (141 / 8dh).
+        - `CLOCK.A86`: `f_flagwait` (132 / 84h, Wait on Flag 2 system-tick).
+        - `TMP759.A86`: 68 BDOS-kald annoteret (`f_seterror` 45, `f_delim` 110, `f_conmode` 109, `f_netconnect` 64, `f_delay` 141, `f_qmake` 134, `f_qopen` 135, `f_setdma` 26, `f_fopen` 15, `f_freadseq` 20, `f_prt_block` 111, `f_fclose` 16, `f_clicmd` 150, `f_rawconio` 6, `f_ret_ser` 106, `f_searchfirst` 17, `f_searchnext` 18, `f_constat` 11, `f_conin` 1, `f_abortprocess` 157, `f_netstatus` 73, `f_netcfg` 72, `f_netlogoff` 74, `f_netdisconnect` 65, `f_netstation` 69, `f_netreset` 69, `f_netlogin` 68, `f_netnodestat` 71, `f_conout` 2, `f_usercode` 32, `f_conwrite` 9, `f_setdefcon` 148, `f_diskselect` 14, `f_getdefdisk` 25, `f_setdeflst` 160, `f_getdeflst` 164, `f_cconattch` 162, `f_condetach` 147, `f_conread` 10, `f_freedrive` 39, `f_cqread` 138).
+        - `NETDRV.A86` & `NETDRVB.A86`: 29 BDOS-kald hver (`f_qopen` 135, `f_qread` 137, `f_delay` 141, `f_qwrite` 139, `f_sdataddr` 154, `f_createproc` 144, `f_qdelete` 136, `f_terminate` 143, `f_flagwait` 132, `f_flagset` 133).
+    - **Verifikation**:
+      * `./tasks/rc75x-ccpm/build_all.sh` afviklet: Samtlige 7 RSP'er, begge XIOS-varianter og `CCPM1.SYS` opretholder **100% byte-match (0 bytes diff)** mod distributionsbinærerne.
+

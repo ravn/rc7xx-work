@@ -63,6 +63,8 @@ Begge kerner bygges af samme kildetekstgrundlag (`xios_code.asm` + parametriseri
 
 Alle 7 RSP-moduler er fuldstændigt disassemblerede til symbolske instruktioner, labels, UDA/PD-strukturer og kommentarer (uden rå `db`-kodeblokke), og bygger med 0 bytes diff mod distributionsdisketterne.
 
+For en udtømmende teknisk reference over samtlige styresystems- og hardware-datastrukturer (Process Descriptor, Queue Descriptor, Queue Parameter Block, User Data Area, CCB, SYSDAT og netværksdeskriptorer), se [DATA_STRUCTURES.md](file:///Users/ravn/z80/tasks/rc75x-ccpm/DATA_STRUCTURES.md).
+
 ---
 
 ## 3. Byggevejledning

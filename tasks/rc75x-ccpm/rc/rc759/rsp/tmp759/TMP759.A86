@@ -187,7 +187,7 @@ cseg
 ;   - Vælger standard startdrev og brugernummer 0.
 ; ===========================================================================
 rsp_tmp759_start:	
-	mov cl, 2dh	; 0FD40  BDOS func 45: Set Error Mode / Priority
+	mov cl, 2dh	; BDOS func 45: f_seterror (Set Error Mode / Return Error)
 	mov dl, 0ffh	; 0FD42  DL = 0xFF: Returner fejl til kalder
 
 loc_0FD44:	; 0FD44
@@ -203,9 +203,9 @@ loc_0FD44:	; 0FD44
 	pop ds	; 0FD61  0x1F
 	call bdos_detach_console	; 0FD62  BDOS 147: Frigiv konsol
 	mov dl, 0	; 0FD65  0xB2, 0x00
-	mov cl, 6eh	; 0FD67  BDOS 110: Set Output Delimiter
+	mov cl, 6eh	; BDOS func 110: f_delim (Set Output Delimiter)
 	call bdos_call	; 0FD69  0xE8, 0xB7, 0x0E
-	mov cl, 6dh	; 0FD6C  BDOS 109: Get/Set Console Mode
+	mov cl, 6dh	; BDOS func 109: f_conmode (Get/Set Console Mode)
 	mov dx, 4	; 0FD6E  bit 2: rå konsoltilstand
 	call bdos_call	; 0FD71  0xE8, 0xAF, 0x0E
 
@@ -249,14 +249,14 @@ loc_0FDC2:	; 0FDC2
 
 loc_0FDCE:	; 0FDCE
 	push cx	; 0FDCE  0x51
-	mov cl, 40h	; 0FDCF  0xB1, 0x40
+	mov cl, 40h	; BDOS func 64: f_netconnect (Network Connect)
 	mov dx, 2afh	; 0FDD1  0xBA, 0xAF, 0x02
 	call bdos_call	; 0FDD4  0xE8, 0x4C, 0x0E
 	pop cx	; 0FDD7  0x59
 	or al, al	; 0FDD8  or al, al
 	je loc_0FDED	; 0FDDA  0x74, 0x11
 	push cx	; 0FDDC  0x51
-	mov cl, 8dh	; 0FDDD  0xB1, 0x8D
+	mov cl, 8dh	; BDOS func 141: f_delay (Delay)
 	mov dx, 0ah	; 0FDDF  0xBA, 0x0A, 0x00
 	int 0e0h	; 0FDE2  0xCD, 0xE0
 	pop cx	; 0FDE4  0x59
@@ -282,7 +282,7 @@ loc_0FDED:	; 0FDED
 loc_0FE11:	; 0FE11
 	xor dl, dl	; 0FE11  xor dl, dl
 	call bdos_set_user	; 0FE13  0xE8, 0x88, 0x0D
-	mov cl, 86h	; 0FE16  0xB1, 0x86
+	mov cl, 86h	; BDOS func 134: f_qmake (Make Queue)
 	mov dx, 354h	; 0FE18  0xBA, 0x54, 0x03
 	int 0e0h	; 0FE1B  0xCD, 0xE0
 	or ax, ax	; 0FE1D  or ax, ax
@@ -292,7 +292,7 @@ loc_0FE11:	; 0FE11
 	jmps loc_0FE3A	; 0FE27  0xEB, 0x11
 
 loc_0FE29:	; 0FE29
-	mov cl, 87h	; 0FE29  0xB1, 0x87
+	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue)
 	mov dx, 3e0h	; 0FE2B  0xBA, 0xE0, 0x03
 	int 0e0h	; 0FE2E  0xCD, 0xE0
 	or ax, ax	; 0FE30  or ax, ax
@@ -303,25 +303,25 @@ loc_0FE29:	; 0FE29
 loc_0FE3A:	; 0FE3A
 	call load_mem_limit	; 0FE3A  0xE8, 0xD9, 0x0D
 	mov dx, 14ah	; 0FE3D  0xBA, 0x4A, 0x01
-	mov cl, 1ah	; 0FE40  0xB1, 0x1A
+	mov cl, 1ah	; BDOS func 26: f_setdma (Set DMA Offset)
 	call bdos_call	; 0FE42  0xE8, 0xDE, 0x0D
 	mov bx, 266h	; 0FE45  0xBB, 0x66, 0x02
 	or byte ptr 5[bx], 80h	; 0FE48  0x80, 0x4F, 0x05, 0x80
 	mov dx, bx	; 0FE4C  mov dx, bx
-	mov cl, 0fh	; 0FE4E  0xB1, 0x0F
+	mov cl, 0fh	; BDOS func 15: f_fopen (Open File)
 	call bdos_call	; 0FE50  0xE8, 0xD0, 0x0D
 	cmp al, 0ffh	; 0FE53  0x3C, 0xFF
 	je loc_0FE7F	; 0FE55  0x74, 0x28
 
 loc_0FE57:	; 0FE57
 	mov dx, 266h	; 0FE57  0xBA, 0x66, 0x02
-	mov cl, 14h	; 0FE5A  0xB1, 0x14
+	mov cl, 14h	; BDOS func 20: f_freadseq (Read Sequential)
 	call bdos_call	; 0FE5C  0xE8, 0xC4, 0x0D
 	test al, al	; 0FE5F  0x84, 0xC0
 	jne loc_0FE71	; 0FE61  0x75, 0x0E
 	mov .262h, ds	; 0FE63  0x8C, 0x1E, 0x62, 0x02
 	mov dx, PORT_PRN_CTRL	; 0FE67  0xBA, 0x60, 0x02
-	mov cl, 6fh	; 0FE6A  0xB1, 0x6F
+	mov cl, 6fh	; BDOS func 111: f_prt_block (Print Block)
 	call bdos_call	; 0FE6C  0xE8, 0xB4, 0x0D
 	jmps loc_0FE57	; 0FE6F  0xEB, 0xE6
 
@@ -329,7 +329,7 @@ loc_0FE71:	; 0FE71
 	mov dx, 15f0h	; 0FE71  0xBA, 0xF0, 0x15
 	call print_raw_mode109	; 0FE74  0xE8, 0x40, 0x0D
 	mov dx, 266h	; 0FE77  0xBA, 0x66, 0x02
-	mov cl, 10h	; 0FE7A  0xB1, 0x10
+	mov cl, 10h	; BDOS func 16: f_fclose (Close File)
 	call bdos_call	; 0FE7C  0xE8, 0xA4, 0x0D
 
 loc_0FE7F:	; 0FE7F
@@ -339,16 +339,16 @@ loc_0FE7F:	; 0FE7F
 	or byte ptr 5[bx], 80h	; 0FE86  0x80, 0x4F, 0x05, 0x80
 	mov dx, bx	; 0FE8A  mov dx, bx
 	pop bx	; 0FE8C  0x5B
-	mov cl, 0fh	; 0FE8D  0xB1, 0x0F
+	mov cl, 0fh	; BDOS func 15: f_fopen (Open File)
 	call bdos_call	; 0FE8F  0xE8, 0x91, 0x0D
 	cmp al, 0ffh	; 0FE92  0x3C, 0xFF
 	je loc_0FED9	; 0FE94  0x74, 0x43
 	mov dx, PORT_DPC_PRN_DATA	; 0FE96  0xBA, 0x8A, 0x02
-	mov cl, 14h	; 0FE99  0xB1, 0x14
+	mov cl, 14h	; BDOS func 20: f_freadseq (Read Sequential)
 	call bdos_call	; 0FE9B  0xE8, 0x85, 0x0D
 	push ax	; 0FE9E  0x50
 	mov dx, PORT_DPC_PRN_DATA	; 0FE9F  0xBA, 0x8A, 0x02
-	mov cl, 10h	; 0FEA2  0xB1, 0x10
+	mov cl, 10h	; BDOS func 16: f_fclose (Close File)
 	call bdos_call	; 0FEA4  0xE8, 0x7C, 0x0D
 	pop ax	; 0FEA7  0x58
 	test al, al	; 0FEA8  0x84, 0xC0
@@ -607,7 +607,7 @@ xios_imod_dispatch_jmp:	; 10075
 
 bdos_p_cli:	; 1007A
 	lea dx, .1d5h	; 1007A  0x8D, 0x16, 0xD5, 0x01
-	mov cl, 96h	; 1007E  0xB1, 0x96
+	mov cl, 96h	; BDOS func 150: f_clicmd (CLI Command / Parse CLI)
 	int 0e0h	; 10080  0xCD, 0xE0
 	ret	; 10082  0xC3
 
@@ -619,7 +619,7 @@ loc_10083:	; 10083
 	mov byte ptr .259h, 0ffh	; 10091  0xC6, 0x06, 0x59, 0x02, 0xFF
 	mov ax, .410h	; 10096  0xA1, 0x10, 0x04
 	call save_mem_limit	; 10099  0xE8, 0x6D, 0x0B
-	mov cl, 6dh	; 1009C  0xB1, 0x6D
+	mov cl, 6dh	; BDOS func 109: f_conmode (Get/Set Console Mode)
 	xor dx, dx	; 1009E  xor dx, dx
 	call bdos_call	; 100A0  0xE8, 0x80, 0x0B
 	call bdos_p_cli	; 100A3  0xE8, 0xD4, 0xFF
@@ -640,7 +640,7 @@ loc_100B8:	; 100B8
 loc_100C0:	; 100C0
 	push cx	; 100C0  0x51
 	push di	; 100C1  0x57
-	mov cl, 6	; 100C2  0xB1, 0x06
+	mov cl, 6	; BDOS func 6: f_rawconio (Direct Console I/O)
 	mov dl, 0fdh	; 100C4  0xB2, 0xFD
 	int 0e0h	; 100C6  0xCD, 0xE0
 	pop di	; 100C8  0x5F
@@ -662,7 +662,7 @@ loc_100DC:	; 100DC
 	mov al, 20h	; 100DC  0xB0, 0x20
 	rep stosb	; 100DE  0xF3, 0xAA
 	mov dx, 140h	; 100E0  0xBA, 0x40, 0x01
-	mov cl, 1ah	; 100E3  0xB1, 0x1A
+	mov cl, 1ah	; BDOS func 26: f_setdma (Set DMA Offset)
 	int 0e0h	; 100E5  0xCD, 0xE0
 	pop ax	; 100E7  0x58
 	cmp ax, 0ffh	; 100E8  0x3D, 0xFF, 0x00
@@ -671,7 +671,7 @@ loc_100DC:	; 100DC
 	push cs	; 100EE  0x0E
 	pop ds	; 100EF  0x1F
 	mov dx, 140h	; 100F0  0xBA, 0x40, 0x01
-	mov cl, 6ah	; 100F3  0xB1, 0x6A
+	mov cl, 6ah	; BDOS func 106: f_ret_ser (Return Serial Number)
 	int 0e0h	; 100F5  0xCD, 0xE0
 	pop ds	; 100F7  0x1F
 
@@ -978,10 +978,10 @@ loc_102C1:	; 102C1
 	inc al	; 102C1  0xFE, 0xC0
 	mov .2afh, al	; 102C3  0xA2, 0xAF, 0x02
 	mov dx, 1d6h	; 102C6  0xBA, 0xD6, 0x01
-	mov cl, 1ah	; 102C9  0xB1, 0x1A
+	mov cl, 1ah	; BDOS func 26: f_setdma (Set DMA Offset)
 	call bdos_call	; 102CB  0xE8, 0x55, 0x09
 	mov dx, 2afh	; 102CE  0xBA, 0xAF, 0x02
-	mov cl, 11h	; 102D1  0xB1, 0x11
+	mov cl, 11h	; BDOS func 17: f_searchfirst (Search First)
 	call bdos_call	; 102D3  0xE8, 0x4D, 0x09
 	or al, al	; 102D6  or al, al
 	jns loc_102E5	; 102D8  0x79, 0x0B
@@ -1005,16 +1005,16 @@ loc_102FC:	; 102FC
 	mov dx, 151fh	; 102FC  0xBA, 0x1F, 0x15
 	call print_cs_string	; 102FF  0xE8, 0xA4, 0x08
 	call print_user_number	; 10302  0xE8, 0x99, 0xFE
-	mov cl, 11h	; 10305  0xB1, 0x11
+	mov cl, 11h	; BDOS func 17: f_searchfirst (Search First)
 	jmps loc_10317	; 10307  0xEB, 0x0E
 
 loc_10309:	; 10309
 	call dir_print_entry	; 10309  0xE8, 0xC1, 0x00
-	mov cl, 0bh	; 1030C  0xB1, 0x0B
+	mov cl, 0bh	; BDOS func 11: f_constat (Get Console Status)
 	call bdos_call	; 1030E  0xE8, 0x12, 0x09
 	or al, al	; 10311  or al, al
 	jne loc_10343	; 10313  0x75, 0x2E
-	mov cl, 12h	; 10315  0xB1, 0x12
+	mov cl, 12h	; BDOS func 18: f_searchnext (Search Next)
 
 loc_10317:	; 10317
 	mov dx, 2afh	; 10317  0xBA, 0xAF, 0x02
@@ -1038,7 +1038,7 @@ loc_10339:	; 10339
 	jmp loc_0FED9	; 10340  0xE9, 0x96, 0xFB
 
 loc_10343:	; 10343
-	mov cl, 1	; 10343  0xB1, 0x01
+	mov cl, 1	; BDOS func 1: f_conin (Console Input)
 	call bdos_call	; 10345  0xE8, 0xDB, 0x08
 	mov dx, 153fh	; 10348  0xBA, 0x3F, 0x15
 	call print_cs_string	; 1034B  0xE8, 0x58, 0x08
@@ -1061,10 +1061,10 @@ with_selected_disk:	; 1035D
 	call bdos_select_disk_checked	; 10363  0xE8, 0x7C, 0x08
 	jae loc_103A9	; 10366  0x73, 0x41
 	mov dx, 1d6h	; 10368  0xBA, 0xD6, 0x01
-	mov cl, 1ah	; 1036B  0xB1, 0x1A
+	mov cl, 1ah	; BDOS func 26: f_setdma (Set DMA Offset)
 	int 0e0h	; 1036D  0xCD, 0xE0
 	mov byte ptr .2aeh, 3fh	; 1036F  0xC6, 0x06, 0xAE, 0x02, 0x3F
-	mov cl, 11h	; 10374  0xB1, 0x11
+	mov cl, 11h	; BDOS func 17: f_searchfirst (Search First)
 
 loc_10376:	; 10376
 	mov dx, 2aeh	; 10376  0xBA, 0xAE, 0x02
@@ -1074,7 +1074,7 @@ loc_10376:	; 10376
 	call dir_is_entry_valid	; 10380  0xE8, 0x2D, 0x00
 	jb loc_103A5	; 10383  0x72, 0x20
 	je loc_1038B	; 10385  0x74, 0x04
-	mov cl, 12h	; 10387  0xB1, 0x12
+	mov cl, 12h	; BDOS func 18: f_searchnext (Search Next)
 	jmps loc_10376	; 10389  0xEB, 0xEB
 
 loc_1038B:	; 1038B
@@ -1340,7 +1340,7 @@ loc_10508:	; 10508
 	mov 4[di], al	; 10525  0x88, 0x45, 0x04
 	mov byte ptr 5[di], 0	; 10528  0xC6, 0x45, 0x05, 0x00
 	mov dx, di	; 1052C  mov dx, di
-	mov cl, 9dh	; 1052E  0xB1, 0x9D
+	mov cl, 9dh	; BDOS func 157: f_abortprocess (Abort Process)
 	call bdos_call	; 10530  0xE8, 0xF0, 0x06
 	jcxz loc_1053E	; 10533  0xE3, 0x09
 
@@ -1397,12 +1397,12 @@ rcnet_check_active:
 	cmp byte ptr .413h, 0ffh	; 10560  tjek netværksaktiveringsflag
 	je loc_10581	; 10565  hvis deaktiveret -> CF=0 retur
 	mov dx, 0	; 10567  0xBA, 0x00, 0x00
-	mov cl, 49h	; 1056A  BDOS 73: Get Network Status
+	mov cl, 49h	; BDOS func 73: f_netstatus (Get Network Status)
 	call bdos_call	; 1056C  kald netværksstatus
 	or ax, ax	; 1056F  or ax, ax
 	jne loc_10581	; 10571  hvis fejl -> inaktiv
 	mov dx, 0ffh	; 10573  0xBA, 0xFF, 0x00
-	mov cl, 48h	; 10576  BDOS 72: Return Network Configuration
+	mov cl, 48h	; BDOS func 72: f_netcfg (Return Network Configuration)
 	call bdos_call	; 10578  kald netværkskonfiguration
 	or ax, ax	; 1057B  or ax, ax
 	jne loc_10581	; 1057D  hvis fejl -> inaktiv
@@ -1426,7 +1426,7 @@ cmd_netoff:
 	call rcnet_check_logged_on	; 10583  tjek om vi er logget på
 	jae loc_1059E	; 10586  hvis ikke logget på -> vis fejl
 	mov dx, 0	; 10588  0xBA, 0x00, 0x00
-	mov cl, 4ah	; 1058B  BDOS 74: Network Logoff
+	mov cl, 4ah	; BDOS func 74: f_netlogoff (Network Logoff)
 	call bdos_call	; 1058D  udfør afmeldingskald
 	or ax, ax	; 10590  or ax, ax
 	jne loc_1059E	; 10592  hvis fejl -> vis fejlbesked
@@ -1501,7 +1501,7 @@ loc_105D2:	; 105D2
 	jmp loc_10ADC	; 105E0  fejludgang
 
 loc_105E3:	; 105E3
-	mov cl, 40h	; 105E3  BDOS 64: Network Connect
+	mov cl, 40h	; BDOS func 64: f_netconnect (Network Connect)
 	call bdos_call	; 105E5  opret forbindelse
 	mov dx, 12bbh	; 105E8  "Forbindelsen er oprettet\r\n"
 	or ax, ax	; 105EB  or ax, ax
@@ -1549,7 +1549,7 @@ loc_10620:	; 10620
 	jmp loc_10ADC	; 1062E  fejludgang
 
 loc_10631:	; 10631
-	mov cl, 41h	; 10631  BDOS 65: Network Disconnect
+	mov cl, 41h	; BDOS func 65: f_netdisconnect (Network Disconnect)
 	call bdos_call	; 10633  afbryd forbindelse
 	mov dx, 12f7h	; 10636  "Forbindelsen er nedlagt\r\n"
 	or ax, ax	; 10639  or ax, ax
@@ -1639,7 +1639,7 @@ loc_106C0:	; 106C0: Kopier 8-tegns stationsnavn
 
 loc_106D7:	; 106D7: Kald BDOS funktion 69 (Set Station Name)
 	mov dx, di	; 106D7  mov dx, di
-	mov cl, 45h	; 106D9  BDOS 69: Network Station Name
+	mov cl, 45h	; BDOS func 69: f_netstation (Network Station Name)
 	call bdos_call	; 106DB  udfør kald
 	cmp ax, 0	; 106DE  fejl?
 	je loc_106E9	; 106E1  hvis succes -> afslut
@@ -1692,7 +1692,7 @@ loc_10728:	; 10728
 
 loc_10736:	; 10736
 	mov dx, 2afh	; 10736  0xBA, 0xAF, 0x02
-	mov cl, 45h	; 10739  BDOS 69: Network Reset
+	mov cl, 45h	; BDOS func 69: f_netreset (Network Reset)
 	call bdos_call	; 1073B  udfør lokal gendannelse
 	or ax, ax	; 1073E  or ax, ax
 	jns loc_10748	; 10740  hvis ikke negativ -> OK
@@ -1886,7 +1886,7 @@ rcnet_check_ready:	; 10842
 rcnet_check_logged_on:	; 1084E
 	cmp byte ptr .413h, 0ffh	; 1084E  0x80, 0x3E, 0x13, 0x04, 0xFF
 	je loc_10864	; 10853  0x74, 0x0F
-	mov cl, 44h	; 10855  0xB1, 0x44
+	mov cl, 44h	; BDOS func 68: f_netlogin (Network Login)
 	call bdos_call	; 10857  0xE8, 0xC9, 0x03
 	cmp ax, 0ffffh	; 1085A  3D FF FF
 	je loc_10864	; 1085D  0x74, 0x05
@@ -1991,7 +1991,7 @@ loc_108EC:	; 108EC
 	push dx	; 108FA  0x52
 	cmp byte ptr .41fh, 0	; 108FB  0x80, 0x3E, 0x1F, 0x04, 0x00
 	je loc_10908	; 10900  0x74, 0x06
-	mov cl, 4ah	; 10902  0xB1, 0x4A
+	mov cl, 4ah	; BDOS func 74: f_netlogoff (Network Logoff)
 	xor dx, dx	; 10904  xor dx, dx
 	int 0e0h	; 10906  0xCD, 0xE0
 
@@ -2026,12 +2026,12 @@ loc_1092F:	; 1092F
 
 loc_10933:	; 10933
 	mov dx, 1d6h	; 10933  0xBA, 0xD6, 0x01
-	mov cl, 1ah	; 10936  0xB1, 0x1A
+	mov cl, 1ah	; BDOS func 26: f_setdma (Set DMA Offset)
 	int 0e0h	; 10938  0xCD, 0xE0
 
 loc_1093A:	; 1093A
 	mov dx, 420h	; 1093A  0xBA, 0x20, 0x04
-	mov cl, 14h	; 1093D  0xB1, 0x14
+	mov cl, 14h	; BDOS func 20: f_freadseq (Read Sequential)
 	int 0e0h	; 1093F  0xCD, 0xE0
 	or al, al	; 10941  or al, al
 	jne loc_1097B	; 10943  0x75, 0x36
@@ -2093,7 +2093,7 @@ loc_109A5:	; 109A5
 	push ax	; 109A6  0x50
 	push dx	; 109A7  0x52
 	mov dx, 420h	; 109A8  0xBA, 0x20, 0x04
-	mov cl, 10h	; 109AB  0xB1, 0x10
+	mov cl, 10h	; BDOS func 16: f_fclose (Close File)
 	int 0e0h	; 109AD  0xCD, 0xE0
 	pop dx	; 109AF  0x5A
 	pop ax	; 109B0  0x58
@@ -2101,20 +2101,20 @@ loc_109A5:	; 109A5
 	ret	; 109B2  0xC3
 
 bdos_network_func_73:	; 109B3
-	mov cl, 49h	; 109B3  0xB1, 0x49
+	mov cl, 49h	; BDOS func 73: f_netstatus (Get Network Status)
 	xor dx, dx	; 109B5  xor dx, dx
 	int 0e0h	; 109B7  0xCD, 0xE0
 	or ax, ax	; 109B9  or ax, ax
 	jne loc_10A05	; 109BB  0x75, 0x48
 	mov byte ptr .41fh, 0ffh	; 109BD  0xC6, 0x06, 0x1F, 0x04, 0xFF
-	mov cl, 40h	; 109C2  0xB1, 0x40
+	mov cl, 40h	; BDOS func 64: f_netconnect (Network Connect)
 	mov dx, 413h	; 109C4  0xBA, 0x13, 0x04
 	int 0e0h	; 109C7  0xCD, 0xE0
 	mov di, 1d6h	; 109C9  0xBF, 0xD6, 0x01
 	mov al, .413h	; 109CC  0xA0, 0x13, 0x04
 	mov [di], al	; 109CF  0x88, 0x05
 	mov dx, di	; 109D1  mov dx, di
-	mov cl, 47h	; 109D3  0xB1, 0x47
+	mov cl, 47h	; BDOS func 71: f_netnodestat (Network Get Node Status / Name Server)
 	int 0e0h	; 109D5  0xCD, 0xE0
 	or ax, ax	; 109D7  or ax, ax
 	je loc_109DE	; 109D9  0x74, 0x03
@@ -2131,7 +2131,7 @@ loc_109DE:	; 109DE
 	mov al, .413h	; 109F5  0xA0, 0x13, 0x04
 	mov 3[di], al	; 109F8  0x88, 0x45, 0x03
 	mov dx, di	; 109FB  mov dx, di
-	mov cl, 45h	; 109FD  0xB1, 0x45
+	mov cl, 45h	; BDOS func 69: f_netstation (Network Station Name)
 	int 0e0h	; 109FF  0xCD, 0xE0
 	or ax, ax	; 10A01  or ax, ax
 	je rcnet_reset_request_fcb	; 10A03  0x74, 0x03
@@ -2148,7 +2148,7 @@ rcnet_reset_request_fcb:	; 10A08
 	mov word ptr 20h[bx], 0	; 10A19  0xC7, 0x47, 0x20, 0x00, 0x00
 	mov byte ptr 22h[bx], 0	; 10A1E  0xC6, 0x47, 0x22, 0x00
 	mov dx, bx	; 10A22  mov dx, bx
-	mov cl, 0fh	; 10A24  0xB1, 0x0F
+	mov cl, 0fh	; BDOS func 15: f_fopen (Open File)
 	int 0e0h	; 10A26  0xCD, 0xE0
 	inc al	; 10A28  0xFE, 0xC0
 	ret	; 10A2A  0xC3
@@ -2274,7 +2274,7 @@ loc_10ADC:	; 10ADC
 	jmp loc_0FED9	; 10ADF  0xE9, 0xF7, 0xF3
 
 set_raw_console_mode:	; 10AE2
-	mov cl, 6dh	; 10AE2  0xB1, 0x6D
+	mov cl, 6dh	; BDOS func 109: f_conmode (Get/Set Console Mode)
 	mov dx, 9	; 10AE4  0xBA, 0x09, 0x00
 	jmp bdos_call	; 10AE7  0xE9, 0x39, 0x01
 
@@ -2398,14 +2398,14 @@ loc_10B94:	; 10B94
 	add dl, 30h	; 10B94  0x80, 0xC2, 0x30
 
 bdos_con_out:	; 10B97
-	mov cl, 2	; 10B97  0xB1, 0x02
+	mov cl, 2	; BDOS func 2: f_conout (Console Output)
 	jmp bdos_call	; 10B99  0xE9, 0x87, 0x00
 
 bdos_get_user:	; 10B9C
 	mov dl, 0ffh	; 10B9C  0xB2, 0xFF
 
 bdos_set_user:	; 10B9E
-	mov cl, 20h	; 10B9E  0xB1, 0x20
+	mov cl, 20h	; BDOS func 32: f_usercode (Set/Get User Code)
 	jmp bdos_call	; 10BA0  0xE9, 0x80, 0x00
 
 print_crlf:	; 10BA3
@@ -2420,7 +2420,7 @@ print_cs_string:	; 10BA6
 	ret	; 10BAF  0xC3
 
 print_string:	; 10BB0
-	mov cl, 9	; 10BB0  0xB1, 0x09
+	mov cl, 9	; BDOS func 9: f_conwrite (Print String)
 	jmps bdos_call	; 10BB2  0xEB, 0x6F
 
 print_cs_string_mode109:	; 10BB4
@@ -2433,7 +2433,7 @@ print_raw_mode109:	; 10BB7
 loc_10BB8:	; 10BB8
 	push dx	; 10BB8  0x52
 	mov dx, 0ffffh	; 10BB9  0xBA, 0xFF, 0xFF
-	mov cl, 6dh	; 10BBC  0xB1, 0x6D
+	mov cl, 6dh	; BDOS func 109: f_conmode (Get/Set Console Mode)
 	call bdos_call	; 10BBE  0xE8, 0x62, 0x00
 	pop dx	; 10BC1  0x5A
 	pop bx	; 10BC2  0x5B
@@ -2443,19 +2443,19 @@ loc_10BB8:	; 10BB8
 	push bx	; 10BC6  0x53
 	or ax, 4	; 10BC7  0D 04 00
 	mov dx, ax	; 10BCA  mov dx, ax
-	mov cl, 6dh	; 10BCC  0xB1, 0x6D
+	mov cl, 6dh	; BDOS func 109: f_conmode (Get/Set Console Mode)
 	call bdos_call	; 10BCE  0xE8, 0x52, 0x00
 	pop ds	; 10BD1  0x1F
 	pop dx	; 10BD2  0x5A
 	call print_string	; 10BD3  0xE8, 0xDA, 0xFF
 	pop dx	; 10BD6  0x5A
-	mov cl, 6dh	; 10BD7  0xB1, 0x6D
+	mov cl, 6dh	; BDOS func 109: f_conmode (Get/Set Console Mode)
 	call bdos_call	; 10BD9  0xE8, 0x47, 0x00
 	pop ds	; 10BDC  0x1F
 	ret	; 10BDD  0xC3
 
 bdos_attach_console:	; 10BDE
-	mov cl, 94h	; 10BDE  0xB1, 0x94
+	mov cl, 94h	; BDOS func 148: f_setdefcon (Set Default Console)
 	jmps bdos_call	; 10BE0  0xEB, 0x41
 
 bdos_select_disk_checked:	; 10BE2
@@ -2463,33 +2463,33 @@ bdos_select_disk_checked:	; 10BE2
 	jmp rcnet_check_error	; 10BE5  0xE9, 0xB7, 0x01
 
 bdos_select_disk:	; 10BE8
-	mov cl, 0eh	; 10BE8  0xB1, 0x0E
+	mov cl, 0eh	; BDOS func 14: f_diskselect (Select Disk)
 	jmp bdos_call	; 10BEA  0xE9, 0x36, 0x00
 
 bdos_get_disk:	; 10BED
-	mov cl, 19h	; 10BED  0xB1, 0x19
+	mov cl, 19h	; BDOS func 25: f_getdefdisk (Get Current Disk)
 	jmps bdos_call	; 10BEF  0xEB, 0x32
 
 bdos_set_list:	; 10BF1
-	mov cl, 0a0h	; 10BF1  0xB1, 0xA0
+	mov cl, 0a0h	; BDOS func 160: f_setdeflst (Set Default List Device)
 	jmps bdos_call	; 10BF3  0xEB, 0x2E
 
 bdos_get_list:	; 10BF5
-	mov cl, 0a4h	; 10BF5  0xB1, 0xA4
+	mov cl, 0a4h	; BDOS func 164: f_getdeflst (Get Default List Device)
 	jmps bdos_call	; 10BF7  0xEB, 0x2A
 
 bdos_attach_list:	; 10BF9
-	mov cl, 0a2h	; 10BF9  0xB1, 0xA2
+	mov cl, 0a2h	; BDOS func 162: f_cconattch (Attach List Device / BDOS 162)
 	jmps bdos_call	; 10BFB  0xEB, 0x26
 
 bdos_detach_console:	; 10BFD
-	mov cl, 93h	; 10BFD  0xB1, 0x93
+	mov cl, 93h	; BDOS func 147: f_condetach (Detach Console)
 	jmps bdos_call	; 10BFF  0xEB, 0x22
 
 bdos_read_console:	; 10C01
-	mov cl, 0ah	; 10C01  0xB1, 0x0A
+	mov cl, 0ah	; BDOS func 10: f_conread (Read Console Buffer)
 	jmps bdos_call	; 10C03  0xEB, 0x1E
-	mov cl, 27h	; 10C05  0xB1, 0x27
+	mov cl, 27h	; BDOS func 39: f_freedrive (Free Drive)
 	jmps bdos_call	; 10C07  0xEB, 0x1A
 
 save_mem_limit:	; 10C09
@@ -2514,7 +2514,7 @@ bdos_call:	; 10C23
 
 read_cmd_input:	; 10C26
 	mov word ptr .1d0h, 0	; 10C26  0xC7, 0x06, 0xD0, 0x01, 0x00, 0x00
-	mov cl, 8ah	; 10C2C  0xB1, 0x8A
+	mov cl, 8ah	; BDOS func 138: f_cqread (Conditional Read Queue)
 	mov dx, 3e0h	; 10C2E  0xBA, 0xE0, 0x03
 	int 0e0h	; 10C31  0xCD, 0xE0
 	or ax, ax	; 10C33  or ax, ax
@@ -2572,12 +2572,12 @@ loc_10CAF:	; 10CAF
 
 read_console_screen_line:	; 10CB0
 	mov dl, 1	; 10CB0  0xB2, 0x01
-	mov cl, 6eh	; 10CB2  0xB1, 0x6E
+	mov cl, 6eh	; BDOS func 110: f_delim (Set Output Delimiter)
 	call bdos_call	; 10CB4  0xE8, 0x6C, 0xFF
 	mov dx, 1596h	; 10CB7  0xBA, 0x96, 0x15
 	call print_raw_mode109	; 10CBA  0xE8, 0xFA, 0xFE
 	mov dl, 0	; 10CBD  0xB2, 0x00
-	mov cl, 6eh	; 10CBF  0xB1, 0x6E
+	mov cl, 6eh	; BDOS func 110: f_delim (Set Output Delimiter)
 	call bdos_call	; 10CC1  0xE8, 0x5F, 0xFF
 	call read_keys_interactive	; 10CC4  0xE8, 0x4D, 0x00
 	call xios_get_cursor_pos	; 10CC7  0xE8, 0x95, 0x00
@@ -2619,7 +2619,7 @@ loc_10D13:	; 10D13
 	ret	; 10D13  0xC3
 
 read_keys_interactive:	; 10D14
-	mov cl, 6	; 10D14  0xB1, 0x06
+	mov cl, 6	; BDOS func 6: f_rawconio (Direct Console I/O)
 	mov dl, 0fdh	; 10D16  0xB2, 0xFD
 	call bdos_call	; 10D18  0xE8, 0x08, 0xFF
 	cmp al, 9	; 10D1B  0x3C, 0x09
@@ -2630,7 +2630,7 @@ read_keys_interactive:	; 10D14
 	je loc_10D57	; 10D25  0x74, 0x30
 	push ax	; 10D27  0x50
 	mov dl, al	; 10D28  mov dl, al
-	mov cl, 2	; 10D2A  0xB1, 0x02
+	mov cl, 2	; BDOS func 2: f_conout (Console Output)
 	call bdos_call	; 10D2C  0xE8, 0xF4, 0xFE
 	pop ax	; 10D2F  0x58
 	cmp al, 0dh	; 10D30  0x3C, 0x0D
@@ -2915,14 +2915,34 @@ prompt_startup_cmd:
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; Nul-pad til paragrafgrænse (0x16F0 = 5.872 bytes)
 
 DSEG
-db 0, 0, 047h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 0, 0c6h, 3, 0, 054h, 06dh, 070h, 020h, 020h, 020h, 020h, 020h
-db 4, 0, 0, 0, 0, 0, 0ffh, 0ffh, 0, 0, 0, 0, 0, 0, 0, 0
+; ===========================================================================
+; RSP Header (16 bytes, offset 0x0000 - 0x000F)
+; link=0, sdatvar=0x0047 (ncondev: 1 kopi pr. konsol), ncp=0, md=0, cs=0
+; Reference: Digital Research CCP/M-86 kern/rsp.def
+; ===========================================================================
+rsphdr:
+	db 0, 0, 047h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; ===========================================================================
+; Process Descriptor (PD) (offset 0x0010 - 0x003F)
+; p_link=0, p_thread=0, p_stat=0 (ps_run), p_prior=198 (0xC6 = CLI/kommandofortolker)
+; p_flag=0003h (pf_sys|pf_keep), p_name='Tmp     '
+; Reference: Digital Research CCP/M-86 kern/pd.def
+; ===========================================================================
+pd_tmp759:
+	db 0, 0, 0, 0, 0, 0c6h, 3, 0, 054h, 06dh, 070h, 020h, 020h, 020h, 020h, 020h
+; PD felter: p_uda=4 para (0x0040), dsk/user/ldsk/luser=0, p_mem=0xFFFF
+	db 4, 0, 0, 0, 0, 0, 0ffh, 0ffh, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 03ah, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; ===========================================================================
+; User Data Area (UDA) & Stak (offset 0x0074 - ...)
+; u_sp=0x013A, register save omraade og intern eksekveringskontekst
+; Reference: Digital Research CCP/M-86 kern/uda.def, kern/uda.fmt
+; ===========================================================================
+uda_tmp759:
+	db 0, 0, 0, 0, 03ah, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 1, 0, 0, 0, 0, 0, 0, 0, 0bbh, 0bbh, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
@@ -2955,7 +2975,12 @@ db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0d2h, 2, 0afh, 2
 db 04ah, 1, 0, 0, 080h, 0, 0, 046h, 055h, 04eh, 043h, 054h, 049h, 04fh, 04eh, 053h
 db 059h, 053h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 053h, 054h, 041h, 052h, 054h
+; ===========================================================================
+; FCB / Kommandoblok for STARTUP Program (STARTUP x)
+; x erstattes dynamisk med aktuelt konsolnummer (0..3)
+; ===========================================================================
+fcb_startup:
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 053h, 054h, 041h, 052h, 054h
 db 055h, 050h, 020h, 078h, 020h, 020h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 03fh, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -2980,7 +3005,11 @@ db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 048h, 1, 054h, 06dh, 070h, 020h, 020h, 020h, 020h, 020h
 db 064h, 0, 00ah, 0, 1, 0, 01bh, 059h, 020h, 020h, 0, 053h, 069h, 07ah, 065h, 020h
 db 03dh, 020h, 020h, 020h, 020h, 020h, 04bh, 020h, 062h, 079h, 074h, 065h, 073h, 00dh, 00ah, 0
-db 0, 0c0h, 0, 0, 050h, 041h, 053h, 053h, 057h, 04fh, 052h, 044h, 0, 0, 0, 0
+; ===========================================================================
+; FCBs for PASSWORD og NAMSVR.DAT Netvaerks-filhaandtering
+; ===========================================================================
+fcb_password:
+	db 0, 0c0h, 0, 0, 050h, 041h, 053h, 053h, 057h, 04fh, 052h, 044h, 0, 0, 0, 0
 db 010h, 04eh, 041h, 04dh, 053h, 056h, 052h, 020h, 020h, 044h, 041h, 054h, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h

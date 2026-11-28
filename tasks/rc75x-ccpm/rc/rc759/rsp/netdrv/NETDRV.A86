@@ -68,10 +68,16 @@ lan_reset_flag	equ	440ch
 ; RSP Header (16 bytes)
 	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
 
-; Process Descriptor 1
-pd_netdrv:	
-	db 00h, 00h, 00h, 00h, 00h, 20h, 03h, 00h	
-	db 4Eh, 45h, 54h, 44h, 52h, 56h, 20h, 20h	; 'NETDRV  '
+; ===========================================================================
+; Process Descriptor 1: NETDRV (Hovednetvaerksdriver for RC-Net)
+; p_link=0, p_thread=0, p_stat=0 (ps_run), p_prior=32 (0x20 = netvaerksdriver)
+; p_flag=0003h (pf_sys|pf_keep), p_name='NETDRV  '
+; p_uda=0004h (4 paragraffer = 0x0040), standarddrev/bruger=0
+; Reference: Digital Research CCP/M-86 kern/pd.def
+; ===========================================================================
+pd_netdrv:	
+	db 00h, 00h, 00h, 00h, 00h, 20h, 03h, 00h	
+	db 4Eh, 45h, 54h, 44h, 52h, 56h, 20h, 20h	; 'NETDRV  '
 	db 04h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
 
 ; Padding (16 bytes)
@@ -127,8 +133,15 @@ pd_netdrv:
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0	
 
-; PD REC (Process Descriptor, priority 2) (32 bytes)
-	db 0D0h, 04h, 00h, 00h, 00h, 02h, 03h, 00h, 52h, 45h, 43h, 20h, 20h, 20h, 20h, 20h	
+; ===========================================================================
+; Process Descriptor 2: REC (Pakke-modtager traad / Receiver Process)
+; p_link=04D0h (peger paa XMIT PD), p_thread=0, p_stat=0, p_prior=2 (meget hoej prioritet)
+; p_flag=0003h (pf_sys|pf_keep), p_name='REC     '
+; p_uda=002Ah (UDA offset i paragraffer for REC traad)
+; Reference: Digital Research CCP/M-86 kern/pd.def
+; ===========================================================================
+pd_rec:
+	db 0D0h, 04h, 00h, 00h, 00h, 02h, 03h, 00h, 52h, 45h, 43h, 20h, 20h, 20h, 20h, 20h	
 	db 2Ah, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
 
 ; Padding (16 bytes)
@@ -184,8 +197,15 @@ pd_netdrv:
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0	
 
-; PD XMIT (Process Descriptor, priority 3) (32 bytes)
-	db 00h, 00h, 00h, 00h, 00h, 03h, 03h, 00h, 58h, 4Dh, 49h, 54h, 20h, 20h, 20h, 20h	
+; ===========================================================================
+; Process Descriptor 3: XMIT (Pakke-afsender traad / Transmitter Process)
+; p_link=0, p_thread=0, p_stat=0, p_prior=3 (meget hoej prioritet)
+; p_flag=0003h (pf_sys|pf_keep), p_name='XMIT    '
+; p_uda=0050h (UDA offset i paragraffer for XMIT traad)
+; Reference: Digital Research CCP/M-86 kern/pd.def
+; ===========================================================================
+pd_xmit:
+	db 00h, 00h, 00h, 00h, 00h, 03h, 03h, 00h, 58h, 4Dh, 49h, 54h, 20h, 20h, 20h, 20h	
 	db 50h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	
 
 ; Padding (16 bytes)
@@ -252,13 +272,13 @@ netdrv_entry:
 	mov cs:word ptr .saved_ds, ds	; 072F
 	call lan_init_hardware	; 0734
 	mov dx, 0bbeh	; 0737
-	mov cl, 87h	; 073A
+	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue)
 	int 0e0h	; 073C
 	mov dx, 0baeh	; 073E
-	mov cl, 87h	; 0741
+	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue)
 	int 0e0h	; 0743
 loc_0745:	
-	mov cl, 89h	; 0745
+	mov cl, 89h	; BDOS func 137: f_qread (Read Queue)
 	mov dx, 0baeh	; 0747
 	int 0e0h	; 074A
 	mov bl, cs:byte ptr .0bd6h	; 074C
@@ -398,7 +418,7 @@ sap_deactivate_cleanup:
 	jne loc_0865	; 0857
 	popf	; 0859
 	push si	; 085A
-	mov cl, 8dh	; 085B
+	mov cl, 8dh	; BDOS func 141: f_delay (Delay / Yield CPU)
 	mov dx, 1	; 085D
 	int 0e0h	; 0860
 	pop si	; 0862
@@ -768,7 +788,7 @@ netdrv_req_09:
 	ret	; 0B8F
 q_write_xmit_req:	
 	mov dx, 0bbeh	; 0B90
-	mov cl, 8bh	; 0B93
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 0B95
 	ret	; 0B97
 q_write_temp_confirm:	
@@ -776,7 +796,7 @@ q_write_temp_confirm:
 	mov cs:word ptr .0bf4h, di	; 0B9C
 	mov cs:word ptr .0bf6h, es	; 0BA1
 	mov dx, 0bceh	; 0BA6
-	mov cl, 8bh	; 0BA9
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 0BAB
 	ret	; 0BAD
 
@@ -799,11 +819,11 @@ xmit_entry:
 	mov ss, ax	; 0BFB
 	mov sp, 724h	; 0BFD
 	sti	; 0C00
-	mov cl, 87h	; 0C01
+	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue)
 	mov dx, 0de7h	; 0C03
 	int 0e0h	; 0C06
 loc_0C08:	
-	mov cl, 89h	; 0C08
+	mov cl, 89h	; BDOS func 137: f_qread (Read Queue)
 	mov dx, 0de7h	; 0C0A
 	int 0e0h	; 0C0D
 	mov al, cs:byte ptr .0e03h	; 0C0F
@@ -1005,7 +1025,7 @@ xmit_queue_write_internal:
 	mov cs:word ptr .0dffh, si	; 0DD5
 	mov cs:word ptr .0e01h, es	; 0DDA
 	mov dx, 0df7h	; 0DDF
-	mov cl, 8bh	; 0DE2
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 0DE4
 	ret	; 0DE6
 
@@ -1025,7 +1045,7 @@ rec_entry:
 	mov sp, 4c4h	; 0E1A
 	sti	; 0E1D
 	mov dx, 1503h	; 0E1E
-	mov cl, 87h	; 0E21
+	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue)
 	int 0e0h	; 0E23
 loc_0E25:	
 	pushf	; 0E25
@@ -1074,7 +1094,7 @@ loc_0EAA:
 	cmp cs:byte ptr .pending_rec_flag, 0ffh	; 0EAA
 	je loc_0E67	; 0EB0
 	popf	; 0EB2
-	mov cl, 8dh	; 0EB3
+	mov cl, 8dh	; BDOS func 141: f_delay (Delay / Yield CPU)
 	mov dx, 1	; 0EB5
 	int 0e0h	; 0EB8
 	jmps loc_0E98	; 0EBA
@@ -1527,7 +1547,7 @@ rec_deliver_udata_ind:
 loc_1264:	
 	popf	; 1264
 	db 060h	; pusha ; 1265
-	mov cl, 8dh	; 1266
+	mov cl, 8dh	; BDOS func 141: f_delay (Delay / Yield CPU)
 	mov dx, 0	; 1268
 	int 0e0h	; 126B
 	db 061h	; popa ; 126D
@@ -1605,7 +1625,7 @@ loc_12E7:
 loc_12F6:	
 	popf	; 12F6
 	db 060h	; pusha ; 12F7
-	mov cl, 8dh	; 12F8
+	mov cl, 8dh	; BDOS func 141: f_delay (Delay / Yield CPU)
 	mov dx, 0	; 12FA
 	int 0e0h	; 12FD
 	db 061h	; popa ; 12FF
@@ -1683,7 +1703,7 @@ loc_1396:
 	call int29_ack_return_buffer	; 13A1
 loc_13A4:	
 	mov dx, 1503h	; 13A4
-	mov cl, 8bh	; 13A7
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 13A9
 	ret	; 13AB
 loc_13AC:	
@@ -1731,7 +1751,7 @@ loc_13F5:
 	mov byte ptr [si], 2	; 1415
 	push bx	; 1418
 	mov dx, 1503h	; 1419
-	mov cl, 8bh	; 141C
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 141E
 	pop bx	; 1420
 loc_1421:	
@@ -1851,7 +1871,7 @@ loc_14F5:
 	push di	; 14F6
 	push si	; 14F7
 	mov dx, 1513h	; 14F8
-	mov cl, 8bh	; 14FB
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 14FD
 	pop si	; 14FF
 	pop di	; 1500
@@ -2132,7 +2152,7 @@ lan_init_hardware:
 	je loc_24B3	; 24AE
 	jmp loc_26B9	; 24B0
 loc_24B3:	
-	mov cl, 9ah	; 24B3
+	mov cl, 9ah	; BDOS func 154: f_sdataddr (Get SYSDAT Address)
 	int 0e0h	; 24B5
 	mov cs:word ptr .saved_stacks, es	; 24B7
 	mov ax, es:word ptr 38h[bx]	; 24BC
@@ -2299,7 +2319,7 @@ loc_261B:
 	mov word ptr 54h[si], es	; 2662
 	mov word ptr 56h[si], ss	; 2665
 	mov dx, 270h	; 2668
-	mov cl, 90h	; 266B
+	mov cl, 90h	; BDOS func 144: f_createproc (Create Process)
 	int 0e0h	; 266D
 	pushf	; 266F
 	cli	; 2670
@@ -2320,24 +2340,24 @@ loc_261B:
 	ret	; 26B8
 loc_26B9:	
 	mov dx, 0baeh	; 26B9
-	mov cl, 87h	; 26BC
+	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue)
 	int 0e0h	; 26BE
 	or ax, ax	; or ax, ax                ; 26C0
 	jne loc_26CB	; 26C2
 	mov dx, 0baeh	; 26C4
-	mov cl, 88h	; 26C7
+	mov cl, 88h	; BDOS func 136: f_qdelete (Delete Queue)
 	int 0e0h	; 26C9
 loc_26CB:	
 	mov dx, 0bbeh	; 26CB
-	mov cl, 87h	; 26CE
+	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue)
 	int 0e0h	; 26D0
 	or ax, ax	; or ax, ax                ; 26D2
 	jne loc_26DD	; 26D4
 	mov dx, 0bbeh	; 26D6
-	mov cl, 88h	; 26D9
+	mov cl, 88h	; BDOS func 136: f_qdelete (Delete Queue)
 	int 0e0h	; 26DB
 loc_26DD:	
-	mov cl, 8fh	; 26DD
+	mov cl, 8fh	; BDOS func 143: f_terminate (Terminate Process)
 	mov dl, 0ffh	; 26DF
 	int 0e0h	; 26E1
 loc_26E3:	
@@ -3305,7 +3325,7 @@ loc_433C:
 	stosw	; 434E
 	push si	; 434F
 	push bx	; 4350
-	mov cl, 8bh	; 4351
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 4353
 	pop bx	; 4355
 	pop si	; 4356
@@ -3322,7 +3342,7 @@ sap_deliver_confirm_success:
 	stosb	; 436B
 	mov byte ptr 21h[si], 1	; 436C
 	push si	; 4370
-	mov cl, 8bh	; 4371
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 4373
 	pop si	; 4375
 	ret	; 4376
@@ -3343,7 +3363,7 @@ sap_deliver_indication_event:
 	mov byte ptr 21h[si], 1	; 4395
 	push si	; 4399
 	mov dx, 1503h	; 439A
-	mov cl, 8bh	; 439D
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h	; 439F
 	pop si	; 43A1
 	ret	; 43A2
@@ -3368,7 +3388,7 @@ sap_build_connect_ind:
 loc_43CB:	
 	push si	; 43CB
 	push di	; 43CC
-	mov cl, 8bh	; 43CD
+	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue)
 	mov dx, 1503h	; 43CF
 	int 0e0h	; 43D2
 	pop di	; 43D4
@@ -3444,7 +3464,7 @@ loc_443E:
 bdos_wait_flag_16:	
 	push ds	; 443E
 	mov ds, cs:word ptr .saved_stacks	; 443F
-	mov cx, 84h	; 4444
+	mov cx, 84h	; BDOS func 132: f_flagwait (Wait on Flag 16)
 	callf cs:dword ptr .saved_bdos_vector	; 4447
 	pop cx	; 444C
 	mov ds, cx	; 444D
@@ -3454,7 +3474,7 @@ loc_4452:
 bdos_set_flag_dx:	
 	push ds	; 4452
 	mov ds, cs:word ptr .saved_stacks	; 4453
-	mov cx, 85h	; 4458
+	mov cx, 85h	; BDOS func 133: f_flagset (Set Flag DX)
 	callf cs:dword ptr .saved_bdos_vector	; 445B
 	pop ds	; 4460
 	ret	; 4461
