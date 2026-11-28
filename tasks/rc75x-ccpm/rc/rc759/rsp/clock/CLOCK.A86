@@ -58,10 +58,10 @@ decrement_console_index:
 
 	mov bx, sysdat_time_of_day_structure
 	clc
-	mov al, byte ptr tod_second_bcd[bx]
+	mov al, tod_second_bcd[bx]
 	inc al
 	daa
-	mov byte ptr tod_second_bcd[bx], al
+	mov tod_second_bcd[bx], al
 	cmp al, 60h
 	jnc update_minute_counter
 	jmp clock_tick_loop
@@ -69,10 +69,10 @@ decrement_console_index:
 update_minute_counter:
 	mov byte ptr tod_second_bcd[bx], 0
 	clc
-	mov al, byte ptr tod_minute_bcd[bx]
+	mov al, tod_minute_bcd[bx]
 	inc al
 	daa
-	mov byte ptr tod_minute_bcd[bx], al
+	mov tod_minute_bcd[bx], al
 	cmp al, 60h
 	jnc update_hour_counter
 	jmp clock_tick_loop
@@ -80,10 +80,10 @@ update_minute_counter:
 update_hour_counter:
 	mov byte ptr tod_minute_bcd[bx], 0
 	clc
-	mov al, byte ptr tod_hour_bcd[bx]
+	mov al, tod_hour_bcd[bx]
 	inc al
 	daa
-	mov byte ptr tod_hour_bcd[bx], al
+	mov tod_hour_bcd[bx], al
 	cmp al, 24h
 	jnc update_day_counter
 	jmp clock_tick_loop
