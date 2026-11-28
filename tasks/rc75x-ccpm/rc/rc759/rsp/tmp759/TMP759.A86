@@ -165,7 +165,7 @@ PORT_PCB_DMA1_CNT equ 0FFD8h
 PORT_PCB_DMA1_CON equ 0FFDAh
 cseg
 ; ===========================================================================
-; RSP 1: TMP759 Ã¢ÂÂ Terminal Message Processor (Piccoline CLI / kommandofortolker)
+; RSP 1: TMP759 ÃÂ¢ÃÂÃÂ Terminal Message Processor (Piccoline CLI / kommandofortolker)
 ; Offset range: 0x0FD40 - 0x1156F (6.192 bytes)
 ; ===========================================================================
 ; %include "hardware.inc" 
@@ -176,15 +176,15 @@ cseg
 ;
 ; WHAT:
 ;   Opstartsrutine for Piccoline Terminal Message Processor.
-;   - SÃÂ¦tter BDOS fejlhÃÂ¥ndteringstilstand (BDOS func 45: returner fejl).
+;   - SÃÂÃÂ¦tter BDOS fejlhÃÂÃÂ¥ndteringstilstand (BDOS func 45: returner fejl).
 ;   - Tilknytter fysisk/virtuel konsol og liste-enhed til processen.
 ;   - Viser boot banner (hvis konfigureret i UDA).
-;   - Specialiserer proces- og kÃÂ¸navne med det aktuelle konsolnummer ('0'..'3'):
+;   - Specialiserer proces- og kÃÂÃÂ¸navne med det aktuelle konsolnummer ('0'..'3'):
 ;       * "STARTUP x  " -> "STARTUP 0  " .. "STARTUP 3  "
-;       * "Tmp     p"   -> "Tmp 0   p" (input-/prompt-kÃÂ¸)
-;       * "Tmp     d"   -> "Tmp 0   d" (display-/output-kÃÂ¸)
-;   - Tjekker Piccoline skÃÂ¦rm- og RC-Net tilstand via XIOS INT 28h.
-;   - VÃÂ¦lger standard startdrev og brugernummer 0.
+;       * "Tmp     p"   -> "Tmp 0   p" (input-/prompt-kÃÂÃÂ¸)
+;       * "Tmp     d"   -> "Tmp 0   d" (display-/output-kÃÂÃÂ¸)
+;   - Tjekker Piccoline skÃÂÃÂ¦rm- og RC-Net tilstand via XIOS INT 28h.
+;   - VÃÂÃÂ¦lger standard startdrev og brugernummer 0.
 ; ===========================================================================
 rsp_tmp759_start:	
 	mov cl, 2dh			; BDOS func 45: f_seterror (Set Error Mode / Return Error)
@@ -206,25 +206,25 @@ loc_0FD44:				; 0FD44
 	mov cl, 6eh			; BDOS func 110: f_delim (Set Output Delimiter)
 	call bdos_call			; 0FD69  0xE8, 0xB7, 0x0E
 	mov cl, 6dh			; BDOS func 109: f_conmode (Get/Set Console Mode)
-	mov dx, 4			; 0FD6E  bit 2: rÃÂ¥ konsoltilstand
+	mov dx, 4			; 0FD6E  bit 2: rÃÂÃÂ¥ konsoltilstand
 	call bdos_call			; 0FD71  0xE8, 0xAF, 0x0E
 
 ; Tilpas skabeloner med konsolnummer ('0'..'3')
 	mov al, .1bh			; 0FD74  konsol-id i PD ("Tmp 0" -> '0')
-	mov .293h, al			; 0FD77  indsÃÂ¦t i "STARTUP x  " -> "STARTUP 0  "
-	mov .35dh, al			; 0FD7A  indsÃÂ¦t i input-kÃÂ¸ "Tmp     p"
-	mov .3ebh, al			; 0FD7D  indsÃÂ¦t i display-kÃÂ¸ "Tmp     d"
+	mov .293h, al			; 0FD77  indsÃÂÃÂ¦t i "STARTUP x  " -> "STARTUP 0  "
+	mov .35dh, al			; 0FD7A  indsÃÂÃÂ¦t i input-kÃÂÃÂ¸ "Tmp     p"
+	mov .3ebh, al			; 0FD7D  indsÃÂÃÂ¦t i display-kÃÂÃÂ¸ "Tmp     d"
 
-; ForespÃÂ¸rg hardware-konfiguration via XIOS INT 28h
-	mov ax, 4			; 0FD80  XIOS func 4: Hent skÃÂ¦rmopsÃÂ¦tning
+; ForespÃÂÃÂ¸rg hardware-konfiguration via XIOS INT 28h
+	mov ax, 4			; 0FD80  XIOS func 4: Hent skÃÂÃÂ¦rmopsÃÂÃÂ¦tning
 	int 28h				; 0FD83  kald Piccoline BIOS
-	cmp es:byte ptr 0dh[si], 0ffh	; 0FD85  tjek skÃÂ¦rmkonfiguration
+	cmp es:byte ptr 0dh[si], 0ffh	; 0FD85  tjek skÃÂÃÂ¦rmkonfiguration
 	mov ax, 3			; 0FD8A  XIOS func 3: Hent systemstatus
 	int 28h				; 0FD8D  kald Piccoline BIOS
-	mov al, es:1eh[si]		; 0FD8F  hent netvÃÂ¦rksattribut
-	mov .413h, al			; 0FD93  gem netvÃÂ¦rkstilstand
+	mov al, es:1eh[si]		; 0FD8F  hent netvÃÂÃÂ¦rksattribut
+	mov .413h, al			; 0FD93  gem netvÃÂÃÂ¦rkstilstand
 	je loc_0FD9D			; 0FD96  0x74, 0x05
-	mov byte ptr .413h, 0ffh	; 0FD98  marker netvÃÂ¦rk deaktiveret
+	mov byte ptr .413h, 0ffh	; 0FD98  marker netvÃÂÃÂ¦rk deaktiveret
 
 loc_0FD9D:				; 0FD9D
 	mov al, es:1dh[si]		; 0FD9D  0x26, 0x8A, 0x44, 0x1D
@@ -552,20 +552,20 @@ loc_10021:				; 10021
 ; Kommandotolkning og Opslag i Dispatch-Tabel
 ;
 ; WHAT:
-;   GennemsÃÂ¸ger listen over indbyggede kommandoer (cmd_names_list) med
+;   GennemsÃÂÃÂ¸ger listen over indbyggede kommandoer (cmd_names_list) med
 ;   det indtastede kommandoord (8 tegn i DS:[0x02B0]).
-;   - Ved match: Springer til den tilhÃÂ¸rende rutine via cmd_dispatch_table.
-;   - Ved ukendt kommando: Kalder BDOS funktion 150 (P_CLI) for at indlÃÂ¦se
+;   - Ved match: Springer til den tilhÃÂÃÂ¸rende rutine via cmd_dispatch_table.
+;   - Ved ukendt kommando: Kalder BDOS funktion 150 (P_CLI) for at indlÃÂÃÂ¦se
 ;     og eksekvere en ekstern .CMD-fil fra disken.
 ;
 ; WHY:
-;   Giver ÃÂ¸jeblikkelig responstid for residente basiskommandoer (DIR, USER osv.)
+;   Giver ÃÂÃÂ¸jeblikkelig responstid for residente basiskommandoer (DIR, USER osv.)
 ;   samtidig med fuld transparens for eksterne programmer via CCP/M CLI.
 ;
 ; WORKED EXAMPLE:
 ;   Bruger indtaster: "DIR"
 ;   1. DS:[0x02B0..0x02B7] indeholder "DIR     ".
-;   2. LÃÂ¸kken ved loc_10052 sammenligner med cmd_names_list:
+;   2. LÃÂÃÂ¸kken ved loc_10052 sammenligner med cmd_names_list:
 ;      - Indeks 0 ("?       "): ulighed.
 ;      - Indeks 1 ("ABORT   "): ulighed.
 ;      - ...
@@ -731,15 +731,15 @@ loc_1014D:				; 1014D
 ;
 ; WHY:
 ;   CCP/M-86 adskiller filer i filkataloget per brugernummer (0..15).
-;   Piccoline understÃÂ¸tter bÃÂ¥de engelsk ("USER") og dansk ("BRUGER") syntaks.
+;   Piccoline understÃÂÃÂ¸tter bÃÂÃÂ¥de engelsk ("USER") og dansk ("BRUGER") syntaks.
 ;
 ; WORKED EXAMPLE:
 ;   Bruger indtaster: "BRUGER 3"
 ;   1. bdos_parse_filename parser parameter -> token fundet.
 ;   2. parse_decimal_2digit konverterer "3" -> BL = 0x03.
 ;   3. Guard: BL (3) <= 0x0F -> gyldigt brugernummer.
-;   4. bdos_set_user: DL = 3, CL = 0x20 -> INT 0E0h sÃÂ¦tter brugernummer til 3.
-;   5. bdos_con_out / print_crlf viser bekrÃÂ¦ftelse: "Bruger nummer er 3\r\n".
+;   4. bdos_set_user: DL = 3, CL = 0x20 -> INT 0E0h sÃÂÃÂ¦tter brugernummer til 3.
+;   5. bdos_con_out / print_crlf viser bekrÃÂÃÂ¦ftelse: "Bruger nummer er 3\r\n".
 ; ===========================================================================
 cmd_user:	
 	mov si, 2afh			; 10150  0xBE, 0xAF, 0x02
@@ -757,8 +757,8 @@ cmd_user:
 	cmp bl, 0fh			; 1016E  0x80, 0xFB, 0x0F
 	ja loc_1017B			; 10171  hvis > 15 -> ulovligt brugernummer
 	mov dl, bl			; 10173  mov dl, bl
-	call bdos_set_user		; 10175  sÃÂ¦t nyt brugernummer via BDOS 32
-	jmp loc_10188			; 10178  vis bekrÃÂ¦ftelse
+	call bdos_set_user		; 10175  sÃÂÃÂ¦t nyt brugernummer via BDOS 32
+	jmp loc_10188			; 10178  vis bekrÃÂÃÂ¦ftelse
 
 loc_1017B:				; 1017B: Fejl ved brugernummer
 	cmp byte ptr .1d2h, 1		; 1017B  tjek menu/batch tilstand
@@ -775,10 +775,10 @@ loc_10188:				; 10188: Vis aktuelt brugernummer
 	call print_crlf			; 10198  udskriv ny linje
 
 loc_1019B:				; 1019B
-	jmp loc_0FED9			; 1019B  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 1019B  retur til kommandolÃÂÃÂ¸kke
 
 ; ---------------------------------------------------------------------------
-; HjÃÂ¦lperutine: Udskriver det aktuelle brugernummer
+; HjÃÂÃÂ¦lperutine: Udskriver det aktuelle brugernummer
 ; ---------------------------------------------------------------------------
 print_user_number:	
 	call bdos_get_user		; 1019E  hent brugernummer fra BDOS (BL)
@@ -789,11 +789,11 @@ print_user_number:
 ; Kommando: PRINTER / SKRIVER [nr]
 ;
 ; WHAT:
-;   Tildeler eller forespÃÂ¸rger den aktive printer/liste-enhed for den
+;   Tildeler eller forespÃÂÃÂ¸rger den aktive printer/liste-enhed for den
 ;   aktuelle virtuelle konsol.
 ;
 ; WHY:
-;   Piccoline understÃÂ¸tter flere printere (Centronics parallel pÃÂ¥ port 0x0C
+;   Piccoline understÃÂÃÂ¸tter flere printere (Centronics parallel pÃÂÃÂ¥ port 0x0C
 ;   og serielle porte). BDOS funktion 160 (0xA0) tildeler printer, og
 ;   BDOS funktion 164 (0xA4) returnerer aktuelt printernummer.
 ;
@@ -801,8 +801,8 @@ print_user_number:
 ;   Bruger indtaster: "SKRIVER 1"
 ;   1. Token "1" parses -> BL = 1.
 ;   2. Guard: BL != 0xFF -> gyldigt enhedsnummer.
-;   3. bdos_set_list: DL = 1, CL = 0xA0 -> INT 0E0h sÃÂ¦tter printer 1.
-;   4. Viser bekrÃÂ¦ftelse: "Skriver nummer er 1\r\n".
+;   3. bdos_set_list: DL = 1, CL = 0xA0 -> INT 0E0h sÃÂÃÂ¦tter printer 1.
+;   4. Viser bekrÃÂÃÂ¦ftelse: "Skriver nummer er 1\r\n".
 ; ===========================================================================
 cmd_printer:	
 	mov si, 2afh			; 101A6  0xBE, 0xAF, 0x02
@@ -840,19 +840,19 @@ loc_101DD:				; 101DD: Vis aktuel printer
 	call print_crlf			; 101F2  udskriv ny linje
 
 loc_101F5:				; 101F5
-	jmp loc_0FED9			; 101F5  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 101F5  retur til kommandolÃÂÃÂ¸kke
 
 ; ===========================================================================
 ; Kommando: SIZE [kb]
 ;
 ; WHAT:
-;   Indstiller eller viser den maksimale tilladte hukommelsesstÃÂ¸rrelse for
+;   Indstiller eller viser den maksimale tilladte hukommelsesstÃÂÃÂ¸rrelse for
 ;   eksekverbare programmer (16..768 KB) i 16-byte paragraffer.
 ;
 ; WHY:
 ;   Piccoline kan have op til 768 KB RAM. For at forhindre at et program
 ;   allokerer alt frit lager og sulter andre processer i CCP/M multitasking,
-;   kan brugeren sÃÂ¦tte en ÃÂ¸vre grÃÂ¦nse via SIZE.
+;   kan brugeren sÃÂÃÂ¦tte en ÃÂÃÂ¸vre grÃÂÃÂ¦nse via SIZE.
 ;
 ; WORKED EXAMPLE:
 ;   Bruger indtaster: "SIZE 128"
@@ -880,20 +880,20 @@ cmd_size:
 	jb loc_10228			; 1021C  hvis under 16 KB -> ulovlig
 	mov cl, 6			; 1021E  6 bit venstreskift (gange med 64)
 	shl ax, cl			; 10220  konverter KB til 16-byte paragraffer
-	call save_mem_limit		; 10222  gem grÃÂ¦nse i procesvariabler
-	jmp loc_10235			; 10225  vis bekrÃÂ¦ftelse
+	call save_mem_limit		; 10222  gem grÃÂÃÂ¦nse i procesvariabler
+	jmp loc_10235			; 10225  vis bekrÃÂÃÂ¦ftelse
 
-loc_10228:				; 10228: Fejl ved hukommelsesgrÃÂ¦nse
+loc_10228:				; 10228: Fejl ved hukommelsesgrÃÂÃÂ¦nse
 	cmp byte ptr .1d2h, 1		; 10228  tjek menu/batch tilstand
 	je loc_1024F			; 1022D  0x74, 0x20
-	mov dx, 14b5h			; 1022F  "Ulovlig lagergrÃÂ¦nse, (16-768 K)\r\n"
+	mov dx, 14b5h			; 1022F  "Ulovlig lagergrÃÂÃÂ¦nse, (16-768 K)\r\n"
 	call print_cs_string		; 10232  udskriv fejlbesked
 
-loc_10235:				; 10235: Vis aktuel hukommelsesgrÃÂ¦nse
+loc_10235:				; 10235: Vis aktuel hukommelsesgrÃÂÃÂ¦nse
 	cmp byte ptr .1d2h, 1		; 10235  tjek menu/batch tilstand
 	je loc_1024F			; 1023A  0x74, 0x13
-	mov ax, .410h			; 1023C  hent grÃÂ¦nse i paragraffer
-	mov cl, 6			; 1023F  6 bit hÃÂ¸jreskift (divider med 64)
+	mov ax, .410h			; 1023C  hent grÃÂÃÂ¦nse i paragraffer
+	mov cl, 6			; 1023F  6 bit hÃÂÃÂ¸jreskift (divider med 64)
 	shr ax, cl			; 10241  konverter paragraffer til KB
 	mov di, 402h			; 10243  buffer i "Size =     K bytes"
 	call format_uint_to_ascii	; 10246  formater som decimaltal
@@ -901,7 +901,7 @@ loc_10235:				; 10235: Vis aktuel hukommelsesgrÃÂ¦nse
 	call print_string		; 1024C  udskriv resultat
 
 loc_1024F:				; 1024F
-	jmp loc_0FED9			; 1024F  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 1024F  retur til kommandolÃÂÃÂ¸kke
 
 ; ===========================================================================
 ; Kommando: DIR [filespec]
@@ -916,9 +916,9 @@ loc_1024F:				; 1024F
 ;
 ; WORKED EXAMPLE:
 ;   Bruger indtaster: "DIR B:*.CMD"
-;   1. bdos_parse_filename klargÃÂ¸r FCB med drev B: og maske "???????.CMD".
-;   2. bdos_select_disk vÃÂ¦lger drev B:.
-;   3. SÃÂ¸gelÃÂ¸kke kalder BDOS 17 (Search First) og BDOS 18 (Search Next).
+;   1. bdos_parse_filename klargÃÂÃÂ¸r FCB med drev B: og maske "???????.CMD".
+;   2. bdos_select_disk vÃÂÃÂ¦lger drev B:.
+;   3. SÃÂÃÂ¸gelÃÂÃÂ¸kke kalder BDOS 17 (Search First) og BDOS 18 (Search Next).
 ;   4. Filtrering: Guard tjekker bit 7 i filtypen (SYS attribut).
 ;   5. Formaterer 4 poster per linje med filnavn, punktum og type.
 ;   6. Bruger kan afbryde med tastaturtryk (viser "DIR Stoppet af brugeren").
@@ -927,13 +927,13 @@ cmd_dir:
 	call bdos_get_user		; 10252  hent aktuelt brugernummer
 	mov .1cfh, al			; 10255  gem brugernummer
 	mov byte ptr .1ceh, 0		; 10258  nulstil attributfilter
-	mov byte ptr .1cdh, 0ffh	; 1025D  init kolonne-tÃÂ¦ller
+	mov byte ptr .1cdh, 0ffh	; 1025D  init kolonne-tÃÂÃÂ¦ller
 	mov si, 2afh			; 10262  arbejds-FCB
 	mov di, .25ah			; 10265  kommandolinjepointer
 	cmp di, 0			; 10269  tjek om parameter er givet
 	je loc_1028D			; 1026C  hvis tom -> standard maske *.*
 	call dir_parse_options		; 1026E  tjek drevangivelse
-	cmp byte ptr [di], 0		; 10271  slut pÃÂ¥ linje?
+	cmp byte ptr [di], 0		; 10271  slut pÃÂÃÂ¥ linje?
 	je loc_1028D			; 10274  hvis ja -> standard maske
 	call bdos_parse_filename	; 10276  parse filspecifikation til FCB
 	mov .25ah, ax			; 10279  gem opdateret pointer
@@ -942,7 +942,7 @@ cmd_dir:
 	jmp loc_10350			; 10281  syntaksfejl
 
 loc_10284:				; 10284
-	je loc_102A7			; 10284  hvis slut pÃÂ¥ linje -> start sÃÂ¸gning
+	je loc_102A7			; 10284  hvis slut pÃÂÃÂ¥ linje -> start sÃÂÃÂ¸gning
 	mov di, ax			; 10286  mov di, ax
 	call dir_parse_single_option	; 10288  parse eventuelle ekstra switches
 	jmps loc_102A7			; 1028B  0xEB, 0x1A
@@ -1256,7 +1256,7 @@ print_char_al:				; 1049E
 ; Kommando: ABORT [proces / konsol]
 ;
 ; WHAT:
-;   Afbryder en kÃÂ¸rende proces eller rydder en virtuel konsol via CCP/M-86
+;   Afbryder en kÃÂÃÂ¸rende proces eller rydder en virtuel konsol via CCP/M-86
 ;   BDOS funktion 151 (0x97: P_ABORT).
 ;
 ; WHY:
@@ -1266,7 +1266,7 @@ print_char_al:				; 1049E
 ; WORKED EXAMPLE:
 ;   Bruger indtaster: "ABORT TEST"
 ;   1. Parser procesnavn "TEST" (polstret med mellemrum til 8 tegn).
-;   2. Kalder BDOS 151 med DX pegende pÃÂ¥ procesnavnet.
+;   2. Kalder BDOS 151 med DX pegende pÃÂÃÂ¥ procesnavnet.
 ;   3. Hvis fundet og termineret: viser "Aborteret\r\n".
 ;   4. Hvis proces ikke findes eller kan afbrydes: viser "Abort fejlet\r\n".
 ; ===========================================================================
@@ -1292,7 +1292,7 @@ cmd_abort:
 	sub al, 10h			; 104CF  0x2C, 0x10
 	js loc_10547			; 104D1  0x78, 0x74
 	mov es, .0			; 104D3  0x8E, 0x06, 0x00, 0x00
-	cmp al, es:byte ptr .83h	; 104D7  0x26, 0x3A, 0x06, 0x83, 0x00
+	cmp al, es:.83h	; 104D7  0x26, 0x3A, 0x06, 0x83, 0x00
 	jbe loc_104F1			; 104DC  0x76, 0x13
 	mov ah, 0ffh			; 104DE  0xB4, 0xFF
 	cmp al, 43h			; 104E0  0x3C, 0x43
@@ -1364,20 +1364,20 @@ loc_10547:				; 10547
 ; Kommando: NETON / TILMELD
 ;
 ; WHAT:
-;   Tilmelder Piccoline til RC-Net (Regnecentralens lokalnetvÃÂ¦rk).
+;   Tilmelder Piccoline til RC-Net (Regnecentralens lokalnetvÃÂÃÂ¦rk).
 ;
 ; WHY:
-;   Initialiserer netvÃÂ¦rksdriveren (NETDRV.RSP) og logger pÃÂ¥ nettet
+;   Initialiserer netvÃÂÃÂ¦rksdriveren (NETDRV.RSP) og logger pÃÂÃÂ¥ nettet
 ;   via BDOS funktion 64 (0x40: Network Login).
 ;
 ; WORKED EXAMPLE:
 ;   Bruger indtaster: "TILMELD"
-;   1. rcnet_check_active verificerer at Intel 82586 / RCLLC driver er indlÃÂ¦st.
-;   2. Kalder BDOS funktion 64 (Network Login) op mod op til 5 forsÃÂ¸g.
+;   1. rcnet_check_active verificerer at Intel 82586 / RCLLC driver er indlÃÂÃÂ¦st.
+;   2. Kalder BDOS funktion 64 (Network Login) op mod op til 5 forsÃÂÃÂ¸g.
 ;   3. Viser "Tilmeldt nettet\r\n" eller fejlmeddelelse ved timeout.
 ; ===========================================================================
 cmd_neton:	
-	call rcnet_check_active		; 1054D  tjek om netvÃÂ¦rkshardware er aktiv
+	call rcnet_check_active		; 1054D  tjek om netvÃÂÃÂ¦rkshardware er aktiv
 	jb loc_10557			; 10550  hvis aktiv -> vis "Tilmeldt nettet"
 	mov dx, 12a4h			; 10552  "Ikke tilmeldt nettet\r\n"
 	jmps loc_1055A			; 10555  0xEB, 0x03
@@ -1386,31 +1386,31 @@ loc_10557:				; 10557
 	mov dx, 1265h			; 10557  "Tilmeldt nettet\r\n"
 
 loc_1055A:				; 1055A
-	call print_cs_string		; 1055A  udskriv netvÃÂ¦rksstatus
-	jmp loc_0FED9			; 1055D  retur til kommandolÃÂ¸kke
+	call print_cs_string		; 1055A  udskriv netvÃÂÃÂ¦rksstatus
+	jmp loc_0FED9			; 1055D  retur til kommandolÃÂÃÂ¸kke
 
 ; ---------------------------------------------------------------------------
-; HjÃÂ¦lperutine: Tjekker om RC-Net er aktivt pÃÂ¥ maskinen
-; Returnerer: CF=1 hvis netvÃÂ¦rk er aktivt, CF=0 hvis inaktivt/fejl.
+; HjÃÂÃÂ¦lperutine: Tjekker om RC-Net er aktivt pÃÂÃÂ¥ maskinen
+; Returnerer: CF=1 hvis netvÃÂÃÂ¦rk er aktivt, CF=0 hvis inaktivt/fejl.
 ; ---------------------------------------------------------------------------
 rcnet_check_active:	
-	cmp byte ptr .413h, 0ffh	; 10560  tjek netvÃÂ¦rksaktiveringsflag
+	cmp byte ptr .413h, 0ffh	; 10560  tjek netvÃÂÃÂ¦rksaktiveringsflag
 	je loc_10581			; 10565  hvis deaktiveret -> CF=0 retur
 	mov dx, 0			; 10567  0xBA, 0x00, 0x00
 	mov cl, 49h			; BDOS func 73: f_netstatus (Get Network Status)
-	call bdos_call			; 1056C  kald netvÃÂ¦rksstatus
+	call bdos_call			; 1056C  kald netvÃÂÃÂ¦rksstatus
 	or ax, ax			; 1056F  or ax, ax
 	jne loc_10581			; 10571  hvis fejl -> inaktiv
 	mov dx, 0ffh			; 10573  0xBA, 0xFF, 0x00
 	mov cl, 48h			; BDOS func 72: f_netcfg (Return Network Configuration)
-	call bdos_call			; 10578  kald netvÃÂ¦rkskonfiguration
+	call bdos_call			; 10578  kald netvÃÂÃÂ¦rkskonfiguration
 	or ax, ax			; 1057B  or ax, ax
 	jne loc_10581			; 1057D  hvis fejl -> inaktiv
-	stc				; 1057F  CF=1 (netvÃÂ¦rk aktivt)
+	stc				; 1057F  CF=1 (netvÃÂÃÂ¦rk aktivt)
 	ret				; 10580  0xC3
 
 loc_10581:				; 10581
-	clc				; 10581  CF=0 (netvÃÂ¦rk inaktivt)
+	clc				; 10581  CF=0 (netvÃÂÃÂ¦rk inaktivt)
 	ret				; 10582  0xC3
 
 ; ===========================================================================
@@ -1420,14 +1420,14 @@ loc_10581:				; 10581
 ;   Afmelder Piccoline fra RC-Net via BDOS funktion 65 (Network Logoff).
 ;
 ; WHY:
-;   Frigiver alle netvÃÂ¦rksforbindelser og nulstiller netvÃÂ¦rksbufferen.
+;   Frigiver alle netvÃÂÃÂ¦rksforbindelser og nulstiller netvÃÂÃÂ¦rksbufferen.
 ; ===========================================================================
 cmd_netoff:	
-	call rcnet_check_logged_on	; 10583  tjek om vi er logget pÃÂ¥
-	jae loc_1059E			; 10586  hvis ikke logget pÃÂ¥ -> vis fejl
+	call rcnet_check_logged_on	; 10583  tjek om vi er logget pÃÂÃÂ¥
+	jae loc_1059E			; 10586  hvis ikke logget pÃÂÃÂ¥ -> vis fejl
 	mov dx, 0			; 10588  0xBA, 0x00, 0x00
 	mov cl, 4ah			; BDOS func 74: f_netlogoff (Network Logoff)
-	call bdos_call			; 1058D  udfÃÂ¸r afmeldingskald
+	call bdos_call			; 1058D  udfÃÂÃÂ¸r afmeldingskald
 	or ax, ax			; 10590  or ax, ax
 	jne loc_1059E			; 10592  hvis fejl -> vis fejlbesked
 	call rcnet_check_logged_on	; 10594  verificer tilstand
@@ -1442,19 +1442,19 @@ loc_105A1:				; 105A1
 	call print_cs_string		; 105A1  udskriv resultat
 
 loc_105A4:				; 105A4
-	jmp loc_0FED9			; 105A4  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 105A4  retur til kommandolÃÂÃÂ¸kke
 
-rcnet_require_ready:			; 105A7: Sikrer netvÃÂ¦rk er klar
-	call rcnet_check_ready		; 105A7  tjek om netvÃÂ¦rkskort og driver er klar
+rcnet_require_ready:			; 105A7: Sikrer netvÃÂÃÂ¦rk er klar
+	call rcnet_check_ready		; 105A7  tjek om netvÃÂÃÂ¦rkskort og driver er klar
 	mov dx, 1277h			; 105AA  "Kan ikke tilmeldes nettet\r\n"
 	jmps loc_105B5			; 105AD  0xEB, 0x06
 
-rcnet_require_logged_on:		; 105AF: Sikrer vi er logget pÃÂ¥ nettet
+rcnet_require_logged_on:		; 105AF: Sikrer vi er logget pÃÂÃÂ¥ nettet
 	call rcnet_check_logged_on	; 105AF  tjek logon-status
 	mov dx, 12a4h			; 105B2  "Ikke tilmeldt nettet\r\n"
 
 loc_105B5:				; 105B5
-	jb loc_105BC			; 105B5  hvis OK -> fortsÃÂ¦t (retur)
+	jb loc_105BC			; 105B5  hvis OK -> fortsÃÂÃÂ¦t (retur)
 	inc sp				; 105B7  fjern returadresse (afbryd kaldende rutine)
 	inc sp				; 105B8  0x44
 	jmp loc_10ADC			; 105B9  udskriv fejl i DX og retur til prompt
@@ -1466,23 +1466,23 @@ loc_105BC:				; 105BC
 ; Kommando: LOGON / OPRET [drev=server:sti]
 ;
 ; WHAT:
-;   Opretter virtuel netvÃÂ¦rksforbindelse mellem et lokalt drevbogstav
-;   (f.eks. M:) og et fjernt filkatalog pÃÂ¥ en RC-Net server.
+;   Opretter virtuel netvÃÂÃÂ¦rksforbindelse mellem et lokalt drevbogstav
+;   (f.eks. M:) og et fjernt filkatalog pÃÂÃÂ¥ en RC-Net server.
 ;
 ; WHY:
-;   UnderstÃÂ¸tter transparent deling af diske over RC-Net via DR-NET
+;   UnderstÃÂÃÂ¸tter transparent deling af diske over RC-Net via DR-NET
 ;   protokollen og BDOS funktion 66 (Network Connect / Map Drive).
 ;
 ; WORKED EXAMPLE:
 ;   Bruger indtaster: "OPRET M:=SERVER1:DATA"
 ;   1. Parser lokalt drev 'M' -> drev 12.
-;   2. SlÃÂ¥r servernavn op i NAMSVR.DAT for at hente netvÃÂ¦rksadresse.
+;   2. SlÃÂÃÂ¥r servernavn op i NAMSVR.DAT for at hente netvÃÂÃÂ¦rksadresse.
 ;   3. Etablerer sessionskanal via BDOS funktion 66.
 ;   4. Viser "Forbindelsen er oprettet\r\n".
 ; ===========================================================================
 cmd_logon:	
 	cld				; 105BD  0xFC
-	call rcnet_require_ready	; 105BE  valider netvÃÂ¦rkstilstand
+	call rcnet_require_ready	; 105BE  valider netvÃÂÃÂ¦rkstilstand
 	mov di, .25ah			; 105C1  hent parameterpointer
 	cmp di, 0			; 105C5  tjek om parameter er givet
 	jne loc_105CF			; 105C8  hvis ja -> parse parameter
@@ -1495,8 +1495,8 @@ loc_105CF:				; 105CF
 loc_105D2:				; 105D2
 	jb loc_10600			; 105D2  hvis parse-fejl -> vis fejl
 	mov al, .41eh			; 105D4  eget stationsnummer
-	cmp al, .2afh			; 105D7  sammenlign med mÃÂ¥l-stationsnummer
-	jne loc_105E3			; 105DB  hvis forskellig -> fortsÃÂ¦t
+	cmp al, .2afh			; 105D7  sammenlign med mÃÂÃÂ¥l-stationsnummer
+	jne loc_105E3			; 105DB  hvis forskellig -> fortsÃÂÃÂ¦t
 	mov dx, 138bh			; 105DD  "Kan ikke oprette til eget nummer\r\n"
 	jmp loc_10ADC			; 105E0  fejludgang
 
@@ -1513,9 +1513,9 @@ loc_105E3:				; 105E3
 
 loc_105FA:				; 105FA
 	call print_cs_string		; 105FA  udskriv statusbesked
-	jmp loc_0FED9			; 105FD  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 105FD  retur til kommandolÃÂÃÂ¸kke
 
-loc_10600:				; 10600: SlÃÂ¥ fejltekst op i indekseret tabel
+loc_10600:				; 10600: SlÃÂÃÂ¥ fejltekst op i indekseret tabel
 	db 98h				; 10600  cwde
 	shl ax, 1			; 10601  indeks til word-offset
 	mov bx, ax			; 10603  mov bx, ax
@@ -1526,7 +1526,7 @@ loc_10600:				; 10600: SlÃÂ¥ fejltekst op i indekseret tabel
 ; Kommando: LOGOFF / AFBRYD [drev]
 ;
 ; WHAT:
-;   Afbryder netvÃÂ¦rksforbindelse og frigiver det virtuelle drev via
+;   Afbryder netvÃÂÃÂ¦rksforbindelse og frigiver det virtuelle drev via
 ;   BDOS funktion 67 (0x43: Network Disconnect).
 ; ===========================================================================
 cmd_logoff:	
@@ -1543,7 +1543,7 @@ loc_1061D:				; 1061D
 loc_10620:				; 10620
 	jb loc_10600			; 10620  fejl ved parsing -> vis fejl
 	mov al, .41eh			; 10622  eget stationsnummer
-	cmp al, .2afh			; 10625  mÃÂ¥l-stationsnummer
+	cmp al, .2afh			; 10625  mÃÂÃÂ¥l-stationsnummer
 	jne loc_10631			; 10629  0x75, 0x06
 	mov dx, 13aeh			; 1062B  "Kan ikke afbryde fra eget nummer\r\n"
 	jmp loc_10ADC			; 1062E  fejludgang
@@ -1554,7 +1554,7 @@ loc_10631:				; 10631
 	mov dx, 12f7h			; 10636  "Forbindelsen er nedlagt\r\n"
 	or ax, ax			; 10639  or ax, ax
 	je loc_105FA			; 1063B  hvis succes -> vis status
-	mov dx, 1311h			; 1063D  "Forbindelsen kan ikke nedlÃÂ¦gges\r\n"
+	mov dx, 1311h			; 1063D  "Forbindelsen kan ikke nedlÃÂÃÂ¦gges\r\n"
 	jmp loc_105FA			; 10640  udskriv fejl
 
 ; ===========================================================================
@@ -1569,7 +1569,7 @@ loc_10631:				; 10631
 cmd_navngiv:	
 	mov di, .25ah			; 10643  hent parameterpointer
 	cmp di, 0			; 10647  ingen parameter givet?
-	jne loc_10658			; 1064A  hvis parameter -> fortsÃÂ¦t
+	jne loc_10658			; 1064A  hvis parameter -> fortsÃÂÃÂ¦t
 
 loc_1064C:				; 1064C
 	mov dx, 13d1h			; 1064C  "Mangler argument(er)\r\n"
@@ -1580,7 +1580,7 @@ loc_10652:				; 10652
 	jmp loc_10ADC			; 10655  udskriv fejl
 
 loc_10658:				; 10658
-	call rcnet_require_ready	; 10658  valider netvÃÂ¦rk
+	call rcnet_require_ready	; 10658  valider netvÃÂÃÂ¦rk
 	mov di, .25ah			; 1065B  0x8B, 0x3E, 0x5A, 0x02
 	cmp di, 0			; 1065F  0x83, 0xFF, 0x00
 	je loc_1064C			; 10662  0x74, 0xE8
@@ -1594,17 +1594,17 @@ loc_10658:				; 10658
 	cmp byte ptr [di], 3dh		; 10675  '=' skilletegn?
 	jne loc_10652			; 10678  hvis ikke '=' -> ulovligt argument
 	inc di				; 1067A  spring '=' over
-	mov si, 44dh			; 1067B  buffer til tildelt vÃÂ¦rdi
-	call parse_device_spec		; 1067E  parse vÃÂ¦rdi
+	mov si, 44dh			; 1067B  buffer til tildelt vÃÂÃÂ¦rdi
+	call parse_device_spec		; 1067E  parse vÃÂÃÂ¦rdi
 	cmp al, .444h			; 10681  sammenlign typer
 	jne loc_10652			; 10685  uoverensstemmelse -> fejl
-	mov al, .413h			; 10687  hent netvÃÂ¦rksattribut
+	mov al, .413h			; 10687  hent netvÃÂÃÂ¦rksattribut
 	mov .2afh, al			; 1068A  gem i buffer
 	call skip_spaces		; 1068D  0xE8, 0x5B, 0x04
-	cmp byte ptr [di], 0		; 10690  slut pÃÂ¥ linje?
-	je loc_1069D			; 10693  hvis ja -> udfÃÂ¸r tildeling
+	cmp byte ptr [di], 0		; 10690  slut pÃÂÃÂ¥ linje?
+	je loc_1069D			; 10693  hvis ja -> udfÃÂÃÂ¸r tildeling
 	call rcnet_parse_device_request	; 10695  parse ekstra parametre
-	jae loc_1069D			; 10698  hvis OK -> udfÃÂ¸r
+	jae loc_1069D			; 10698  hvis OK -> udfÃÂÃÂ¸r
 	jmp loc_10600			; 1069A  ellers fejl
 
 loc_1069D:				; 1069D: Opbyg navnepakke og send
@@ -1616,12 +1616,12 @@ loc_1069D:				; 1069D: Opbyg navnepakke og send
 	je loc_106C0			; 106A9  hvis ja -> kopier 8 tegn
 	mov al, .445h			; 106AB  hent kildeenhed
 	mov 1[di], al			; 106AE  0x88, 0x45, 0x01
-	mov al, .44eh			; 106B1  hent mÃÂ¥lenhed
-	or al, 80h			; 106B4  sÃÂ¦t netvÃÂ¦rksflag
+	mov al, .44eh			; 106B1  hent mÃÂÃÂ¥lenhed
+	or al, 80h			; 106B4  sÃÂÃÂ¦t netvÃÂÃÂ¦rksflag
 	mov 2[di], al			; 106B6  0x88, 0x45, 0x02
 	pop ax				; 106B9  gendan word
 	mov 3[di], al			; 106BA  gem i buffer
-	jmp loc_106D7			; 106BD  udfÃÂ¸r BDOS-kald
+	jmp loc_106D7			; 106BD  udfÃÂÃÂ¸r BDOS-kald
 
 loc_106C0:				; 106C0: Kopier 8-tegns stationsnavn
 	pop ax				; 106C0  0x58
@@ -1631,23 +1631,23 @@ loc_106C0:				; 106C0: Kopier 8-tegns stationsnavn
 	mov si, 445h			; 106C4  kildenavn
 	mov cx, 4			; 106C7  4 ord = 8 bytes
 	rep movsw			; 106CA  kopier kildenavn
-	mov si, 44eh			; 106CC  mÃÂ¥lnavn
+	mov si, 44eh			; 106CC  mÃÂÃÂ¥lnavn
 	mov cx, 4			; 106CF  4 ord = 8 bytes
-	rep movsw			; 106D2  kopier mÃÂ¥lnavn
+	rep movsw			; 106D2  kopier mÃÂÃÂ¥lnavn
 	mov [di], al			; 106D4  afslutningsattribut
 	pop di				; 106D6  0x5F
 
 loc_106D7:				; 106D7: Kald BDOS funktion 69 (Set Station Name)
 	mov dx, di			; 106D7  mov dx, di
 	mov cl, 45h			; BDOS func 69: f_netstation (Network Station Name)
-	call bdos_call			; 106DB  udfÃÂ¸r kald
+	call bdos_call			; 106DB  udfÃÂÃÂ¸r kald
 	cmp ax, 0			; 106DE  fejl?
 	je loc_106E9			; 106E1  hvis succes -> afslut
 	mov dx, 13e8h			; 106E3  "Navngivning fejlet\r\n"
 	jmp loc_10ADC			; 106E6  fejludgang
 
 loc_106E9:				; 106E9
-	jmp loc_0FED9			; 106E9  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 106E9  retur til kommandolÃÂÃÂ¸kke
 
 loc_106EC:				; 106EC
 	mov dx, 13d1h			; 106EC  "Mangler argument(er)\r\n"
@@ -1661,10 +1661,10 @@ loc_106F2:				; 106F2
 ; Kommando: LOCAL / LOKAL
 ;
 ; WHAT:
-;   Nulstiller netvÃÂ¦rksomdirigering og genetablerer lokale drevforbindelser.
+;   Nulstiller netvÃÂÃÂ¦rksomdirigering og genetablerer lokale drevforbindelser.
 ; ===========================================================================
 cmd_local:	
-	call rcnet_require_logged_on	; 106F8  sikrer netvÃÂ¦rksforbindelse
+	call rcnet_require_logged_on	; 106F8  sikrer netvÃÂÃÂ¦rksforbindelse
 	mov di, .25ah			; 106FB  hent parameter
 	cmp di, 0			; 106FF  parameter givet?
 	je loc_106EC			; 10702  mangler parameter -> fejl
@@ -1693,33 +1693,33 @@ loc_10728:				; 10728
 loc_10736:				; 10736
 	mov dx, 2afh			; 10736  0xBA, 0xAF, 0x02
 	mov cl, 45h			; BDOS func 69: f_netreset (Network Reset)
-	call bdos_call			; 1073B  udfÃÂ¸r lokal gendannelse
+	call bdos_call			; 1073B  udfÃÂÃÂ¸r lokal gendannelse
 	or ax, ax			; 1073E  or ax, ax
 	jns loc_10748			; 10740  hvis ikke negativ -> OK
 	mov dx, 13fdh			; 10742  "Fejlet\r\n"
 	jmp loc_10ADC			; 10745  udskriv fejl
 
 loc_10748:				; 10748
-	jmp loc_0FED9			; 10748  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 10748  retur til kommandolÃÂÃÂ¸kke
 
 ; ===========================================================================
 ; Kommando: SCREEN
 ;
 ; WHAT:
-;   SÃÂ¦tter TMP759 i skÃÂ¦rmtilstand (formatflag 0x412 = 0xFF).
+;   SÃÂÃÂ¦tter TMP759 i skÃÂÃÂ¦rmtilstand (formatflag 0x412 = 0xFF).
 ;
 ; WHY:
-;   Aktiverer cursor-positionering, statuslinje og fuldskÃÂ¦rms linjeeditor.
+;   Aktiverer cursor-positionering, statuslinje og fuldskÃÂÃÂ¦rms linjeeditor.
 ; ===========================================================================
 cmd_screen:	
-	mov byte ptr .412h, 0ffh	; 1074B  aktiver skÃÂ¦rmtilstand
-	jmp loc_0FED9			; 10750  retur til kommandolÃÂ¸kke
+	mov byte ptr .412h, 0ffh	; 1074B  aktiver skÃÂÃÂ¦rmtilstand
+	jmp loc_0FED9			; 10750  retur til kommandolÃÂÃÂ¸kke
 
 ; ===========================================================================
 ; Kommando: LINE
 ;
 ; WHAT:
-;   SÃÂ¦tter TMP759 i ren linjetilstand (formatflag 0x412 = 0x00).
+;   SÃÂÃÂ¦tter TMP759 i ren linjetilstand (formatflag 0x412 = 0x00).
 ;
 ; WHY:
 ;   Deaktiverer escape-koder og cursor-styring; velegnet til seriel terminal
@@ -1727,47 +1727,47 @@ cmd_screen:
 ; ===========================================================================
 cmd_line:	
 	mov byte ptr .412h, 0		; 10753  aktiver linjetilstand
-	jmp loc_0FED9			; 10758  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 10758  retur til kommandolÃÂÃÂ¸kke
 
 ; ===========================================================================
-; Kommando: ? (HjÃÂ¦lp / Oversigt over indbyggede kommandoer)
+; Kommando: ? (HjÃÂÃÂ¦lp / Oversigt over indbyggede kommandoer)
 ;
 ; WHAT:
 ;   Viser listen over alle 22 indbyggede kommandoer i 8-kolonne format.
 ;
 ; WHY:
 ;   Giver brugeren et hurtigt overblik over residente ordrer uden at skulle
-;   lÃÂ¦se eksterne manualer.
+;   lÃÂÃÂ¦se eksterne manualer.
 ; ===========================================================================
 cmd_help:	
 	mov dx, 14d7h			; 1075B  "Indbyggede kommandoer:\r\n"
 	call print_cs_string		; 1075E  udskriv overskrift
-	mov byte ptr .1cdh, 0ffh	; 10761  nulstil kolonne-tÃÂ¦ller
+	mov byte ptr .1cdh, 0ffh	; 10761  nulstil kolonne-tÃÂÃÂ¦ller
 	mov si, 15f3h			; 10766  pointer til cmd_names_list
 
-loc_10769:				; 10769: LÃÂ¸kke over kommandoer
+loc_10769:				; 10769: LÃÂÃÂ¸kke over kommandoer
 	db 02eh, 080h, 0bch, 000h, 000h, 000h	; cmp cs:byte ptr 0[si], 0 (disp16)
-	je loc_10796			; 1076F  hvis slut pÃÂ¥ liste -> afslut
+	je loc_10796			; 1076F  hvis slut pÃÂÃÂ¥ liste -> afslut
 	cmp byte ptr .1cdh, 7		; 10771  8 kommandoer per linje?
-	jb loc_10782			; 10776  hvis under 8 -> udskriv pÃÂ¥ samme linje
+	jb loc_10782			; 10776  hvis under 8 -> udskriv pÃÂÃÂ¥ samme linje
 	push si				; 10778  0x56
 	call print_crlf			; 10779  linjeskift efter 8 kolonner
 	pop si				; 1077C  0x5E
-	mov byte ptr .1cdh, 0		; 1077D  nulstil tÃÂ¦ller
+	mov byte ptr .1cdh, 0		; 1077D  nulstil tÃÂÃÂ¦ller
 
-loc_10782:				; 10782: Udskriv ÃÂ©t kommandoord
+loc_10782:				; 10782: Udskriv ÃÂÃÂ©t kommandoord
 	push si				; 10782  0x56
 	call print_cmd_name_entry	; 10783  udskriv 8 tegn
 	mov dx, 14eeh			; 10786  "   " (3 mellemrum mellem kolonner)
 	call print_cs_string		; 10789  udskriv mellemrum
-	inc byte ptr .1cdh		; 1078C  tÃÂ¦l kolonne op
+	inc byte ptr .1cdh		; 1078C  tÃÂÃÂ¦l kolonne op
 	pop si				; 10790  0x5E
-	add si, 8			; 10791  nÃÂ¦ste kommando i listen
+	add si, 8			; 10791  nÃÂÃÂ¦ste kommando i listen
 	jmps loc_10769			; 10794  gentag for alle 22 ord
 
-loc_10796:				; 10796: Afslutning pÃÂ¥ hjÃÂ¦lp
+loc_10796:				; 10796: Afslutning pÃÂÃÂ¥ hjÃÂÃÂ¦lp
 	call print_crlf			; 10796  afsluttende linjeskift
-	jmp loc_0FED9			; 10799  retur til kommandolÃÂ¸kke
+	jmp loc_0FED9			; 10799  retur til kommandolÃÂÃÂ¸kke
 
 print_cmd_name_entry:			; 1079C
 	push si				; 1079C  0x56
@@ -2605,13 +2605,13 @@ loc_10CE8:				; 10CE8
 	mov byte ptr .149h, 50h		; 10CEE  0xC6, 0x06, 0x49, 0x01, 0x50
 	mov di, 14ah			; 10CF3  0xBF, 0x4A, 0x01
 	mov cx, 4			; 10CF6  0xB9, 0x04, 0x00
-	mov al, cs:byte ptr .15e5h	; 10CF9  0x2E, 0xA0, 0xE5, 0x15
+	mov al, cs:.15e5h	; 10CF9  0x2E, 0xA0, 0xE5, 0x15
 	repne scasb			; 10CFD  0xF2, 0xAE
 	jne loc_10D13			; 10CFF  0x75, 0x12
 	mov si, di			; 10D01  mov si, di
 	mov di, 14ah			; 10D03  0xBF, 0x4A, 0x01
 	sub cl, 4			; 10D06  0x80, 0xE9, 0x04
-	add cl, byte ptr .149h		; 10D09  0x02, 0x0E, 0x49, 0x01
+	add cl, .149h		; 10D09  0x02, 0x0E, 0x49, 0x01
 	mov .149h, cl			; 10D0D  0x88, 0x0E, 0x49, 0x01
 	rep movsb			; 10D11  0xF3, 0xA4
 
@@ -2866,8 +2866,8 @@ loc_10DB8:				; 10DB8
 	db 1Bh, 'z', 1Bh, '1', 1Bh, 0F7h, 1Bh, 0FEh, 0	
 
 ; ---------------------------------------------------------------------------
-; Liste over indbyggede kommandoer (22 ord ÃÂ  8 tegn, mellemrumspolstret)
-; Udskrives af '?' kommandoen og gennemsÃÂ¸ges ved kommandotolkning.
+; Liste over indbyggede kommandoer (22 ord ÃÂÃÂ  8 tegn, mellemrumspolstret)
+; Udskrives af '?' kommandoen og gennemsÃÂÃÂ¸ges ved kommandotolkning.
 ; Hvert opslag svarer til et indeks i cmd_dispatch_table nedenfor.
 ; ---------------------------------------------------------------------------
 	db 1Bh, 0FDh, 0	
@@ -2881,7 +2881,7 @@ cmd_names_list:
 
 ; ---------------------------------------------------------------------------
 ; Dispatch-tabel for indbyggede ordrer (22 16-bit word offsets i kodesegmentet)
-; Matcher 1:1 rÃÂ¦kkefÃÂ¸lgen i cmd_names_list ovenfor.
+; Matcher 1:1 rÃÂÃÂ¦kkefÃÂÃÂ¸lgen i cmd_names_list ovenfor.
 ; ---------------------------------------------------------------------------
 cmd_dispatch_table:	
 	dw cmd_help - rsp_tmp759_start	; ?       -> cmd_help (0x0a1b)
@@ -2912,7 +2912,7 @@ cmd_dispatch_table:
 ; ---------------------------------------------------------------------------
 prompt_startup_cmd:	
 	db 'Start Kommando: ', 0	
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; Nul-pad til paragrafgrÃÂ¦nse (0x16F0 = 5.872 bytes)
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0	; Nul-pad til paragrafgrÃÂÃÂ¦nse (0x16F0 = 5.872 bytes)
 
 DSEG
 ; ===========================================================================

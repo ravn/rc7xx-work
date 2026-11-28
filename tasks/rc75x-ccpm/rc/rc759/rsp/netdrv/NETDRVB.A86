@@ -1,8 +1,8 @@
 cseg
 ; ===========================================================================
-; Regnecentralen RC759 Piccoline â NETDRV / NETDRVB Code Segment
+; Regnecentralen RC759 Piccoline Ã¢ÂÂ NETDRV / NETDRVB Code Segment
 ; RC-Net Datalink Driver for Intel 82586 Ethernet LAN Controller
-; FÃ¦lles master-kildetekst for Revision A og Revision B
+; FÃÂ¦lles master-kildetekst for Revision A og Revision B
 ; ===========================================================================
 
 ; cpu 186 
@@ -297,7 +297,7 @@ netdrv_entry:
 	mov ax, cs			; 072A
 	mov ss, ax			; 072C
 	sti				; 072E
-	mov cs:word ptr .saved_ds, ds	; 072F
+	mov cs:.saved_ds, ds	; 072F
 	call lan_init_hardware		; 0734
 	mov dx, 0bbeh			; 0737
 	mov cl, 87h			; BDOS func 135: f_qopen (Open Queue)
@@ -309,7 +309,7 @@ loc_0745:
 	mov cl, 89h			; BDOS func 137: f_qread (Read Queue)
 	mov dx, 0baeh			; 0747
 	int 0e0h			; 074A
-	mov bl, cs:byte ptr .0bd6h	; 074C
+	mov bl, cs:.0bd6h	; 074C
 	cmp bl, 9			; 0751
 	ja loc_0745			; 0754
 	xor bh, bh			; xor bh, bh               ; 0756
@@ -367,7 +367,7 @@ loc_07A6:
 	jmp loc_0810			; 07AE
 loc_07B1:	
 	mov si, bx			; mov si, bx               ; 07B1
-	mov es, cs:word ptr .saved_ds	; 07B3
+	mov es, cs:.saved_ds	; 07B3
 	mov cx, 3			; 07B8
 	push di				; 07BB
 	pushf				; 07BC
@@ -454,7 +454,7 @@ sap_deactivate_cleanup:
 loc_0865:	
 	mov dl, byte ptr 1[si]		; 0865
 	mov di, si			; mov di, si               ; 0868
-	mov es, cs:word ptr .saved_ds	; 086A
+	mov es, cs:.saved_ds	; 086A
 	mov cx, 68h			; 086F
 	xor al, al			; xor al, al               ; 0872
 	rep stosb			; 0874
@@ -528,7 +528,7 @@ netdrv_req_udata:
 	mov al, byte ptr [bx]		; 08FA
 	mov es:byte ptr [di], al	; 08FC
 	mov es:byte ptr 2[di], 3	; 08FF
-	mov es, cs:word ptr .saved_ds	; 0904
+	mov es, cs:.saved_ds	; 0904
 	mov di, 0be5h			; 0909
 	mov al, 1			; 090C
 	stosb				; 090E
@@ -588,7 +588,7 @@ netdrv_req_test:
 	mov al, byte ptr [bx]		; 098B
 	mov es:byte ptr [di], al	; 098D
 	mov es:byte ptr 2[di], 0f3h	; 0990
-	mov es, cs:word ptr .saved_ds	; 0995
+	mov es, cs:.saved_ds	; 0995
 	mov di, 0be5h			; 099A
 	mov al, 1			; 099D
 	stosb				; 099F
@@ -733,7 +733,7 @@ netdrv_req_disconnect_ack:
 	cmp byte ptr 2[si], 8		; 0AD6
 	jne loc_0B06			; 0ADA
 	mov di, si			; mov di, si               ; 0ADC
-	mov es, cs:word ptr .saved_ds	; 0ADE
+	mov es, cs:.saved_ds	; 0ADE
 	mov cx, 22h			; 0AE3
 	xor al, al			; xor al, al               ; 0AE6
 	rep stosb			; 0AE8
@@ -802,13 +802,13 @@ netdrv_req_09:
 	mov si, scb_rfa_offset		; 0B6B
 	mov cx, 4			; 0B6E
 	rep movsw			; 0B71
-	mov ax, cs:word ptr .1541h	; 0B73
+	mov ax, cs:.1541h	; 0B73
 	stosw				; 0B77
-	mov ax, cs:word ptr .0e12h	; 0B78
+	mov ax, cs:.0e12h	; 0B78
 	stosw				; 0B7C
-	mov ax, cs:word ptr .1543h	; 0B7D
+	mov ax, cs:.1543h	; 0B7D
 	stosw				; 0B81
-	mov ax, cs:word ptr .153fh	; 0B82
+	mov ax, cs:.153fh	; 0B82
 	stosw				; 0B86
 	les di, dword ptr [bx]		; 0B87
 	mov ax, word ptr 4[bx]		; 0B89
@@ -820,9 +820,9 @@ q_write_xmit_req:
 	int 0e0h			; 0B95
 	ret				; 0B97
 q_write_temp_confirm:	
-	mov cs:word ptr .0bd0h, ax	; 0B98
-	mov cs:word ptr .0bf4h, di	; 0B9C
-	mov cs:word ptr .0bf6h, es	; 0BA1
+	mov cs:.0bd0h, ax	; 0B98
+	mov cs:.0bf4h, di	; 0B9C
+	mov cs:.0bf6h, es	; 0BA1
 	mov dx, 0bceh			; 0BA6
 	mov cl, 8bh			; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h			; 0BAB
@@ -854,7 +854,7 @@ loc_0C08:
 	mov cl, 89h			; BDOS func 137: f_qread (Read Queue)
 	mov dx, 0de7h			; 0C0A
 	int 0e0h			; 0C0D
-	mov al, cs:byte ptr .0e03h	; 0C0F
+	mov al, cs:.0e03h	; 0C0F
 	cmp al, 7			; 0C13
 	jg loc_0C08			; 0C15
 	xor ah, ah			; xor ah, ah               ; 0C17
@@ -975,7 +975,7 @@ xmit_req_07:
 	pop bx				; 0D10
 	les si, dword ptr [bx]		; 0D11
 	mov es:byte ptr [si], 7		; 0D13
-	mov ax, cs:word ptr .scb_rsc_errs	; 0D17
+	mov ax, cs:.scb_rsc_errs	; 0D17
 	mov es:word ptr 1[si], ax	; 0D1B
 	mov ax, word ptr 4[bx]		; 0D1F
 	call xmit_queue_write_internal	; 0D22
@@ -1014,21 +1014,21 @@ xmit_dequeue_and_free:
 	call xmit_start_tx_dma		; 0D68
 	ret				; 0D6B
 xmit_copy_mac_header:	
-	mov es, cs:word ptr .saved_ds	; 0D6C
+	mov es, cs:.saved_ds	; 0D6C
 	mov di, scb_ovrn_errs		; 0D71
 	mov cx, 3			; 0D74
 	rep movsw			; 0D77
 	ret				; 0D79
 xmit_start_tx_dma:	
 	db 086h, 0cdh			; xchg cl, ch	; xchg ch, cl              ; 0D7A
-	mov cs:word ptr .cb_status, cx	; 0D7C
+	mov cs:.cb_status, cx	; 0D7C
 	db 086h, 0cdh			; xchg cl, ch	; xchg ch, cl              ; 0D81
 	cmp cx, 2eh			; 0D83
 	jae loc_0D8B			; 0D86
 	mov cx, 2eh			; 0D88
 loc_0D8B:	
 	or cx, 8000h			; 0D8B
-	mov cs:word ptr .cb_command, cx	; 0D8F
+	mov cs:.cb_command, cx	; 0D8F
 	mov cs:word ptr .scb_aln_errs, 8004h	; 0D94
 	mov cs:byte ptr .0e14h, 2	; 0D9B
 loc_0DA1:	
@@ -1040,7 +1040,7 @@ loc_0DA1:
 	mov dx, 16h			; 0DAE
 	call bdos_wait_flag_16		; 0DB1
 	inc cs:word ptr .0e12h		; 0DB4
-	mov ax, cs:word ptr .scb_crc_errs	; 0DB9
+	mov ax, cs:.scb_crc_errs	; 0DB9
 	mov cs:word ptr .scb_crc_errs, 0	; 0DBD
 	test ax, 0a000h			; 0DC4
 	jne loc_0DD0			; 0DC7
@@ -1049,9 +1049,9 @@ loc_0DA1:
 loc_0DD0:	
 	ret				; 0DD0
 xmit_queue_write_internal:	
-	mov cs:word ptr .0df9h, ax	; 0DD1
-	mov cs:word ptr .0dffh, si	; 0DD5
-	mov cs:word ptr .0e01h, es	; 0DDA
+	mov cs:.0df9h, ax	; 0DD1
+	mov cs:.0dffh, si	; 0DD5
+	mov cs:.0e01h, es	; 0DDA
 	mov dx, 0df7h			; 0DDF
 	mov cl, 8bh			; BDOS func 139: f_qwrite (Write Queue)
 	int 0e0h			; 0DE4
@@ -1104,7 +1104,7 @@ loc_0E67:
 	xchg cs:word ptr .1530h, bx	; 0E77
 	mov cs:word ptr .1532h, 0	; 0E7C
 	popf				; 0E83
-	add cs:word ptr .1541h, cx	; 0E84
+	add cs:.1541h, cx	; 0E84
 	or cx, cx			; or cx, cx                ; 0E89
 	je loc_0E90			; 0E8B
 	call rec_handle_ack_nak		; 0E8D
@@ -1127,10 +1127,10 @@ loc_0EAA:
 	int 0e0h			; 0EB8
 	jmps loc_0E98			; 0EBA
 loc_0EBC:	
-	mov si, cs:word ptr .1536h	; 0EBC
-	mov di, cs:word ptr .153bh	; 0EC1
+	mov si, cs:.1536h	; 0EBC
+	mov di, cs:.153bh	; 0EC1
 	mov word ptr 6[si], di		; 0EC6
-	mov cs:word ptr .scb_cbl_offset, si	; 0EC9
+	mov cs:.scb_cbl_offset, si	; 0EC9
 	mov cs:byte ptr .1535h, 0	; 0ECE
 	mov cs:word ptr .1536h, 0	; 0ED4
 	mov cs:word ptr .1538h, 0	; 0EDB
@@ -1544,7 +1544,7 @@ rec_state_table_120e:
 	call rec_deliver_udata_ind	; 121A
 	call timer_dequeue_short	; 121D
 	push si				; 1220
-	mov es, cs:word ptr .saved_ds	; 1221
+	mov es, cs:.saved_ds	; 1221
 	mov di, si			; mov di, si               ; 1226
 	add si, 1bh			; 1228
 	add di, 13h			; 122B
@@ -1680,9 +1680,9 @@ loc_132F:
 	mov ah, es:byte ptr [di]	; 132F
 	cmp ah, 0			; 1332
 	je loc_134B			; 1335
-	cmp ah, cs:byte ptr .sap_conn_state_base	; 1337
+	cmp ah, cs:.sap_conn_state_base	; 1337
 	je loc_134B			; 133C
-	cmp ah, cs:byte ptr .conn_flag_1f0d	; 133E
+	cmp ah, cs:.conn_flag_1f0d	; 133E
 	je loc_134B			; 1343
 	call int29_ack_return_buffer	; 1345
 	jmp loc_13D5			; 1348
@@ -1693,7 +1693,7 @@ loc_134B:
 	mov es:byte ptr 1[di], ah	; 1355
 	push es				; 1359
 	push di				; 135A
-	mov es, cs:word ptr .saved_ds	; 135B
+	mov es, cs:.saved_ds	; 135B
 	mov di, 151fh			; 1360
 	cmp cs:byte ptr .1534h, 0ffh	; 1363
 	je loc_136F			; 1369
@@ -1760,9 +1760,9 @@ loc_13DF:
 	mov al, 0			; 13DF
 	cmp al, 0			; 13E1
 	je loc_13F5			; 13E3
-	cmp al, cs:byte ptr .sap_conn_state_base	; 13E5
+	cmp al, cs:.sap_conn_state_base	; 13E5
 	je loc_13F5			; 13EA
-	cmp al, cs:byte ptr .conn_flag_1f0d	; 13EC
+	cmp al, cs:.conn_flag_1f0d	; 13EC
 	je loc_13F5			; 13F1
 	jmps loc_1421			; 13F3
 loc_13F5:	
@@ -1794,7 +1794,7 @@ int29_ack_return_buffer:
 	pop ds				; 142D
 	ret				; 142E
 rec_match_source_sap:	
-	mov es, cs:word ptr .saved_ds	; 142F
+	mov es, cs:.saved_ds	; 142F
 	push si				; 1434
 	mov di, bx			; mov di, bx               ; 1435
 	add di, 0eh			; 1437
@@ -1885,15 +1885,15 @@ loc_14D0:
 	ret				; 14D0
 rec_queue_write_client:	
 	mov ax, word ptr 4[si]		; 14D1
-	mov cs:word ptr .1515h, ax	; 14D4
-	mov cs:word ptr .151bh, di	; 14D8
-	mov cs:word ptr .151dh, es	; 14DD
+	mov cs:.1515h, ax	; 14D4
+	mov cs:.151bh, di	; 14D8
+	mov cs:.151dh, es	; 14DD
 	jmps loc_14F5			; 14E2
 rec_queue_write_alt:	
 	mov ax, word ptr 2[si]		; 14E4
-	mov cs:word ptr .1515h, ax	; 14E7
-	mov cs:word ptr .151bh, bx	; 14EB
-	mov cs:word ptr .151dh, ds	; 14F0
+	mov cs:.1515h, ax	; 14E7
+	mov cs:.151bh, bx	; 14EB
+	mov cs:.151dh, ds	; 14F0
 loc_14F5:	
 	push bx				; 14F5
 	push di				; 14F6
@@ -2501,16 +2501,16 @@ lan_init_hardware:
 loc_24B3:	
 	mov cl, 9ah			; BDOS func 154: f_sdataddr (Get SYSDAT Address)
 	int 0e0h			; 24B5
-	mov cs:word ptr .saved_stacks, es	; 24B7
+	mov cs:.saved_stacks, es	; 24B7
 	mov ax, es:word ptr 38h[bx]	; 24BC
-	mov cs:word ptr .saved_ir5_vector, ax	; 24C0
+	mov cs:.saved_ir5_vector, ax	; 24C0
 	mov ax, es:word ptr 3ah[bx]	; 24C4
-	mov cs:word ptr .saved_ir5_segment, ax	; 24C8
+	mov cs:.saved_ir5_segment, ax	; 24C8
 	mov ax, es:word ptr [bx]	; 24CC
-	mov cs:word ptr .saved_bdos_vector, ax	; 24CF
+	mov cs:.saved_bdos_vector, ax	; 24CF
 	mov ax, es:word ptr 2[bx]	; 24D3
-	mov cs:word ptr .saved_bdos_segment, ax	; 24D7
-	mov es, cs:word ptr .saved_ds	; 24DB
+	mov cs:.saved_bdos_segment, ax	; 24D7
+	mov es, cs:.saved_ds	; 24DB
 	mov ax, ds			; 24E0
 	mov es, ax			; 24E2
 	mov di, 1545h			; 24E4
@@ -2550,7 +2550,7 @@ loc_2500:
 	push ds				; 253D
 	mov ax, 0f000h			; 253E
 	mov ds, ax			; 2541
-	mov es, cs:word ptr .saved_ds	; 2543
+	mov es, cs:.saved_ds	; 2543
 	mov di, lan_rbd_pool		; 2548
 	mov si, 6000h			; 254B
 	mov cx, 4			; 254E
@@ -2670,10 +2670,10 @@ loc_261B:
 	int 0e0h			; 266D
 	pushf				; 266F
 	cli				; 2670
-	mov si, cs:word ptr .1536h	; 2671
-	mov di, cs:word ptr .153bh	; 2676
+	mov si, cs:.1536h	; 2671
+	mov di, cs:.153bh	; 2676
 	mov word ptr 6[si], di		; 267B
-	mov cs:word ptr .scb_cbl_offset, si	; 267E
+	mov cs:.scb_cbl_offset, si	; 267E
 	mov cs:byte ptr .1535h, 0	; 2683
 	mov cs:word ptr .1536h, 0	; 2689
 	mov cs:word ptr .1538h, 0	; 2690
@@ -2756,17 +2756,17 @@ loc_2717:
 ; ---------------------------------------------------------------------------
 init_isr_ir5:	
 	push ax				; 2738
-	mov cs:word ptr .saved_ss, ss	; 2739
-	mov cs:word ptr .saved_sp, sp	; 273E
+	mov cs:.saved_ss, ss	; 2739
+	mov cs:.saved_sp, sp	; 273E
 	mov sp, lan_private_stack_top	; 2743
 	mov ax, cs			; 2746
 	mov ss, ax			; 2748
 	db 060h				; pusha ; 274A
 	push ds				; 274B
 	mov ds, ax			; 274C
-	mov ax, cs:word ptr .i82586_scb	; 274E
+	mov ax, cs:.i82586_scb	; 274E
 	and ax, 0f000h			; 2752
-	mov cs:word ptr .scb_status, ax	; 2755
+	mov cs:.scb_status, ax	; 2755
 	mov dx, 16h			; 2759
 	call bdos_set_flag_dx		; 275C
 	mov cs:byte ptr .lan_reset_flag, 0ffh	; 275F
@@ -2780,8 +2780,8 @@ init_isr_ir5:
 	out dx, ax			; 277A
 	pop ds				; 277B
 	db 061h				; popa ; 277C
-	mov sp, cs:word ptr .saved_sp	; 277D
-	mov ss, cs:word ptr .saved_ss	; 2782
+	mov sp, cs:.saved_sp	; 277D
+	mov ss, cs:.saved_ss	; 2782
 	pop ax				; 2787
 	jmpf cs:dword ptr .saved_ir5_vector	; 2788
 
@@ -3163,7 +3163,7 @@ timer_enqueue_short:
 	inc cs:byte ptr .timer_short_active	; 3DF9
 	cmp cs:byte ptr .timer_short_active, 1	; 3DFE
 	jne loc_3E1B			; 3E04
-	mov cs:word ptr .timer_short_queue_head, si	; 3E06
+	mov cs:.timer_short_queue_head, si	; 3E06
 	mov byte ptr 0bh[si], 3fh	; 3E0B
 	mov word ptr 0eh[si], 0		; 3E0F
 	mov word ptr 0ch[si], 0		; 3E14
@@ -3171,7 +3171,7 @@ timer_enqueue_short:
 loc_3E1B:	
 	push di				; 3E1B
 	xor al, al			; xor al, al               ; 3E1C
-	mov di, cs:word ptr .timer_short_queue_head	; 3E1E
+	mov di, cs:.timer_short_queue_head	; 3E1E
 loc_3E23:	
 	add al, byte ptr 0bh[di]	; 3E23
 	cmp word ptr 0ch[di], 0		; 3E26
@@ -3216,7 +3216,7 @@ loc_3E69:
 	jmps loc_3E96			; 3E81
 loc_3E83:	
 	mov di, word ptr 0ch[si]	; 3E83
-	mov cs:word ptr .timer_short_queue_head, di	; 3E86
+	mov cs:.timer_short_queue_head, di	; 3E86
 	mov al, byte ptr 0bh[si]	; 3E8B
 	add byte ptr 0bh[di], al	; 3E8E
 	mov word ptr 0eh[di], 0		; 3E91
@@ -3234,7 +3234,7 @@ timer_check_short_expired:
 	xor cx, cx			; xor cx, cx               ; 3EA6
 	cmp cs:byte ptr .timer_short_active, 0	; 3EA8
 	je loc_3ED4			; 3EAE
-	mov si, cs:word ptr .timer_short_queue_head	; 3EB0
+	mov si, cs:.timer_short_queue_head	; 3EB0
 	push si				; 3EB5
 loc_3EB6:	
 	cmp byte ptr 0bh[si], 0		; 3EB6
@@ -3245,7 +3245,7 @@ loc_3EB6:
 	mov si, word ptr 0ch[si]	; 3EC4
 	jmps loc_3EB6			; 3EC7
 loc_3EC9:	
-	mov cs:word ptr .timer_short_queue_head, si	; 3EC9
+	mov cs:.timer_short_queue_head, si	; 3EC9
 	mov word ptr 0eh[si], 0		; 3ECE
 	pop si				; 3ED3
 loc_3ED4:	
@@ -3265,7 +3265,7 @@ timer_enqueue_long:
 	inc cs:byte ptr .timer_long_hdr	; 3EDB
 	cmp cs:byte ptr .timer_long_hdr, 1	; 3EE0
 	jne loc_3EFE			; 3EE6
-	mov cs:word ptr .timer_long_queue_head, si	; 3EE8
+	mov cs:.timer_long_queue_head, si	; 3EE8
 	mov word ptr 5[si], 1068h	; 3EED
 	mov word ptr 9[si], 0		; 3EF2
 	mov word ptr 7[si], 0		; 3EF7
@@ -3273,7 +3273,7 @@ timer_enqueue_long:
 loc_3EFE:	
 	push di				; 3EFE
 	xor ax, ax			; xor ax, ax               ; 3EFF
-	mov di, cs:word ptr .timer_long_queue_head	; 3F01
+	mov di, cs:.timer_long_queue_head	; 3F01
 loc_3F06:	
 	add ax, word ptr 5[di]		; 3F06
 	cmp word ptr 7[di], 0		; 3F09
@@ -3317,7 +3317,7 @@ loc_3F4C:
 	jmps loc_3F79			; 3F64
 loc_3F66:	
 	mov di, word ptr 7[si]		; 3F66
-	mov cs:word ptr .timer_long_queue_head, di	; 3F69
+	mov cs:.timer_long_queue_head, di	; 3F69
 	mov ax, word ptr 5[si]		; 3F6E
 	add word ptr 5[di], ax		; 3F71
 	mov word ptr 9[di], 0		; 3F74
@@ -3334,7 +3334,7 @@ timer_check_long_expired:
 	xor cx, cx			; xor cx, cx               ; 3F88
 	cmp cs:byte ptr .timer_long_hdr, 0	; 3F8A
 	je loc_3FB6			; 3F90
-	mov si, cs:word ptr .timer_long_queue_head	; 3F92
+	mov si, cs:.timer_long_queue_head	; 3F92
 	push si				; 3F97
 loc_3F98:	
 	cmp word ptr 5[si], 0		; 3F98
@@ -3345,7 +3345,7 @@ loc_3F98:
 	mov si, word ptr 7[si]		; 3FA6
 	jmps loc_3F98			; 3FA9
 loc_3FAB:	
-	mov cs:word ptr .timer_long_queue_head, si	; 3FAB
+	mov cs:.timer_long_queue_head, si	; 3FAB
 	mov word ptr 9[si], 0		; 3FB0
 	pop si				; 3FB5
 loc_3FB6:	
@@ -3363,7 +3363,7 @@ timer_tick_routine:
 	mov ds, ax			; 3FBB
 	cmp cs:byte ptr .timer_short_active, 0	; 3FBD
 	je loc_3FDB			; 3FC3
-	mov bx, cs:word ptr .timer_short_queue_head	; 3FC5
+	mov bx, cs:.timer_short_queue_head	; 3FC5
 	cmp byte ptr 0bh[bx], 0		; 3FCA
 	je loc_3FDB			; 3FCE
 	dec byte ptr 0bh[bx]		; 3FD0
@@ -3372,7 +3372,7 @@ timer_tick_routine:
 loc_3FDB:	
 	cmp cs:byte ptr .timer_long_hdr, 0	; 3FDB
 	je loc_3FF9			; 3FE1
-	mov bx, cs:word ptr .timer_long_queue_head	; 3FE3
+	mov bx, cs:.timer_long_queue_head	; 3FE3
 	cmp word ptr 5[bx], 0		; 3FE8
 	je loc_3FF9			; 3FEC
 	dec word ptr 5[bx]		; 3FEE
@@ -3405,8 +3405,8 @@ loc_4039:
 ; ---------------------------------------------------------------------------
 lan_isr_ir5:	
 	push ax				; 403A
-	mov cs:word ptr .saved_ss, ss	; 403B
-	mov cs:word ptr .saved_sp, sp	; 4040
+	mov cs:.saved_ss, ss	; 403B
+	mov cs:.saved_sp, sp	; 4040
 	mov sp, lan_private_stack_top	; 4045
 	mov ax, cs			; 4048
 	mov ss, ax			; 404A
@@ -3416,9 +3416,9 @@ lan_isr_ir5:
 loc_4050:	
 	cmp cs:word ptr .scb_status, 0	; 4050
 	jne loc_4050			; 4056
-	mov ax, cs:word ptr .i82586_scb	; 4058
+	mov ax, cs:.i82586_scb	; 4058
 	and ax, 0f000h			; 405C
-	mov cs:word ptr .scb_status, ax	; 405F
+	mov cs:.scb_status, ax	; 405F
 	test cs:word ptr .scb_status, 0a000h	; 4063
 	je loc_4072			; 406A
 	mov dx, 16h			; 406C
@@ -3429,7 +3429,7 @@ loc_4072:
 	or cs:word ptr .scb_status, 0	; 407B
 	jmp loc_417A			; 4082
 loc_4085:	
-	mov bx, cs:word ptr .scb_cbl_offset	; 4085
+	mov bx, cs:.scb_cbl_offset	; 4085
 	cmp bx, 0			; 408A
 	je loc_4107			; 408D
 loc_408F:	
@@ -3440,13 +3440,13 @@ loc_408F:
 	inc cs:word ptr .152eh		; 409B
 	cmp cs:word ptr .1530h, 0	; 40A0
 	jne loc_40B4			; 40A6
-	mov cs:word ptr .1530h, bx	; 40A8
-	mov cs:word ptr .1532h, bx	; 40AD
+	mov cs:.1530h, bx	; 40A8
+	mov cs:.1532h, bx	; 40AD
 	jmps loc_40C1			; 40B2
 loc_40B4:	
-	mov si, cs:word ptr .1532h	; 40B4
+	mov si, cs:.1532h	; 40B4
 	mov word ptr 4[si], bx		; 40B9
-	mov cs:word ptr .1532h, bx	; 40BC
+	mov cs:.1532h, bx	; 40BC
 loc_40C1:	
 	test word ptr 2[bx], 8000h	; 40C1
 	je loc_40CD			; 40C6
@@ -3472,7 +3472,7 @@ loc_40F2:
 	mov bx, si			; mov bx, si               ; 40F2
 	jmps loc_408F			; 40F4
 loc_40F6:	
-	mov cs:word ptr .scb_cbl_offset, bx	; 40F6
+	mov cs:.scb_cbl_offset, bx	; 40F6
 	mov dx, 17h			; 40FB
 	call bdos_set_flag_dx		; 40FE
 	mov cs:byte ptr .pending_rec_flag, 0ffh	; 4101
@@ -3487,10 +3487,10 @@ loc_411A:
 	cmp cs:byte ptr .153ah, 0	; 4122
 	je loc_416D			; 4128
 	or cs:word ptr .scb_status, 0010h	; 412A
-	mov si, cs:word ptr .1536h	; 4131
-	mov di, cs:word ptr .153bh	; 4136
+	mov si, cs:.1536h	; 4131
+	mov di, cs:.153bh	; 4136
 	mov word ptr 6[si], di		; 413B
-	mov cs:word ptr .scb_cbl_offset, si	; 413E
+	mov cs:.scb_cbl_offset, si	; 413E
 	mov cs:byte ptr .1535h, 0	; 4143
 	mov cs:word ptr .1536h, 0	; 4149
 	mov cs:word ptr .1538h, 0	; 4150
@@ -3511,8 +3511,8 @@ loc_417A:
 	out dx, ax			; 4188
 	pop ds				; 4189
 	db 061h				; popa ; 418A
-	mov sp, cs:word ptr .saved_sp	; 418B
-	mov ss, cs:word ptr .saved_ss	; 4190
+	mov sp, cs:.saved_sp	; 418B
+	mov ss, cs:.saved_ss	; 4190
 	pop ax				; 4195
 	jmpf cs:dword ptr .saved_ir5_vector	; 4196
 
@@ -3534,10 +3534,10 @@ loc_41AB:
 	je loc_41FD			; 41B1
 	cmp cs:byte ptr .153ah, 0	; 41B3
 	jne loc_41C2			; 41B9
-	mov cs:word ptr .153bh, di	; 41BB
+	mov cs:.153bh, di	; 41BB
 	jmps loc_41CF			; 41C0
 loc_41C2:	
-	mov si, cs:word ptr .153dh	; 41C2
+	mov si, cs:.153dh	; 41C2
 	and word ptr 8[si], 7fffh	; 41C7
 	mov word ptr 2[si], di		; 41CC
 loc_41CF:	
@@ -3554,7 +3554,7 @@ loc_41D4:
 loc_41EF:	
 	mov word ptr [di], 0		; 41EF
 	or word ptr 8[di], 8000h	; 41F3
-	mov cs:word ptr .153dh, di	; 41F8
+	mov cs:.153dh, di	; 41F8
 loc_41FD:	
 	inc cs:byte ptr .1535h		; 41FD
 	mov word ptr [bx], 0		; 4202
@@ -3562,14 +3562,14 @@ loc_41FD:
 	mov word ptr 6[bx], 0ffffh	; 420B
 	cmp cs:byte ptr .1535h, 1	; 4210
 	jne loc_4224			; 4216
-	mov cs:word ptr .1536h, bx	; 4218
-	mov cs:word ptr .1538h, bx	; 421D
+	mov cs:.1536h, bx	; 4218
+	mov cs:.1538h, bx	; 421D
 	jmps loc_4236			; 4222
 loc_4224:	
-	mov si, cs:word ptr .1538h	; 4224
+	mov si, cs:.1538h	; 4224
 	mov word ptr 2[si], 0		; 4229
 	mov word ptr 4[si], bx		; 422E
-	mov cs:word ptr .1538h, bx	; 4231
+	mov cs:.1538h, bx	; 4231
 loc_4236:	
 	pop ds				; 4236
 	db 061h				; popa ; 4237
@@ -3597,13 +3597,13 @@ loc_4236:
 ; ---------------------------------------------------------------------------
 loc_42CD:	
 sap_lookup_by_local_num:	
-	cmp al, cs:byte ptr .sap_conn_state_base	; 42CD
+	cmp al, cs:.sap_conn_state_base	; 42CD
 	jne loc_42D9			; 42D2
 	mov si, sap_conn_state_base	; 42D4
 	clc				; 42D7
 	ret				; 42D8
 loc_42D9:	
-	cmp al, cs:byte ptr .conn_flag_1f0d	; 42D9
+	cmp al, cs:.conn_flag_1f0d	; 42D9
 	jne loc_42E5			; 42DE
 	mov si, conn_flag_1f0d		; 42E0
 	clc				; 42E3
@@ -3645,7 +3645,7 @@ sap_increment_tx_seq:
 	inc byte ptr 6[si]		; 4318
 loc_431B:	
 	mov byte ptr 10h[si], al	; 431B
-	mov es, cs:word ptr .saved_ds	; 431E
+	mov es, cs:.saved_ds	; 431E
 	mov al, 5			; 4323
 	stosb				; 4325
 	mov al, byte ptr [si]		; 4326
@@ -3680,7 +3680,7 @@ loc_433C:
 	ret				; 435C
 loc_435D:	
 sap_deliver_confirm_success:	
-	mov es, cs:word ptr .saved_ds	; 435D
+	mov es, cs:.saved_ds	; 435D
 	mov al, 0			; 4362
 	stosb				; 4364
 	mov ax, si			; mov ax, si               ; 4365
@@ -3700,7 +3700,7 @@ sap_deliver_indication_event:
 	mov al, byte ptr 6[bx]		; 437C
 	mov es:byte ptr 5[di], al	; 437F
 	mov di, 151fh			; 4383
-	mov es, cs:word ptr .saved_ds	; 4386
+	mov es, cs:.saved_ds	; 4386
 	mov al, 4			; 438B
 	stosb				; 438D
 	mov ax, si			; mov ax, si               ; 438E
@@ -3750,7 +3750,7 @@ sap_init_indication_header:
 	push es				; 43DB
 	push di				; 43DC
 	mov di, 151fh			; 43DD
-	mov es, cs:word ptr .saved_ds	; 43E0
+	mov es, cs:.saved_ds	; 43E0
 	mov al, 2			; 43E5
 	stosb				; 43E7
 	mov si, bx			; mov si, bx               ; 43E8
@@ -3794,7 +3794,7 @@ channel_attention_delay:
 loc_441E:	
 	cmp cs:word ptr .scb_status, 0	; 441E
 	jne loc_441E			; 4424
-	mov cs:word ptr .scb_status, ax	; 4426
+	mov cs:.scb_status, ax	; 4426
 	mov dx, 100h			; 442A
 	in al, dx			; 442D
 	popf				; 442E
@@ -3810,7 +3810,7 @@ get_remote_conn_index:
 loc_443E:	
 bdos_wait_flag_16:	
 	push ds				; 443E
-	mov ds, cs:word ptr .saved_stacks	; 443F
+	mov ds, cs:.saved_stacks	; 443F
 	mov cx, 84h			; BDOS func 132: f_flagwait (Wait on Flag 16)
 	callf cs:dword ptr .saved_bdos_vector	; 4447
 	pop cx				; 444C
@@ -3820,7 +3820,7 @@ bdos_wait_flag_16:
 loc_4452:	
 bdos_set_flag_dx:	
 	push ds				; 4452
-	mov ds, cs:word ptr .saved_stacks	; 4453
+	mov ds, cs:.saved_stacks	; 4453
 	mov cx, 85h			; BDOS func 133: f_flagset (Set Flag DX)
 	callf cs:dword ptr .saved_bdos_vector	; 445B
 	pop ds				; 4460
