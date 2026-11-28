@@ -35,8 +35,8 @@ vout_ws2 equ 0394h
 VOUT_VCMXQ_OFF equ 0232h
 cseg
 ; ===========================================================================
-; Regnecentralen RC759 Piccoline — VOUT.RSP Code Segment
-; Virtual OUTput multiplexer (skærmoutput for Piccoline)
+; Regnecentralen RC759 Piccoline â VOUT.RSP Code Segment
+; Virtual OUTput multiplexer (skÃ¦rmoutput for Piccoline)
 ; 116 paragraphs = 1.856 bytes (0x125E0 - 0x12D1F)
 ; ===========================================================================
 
@@ -799,7 +799,7 @@ vout_initq:	; 12BAE
 	ret 2	; 12BE0  0xC2, 0x02, 0x00
 
 ; -----------------------------------------------------------------------------
-; vout_plmstart — Main initialization and event loop for VOUT RSP
+; vout_plmstart â Main initialization and event loop for VOUT RSP
 ; Entry point at offset 0x0603 from code segment start (0x125E0 + 0x0603 = 0x12BE3).
 ; Loops forever checking CCB state:
 ;   - delete_flag -> vout_delete_file
@@ -945,36 +945,109 @@ loc_12D10:	; 12D10
 	ret	; 12D16  0xC3
 	db 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h, 00h	; 12D17  .........
 dseg
-; ===========================================================================
-; RSP Header (16 bytes, offset 0x0000 - 0x000F)
-; link=0, sdatvar=0x0047, ncp=0, md=0, cs=0
-; Reference: Digital Research CCP/M-86 kern/rsp.def
-; ===========================================================================
-rsphdr:
-	db 0, 0, 047h, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-; ===========================================================================
-; Process Descriptor (PD) (offset 0x0010 - 0x003F)
-; p_link=0, p_thread=0, p_stat=0 (ps_run), p_prior=180 (0xB4), p_flag=0003h (pf_sys|pf_keep)
-; p_name='VOUT    '
-; Reference: Digital Research CCP/M-86 kern/pd.def
-; ===========================================================================
-pd_vout:
-	db 0, 0, 0, 0, 0, 0b4h, 3, 0, 056h, 04fh, 055h, 054h, 020h, 020h, 020h, 020h
-; PD felter: p_uda=4 para (0x0040), dsk/user/ldsk/luser=0, p_mem=00FFh, cmod/tkcnt/wait/org/parent=0
-	db 4, 0, 0, 0, 0, 0, 0ffh, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-; ===========================================================================
-; User Data Area (UDA) & Stak (offset 0x0074 - ...)
-; u_sp=0x013A, register save omraade og intern eksekveringskontekst
-; Reference: Digital Research CCP/M-86 kern/uda.def, kern/uda.fmt
-; ===========================================================================
-uda_vout:
-	db 0, 0, 0, 0, 03ah, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+; ===========================================================================
+
+; RSP Header (16 bytes, offset 0x0000 - 0x000F)
+
+; link=0, sdatvar=0x0047, ncp=0, md=0, cs=0
+
+; Reference: Digital Research CCP/M-86 kern/rsp.def
+
+; ===========================================================================
+
+rsp_header_start:
+rsphdr:
+rsp_header_link:
+	dw 0					; rsp_link: klyngepeger til naeste RSP
+rsp_header_sdatvar:
+	dw 0047h				; rsp_sdatvar: SYSDAT variabel (0047h = ncondev)
+rsp_header_ncopies:
+	db 0					; rsp_ncopies: antal kopier
+rsp_header_reserved:
+	db 0					; rsp_reserved: ubenyttet
+rsp_header_mem_desc:
+	dw 0					; rsp_md: Memory Descriptor pointer
+rsp_header_code_seg:
+	dw 0					; rsp_cs: faelles kodesegment
+rsp_header_padding:
+	db 0, 0, 0, 0, 0, 0			; rsp_res2: reserveret polstring (6 bytes)
+
+; ===========================================================================
+; Process Descriptor (PD) (offset 0x0010 - 0x003F)
+; Reference: Digital Research CCP/M-86 kern/pd.def
+; ===========================================================================
+process_descriptor_start:
+pd_vout:
+pd_link_field:
+	dw 0					; p_link: linkfelt i systemlister (RLR, DLR)
+pd_thread_field:
+	dw 0					; p_thread: linkfelt i traadliste
+pd_process_status:
+	db 0					; p_stat: procesaktivitet (0 = ps_run)
+pd_priority:
+	db 0b4h				; p_prior: prioritet (180 / 0xB4)
+pd_process_flag:
+	dw 3					; p_flag: procesflag (0003h = pf_sys|pf_keep)
+pd_process_name:
+	db 'VOUT    '				; p_name: 8-tegns ASCII procesnavn
+pd_uda_paragraph_offset:
+	dw 4					; p_uda: UDA offset i paragraffer (4 para = 0x0040)
+pd_default_disk:
+	db 0					; p_dsk: standarddrev (0 = A:)
+pd_default_user:
+	db 0					; p_user: standard brugernummer (0)
+pd_loaded_disk:
+	db 0					; p_ldsk: indlaest drev
+pd_loaded_user:
+	db 0					; p_luser: indlaest bruger
+pd_memory_descriptor:
+	dw 00ffh				; p_mem: pointer til Memory Descriptor liste
+pd_compatibility_mode:
+	db 0					; p_cmod: kompatibilitetstilstand (F1..F4)
+pd_temp_keep_counter:
+	db 0					; p_tkcnt: tempkeep taeller
+pd_wait_parameter:
+	dw 0					; p_wait: venteparameter
+pd_network_node:
+	dw 0					; p_org / p_net: netvaerksknuder
+pd_parent_process_descriptor:
+	dw 0					; p_parent: foraelder Process Descriptor
+pd_default_console:
+	db 0					; p_cns: standard konsol
+pd_abort_return_code:
+	db 0					; p_abort: abort fejlreturkode
+pd_console_mode:
+	dw 0					; p_conmode: konsoltilstand
+pd_default_list:
+	db 0					; p_lst: standard printer
+pd_reserved_bytes:
+	db 0, 0, 0				; reserveret
+pd_reserved_words:
+	dw 0, 0				; reserveret
+pd_program_return_code:
+	dw 0					; p_pret: returkode ved terminering
+pd_dispatcher_scratch_word:
+	dw 0					; p_scratch: midlertidigt registerord for dispatcher
+
+; Polstring til UDA (52 bytes nul-polstring)
+process_descriptor_padding:
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0
+
+; ===========================================================================
+; User Data Area (UDA) & Stak (offset 0x0074 - ...)
+; Reference: Digital Research CCP/M-86 kern/uda.def, kern/uda.fmt
+; ===========================================================================
+user_data_area_start:
+uda_vout:
+uda_stack_pointer:
+	dw 013ah				; initial stack pointer (offset 0x013A)
+uda_register_save_area:
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 1, 0, 0, 0, 0, 0, 0, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
 db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
 db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
@@ -987,12 +1060,18 @@ db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch,
 db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 3, 6, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0ffh, 0ffh, 0ffh, 0ffh, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-; ===========================================================================
-; Queue Descriptor (QD): VOUTQ (Video Output Queue)
-; q_flags=0006h (qf_keep|qf_hide), q_name='VOUTQ   ', msglen=2 bytes, nmsgs=16
-; Reference: Digital Research CCP/M-86 kern/qd.def
-; ===========================================================================
-qd_voutq:
+; ===========================================================================
+
+; Queue Descriptor (QD): VOUTQ (Video Output Queue)
+
+; q_flags=0006h (qf_keep|qf_hide), q_name='VOUTQ   ', msglen=2 bytes, nmsgs=16
+
+; Reference: Digital Research CCP/M-86 kern/qd.def
+
+; ===========================================================================
+
+qd_voutq:
+
 	db 0, 0, 6, 0, 056h, 04fh, 055h, 054h, 051h, 020h, 020h, 020h, 2, 0, 010h, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 052h, 3, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -1003,12 +1082,18 @@ db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0
-; ===========================================================================
-; Queue Descriptor (QD): VINQ (Video Input Queue)
-; q_flags=0006h (qf_keep|qf_hide), q_name='VINQ    ', msglen=2 bytes, nmsgs=64
-; Reference: Digital Research CCP/M-86 kern/qd.def
-; ===========================================================================
-qd_vinq:
+; ===========================================================================
+
+; Queue Descriptor (QD): VINQ (Video Input Queue)
+
+; q_flags=0006h (qf_keep|qf_hide), q_name='VINQ    ', msglen=2 bytes, nmsgs=64
+
+; Reference: Digital Research CCP/M-86 kern/qd.def
+
+; ===========================================================================
+
+qd_vinq:
+
 	db 056h, 049h, 04eh, 051h, 020h, 020h, 020h, 020h, 2, 0, 040h, 0, 0, 0, 0, 0
 db 0, 0, 0, 0, 07ah, 1, 0, 0, 0, 0, 7, 0, 056h, 043h, 04dh, 058h
 db 051h, 020h, 020h, 020h, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
