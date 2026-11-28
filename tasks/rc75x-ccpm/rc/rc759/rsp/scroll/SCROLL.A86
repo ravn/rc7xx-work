@@ -1,79 +1,119 @@
-
 ; ===========================================================================
-; Regnecentralen RC759 Piccoline — SCROLL.A86
-; Resident System Process (RSP) til blød skærmrulning via Intel 82730
+; Regnecentralen RC759 Piccoline -- SCROLL.A86
+; Resident System Process (RSP) til bloed skaermrulning via Intel 82730
 ; Samles med DRI RASM-86 v1.2 og linkes med LINK-86 [DATA[ORIGIN[0]]]
+;
+; TEKNISK BESKRIVELSE AF BLOED RULNING (SMOOTH SCROLLING):
+; ---------------------------------------------------------------------------
+; Paa RC759 Piccoline styres skaermen af en Intel 82730 Text Coprocessor.
+; Hvor standard CP/M hopper en hel tekstlinje ad gangen (16 scanlines paa een gang),
+; udfoerer Piccoline hardware-assisteret bloed rulning i del-trin af 2-4 scanlines.
+;
+; Rulningen afvikles som en 6-trins tilstandsmaskine styret af SCROLL.RSP:
+;   Trin 0: XIOS forbereder linjedeskriptorer og saetter scanline-offset til 2.
+;   Trin 1: Scanline-offset saettes til 4; DMA-linjebuffere ombyttes.
+;   Trin 2: Scanline-offset oeges med 4 (til 8 scanlines).
+;   Trin 3: Scanline-offset oeges med 4 (til 12 scanlines).
+;   Trin 4: Fuld opdatering af skaermlinjer til den nye tekstlinjeposition.
+;   Trin 5: Afslutning: rullelaas fjernes og hardwaremarkoeren genplaceres.
+;
+; Mellem hvert trin kaldes yield_cpu (BDOS func 141, delay 0 ticks), saa
+; Intel 82730-chippen naar at scanne den mellemliggende del-ramme ud paa skaermen
+; ved skaermens vertikale opdateringsfrekvens (62.5 Hz / 16 ms pr. frame).
+; Hermed glider teksten jaevnt og ubesvaeret over ca. 80-100 ms.
+;
+; DMA-MUTEX (MXdma0):
+; For at forhindre at diskette-DMA (FDC) eller netvaerks-DMA (82586) kolliderer
+; med 82730 linjebuffer-swaps, laases DMA-koeen 'MXdma0' under kritiske trin,
+; men frigives midlertidigt mellem trin 1 og trin 3, saa systemet forbliver
+; fuldt responsivt.
 ; ===========================================================================
+
+; Systemflags anvendt til synkronisering med XIOS
+FLAG_SCROLL_TRIGGER	equ	4	; XIOS signalerer behov for rulning
+FLAG_SCROLL_STEP	equ	9	; SCROLL.RSP signalerer udfoert del-trin
+FLAG_SCROLL_IDLE	equ	10	; SCROLL.RSP er i hviletilstand / klar
+
+; BDOS funktionskoder (Digital Research CCP/M-86 modfunc.def)
+f_flagwait		equ	84h	; 132: Wait on Flag
+f_flagset		equ	85h	; 133: Set Flag
+f_qopen			equ	87h	; 135: Open Queue
+f_qread			equ	89h	; 137: Read Queue (blokerende laas)
+f_qwrite		equ	8bh	; 139: Write Queue (frigivelse af laas)
+f_delay			equ	8dh	; 141: Delay / Yield CPU
+
+; XIOS INT 28h funktionskode
+XIOS_SCROLL_STEP	equ	2	; INT 28h Func 2: Udfoer eet del-trin i XIOS
 
 cseg
 scroll_main:
-	mov dx, 0a8h
-	mov cl, 87h	; BDOS func 135: f_qopen (Open Queue 'MXdma0')
+	mov dx, offset mxdma0_qpb
+	mov cl, f_qopen		; Aabn koeen 'MXdma0' til DMA-gensidig udelukkelse
 	call bdos_call
 	jmps wait_trigger
 
 done_release:
-	call unlock_dma
+	call unlock_dma		; Frigiv MXdma0 ved afslutning
 
 wait_trigger:
-	call set_flag10
-	call wait_flag4
-	call lock_dma
+	call set_flag10		; Signaler Flag 10: SCROLL.RSP er klar/ledig
+	call wait_flag4		; Vent paa Flag 4: XIOS anmoder om rulning
+	call lock_dma		; Laas MXdma0 foer rulning paabegyndes
 
 step_loop:
-	call xios_step
-	mov dx, 9
-	call set_flag_dx
-	call yield_cpu
-	call step_and_yield
-	call unlock_dma
-	call step_and_yield
-	call lock_dma
-	call step_and_yield
-	call step_and_yield
-	call xios_step
+	call xios_step		; Trin 0: Opsaet linjer, scanline-offset = 2
+	mov dx, FLAG_SCROLL_STEP
+	call set_flag_dx	; Signaler Flag 9: Trin 0 paabegyndt
+	call yield_cpu		; Afgiv CPU saa 82730 kan scanne ramme 0
+	call step_and_yield	; Trin 1: Scanline-offset = 4 + yield CPU
+	call unlock_dma		; Frigiv midlertidigt MXdma0 til andre DMA-opgaver
+	call step_and_yield	; Trin 2: Scanline-offset = 8 + yield CPU
+	call lock_dma		; Genaktiver DMA-laas for MXdma0
+	call step_and_yield	; Trin 3: Scanline-offset = 12 + yield CPU
+	call step_and_yield	; Trin 4: Fuld linjeopdatering (16 scanlines) + yield CPU
+	call xios_step		; Trin 5: Afslutning i XIOS (AL = rest-trin)
 	or al, al
-	jz done_release
-	call set_flag10
-	call wait_flag4
+	jz done_release		; Hvis AL = 0 (fuldfoert) -> frigiv laas og hvil
+	call set_flag10		; Signaler Flag 10
+	call wait_flag4		; Vent paa naeste anmodning
 	jmps step_loop
 
 set_flag10:
-	mov dx, 10
+	mov dx, FLAG_SCROLL_IDLE
 
 set_flag_dx:
-	mov cl, 85h	; BDOS func 133: f_flagset (Set Flag DX)
+	mov cl, f_flagset	; BDOS func 133: Set Flag DX
 	jmps bdos_call
 
 wait_flag4:
-	mov cl, 84h	; BDOS func 132: f_flagwait (Wait on Flag 4)
-	mov dx, 4
+	mov cl, f_flagwait	; BDOS func 132: Wait on Flag 4
+	mov dx, FLAG_SCROLL_TRIGGER
 	jmps bdos_call
 
 lock_dma:
-	mov dx, 0a8h
-	mov cl, 89h	; BDOS func 137: f_qread (Read Queue / lock 'MXdma0')
+	mov dx, offset mxdma0_qpb
+	mov cl, f_qread		; BDOS func 137: Read Queue / laas 'MXdma0'
 	jmps bdos_call
 
 unlock_dma:
-	mov dx, 0a8h
-	mov cl, 8bh	; BDOS func 139: f_qwrite (Write Queue / release 'MXdma0')
+	mov dx, offset mxdma0_qpb
+	mov cl, f_qwrite	; BDOS func 139: Write Queue / frigiv 'MXdma0'
 	jmps bdos_call
 
 step_and_yield:
 	call xios_step
 
 yield_cpu:
-	mov cl, 8dh	; BDOS func 141: f_delay (Delay 0 ticks / Yield CPU)
+	mov cl, f_delay		; BDOS func 141: Delay 0 ticks / Yield CPU
 	mov dx, 0
 
 bdos_call:
-	int 0e0h	; CCP/M-86 BDOS software interrupt
+	int 0e0h		; CCP/M-86 BDOS software interrupt
 	ret
 
 xios_step:
-	mov al, 2
-	int 28h
+	mov al, XIOS_SCROLL_STEP; XIOS sub-funktion 2: scroll step
+	int 28h			; XIOS video subsystem software interrupt
 	ret
 
 	db 0
@@ -82,14 +122,22 @@ dseg
 ; ===========================================================================
 ; RSP Header (16 bytes, offset 0x0000 - 0x000F)
 ; Reference: Digital Research CCP/M-86 kern/rsp.def
+; Forventes direkte ved DSEG:0000 af GENCCPM.CMD
 ; ===========================================================================
 rsphdr:
+rsp_link:
 	dw 0			; rsp_link: klyngepeger til naeste RSP (saettes af GENSYS)
+rsp_sdatvar:
 	dw 0			; rsp_sdatvar: SYSDAT variabel for antal kopier (0 = fast)
+rsp_ncopies:
 	db 0			; rsp_ncopies: antal kopier / aktiv kopi
+rsp_reserved:
 	db 0			; rsp_reserved: ubenyttet
+rsp_md:
 	dw 0			; rsp_md: Memory Descriptor pointer
+rsp_cs:
 	dw 0			; rsp_cs: faelles kodesegment for flerkopierede RSPs
+rsp_res2:
 	db 0, 0, 0, 0, 0, 0	; rsp_res2: reserveret polstring (6 bytes)
 
 ; ===========================================================================
@@ -97,33 +145,59 @@ rsphdr:
 ; Reference: Digital Research CCP/M-86 kern/pd.def
 ; ===========================================================================
 pd_start:
+p_link:
 	dw 0			; p_link: linkfelt i systemlister (RLR, DLR)
+p_thread:
 	dw 0			; p_thread: linkfelt i traadliste
+p_stat:
 	db 0			; p_stat: procesaktivitet (0 = ps_run)
+p_prior:
 	db 0b0h			; p_prior: prioritet (176 / 0xB0 = skraem-scroller)
+p_flag:
 	dw 2			; p_flag: procesflag (0002h = pf_keep)
+p_name:
 	db 'SCROLL  '		; p_name: 8-tegns ASCII procesnavn
+p_uda:
 	dw 4			; p_uda: UDA offset i paragraffer (4 para = 0x0040)
+p_dsk:
 	db 0			; p_dsk: standarddrev (0 = A:)
+p_user:
 	db 0			; p_user: standard brugernummer (0)
+p_ldsk:
 	db 0			; p_ldsk: indlaest drev
+p_luser:
 	db 0			; p_luser: indlaest bruger
+p_mem:
 	dw 0			; p_mem: pointer til Memory Descriptor liste
+p_cmod:
 	db 0			; p_cmod: kompatibilitetstilstand (F1..F4)
+p_tkcnt:
 	db 0			; p_tkcnt: tempkeep taeller
+p_wait:
 	dw 0			; p_wait: venteparameter
+p_org:
 	dw 0			; p_org / p_net: netvaerksknuder
+p_parent:
 	dw 0			; p_parent: foraelder Process Descriptor
+p_cns:
 	db 0			; p_cns: standard konsol
+p_abort:
 	db 0			; p_abort: abort fejlreturkode
+p_conmode:
 	dw 0			; p_conmode: konsoltilstand
+p_lst:
 	db 0			; p_lst: standard printer
+p_res1:
 	db 0, 0, 0		; reserveret
+p_res2:
 	dw 0, 0			; reserveret
+p_pret:
 	dw 0			; p_pret: returkode ved terminering
+p_scratch:
 	dw 0			; p_scratch: midlertidigt registerord for dispatcher
 
 ; Polstring til UDA (52 bytes nul-polstring)
+pd_padding:
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -134,29 +208,42 @@ pd_start:
 ; Reference: Digital Research CCP/M-86 kern/uda.def, kern/uda.fmt
 ; ===========================================================================
 uda_start:
-	dw 13ah			; u_sp: initial stack pointer (offset 0x013A)
+u_sp:
+	dw offset scroll_stack_top ; initial stack pointer (offset 0x013A)
 ; UDA register-save og overlejringsomraade (42 bytes)
+u_regs:
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 1, 0			; u_insys / u_stat_sav
+u_insys:
+	db 1			; u_insys: i systemkald
+u_stat_sav:
+	db 0			; u_stat_sav
+u_guard:
 	dw 0cccch, 0cccch, 0cccch; stak-vagtord (6 bytes)
 
 ; ===========================================================================
 ; Queue Parameter Block (QPB) for MXdma0 (offset 0x00A8 - 0x00B7)
-; Refereret af SCROLL koden via: mov dx, 0a8h
+; Refereret af SCROLL koden via: mov dx, offset mxdma0_qpb
 ; BDOS funktion 135 (Open Queue), 137 (Read Queue), 139 (Write Queue)
 ; Reference: Digital Research CCP/M-86 kern/qd.def (QPB struktur)
 ; ===========================================================================
 mxdma0_qpb:
+qpb_flgs:
 	db 0			; qpb_flgs: kontrolflag
+qpb_net:
 	db 0			; qpb_net: netvaerksknude (0 = lokal)
+qpb_qaddr:
 	dw 0			; qpb_qaddr: koeens ID / adresse (udfyldes af BDOS)
+qpb_nmsgs:
 	dw 0			; qpb_nmsgs: antal beskeder
+qpb_buffptr:
 	dw 0			; qpb_buffptr: offset til data-buffer
+qpb_name:
 	db 'MXdma0  '		; qpb_name: 8-tegns ASCII koenavn
 
-; Stak- og beskedbufferomraade (122 bytes 0xCC + 6 bytes 0x00)
+; Stak- og beskedbufferomraade (130 bytes 0xCC + 6 bytes 0x00)
+scroll_stack_bottom:
 	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
 	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
 	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
@@ -170,6 +257,7 @@ mxdma0_qpb:
 	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
 	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
 	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+scroll_stack_top:
 	db 0, 0, 0, 0, 0, 0
 
-	end
+	end
