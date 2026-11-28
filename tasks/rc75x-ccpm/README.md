@@ -61,6 +61,8 @@ Begge kerner bygges af samme kildetekstgrundlag (`xios_code.asm` + parametriseri
 | **NETDRV** | `NETDRV.A86` | `[DATA[ORIGIN[0]]]` | 17.664 bytes | RC-Net netværksdriver (standard) |
 | **NETDRVB** | `NETDRVB.A86` | `[DATA[ORIGIN[0]]]` | 22.784 bytes | RC-Net netværksdriver (udvidet buffer) |
 
+Alle 7 RSP-moduler er fuldstændigt disassemblerede til symbolske instruktioner, labels, UDA/PD-strukturer og kommentarer (uden rå `db`-kodeblokke), og bygger med 0 bytes diff mod distributionsdisketterne.
+
 ---
 
 ## 3. Byggevejledning

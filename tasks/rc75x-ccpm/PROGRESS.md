@@ -1060,3 +1060,26 @@ Samtlige anonyme `sub_...` rutiner i de centrale RSP-moduler er nu fuldt identif
       * `rebuild_and_verify.sh`: **SUCCESS** — `ccpm.sys` (77.568 B) er 100% byte-identisk mod originalen.
       * `build_and_verify_xios.sh`: **PASS** — `XIOS1.CON` (25.728 B) og `XIOS4.CON` (29.440 B) er 100% byte-identiske.
       * `build_and_verify_rsp.sh`: **PASS** — alle 7 moduler (`clock`, `pin`, `scroll`, `tmp759`, `vout`, `netdrv`, `netdrvb`) er 100% byte-identiske.
+
+14. **Fuld Migrering til DRI RASM-86 v1.2 og Disassemblering af Alle 7 RSP'er (2026-11-28)**:
+    - **Udfasning af NASM og rå `db` kodeblokke**:
+      * Samtlige 7 Resident System Processes (`CLOCK`, `SCROLL`, `VOUT`, `PIN`, `TMP759`, `NETDRV`, `NETDRVB`) under `tasks/rc75x-ccpm/rc/rc759/rsp/` er fuldstændigt disassembleret fra rå byte-dumps til ren, læsbar Digital Research `RASM-86 v1.2` assembly-kildetekst (`.A86`).
+      * Hele byggepipelinen er konsolideret på DRI's officielle værktøjer (`rasm86.cmd`, `link86.cmd`, `genccpm.cmd`) afviklet under `emu2-cpm86/emu2`, og NASM samt Docker er helt udfaset for Piccoline CCP/M-86.
+    - **Vigtige tekniske opdagelser for RASM-86 v1.2**:
+      * **CRLF linjeafslutninger**: Assembleren kræver obligatorisk Windows CRLF (`\r\n`); UNIX LF forårsager `ERROR NO: 10 (UNDEFINED ELEMENT OF EXPRESSION)` på linjen efter en label.
+      * **80-kolonners linjeloft**: Inputlinjer over ca. 80 tegn afkortes i tokenizeren. Lange `db '...'` strenge skal opdeles på flere linjer à under 64 tegn for ikke at miste data.
+      * **Strenge**: Accepterer udelukkende single quotes (`'...'`); double quotes (`"..."`) udløser `ERROR NO: 20 (ILLEGAL EXPRESSION ELEMENT)`.
+      * **Labels som operander**: `mov ax, label` afvises (`ERROR NO: 7`). Offset af labels skal altid angives med `offset label` (`mov ax, offset label`). Rå numeriske og EQU-hukommelsesadresser kræver punktum (`mov ds, word ptr .0`, `callf dword ptr .28h`).
+      * **Segment overrides**: Skal placeres foran typen: `es:byte ptr [di]` og `push es:word ptr 16h[bx]`.
+      * **Hop**: Betingede hop er altid 8-bit short i 8086 og forbyder nøgleordet `short` (`je target`). Ubetinget 8-bit hop kræver den særlige mnemonik `jmps target` (2 bytes, `EB xx`), mens `jmp target` genererer et near hop (3 bytes, `E9 xx xx`).
+      * **186 opkoder**: `pusha` (`60h`) og `popa` (`61h`) emittes som eksplicitte bytes, da RASM-86 v1.2 er en ren 8086-assembler.
+    - **Fuld Verifikation (0 bytes diff mod distributionsdisketterne)**:
+      * `CLOCK.A86` (640 B) &rarr; **100% byte-match**.
+      * `SCROLL.A86` (640 B) &rarr; **100% byte-match**.
+      * `VOUT.A86` (2.944 B) &rarr; **100% byte-match**.
+      * `PIN.A86` (3.328 B) &rarr; **100% byte-match**.
+      * `TMP759.A86` (7.168 B) &rarr; **100% byte-match**.
+      * `NETDRV.A86` (17.664 B) &rarr; **100% byte-match**.
+      * `NETDRVB.A86` (22.784 B) &rarr; **100% byte-match**.
+      * Samlet `CCPM1.SYS` (77.568 B) genereret af `GENCCPM.CMD` &rarr; **100% byte-match**.
+

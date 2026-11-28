@@ -589,3 +589,14 @@ the original reproducer and affected source files after rebuilding the tools.
 1. No praise, flattery, or exclamation marks ('!').
 2. The user requested: 'Du er en maskine, vær kort og koncis'.
 3. Maintain factual, direct reporting with zero conversational filler.
+
+## 2026-11-28 — DRI RASM-86 v1.2 syntax quirks and complete disassembly of reverse-engineered RSPs
+
+1. **Never leave raw `db` dumps in place of disassembled instructions**: When reversing system binaries (such as CP/M-86 RSPs), do not fall back to raw opcode byte blocks just because a vintage assembler has syntax peculiarities. Reverse-engineer the symbolic instructions, labels, and data structures; then adapt the syntax to the target assembler.
+2. **RASM-86 input line length limit (~80 cols)**: RASM-86 silently or erroneously truncates lines longer than ~80 characters. String literals on `db '...'` exceeding ~60-70 characters must be broken across multiple `db` lines, otherwise bytes are silently dropped.
+3. **CRLF line endings**: RASM-86 requires Windows CRLF (`\r\n`). Plain LF causes spurious `ERROR NO: 10 (UNDEFINED ELEMENT OF EXPRESSION)` on lines directly following labels.
+4. **Labels as operands and offset operator**: `mov ax, label` fails with `ERROR NO: 7 (OPERAND MISMATCH INSTRUCTION)`. Loading the offset of a label requires `mov ax, offset label`. Numeric and EQU memory references require a dot prefix: `mov ds, word ptr .0`, `callf dword ptr .28h`.
+5. **Segment overrides on memory operands**: Segment prefixes must precede size qualifiers: `es:byte ptr [di]` and `push es:word ptr 16h[bx]` (RASM-86 rejects `byte ptr es:[di]` and `push word ptr es:...`).
+6. **Short vs. near jumps**: Conditional jumps in RASM-86 (`je`, `jne`, etc.) are inherently 8-bit short and reject the `short` keyword. Unconditional short jumps require the dedicated mnemonic `jmps target` (2 bytes, `EB xx`), while `jmp target` produces a 3-byte near jump (`E9 xx xx`).
+7. **80186 opcodes**: `pusha` (`0x60`) and `popa` (`0x61`) are 186 instructions unsupported by RASM-86 v1.2 (an 8086 assembler); emit as `db 060h ; pusha` and `db 061h ; popa`.
+

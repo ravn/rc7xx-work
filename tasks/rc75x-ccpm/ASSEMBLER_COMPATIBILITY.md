@@ -62,22 +62,112 @@ Findes der en moderne assembler, der opfører sig som RASM-86 ud af boksen?
 * **Ulempe**: FASM har sin helt egen syntax for sektioner, macroer og binære billeder, som afviger væsentligt fra standardværktøjer.
 
 ### C. Den originale RASM-86 (Digital Research) under emulering
-* Projektet råder i `tasks/rc75x-ccpm/tools_rasm86/` og `scratch/emu2-rasm86/` over den originale `RASM86.CMD` afviklet via en 8086-emulator.
-* **Fordel**: 100% historisk tro mod kilderne.
-* **Ulemper**:
-  1. Kræver et emuleringslag (CPU-emulator) under byggeprocessen.
-  2. Begrænset af 1982-arkitekturens ressourcegrænser: begrænset symboltabellængde, 8-tegns labels, ingen sektionslayout med `vstart`.
-  3. Kan ikke samle hele `ccpm.sys` i én arbejdsgang uden efterfølgende `GENCCPM`-kørsler.
+* Projektet råder i `tasks/rc75x-ccpm/dri/tools/` over de originale `RASM86.CMD` og `LINK86.CMD` afviklet via CP/M-86 emulatoren `emu2-cpm86/emu2`.
+* **Fordel**: 100% historisk tro mod kilderne; producerer præcis den binære form som Digital Researchs og Regnecentralens værktøjskæde skabte i 1983–1985.
+* **Resultat**: Efter reverse-engineering af kilderne til ren DRI-syntaks er denne løsning nu den **kanoniske og eneste byggevej** for hele Concurrent CP/M-86 systemet på Piccoline.
 
 ---
 
-## 4. Den Valgte Løsning i Dette Projekt: NASM + `rasm86.inc`
+## 4. Historisk Udvikling: Fra NASM-overgang til Ren DRI RASM-86
 
-For at opnå:
-1. **100% bit-for-bit identitet** (0 bytes diff) mod de originale RC759-binærer,
-2. **Hurtig og nativ bygning** på moderne 64-bit OS / Linux containere (uden DOS/CP/M emulator),
-3. **Menneskelæsbar kildekode** uden rå byte-dumps (`db 0x33, 0xC9`),
+Under reverse-engineering-fasen blev **NASM** indledningsvis anvendt som mellemtrin med [rasm86.inc](file:///Users/ravn/z80/tasks/rc75x-ccpm/rc/rc759/xios/rasm86.inc) (248 kompatibilitetsmakroer) for hurtig syntaktisk kontrol.
 
-anvendes **NASM** sammen med definitionsfilen [rasm86.inc](file:///Users/ravn/z80/tasks/rc75x-ccpm/rasm86.inc).
+Pr. 2026-11-28 er NASM og Docker-kæden **fuldstændigt udfaset**. Samtlige XIOS-moduler og samtlige 7 RSP-processer (`CLOCK`, `SCROLL`, `VOUT`, `PIN`, `TMP759`, `NETDRV`, `NETDRVB`) er fuldt migreret til ægte Digital Research `.A86` kildetekst og bygger med:
+```bash
+./tasks/rc75x-ccpm/build_all.sh
+```
+Dette bygger:
+1. `XIOS1.CON` (25.728 B) og `XIOS4.CON` (29.440 B) via `RASM86` + `LINK86`.
+2. Alle 7 RSP'er via `RASM86` + `LINK86 [DATA[ORIGIN[0]]]`.
+3. `CCPM1.SYS` (77.568 B) via original `GENCCPM.CMD`.
+Alt verificerer til **0 bytes diff (100% byte-match)** mod de originale distributionsdisketter.
 
-`rasm86.inc` indeholder 248 dedikerede kompatibilitetsmakroer (`xor_cx_cx`, `sub_bx_bx`, `mov_dx_sp`, `add_bp_bx`, `push_es` osv.), der sikrer, at NASM genererer præcis de $d=1$ opkoder, som RASM-86 oprindeligt producerede.
+---
+
+## 5. Dybdegående Reference: RASM-86 v1.2 Syntaksregler og Parser-Egenskaber
+
+Under migreringen af samtlige RSP-moduler og XIOS blev en række specifikke regler, begrænsninger og særheder i Digital Researchs `RASM-86 v1.2` (1982, 1983) afdækket og verificeret:
+
+### A. Linjeafslutninger (CRLF-krav)
+* **Regel**: RASM-86 v1.2 forventer Windows/CP/M-stil CRLF (`\r\n`).
+* **Symptom ved ren LF (`\n`)**: Assembleren fejler med `ERROR NO: 10 (UNDEFINED ELEMENT OF EXPRESSION)` på linjen umiddelbart efter enhver labeldefinition.
+* **Årsag**: Tokenizeren skipper ikke en ensom `\n` korrekt efter et kolon, så det første token på den efterfølgende linje tolkes som en del af labelen.
+
+### B. Linjelængdebegrænsning (80 kolonner)
+* **Regel**: Inputlinjer må maksimalt være ca. 80 tegn lange.
+* **Symptom ved lange linjer**: Tekststrenge på en `db '...'` linje, der overstiger 80 kolonner, bliver afkortet uden advarsel eller med `ERROR NO: 20 (ILLEGAL EXPRESSION ELEMENT)` ved linjens afslutning.
+* **Løsning**: Tekststrenge over 60 tegn skal opdeles på flere separate `db` linjer.
+
+### C. Strenge og Citationstegn
+* **Regel**: RASM-86 accepterer kun enkelt-citationstegn (`'tekst'`).
+* **Symptom ved dobbelte anførselstegn (`"tekst"`)**: Assembleren kaster `ERROR NO: 20 (ILLEGAL EXPRESSION ELEMENT)`. Enkelt citationstegn inde i en streng escapes med to enkelte (`''`).
+
+### D. Labels som Operander vs. Numeriske Adresser
+* **Offset af labels**: `mov ax, label` afvises med `ERROR NO: 7 (OPERAND MISMATCH INSTRUCTION)`. For at hente en labels adresse skal nøgleordet `offset` anvendes eksplicit:
+  ```asm
+  mov ax, offset my_label
+  ```
+* **Numeriske adresser og EQU-adresser**: Når der refereres til absolutte numeriske adresser (fx interrupt-vektorer, UDA-kontekster eller I/O-porte defineret via `EQU`), skal adressen have punktum-operator (`.`):
+  ```asm
+  mov ds, word ptr .0          ; henvendelse til segment ved adresse 0
+  callf dword ptr .28h         ; far call til vektor ved 0:0028h
+  cmp al, byte ptr .port_data  ; henvendelse til EQU-defineret variabel
+  ```
+
+### E. Segment-overrides på Hukommelsesoperander
+* **Regel**: Segment prefixet *skal* stå foran `byte ptr` / `word ptr`:
+  ```asm
+  mov al, es:byte ptr [di]     ; KORREKT
+  push es:word ptr 16h[bx]     ; KORREKT
+  ```
+* **Symptom ved forkert rækkefølge**: `mov al, byte ptr es:[di]` eller `push word ptr es:16h[bx]` fejler med `ERROR NO: 6 (GARBAGE AT END OF LINE - IGNORED)` eller `ERROR NO: 8 (ILLEGAL INSTRUCTION OPERANDS)`.
+
+### F. Displacement og Indeksering
+* **Regel**: Displacement skal stå foran registrene:
+  ```asm
+  mov ax, 42h[bx+si]           ; KORREKT i RASM-86 (ikke [bx + si + 42h])
+  mov dx, 4[bp]                ; KORREKT i RASM-86 (ikke [bp + 4])
+  mov cl, byte ptr [bx+si]     ; Uden displacement: byte ptr [bx+si]
+  ```
+
+### G. Betingede og Ubetingede Hop
+* **Betingede hop**: 8086 understøtter udelukkende 8-bit relative betingede hop. RASM-86 afviser ordet `short` på betingede hop:
+  ```asm
+  je loc_target                ; KORREKT (ikke "je short loc_target")
+  jne loc_target               ; KORREKT
+  ```
+* **Ubetingede hop**: `jmp` genererer som standard et 16-bit near hop (`E9 xx xx`). For at tvinge et 8-bit short hop (`EB xx`) har RASM-86 en dedikeret mnemonik:
+  ```asm
+  jmps loc_target              ; Genererer 2-byte short jump (0xEB, disp8)
+  jmp  loc_target              ; Genererer 3-byte near jump  (0xE9, disp16)
+  ```
+
+### H. Indirekte Far Jumps og Calls
+* **Far Call**: Skrives som `callf`:
+  ```asm
+  callf cs:dword ptr .target_addr
+  ```
+* **Far Jump**: Skrives som `jmpf`:
+  ```asm
+  jmpf cs:dword ptr .saved_vector  ; Genererer 2E FF 2E xx xx
+  ```
+
+### I. 80186-Specifikke Instruktioner
+* **Regel**: `pusha` (`0x60`) og `popa` (`0x61`) er 80186-instruktioner. Da RASM-86 v1.2 er en ren 8086-assembler, genkendes disse mnemonics ikke og udløser `ERROR NO: 1 (MISSING PSEUDO INSTRUCTION)`.
+* **Løsning**: Emittes som eksplicitte bytes:
+  ```asm
+  db 060h ; pusha
+  db 061h ; popa
+  ```
+
+### J. Dansk ISO-646-DK Tegnsæt
+RC759 Piccoline bruger 7-bit ISO-646-DK i stedet for standard US-ASCII:
+| Tegn | Unicode / UTF-8 | ISO-646-DK Kode | ASCII-repræsentation i RASM-86 |
+|---|---|---|---|
+| `æ` | U+00E6 | `0x7B` | `{` |
+| `ø` | U+00F8 | `0x7C` | `\|` |
+| `å` | U+00E5 | `0x7D` | `}` |
+| `Æ` | U+00C6 | `0x5B` | `[` |
+| `Ø` | U+00D8 | `0x5C` | `\` |
+| `Å` | U+00C5 | `0x5D` | `]` |
+
