@@ -336,7 +336,7 @@ netdrv_req_table:
 ; ---------------------------------------------------------------------------
 netdrv_req_activate:	
 	mov bx, 0bd7h			; 0776
-	mov al, byte ptr [bx]		; 0779
+	mov al, [bx]			; 0779
 	cmp al, 0			; 077B
 	je loc_0783			; 077D
 	cmp al, 3fh			; 077F
@@ -354,7 +354,7 @@ loc_0788:
 	jmp loc_0810			; 0795
 loc_0798:	
 	push si				; 0798
-	mov al, byte ptr [bx]		; 0799
+	mov al, [bx]			; 0799
 	call sap_lookup_by_local_num	; 079B
 	pop di				; 079E
 	jb loc_07A6			; 079F
@@ -382,13 +382,13 @@ loc_07B1:
 loc_07CD:	
 	push ds				; 07CD
 	lds si, 8[bx]			; 07CE
-	mov al, es:byte ptr [bx]	; 07D1
-	mov byte ptr [si], al		; 07D4
-	mov byte ptr 1[si], al		; 07D6
+	mov al, es:[bx]			; 07D1
+	mov [si], al			; 07D4
+	mov 1[si], al			; 07D6
 	mov byte ptr 2[si], 3		; 07D9
 	mov byte ptr 3[si], 0		; 07DD
-	mov cx, es:word ptr 6[bx]	; 07E1
-	mov es:word ptr 9[di], cx	; 07E5
+	mov cx, es:6[bx]		; 07E1
+	mov es:9[di], cx		; 07E5
 	push di				; 07E9
 	add di, 0bh			; 07EA
 	push si				; 07ED
@@ -411,8 +411,8 @@ loc_07CD:
 loc_0810:	
 	les di, 8[bx]			; 0810
 	mov es:byte ptr 1[di], 0	; 0813
-	mov es:byte ptr 2[di], al	; 0818
-	mov ax, word ptr 4[bx]		; 081C
+	mov es:2[di], al		; 0818
+	mov ax, 4[bx]			; 081C
 	call q_write_temp_confirm	; 081F
 	ret				; 0822
 netdrv_req_deactivate:	
@@ -424,10 +424,10 @@ netdrv_req_deactivate:
 	push es				; 0834
 	mov cl, 2			; 0835
 	shl byte ptr [bx], cl		; 0837
-	mov al, byte ptr [bx]		; 0839
+	mov al, [bx]			; 0839
 	call sap_lookup_by_local_num	; 083B
 	jb loc_084E			; 083E
-	mov ax, word ptr 4[si]		; 0840
+	mov ax, 4[si]			; 0840
 	push ax				; 0843
 	call sap_deactivate_cleanup	; 0844
 	pop ax				; 0847
@@ -452,7 +452,7 @@ sap_deactivate_cleanup:
 	pop si				; 0862
 	jmps sap_deactivate_cleanup	; 0863
 loc_0865:	
-	mov dl, byte ptr 1[si]		; 0865
+	mov dl, 1[si]			; 0865
 	mov di, si			; mov di, si               ; 0868
 	mov es, cs:.saved_ds	; 086A
 	mov cx, 68h			; 086F
@@ -465,13 +465,13 @@ loc_0865:
 loc_0881:	
 	push di				; 0881
 	push si				; 0882
-	cmp word ptr 7[di], si		; 0883
+	cmp 7[di], si			; 0883
 	jne loc_0890			; 0886
 	add di, 7			; 0888
 	call sap_confirm_write		; 088B
 	jmps loc_089B			; 088E
 loc_0890:	
-	cmp word ptr 29h[di], si	; 0890
+	cmp 29h[di], si			; 0890
 	jne loc_089B			; 0893
 	add di, 29h			; 0895
 	call sap_confirm_write		; 0898
@@ -516,7 +516,7 @@ netdrv_req_udata:
 	mov cl, 2			; 08D7
 	shl byte ptr 1[bx], cl		; 08D9
 	shl byte ptr [bx], cl		; 08DC
-	mov al, byte ptr 1[bx]		; 08DE
+	mov al, 1[bx]			; 08DE
 	call sap_lookup_by_local_num	; 08E1
 	jb loc_0922			; 08E4
 	cmp byte ptr 1[si], 1		; 08E6
@@ -524,9 +524,9 @@ netdrv_req_udata:
 	cmp word ptr 8[bx], 434h	; 08EC
 	ja loc_0923			; 08F1
 	les di, 0ah[bx]			; 08F3
-	mov es:byte ptr 1[di], al	; 08F6
-	mov al, byte ptr [bx]		; 08FA
-	mov es:byte ptr [di], al	; 08FC
+	mov es:1[di], al		; 08F6
+	mov al, [bx]			; 08FA
+	mov es:[di], al			; 08FC
 	mov es:byte ptr 2[di], 3	; 08FF
 	mov es, cs:.saved_ds	; 0904
 	mov di, 0be5h			; 0909
@@ -538,7 +538,7 @@ netdrv_req_udata:
 	mov cx, 6			; 0915
 	rep movsw			; 0918
 	pop si				; 091A
-	mov ax, word ptr 4[si]		; 091B
+	mov ax, 4[si]			; 091B
 	stosw				; 091E
 	call q_write_xmit_req		; 091F
 loc_0922:	
@@ -550,11 +550,11 @@ loc_0927:
 	mov al, 5			; 0927
 loc_0929:	
 	les di, 0ah[bx]			; 0929
-	mov ah, byte ptr [bx]		; 092C
-	mov es:byte ptr [di], ah	; 092E
+	mov ah, [bx]			; 092C
+	mov es:[di], ah			; 092E
 	mov es:byte ptr 1[di], 2	; 0931
-	mov es:byte ptr 2[di], al	; 0936
-	mov ax, word ptr 4[si]		; 093A
+	mov es:2[di], al		; 0936
+	mov ax, 4[si]			; 093A
 	call q_write_temp_confirm	; 093D
 	ret				; 0940
 netdrv_req_udata_ack:	
@@ -562,14 +562,14 @@ netdrv_req_udata_ack:
 	mov cl, 2			; 0944
 	shl byte ptr 7[bx], cl		; 0946
 	shl byte ptr 6[bx], cl		; 0949
-	mov al, byte ptr 7[bx]		; 094C
+	mov al, 7[bx]			; 094C
 	jb loc_096A			; 094F
 	les di, 0ah[bx]			; 0951
-	mov al, byte ptr 6[bx]		; 0954
-	mov es:byte ptr [di], al	; 0957
+	mov al, 6[bx]			; 0954
+	mov es:[di], al			; 0957
 	mov es:byte ptr 1[di], 3	; 095A
 	mov es:byte ptr 2[di], 0ffh	; 095F
-	mov ax, word ptr 4[si]		; 0964
+	mov ax, 4[si]			; 0964
 	call q_write_temp_confirm	; 0967
 loc_096A:	
 	ret				; 096A
@@ -578,15 +578,15 @@ netdrv_req_test:
 	mov cl, 2			; 096E
 	shl byte ptr 1[bx], cl		; 0970
 	shl byte ptr [bx], cl		; 0973
-	mov al, byte ptr 1[bx]		; 0975
+	mov al, 1[bx]			; 0975
 	call sap_lookup_by_local_num	; 0978
 	jb loc_09B3			; 097B
 	cmp word ptr 8[bx], 434h	; 097D
 	ja loc_09B4			; 0982
 	les di, 0ah[bx]			; 0984
-	mov es:byte ptr 1[di], al	; 0987
-	mov al, byte ptr [bx]		; 098B
-	mov es:byte ptr [di], al	; 098D
+	mov es:1[di], al		; 0987
+	mov al, [bx]			; 098B
+	mov es:[di], al			; 098D
 	mov es:byte ptr 2[di], 0f3h	; 0990
 	mov es, cs:.saved_ds	; 0995
 	mov di, 0be5h			; 099A
@@ -598,18 +598,18 @@ netdrv_req_test:
 	mov cx, 6			; 09A6
 	rep movsw			; 09A9
 	pop si				; 09AB
-	mov ax, word ptr 4[si]		; 09AC
+	mov ax, 4[si]			; 09AC
 	stosw				; 09AF
 	call q_write_xmit_req		; 09B0
 loc_09B3:	
 	ret				; 09B3
 loc_09B4:	
 	les di, 0ah[bx]			; 09B4
-	mov ah, byte ptr [bx]		; 09B7
-	mov es:byte ptr [di], ah	; 09B9
+	mov ah, [bx]			; 09B7
+	mov es:[di], ah			; 09B9
 	mov es:byte ptr 1[di], 4	; 09BC
 	mov es:byte ptr 2[di], 9	; 09C1
-	mov ax, word ptr 4[si]		; 09C6
+	mov ax, 4[si]			; 09C6
 	call q_write_temp_confirm	; 09C9
 	ret				; 09CC
 netdrv_req_data:	
@@ -617,7 +617,7 @@ netdrv_req_data:
 	mov cl, 2			; 09D0
 	shl byte ptr 2[bx], cl		; 09D2
 	shl byte ptr 1[bx], cl		; 09D5
-	mov al, byte ptr 2[bx]		; 09D8
+	mov al, 2[bx]			; 09D8
 	call sap_lookup_by_local_num	; 09DB
 	jae loc_09E3			; 09DE
 	jmp loc_0A62			; 09E0
@@ -632,7 +632,7 @@ loc_09EE:
 	mov al, 9			; 09F5
 	jmp loc_0A63			; 09F7
 loc_09FA:	
-	mov al, byte ptr [bx]		; 09FA
+	mov al, [bx]			; 09FA
 	call sap_lookup_connection	; 09FC
 	jae loc_0A06			; 09FF
 	mov al, 1			; 0A01
@@ -640,7 +640,7 @@ loc_09FA:
 loc_0A06:	
 	push bx				; 0A06
 	xor bh, bh			; xor bh, bh               ; 0A07
-	mov bl, byte ptr 2[si]		; 0A09
+	mov bl, 2[si]			; 0A09
 	jmp cs:word ptr 0a11h[bx]	; 0A0C
 
 ; sap_state_table_0a11
@@ -656,27 +656,27 @@ sap_state_table_0a11:
 ; NETDRV Request Handlers (Part 2)
 ; ---------------------------------------------------------------------------
 	pop bx				; 0A1D
-	mov si, word ptr [si]		; 0A1E
+	mov si, [si]			; 0A1E
 	mov al, 2			; 0A20
 	jmps loc_0A63			; 0A22
 	pop bx				; 0A24
-	mov si, word ptr [si]		; 0A25
+	mov si, [si]			; 0A25
 	mov al, 1			; 0A27
 	jmps loc_0A63			; 0A29
 	pop bx				; 0A2B
 	call sap_conn_abort		; 0A2C
-	mov word ptr 1dh[si], di	; 0A2F
-	mov word ptr 1fh[si], es	; 0A32
-	mov ax, word ptr 3[bx]		; 0A35
-	mov word ptr 1bh[si], ax	; 0A38
+	mov 1dh[si], di			; 0A2F
+	mov 1fh[si], es			; 0A32
+	mov ax, 3[bx]			; 0A35
+	mov 1bh[si], ax			; 0A38
 	mov byte ptr 2[si], 0ah		; 0A3B
 	jmps loc_0A62			; 0A3F
 	pop bx				; 0A41
 	call sap_conn_abort		; 0A42
-	mov word ptr 15h[si], di	; 0A45
-	mov word ptr 17h[si], es	; 0A48
-	mov ax, word ptr 3[bx]		; 0A4B
-	mov word ptr 13h[si], ax	; 0A4E
+	mov 15h[si], di			; 0A45
+	mov 17h[si], es			; 0A48
+	mov ax, 3[bx]			; 0A4B
+	mov 13h[si], ax			; 0A4E
 	mov byte ptr 10h[si], 5		; 0A51
 	mov byte ptr 2[si], 6		; 0A55
 	mov dx, 0bbeh			; 0A59
@@ -688,25 +688,25 @@ loc_0A63:
 	les di, 5[bx]			; 0A63
 	mov cl, 2			; 0A66
 	shr es:byte ptr [di], cl	; 0A68
-	mov es:byte ptr 2[di], al	; 0A6B
+	mov es:2[di], al		; 0A6B
 	mov es:byte ptr 1[di], 5	; 0A6F
-	mov al, byte ptr 1[bx]		; 0A74
-	mov es:byte ptr [di], al	; 0A77
-	mov ax, word ptr 4[si]		; 0A7A
+	mov al, 1[bx]			; 0A74
+	mov es:[di], al			; 0A77
+	mov ax, 4[si]			; 0A7A
 	call q_write_temp_confirm	; 0A7D
 	ret				; 0A80
 sap_conn_abort:	
 	les di, 5[bx]			; 0A81
-	mov al, byte ptr 1[bx]		; 0A84
-	mov es:byte ptr [di], al	; 0A87
-	mov al, byte ptr 2[bx]		; 0A8A
-	mov es:byte ptr 1[di], al	; 0A8D
+	mov al, 1[bx]			; 0A84
+	mov es:[di], al			; 0A87
+	mov al, 2[bx]			; 0A8A
+	mov es:1[di], al		; 0A8D
 	mov es:byte ptr 2[di], 3	; 0A91
 	mov es:byte ptr 3[di], 3	; 0A96
-	mov al, byte ptr 11h[si]	; 0A9B
-	mov es:byte ptr 4[di], al	; 0A9E
-	mov al, byte ptr 4[si]		; 0AA2
-	mov es:byte ptr 5[di], al	; 0AA5
+	mov al, 11h[si]			; 0A9B
+	mov es:4[di], al		; 0A9E
+	mov al, 4[si]			; 0AA2
+	mov es:5[di], al		; 0AA5
 	cmp byte ptr 11h[si], 0		; 0AA9
 	je loc_0AB4			; 0AAD
 	dec byte ptr 11h[si]		; 0AAF
@@ -720,12 +720,12 @@ netdrv_req_disconnect_ack:
 	mov cl, 2			; 0ABB
 	shl byte ptr 2[bx], cl		; 0ABD
 	shl byte ptr 1[bx], cl		; 0AC0
-	mov al, byte ptr 2[bx]		; 0AC3
+	mov al, 2[bx]			; 0AC3
 	call sap_lookup_by_local_num	; 0AC6
 	jb loc_0B21			; 0AC9
 	push si				; 0ACB
 	push ax				; 0ACC
-	mov al, byte ptr [bx]		; 0ACD
+	mov al, [bx]			; 0ACD
 	call sap_lookup_connection	; 0ACF
 	jb loc_0B07			; 0AD2
 	pushf				; 0AD4
@@ -745,7 +745,7 @@ netdrv_req_disconnect_ack:
 	pop si				; 0AF9
 	cmp al, 8			; 0AFA
 	je loc_0B21			; 0AFC
-	mov ax, word ptr 4[si]		; 0AFE
+	mov ax, 4[si]			; 0AFE
 	call q_write_temp_confirm	; 0B01
 	jmps loc_0B21			; 0B04
 loc_0B06:	
@@ -753,7 +753,7 @@ loc_0B06:
 loc_0B07:	
 	pop ax				; 0B07
 	pop si				; 0B08
-	mov ax, word ptr 4[si]		; 0B09
+	mov ax, 4[si]			; 0B09
 	push ax				; 0B0C
 	call sap_deactivate_cleanup	; 0B0D
 	les di, 5[bx]			; 0B10
@@ -792,8 +792,8 @@ loc_0B55:
 	add si, 4bh			; 0B55
 	loop loc_0B43			; 0B58
 	les di, dword ptr [bx]		; 0B5A
-	mov es:byte ptr [di], al	; 0B5C
-	mov ax, word ptr 4[bx]		; 0B5F
+	mov es:[di], al			; 0B5C
+	mov ax, 4[bx]			; 0B5F
 	call q_write_temp_confirm	; 0B62
 	ret				; 0B65
 netdrv_req_09:	
@@ -811,7 +811,7 @@ netdrv_req_09:
 	mov ax, cs:.153fh	; 0B82
 	stosw				; 0B86
 	les di, dword ptr [bx]		; 0B87
-	mov ax, word ptr 4[bx]		; 0B89
+	mov ax, 4[bx]			; 0B89
 	call q_write_temp_confirm	; 0B8C
 	ret				; 0B8F
 q_write_xmit_req:	
@@ -880,11 +880,11 @@ xmit_req_table:
 xmit_req_00:	
 	pushf				; 0C35
 	cli				; 0C36
-	mov si, word ptr [bx]		; 0C37
+	mov si, [bx]			; 0C37
 	cmp byte ptr 21h[si], 1		; 0C39
 	jne loc_0C5E			; 0C3D
-	mov al, byte ptr 2[bx]		; 0C3F
-	cmp al, byte ptr 11h[si]	; 0C42
+	mov al, 2[bx]			; 0C3F
+	cmp al, 11h[si]			; 0C42
 	jne loc_0C5E			; 0C45
 	mov byte ptr 21h[si], 2		; 0C47
 	popf				; 0C4B
@@ -901,7 +901,7 @@ loc_0C5E:
 xmit_req_04:	
 	pushf				; 0C62
 	cli				; 0C63
-	mov si, word ptr [bx]		; 0C64
+	mov si, [bx]			; 0C64
 	cmp byte ptr 21h[si], 1		; 0C66
 	jne loc_0C5E			; 0C6A
 	cmp byte ptr 2[si], 2		; 0C6C
@@ -914,8 +914,8 @@ loc_0C78:
 	push si				; 0C7D
 	call xmit_prepare_frame		; 0C7E
 	mov si, tbd_buffer_addr		; 0C81
-	mov al, byte ptr 2[bx]		; 0C84
-	mov byte ptr 4[si], al		; 0C87
+	mov al, 2[bx]			; 0C84
+	mov 4[si], al			; 0C87
 	call xmit_start_tx_dma		; 0C8A
 	pop si				; 0C8D
 	call timer_enqueue_short	; 0C8E
@@ -928,7 +928,7 @@ xmit_req_01:
 	les si, 8[bx]			; 0C9D
 	mov cl, 2			; 0CA0
 	shr es:byte ptr [si], cl	; 0CA2
-	mov al, es:byte ptr 2[si]	; 0CA5
+	mov al, es:2[si]		; 0CA5
 	mov es:byte ptr 2[si], 0	; 0CA9
 	cmp al, 3			; 0CAE
 	jne loc_0CB9			; 0CB0
@@ -937,7 +937,7 @@ xmit_req_01:
 loc_0CB9:	
 	mov es:byte ptr 1[si], 4	; 0CB9
 loc_0CBE:	
-	mov ax, word ptr 0ch[bx]	; 0CBE
+	mov ax, 0ch[bx]			; 0CBE
 	call xmit_queue_write_internal	; 0CC1
 	jmp loc_0C08			; 0CC4
 xmit_req_02:	
@@ -953,7 +953,7 @@ xmit_req_03:
 	push bx				; 0CDD
 	call xmit_dequeue_and_free	; 0CDE
 	pop bx				; 0CE1
-	mov ax, word ptr 0ch[bx]	; 0CE2
+	mov ax, 0ch[bx]			; 0CE2
 	push ds				; 0CE5
 	push ax				; 0CE6
 	int 29h				; 0CE7
@@ -976,21 +976,21 @@ xmit_req_07:
 	les si, dword ptr [bx]		; 0D11
 	mov es:byte ptr [si], 7		; 0D13
 	mov ax, cs:.scb_rsc_errs	; 0D17
-	mov es:word ptr 1[si], ax	; 0D1B
-	mov ax, word ptr 4[bx]		; 0D1F
+	mov es:1[si], ax		; 0D1B
+	mov ax, 4[bx]			; 0D1F
 	call xmit_queue_write_internal	; 0D22
 	mov cs:word ptr .scb_rsc_errs, cb_command	; 0D25
 	mov cs:word ptr .scb_crc_errs, 0	; 0D2C
 	jmp loc_0C08			; 0D33
 xmit_prepare_frame:	
 	push si				; 0D36
-	mov si, word ptr 19h[si]	; 0D37
+	mov si, 19h[si]			; 0D37
 	inc si				; 0D3A
 	call xmit_copy_mac_header	; 0D3B
 	pop si				; 0D3E
 	push di				; 0D3F
 	push ds				; 0D40
-	mov cx, word ptr 13h[si]	; 0D41
+	mov cx, 13h[si]			; 0D41
 	push cx				; 0D44
 	lds si, 15h[si]			; 0D45
 	mov di, tbd_buffer_addr		; 0D48
@@ -1005,12 +1005,12 @@ xmit_dequeue_and_free:
 	mov di, tbd_buffer_addr		; 0D56
 	push di				; 0D59
 	push ds				; 0D5A
-	mov cx, word ptr 6[bx]		; 0D5B
+	mov cx, 6[bx]			; 0D5B
 	lds si, 8[bx]			; 0D5E
 	rep movsb			; 0D61
 	pop ds				; 0D63
 	pop di				; 0D64
-	mov cx, word ptr 6[bx]		; 0D65
+	mov cx, 6[bx]			; 0D65
 	call xmit_start_tx_dma		; 0D68
 	ret				; 0D6B
 xmit_copy_mac_header:	
@@ -1129,7 +1129,7 @@ loc_0EAA:
 loc_0EBC:	
 	mov si, cs:.1536h	; 0EBC
 	mov di, cs:.153bh	; 0EC1
-	mov word ptr 6[si], di		; 0EC6
+	mov 6[si], di			; 0EC6
 	mov cs:.scb_cbl_offset, si	; 0EC9
 	mov cs:byte ptr .1535h, 0	; 0ECE
 	mov cs:word ptr .1536h, 0	; 0ED4
@@ -1180,7 +1180,7 @@ rec_check_sap_active:
 	ret				; 0F43
 loc_0F44:	
 	push cx				; 0F44
-	mov di, word ptr 0ch[si]	; 0F45
+	mov di, 0ch[si]			; 0F45
 	push di				; 0F48
 	cmp byte ptr 2[si], 2		; 0F49
 	je loc_0F8F			; 0F4D
@@ -1200,7 +1200,7 @@ loc_0F6A:
 	mov es:byte ptr 1[di], 5	; 0F72
 	mov es:byte ptr 2[di], 1	; 0F77
 	push si				; 0F7C
-	mov si, word ptr [si]		; 0F7D
+	mov si, [si]			; 0F7D
 	call rec_queue_write_client	; 0F7F
 	pop si				; 0F82
 	call timer_dequeue_long		; 0F83
@@ -1228,7 +1228,7 @@ rec_validate_connection:
 	ret				; 0FB0
 loc_0FB1:	
 	push cx				; 0FB1
-	mov di, word ptr 7[si]		; 0FB2
+	mov di, 7[si]			; 0FB2
 	push di				; 0FB5
 	call rec_parse_frame_header	; 0FB6
 	mov word ptr 7[si], 0		; 0FB9
@@ -1239,7 +1239,7 @@ loc_0FB1:
 	ret				; 0FC7
 rec_parse_frame_header:	
 	xor bh, bh			; xor bh, bh               ; 0FC8
-	mov bl, byte ptr 2[si]		; 0FCA
+	mov bl, 2[si]			; 0FCA
 	jmp cs:word ptr 0fd2h[bx]	; 0FCD
 
 ; rec_dispatch_table_0fd2
@@ -1260,7 +1260,7 @@ rec_dispatch_table_0fd2:
 	mov es:byte ptr 1[di], 5	; 0FE6
 	mov es:byte ptr 2[di], 1	; 0FEB
 	push si				; 0FF0
-	mov si, word ptr [si]		; 0FF1
+	mov si, [si]			; 0FF1
 	call rec_queue_write_client	; 0FF3
 	pop si				; 0FF6
 	jmps loc_1017			; 0FF7
@@ -1273,18 +1273,18 @@ rec_dispatch_table_0fd2:
 	mov es:byte ptr 1[di], 5	; 1006
 	mov es:byte ptr 2[di], 1	; 100B
 	push si				; 1010
-	mov si, word ptr [si]		; 1011
+	mov si, [si]			; 1011
 	call rec_queue_write_client	; 1013
 	pop si				; 1016
 loc_1017:	
 	mov byte ptr 2[si], 8		; 1017
 	call get_remote_conn_index	; 101B
-	mov byte ptr 4[si], al		; 101E
+	mov 4[si], al			; 101E
 	mov byte ptr 3[si], 0		; 1021
 	mov bx, si			; mov bx, si               ; 1025
 	add bx, 3			; 1027
 	push si				; 102A
-	mov si, word ptr [si]		; 102B
+	mov si, [si]			; 102B
 	call rec_queue_write_alt	; 102D
 	pop si				; 1030
 	ret				; 1031
@@ -1295,16 +1295,16 @@ rec_update_seq_num:
 	ret				; 103B
 rec_handle_ack_nak:	
 	push cx				; 103C
-	mov si, word ptr 4[bx]		; 103D
+	mov si, 4[bx]			; 103D
 	push si				; 1040
-	mov si, word ptr 6[bx]		; 1041
+	mov si, 6[bx]			; 1041
 	test word ptr [si], 8000h	; 1044
 	jne loc_104F			; 1048
 	call int29_ack_return_buffer	; 104A
 	jmps loc_108E			; 104D
 loc_104F:	
-	mov di, word ptr 4[si]		; 104F
-	mov ax, word ptr 6[si]		; 1052
+	mov di, 4[si]			; 104F
+	mov ax, 6[si]			; 1052
 	push di				; 1055
 	mov cx, 4			; 1056
 loc_1059:	
@@ -1337,17 +1337,17 @@ loc_108E:
 	loop rec_handle_ack_nak		; 1090
 	ret				; 1092
 rec_dispatch_event:	
-	mov al, es:byte ptr [di]	; 1093
+	mov al, es:[di]			; 1093
 	call sap_lookup_by_local_num	; 1096
 	jae loc_10A1			; 1099
 	call int29_ack_return_buffer	; 109B
 	jmp loc_10C8			; 109E
 loc_10A1:	
-	mov ax, word ptr 14h[bx]	; 10A1
+	mov ax, 14h[bx]			; 10A1
 	db 086h, 0c4h			; xchg al, ah	; xchg ah, al              ; 10A4
-	mov word ptr 2[bx], ax		; 10A6
-	mov word ptr 8[bx], di		; 10A9
-	mov word ptr 0ah[bx], es	; 10AC
+	mov 2[bx], ax			; 10A6
+	mov 8[bx], di			; 10A9
+	mov 0ah[bx], es			; 10AC
 	cmp byte ptr 1[si], 0		; 10AF
 	je loc_10C9			; 10B3
 	cmp cs:byte ptr .1534h, 0ffh	; 10B5
@@ -1362,7 +1362,7 @@ loc_10C8:
 loc_10C9:	
 	push bx				; 10C9
 	xor bh, bh			; xor bh, bh               ; 10CA
-	mov bl, es:byte ptr 3[di]	; 10CC
+	mov bl, es:3[di]		; 10CC
 	cmp bl, 4			; 10D0
 	jle loc_10D8			; 10D3
 	jmp loc_10E9			; 10D5
@@ -1385,8 +1385,8 @@ loc_10E9:
 	call int29_ack_return_buffer	; 10E9
 	ret				; 10EC
 rec_event_disconnect_ind:	
-	mov ax, word ptr 11h[si]	; 10ED
-	and ax, es:word ptr 6[di]	; 10F0
+	mov ax, 11h[si]			; 10ED
+	and ax, es:6[di]		; 10F0
 	jne loc_10F9			; 10F4
 	jmp loc_1186			; 10F6
 loc_10F9:	
@@ -1401,10 +1401,10 @@ loc_10F9:
 	jmp loc_1186			; 1104
 loc_1107:	
 	mov byte ptr [bx], 3		; 1107
-	mov byte ptr 1[bx], al		; 110A
+	mov 1[bx], al			; 110A
 	push bx				; 110D
 	xor bh, bh			; xor bh, bh               ; 110E
-	mov bl, byte ptr 2[si]		; 1110
+	mov bl, 2[si]			; 1110
 	jmp cs:word ptr 1118h[bx]	; 1113
 
 ; rec_state_table_1118
@@ -1420,33 +1420,33 @@ rec_state_table_1118:
 ; REC Receive Handlers (Part 2)
 ; ---------------------------------------------------------------------------
 	call timer_dequeue_long		; 1124
-	mov al, es:byte ptr 5[di]	; 1127
+	mov al, es:5[di]		; 1127
 	or al, al			; or al, al                ; 112B
 	jne loc_1132			; 112D
 	jmp loc_1174			; 112F
 loc_1132:	
-	cmp al, byte ptr 3[si]		; 1132
+	cmp al, 3[si]			; 1132
 	jae loc_113A			; 1135
 	jmp loc_1174			; 1137
 loc_113A:	
-	mov byte ptr 3[si], al		; 113A
+	mov 3[si], al			; 113A
 	call timer_enqueue_long		; 113D
 	jmp loc_1186			; 1140
 	cmp cs:byte ptr .1534h, 0ffh	; 1143
 	je loc_1186			; 1149
 	pop bx				; 114B
 	push si				; 114C
-	mov si, word ptr [si]		; 114D
+	mov si, [si]			; 114D
 	call rec_queue_write_alt	; 114F
 	pop si				; 1152
 	mov byte ptr 2[si], 2		; 1153
 	mov byte ptr 10h[si], 5		; 1157
-	mov bx, word ptr [si]		; 115B
-	mov ax, word ptr 9[bx]		; 115D
-	mov word ptr 13h[si], ax	; 1160
+	mov bx, [si]			; 115B
+	mov ax, 9[bx]			; 115D
+	mov 13h[si], ax			; 1160
 	add bx, 39h			; 1163
-	mov word ptr 15h[si], bx	; 1166
-	mov word ptr 17h[si], ds	; 1169
+	mov 15h[si], bx			; 1166
+	mov 17h[si], ds			; 1169
 	call sap_deliver_indication_event	; 116C
 	call timer_enqueue_long		; 116F
 	jmps loc_118A			; 1172
@@ -1476,10 +1476,10 @@ rec_event_test_ind:
 	jmp loc_11EF			; 1196
 loc_1199:	
 	mov byte ptr [bx], 3		; 1199
-	mov byte ptr 1[bx], al		; 119C
+	mov 1[bx], al			; 119C
 	push bx				; 119F
 	xor bh, bh			; xor bh, bh               ; 11A0
-	mov bl, byte ptr 2[si]		; 11A2
+	mov bl, 2[si]			; 11A2
 	jmp cs:word ptr 11aah[bx]	; 11A5
 
 ; rec_state_table_11aa
@@ -1496,20 +1496,20 @@ rec_state_table_11aa:
 ; ---------------------------------------------------------------------------
 	cmp cs:byte ptr .1534h, 0ffh	; 11B6
 	je loc_11EF			; 11BC
-	mov ah, es:byte ptr 5[di]	; 11BE
-	mov byte ptr 3[si], ah		; 11C2
-	mov ah, es:byte ptr 4[di]	; 11C5
-	mov byte ptr 4[si], ah		; 11C9
+	mov ah, es:5[di]		; 11BE
+	mov 3[si], ah			; 11C2
+	mov ah, es:4[di]		; 11C5
+	mov 4[si], ah			; 11C9
 	mov byte ptr 2[si], 4		; 11CC
 	pop bx				; 11D0
 	call sap_build_disconnect_ind	; 11D1
 	push si				; 11D4
-	mov si, word ptr [si]		; 11D5
+	mov si, [si]			; 11D5
 	call rec_queue_write_alt	; 11D7
 	pop si				; 11DA
 	call timer_enqueue_long		; 11DB
 	jmps loc_11F3			; 11DE
-	mov ah, es:byte ptr 4[di]	; 11E0
+	mov ah, es:4[di]		; 11E0
 	call sap_build_disconnect_ind	; 11E4
 	jmps loc_11EF			; 11E7
 	call timer_dequeue_long		; 11E9
@@ -1520,13 +1520,13 @@ loc_11EF:
 loc_11F3:	
 	ret				; 11F3
 rec_event_udata_ind:	
-	mov al, es:byte ptr 5[di]	; 11F4
+	mov al, es:5[di]		; 11F4
 	call sap_lookup_connection	; 11F8
 	jb loc_1251			; 11FB
-	mov al, es:byte ptr 4[di]	; 11FD
-	mov byte ptr 4[si], al		; 1201
+	mov al, es:4[di]		; 11FD
+	mov 4[si], al			; 1201
 	xor bh, bh			; xor bh, bh               ; 1204
-	mov bl, byte ptr 2[si]		; 1206
+	mov bl, 2[si]			; 1206
 	jmp cs:word ptr 120eh[bx]	; 1209
 
 ; rec_state_table_120e
@@ -1585,12 +1585,12 @@ rec_event_connect_ind:
 	je loc_12CA			; 1276
 	pop bx				; 1278
 	mov byte ptr [bx], 4		; 1279
-	mov al, es:byte ptr 5[di]	; 127C
-	mov byte ptr 1[bx], al		; 1280
+	mov al, es:5[di]		; 127C
+	mov 1[bx], al			; 1280
 	push bx				; 1283
 	call sap_lookup_connection	; 1284
 	jb loc_12CA			; 1287
-	mov bl, byte ptr 2[si]		; 1289
+	mov bl, 2[si]			; 1289
 	xor bh, bh			; xor bh, bh               ; 128C
 	jmp cs:word ptr 1293h[bx]	; 128E
 
@@ -1606,8 +1606,8 @@ rec_state_table_1293:
 ; ---------------------------------------------------------------------------
 ; REC Receive Handlers (Part 5)
 ; ---------------------------------------------------------------------------
-	mov al, byte ptr 12h[si]	; 129F
-	mov ah, es:byte ptr 4[di]	; 12A2
+	mov al, 12h[si]			; 129F
+	mov ah, es:4[di]		; 12A2
 	cmp al, ah			; cmp al, ah               ; 12A6
 	jne loc_12C5			; 12A8
 	cmp byte ptr 12h[si], 0		; 12AA
@@ -1620,7 +1620,7 @@ loc_12B8:
 	pop bx				; 12B8
 	call sap_build_connect_ind	; 12B9
 	push si				; 12BC
-	mov si, word ptr [si]		; 12BD
+	mov si, [si]			; 12BD
 	call rec_queue_write_alt	; 12BF
 	pop si				; 12C2
 	jmps loc_12CE			; 12C3
@@ -1634,11 +1634,11 @@ loc_12CA:
 loc_12CE:	
 	ret				; 12CE
 rec_event_data_ind:	
-	mov al, es:byte ptr 5[di]	; 12CF
+	mov al, es:5[di]		; 12CF
 	call sap_lookup_connection	; 12D3
 	jb loc_1320			; 12D6
-	mov al, byte ptr 11h[si]	; 12D8
-	xor al, es:byte ptr 4[di]	; 12DB
+	mov al, 11h[si]			; 12D8
+	xor al, es:4[di]		; 12DB
 	je loc_1320			; 12DF
 	cmp byte ptr 2[si], 6		; 12E1
 	jne loc_1320			; 12E5
@@ -1666,7 +1666,7 @@ loc_1302:
 	mov es:byte ptr 1[di], 5	; 130D
 	mov es:byte ptr 2[di], 0	; 1312
 	mov byte ptr 2[si], 4		; 1317
-	mov si, word ptr [si]		; 131B
+	mov si, [si]			; 131B
 	call rec_queue_write_client	; 131D
 loc_1320:	
 	pop bx				; 1320
@@ -1677,7 +1677,7 @@ rec_deliver_data_ind:
 	je loc_132F			; 132A
 	jmp loc_13AC			; 132C
 loc_132F:	
-	mov ah, es:byte ptr [di]	; 132F
+	mov ah, es:[di]			; 132F
 	cmp ah, 0			; 1332
 	je loc_134B			; 1335
 	cmp ah, cs:.sap_conn_state_base	; 1337
@@ -1688,9 +1688,9 @@ loc_132F:
 	jmp loc_13D5			; 1348
 loc_134B:	
 	or ah, 1			; 134B
-	mov al, es:byte ptr 1[di]	; 134E
-	mov es:byte ptr [di], al	; 1352
-	mov es:byte ptr 1[di], ah	; 1355
+	mov al, es:1[di]		; 134E
+	mov es:[di], al			; 1352
+	mov es:1[di], ah		; 1355
 	push es				; 1359
 	push di				; 135A
 	mov es, cs:.saved_ds	; 135B
@@ -1709,7 +1709,7 @@ loc_1371:
 	rep movsw			; 137A
 	cmp cs:byte ptr .1534h, 0ffh	; 137C
 	je loc_1396			; 1382
-	mov ax, word ptr 14h[bx]	; 1384
+	mov ax, 14h[bx]			; 1384
 	db 086h, 0c4h			; xchg al, ah	; xchg ah, al              ; 1387
 	stosw				; 1389
 	pop ax				; 138A
@@ -1737,15 +1737,15 @@ loc_13A4:
 loc_13AC:	
 	cmp cs:byte ptr .1534h, 0ffh	; 13AC
 	je loc_13D2			; 13B2
-	mov al, es:byte ptr [di]	; 13B4
+	mov al, es:[di]			; 13B4
 	call sap_lookup_by_local_num	; 13B7
 	jb loc_13D2			; 13BA
 	mov byte ptr [bx], 1		; 13BC
-	mov ax, word ptr 14h[bx]	; 13BF
+	mov ax, 14h[bx]			; 13BF
 	db 086h, 0c4h			; xchg al, ah	; xchg ah, al              ; 13C2
-	mov word ptr 2[bx], ax		; 13C4
-	mov word ptr 8[bx], di		; 13C7
-	mov word ptr 0ah[bx], es	; 13CA
+	mov 2[bx], ax			; 13C4
+	mov 8[bx], di			; 13C7
+	mov 0ah[bx], es			; 13CA
 	call rec_queue_write_alt	; 13CD
 	jmps loc_13D5			; 13D0
 loc_13D2:	
@@ -1768,11 +1768,11 @@ loc_13DF:
 loc_13F5:	
 	mov si, 151fh			; 13F5
 	or al, 1			; 13F8
-	mov byte ptr 2[si], al		; 13FA
+	mov 2[si], al			; 13FA
 	mov al, 1			; 13FD
-	mov byte ptr 1[si], al		; 13FF
-	mov al, es:byte ptr 2[di]	; 1402
-	mov byte ptr 3[si], al		; 1406
+	mov 1[si], al			; 13FF
+	mov al, es:2[di]		; 1402
+	mov 3[si], al			; 1406
 	mov byte ptr 4[si], 81h		; 1409
 	mov byte ptr 5[si], 0		; 140D
 	mov byte ptr 6[si], 0		; 1411
@@ -1821,12 +1821,12 @@ loc_1455:
 	jmp loc_149C			; 145C
 loc_145F:	
 	pop di				; 145F
-	cmp word ptr 7[si], di		; 1460
+	cmp 7[si], di			; 1460
 	jne loc_146A			; 1463
 	add si, 7			; 1465
 	jmps loc_149A			; 1468
 loc_146A:	
-	cmp word ptr 29h[si], di	; 146A
+	cmp 29h[si], di			; 146A
 	jne loc_1474			; 146D
 	add si, 29h			; 146F
 	jmps loc_149A			; 1472
@@ -1835,16 +1835,16 @@ loc_1474:
 	jne loc_1486			; 1478
 	mov dx, si			; mov dx, si               ; 147A
 	add si, 7			; 147C
-	mov word ptr 19h[si], dx	; 147F
-	mov word ptr [si], di		; 1482
+	mov 19h[si], dx			; 147F
+	mov [si], di			; 1482
 	jmps loc_149A			; 1484
 loc_1486:	
 	cmp word ptr 29h[si], 0		; 1486
 	jne loc_1498			; 148A
 	mov dx, si			; mov dx, si               ; 148C
 	add si, 29h			; 148E
-	mov word ptr 19h[si], dx	; 1491
-	mov word ptr [si], di		; 1494
+	mov 19h[si], dx			; 1491
+	mov [si], di			; 1494
 	jmps loc_149A			; 1496
 loc_1498:	
 	clc				; 1498
@@ -1875,22 +1875,22 @@ loc_14B4:
 	mov cx, 3			; 14BF
 	rep movsw			; 14C2
 	pop si				; 14C4
-	mov word ptr 19h[di], si	; 14C5
+	mov 19h[di], si			; 14C5
 	pop si				; 14C8
-	mov word ptr [di], si		; 14C9
+	mov [di], si			; 14C9
 	mov si, di			; mov si, di               ; 14CB
 	mov al, dl			; mov al, dl               ; 14CD
 	stc				; 14CF
 loc_14D0:	
 	ret				; 14D0
 rec_queue_write_client:	
-	mov ax, word ptr 4[si]		; 14D1
+	mov ax, 4[si]			; 14D1
 	mov cs:.1515h, ax	; 14D4
 	mov cs:.151bh, di	; 14D8
 	mov cs:.151dh, es	; 14DD
 	jmps loc_14F5			; 14E2
 rec_queue_write_alt:	
-	mov ax, word ptr 2[si]		; 14E4
+	mov ax, 2[si]			; 14E4
 	mov cs:.1515h, ax	; 14E7
 	mov cs:.151bh, bx	; 14EB
 	mov cs:.151dh, ds	; 14F0
@@ -2502,13 +2502,13 @@ loc_24B3:
 	mov cl, 9ah			; BDOS func 154: f_sdataddr (Get SYSDAT Address)
 	int 0e0h			; 24B5
 	mov cs:.saved_stacks, es	; 24B7
-	mov ax, es:word ptr 38h[bx]	; 24BC
+	mov ax, es:38h[bx]		; 24BC
 	mov cs:.saved_ir5_vector, ax	; 24C0
-	mov ax, es:word ptr 3ah[bx]	; 24C4
+	mov ax, es:3ah[bx]		; 24C4
 	mov cs:.saved_ir5_segment, ax	; 24C8
-	mov ax, es:word ptr [bx]	; 24CC
+	mov ax, es:[bx]			; 24CC
 	mov cs:.saved_bdos_vector, ax	; 24CF
-	mov ax, es:word ptr 2[bx]	; 24D3
+	mov ax, es:2[bx]		; 24D3
 	mov cs:.saved_bdos_segment, ax	; 24D7
 	mov es, cs:.saved_ds	; 24DB
 	mov ax, ds			; 24E0
@@ -2545,8 +2545,8 @@ loc_2500:
 	and ch, 0fh			; 252E
 	db 086h, 0e9h			; xchg ch, cl	; xchg cl, ch              ; 2531
 	xor ch, ch			; xor ch, ch               ; 2533
-	mov es:word ptr 6[di], ax	; 2535
-	mov es:word ptr 8[di], cx	; 2539
+	mov es:6[di], ax		; 2535
+	mov es:8[di], cx		; 2539
 	push ds				; 253D
 	mov ax, 0f000h			; 253E
 	mov ds, ax			; 2541
@@ -2564,11 +2564,11 @@ loc_2500:
 	mov ax, ds			; 2566
 	mov cl, 4			; 2568
 	shl ax, cl			; 256A
-	mov es:word ptr 4[di], ax	; 256C
+	mov es:4[di], ax		; 256C
 	mov ax, ds			; 2570
 	mov cl, 0ch			; 2572
 	shr ax, cl			; 2574
-	mov es:word ptr 6[di], ax	; 2576
+	mov es:6[di], ax		; 2576
 	mov ax, 3000h			; 257A
 	mov es, ax			; 257D
 	mov di, 0ffe0h			; 257F
@@ -2577,11 +2577,11 @@ loc_2500:
 	mov ax, ds			; 258D
 	mov cl, 4			; 258F
 	shl ax, cl			; 2591
-	mov es:word ptr 4[di], ax	; 2593
+	mov es:4[di], ax		; 2593
 	mov ax, ds			; 2597
 	mov cl, 0ch			; 2599
 	shr ax, cl			; 259B
-	mov es:word ptr 6[di], ax	; 259D
+	mov es:6[di], ax		; 259D
 	cli				; 25A1
 	xor ax, ax			; xor ax, ax               ; 25A2
 	mov es, ax			; 25A4
@@ -2656,15 +2656,15 @@ loc_261B:
 	mov es, ax			; 2641
 	mov cs:word ptr .scb_command, scb_crc_errs	; 2643
 	mov si, 500h			; 264A
-	mov word ptr 50h[si], cs	; 264D
-	mov word ptr 52h[si], ds	; 2650
-	mov word ptr 54h[si], es	; 2653
-	mov word ptr 56h[si], ss	; 2656
+	mov 50h[si], cs			; 264D
+	mov 52h[si], ds			; 2650
+	mov 54h[si], es			; 2653
+	mov 56h[si], ss			; 2656
 	mov si, 2a0h			; 2659
-	mov word ptr 50h[si], cs	; 265C
-	mov word ptr 52h[si], ds	; 265F
-	mov word ptr 54h[si], es	; 2662
-	mov word ptr 56h[si], ss	; 2665
+	mov 50h[si], cs			; 265C
+	mov 52h[si], ds			; 265F
+	mov 54h[si], es			; 2662
+	mov 56h[si], ss			; 2665
 	mov dx, 270h			; 2668
 	mov cl, 90h			; BDOS func 144: f_createproc (Create Process)
 	int 0e0h			; 266D
@@ -2672,7 +2672,7 @@ loc_261B:
 	cli				; 2670
 	mov si, cs:.1536h	; 2671
 	mov di, cs:.153bh	; 2676
-	mov word ptr 6[si], di		; 267B
+	mov 6[si], di			; 267B
 	mov cs:.scb_cbl_offset, si	; 267E
 	mov cs:byte ptr .1535h, 0	; 2683
 	mov cs:word ptr .1536h, 0	; 2689
@@ -2719,8 +2719,8 @@ calc_20bit_phys_addr:
 	and ch, 0fh			; 26F2
 	db 086h, 0e9h			; xchg ch, cl	; xchg cl, ch              ; 26F5
 	xor ch, ch			; xor ch, ch               ; 26F7
-	mov word ptr 4[di], ax		; 26F9
-	mov word ptr 6[di], cx		; 26FC
+	mov 4[di], ax			; 26F9
+	mov 6[di], cx			; 26FC
 	ret				; 26FF
 loc_2700:	
 setup_xios_call_vector:	
@@ -2728,8 +2728,8 @@ setup_xios_call_vector:
 	mov ax, 3			; 2701
 	int 28h				; 2704
 	pop di				; 2706
-	mov ax, es:word ptr 5[si]	; 2707
-	mov dx, es:word ptr 1[si]	; 270B
+	mov ax, es:5[si]		; 2707
+	mov dx, es:1[si]		; 270B
 	shl dx, 1			; 270F
 	clc				; 2711
 	rcl ax, 1			; 2712
@@ -2737,19 +2737,19 @@ setup_xios_call_vector:
 	inc dx				; 2716
 loc_2717:	
 	mov si, lan_init_ir5_isr	; 2717
-	add ax, word ptr [si]		; 271A
-	mov word ptr [di], ax		; 271C
+	add ax, [si]			; 271A
+	mov [di], ax			; 271C
 	adc dx, word ptr 2[si]		; 271E
-	mov word ptr 2[di], dx		; 2721
+	mov 2[di], dx			; 2721
 	mov ax, 0			; 2724
 	adc ax, word ptr 4[si]		; 2727
-	mov word ptr 4[di], ax		; 272A
+	mov 4[di], ax			; 272A
 	mov ax, ds			; 272D
 	mov es, ax			; 272F
 	ret				; 2731
-	add byte ptr [bx+si], al	; 2732
-	add byte ptr [bx+si], al	; 2734
-	add byte ptr [bx+si], al	; 2736
+	add [bx+si], al			; 2732
+	add [bx+si], al			; 2734
+	add [bx+si], al			; 2736
 
 ; ---------------------------------------------------------------------------
 ; Temporary IR5 ISR during Initialization
@@ -3173,18 +3173,18 @@ loc_3E1B:
 	xor al, al			; xor al, al               ; 3E1C
 	mov di, cs:.timer_short_queue_head	; 3E1E
 loc_3E23:	
-	add al, byte ptr 0bh[di]	; 3E23
+	add al, 0bh[di]			; 3E23
 	cmp word ptr 0ch[di], 0		; 3E26
 	je loc_3E31			; 3E2A
-	mov di, word ptr 0ch[di]	; 3E2C
+	mov di, 0ch[di]			; 3E2C
 	jmps loc_3E23			; 3E2F
 loc_3E31:	
 	mov ah, 3fh			; 3E31
 	sub ah, al			; sub ah, al               ; 3E33
-	mov byte ptr 0bh[si], ah	; 3E35
-	mov word ptr 0eh[si], di	; 3E38
+	mov 0bh[si], ah			; 3E35
+	mov 0eh[si], di			; 3E38
 	mov word ptr 0ch[si], 0		; 3E3B
-	mov word ptr 0ch[di], si	; 3E40
+	mov 0ch[di], si			; 3E40
 	pop di				; 3E43
 loc_3E44:	
 	popf				; 3E44
@@ -3201,24 +3201,24 @@ timer_dequeue_short:
 	je loc_3E96			; 3E57
 	cmp word ptr 0ch[si], 0		; 3E59
 	jne loc_3E69			; 3E5D
-	mov di, word ptr 0eh[si]	; 3E5F
+	mov di, 0eh[si]			; 3E5F
 	mov word ptr 0ch[di], 0		; 3E62
 	jmps loc_3E96			; 3E67
 loc_3E69:	
 	cmp word ptr 0eh[si], 0		; 3E69
 	je loc_3E83			; 3E6D
-	mov al, byte ptr 0bh[si]	; 3E6F
-	mov di, word ptr 0ch[si]	; 3E72
-	add byte ptr 0bh[di], al	; 3E75
-	mov bx, word ptr 0eh[si]	; 3E78
-	mov word ptr 0eh[di], bx	; 3E7B
-	mov word ptr 0ch[bx], di	; 3E7E
+	mov al, 0bh[si]			; 3E6F
+	mov di, 0ch[si]			; 3E72
+	add 0bh[di], al			; 3E75
+	mov bx, 0eh[si]			; 3E78
+	mov 0eh[di], bx			; 3E7B
+	mov 0ch[bx], di			; 3E7E
 	jmps loc_3E96			; 3E81
 loc_3E83:	
-	mov di, word ptr 0ch[si]	; 3E83
+	mov di, 0ch[si]			; 3E83
 	mov cs:.timer_short_queue_head, di	; 3E86
-	mov al, byte ptr 0bh[si]	; 3E8B
-	add byte ptr 0bh[di], al	; 3E8E
+	mov al, 0bh[si]			; 3E8B
+	add 0bh[di], al			; 3E8E
 	mov word ptr 0eh[di], 0		; 3E91
 loc_3E96:	
 	pop bx				; 3E96
@@ -3242,7 +3242,7 @@ loc_3EB6:
 	inc cx				; 3EBC
 	dec cs:byte ptr .timer_short_active	; 3EBD
 	je loc_3EC9			; 3EC2
-	mov si, word ptr 0ch[si]	; 3EC4
+	mov si, 0ch[si]			; 3EC4
 	jmps loc_3EB6			; 3EC7
 loc_3EC9:	
 	mov cs:.timer_short_queue_head, si	; 3EC9
@@ -3275,18 +3275,18 @@ loc_3EFE:
 	xor ax, ax			; xor ax, ax               ; 3EFF
 	mov di, cs:.timer_long_queue_head	; 3F01
 loc_3F06:	
-	add ax, word ptr 5[di]		; 3F06
+	add ax, 5[di]			; 3F06
 	cmp word ptr 7[di], 0		; 3F09
 	je loc_3F14			; 3F0D
-	mov di, word ptr 7[di]		; 3F0F
+	mov di, 7[di]			; 3F0F
 	jmps loc_3F06			; 3F12
 loc_3F14:	
 	mov dx, 1068h			; 3F14
 	sub dx, ax			; sub dx, ax               ; 3F17
-	mov word ptr 5[si], dx		; 3F19
-	mov word ptr 9[si], di		; 3F1C
+	mov 5[si], dx			; 3F19
+	mov 9[si], di			; 3F1C
 	mov word ptr 7[si], 0		; 3F1F
-	mov word ptr 7[di], si		; 3F24
+	mov 7[di], si			; 3F24
 	pop di				; 3F27
 loc_3F28:	
 	popf				; 3F28
@@ -3302,24 +3302,24 @@ timer_dequeue_long:
 	je loc_3F79			; 3F3A
 	cmp word ptr 7[si], 0		; 3F3C
 	jne loc_3F4C			; 3F40
-	mov di, word ptr 9[si]		; 3F42
+	mov di, 9[si]			; 3F42
 	mov word ptr 7[di], 0		; 3F45
 	jmps loc_3F79			; 3F4A
 loc_3F4C:	
 	cmp word ptr 9[si], 0		; 3F4C
 	je loc_3F66			; 3F50
-	mov ax, word ptr 5[si]		; 3F52
-	mov di, word ptr 7[si]		; 3F55
-	add word ptr 5[di], ax		; 3F58
-	mov bx, word ptr 9[si]		; 3F5B
-	mov word ptr 9[di], bx		; 3F5E
-	mov word ptr 7[bx], di		; 3F61
+	mov ax, 5[si]			; 3F52
+	mov di, 7[si]			; 3F55
+	add 5[di], ax			; 3F58
+	mov bx, 9[si]			; 3F5B
+	mov 9[di], bx			; 3F5E
+	mov 7[bx], di			; 3F61
 	jmps loc_3F79			; 3F64
 loc_3F66:	
-	mov di, word ptr 7[si]		; 3F66
+	mov di, 7[si]			; 3F66
 	mov cs:.timer_long_queue_head, di	; 3F69
-	mov ax, word ptr 5[si]		; 3F6E
-	add word ptr 5[di], ax		; 3F71
+	mov ax, 5[si]			; 3F6E
+	add 5[di], ax			; 3F71
 	mov word ptr 9[di], 0		; 3F74
 loc_3F79:	
 	pop di				; 3F79
@@ -3342,7 +3342,7 @@ loc_3F98:
 	inc cx				; 3F9E
 	dec cs:byte ptr .timer_long_hdr	; 3F9F
 	je loc_3FAB			; 3FA4
-	mov si, word ptr 7[si]		; 3FA6
+	mov si, 7[si]			; 3FA6
 	jmps loc_3F98			; 3FA9
 loc_3FAB:	
 	mov cs:.timer_long_queue_head, si	; 3FAB
@@ -3445,7 +3445,7 @@ loc_408F:
 	jmps loc_40C1			; 40B2
 loc_40B4:	
 	mov si, cs:.1532h	; 40B4
-	mov word ptr 4[si], bx		; 40B9
+	mov 4[si], bx			; 40B9
 	mov cs:.1532h, bx	; 40BC
 loc_40C1:	
 	test word ptr 2[bx], 8000h	; 40C1
@@ -3453,12 +3453,12 @@ loc_40C1:
 	mov bx, 0			; 40C8
 	jmps loc_40F6			; 40CB
 loc_40CD:	
-	mov bx, word ptr 4[bx]		; 40CD
+	mov bx, 4[bx]			; 40CD
 	jmps loc_408F			; 40D0
 loc_40D2:	
 	inc cs:word ptr .153fh		; 40D2
-	mov si, word ptr 4[bx]		; 40D7
-	mov ax, word ptr 2[bx]		; 40DA
+	mov si, 4[bx]			; 40D7
+	mov ax, 2[bx]			; 40DA
 	push ds				; 40DD
 	push bx				; 40DE
 	mov word ptr [bx], 0ffh		; 40DF
@@ -3489,7 +3489,7 @@ loc_411A:
 	or cs:word ptr .scb_status, 0010h	; 412A
 	mov si, cs:.1536h	; 4131
 	mov di, cs:.153bh	; 4136
-	mov word ptr 6[si], di		; 413B
+	mov 6[si], di			; 413B
 	mov cs:.scb_cbl_offset, si	; 413E
 	mov cs:byte ptr .1535h, 0	; 4143
 	mov cs:word ptr .1536h, 0	; 4149
@@ -3529,7 +3529,7 @@ isr_ack_int29:
 	jne loc_41AB			; 41A6
 	jmp loc_4236			; 41A8
 loc_41AB:	
-	mov di, word ptr 6[bx]		; 41AB
+	mov di, 6[bx]			; 41AB
 	cmp di, -1			; 41AE
 	je loc_41FD			; 41B1
 	cmp cs:byte ptr .153ah, 0	; 41B3
@@ -3539,7 +3539,7 @@ loc_41AB:
 loc_41C2:	
 	mov si, cs:.153dh	; 41C2
 	and word ptr 8[si], 7fffh	; 41C7
-	mov word ptr 2[si], di		; 41CC
+	mov 2[si], di			; 41CC
 loc_41CF:	
 	inc cs:byte ptr .153ah		; 41CF
 loc_41D4:	
@@ -3549,7 +3549,7 @@ loc_41D4:
 	jne loc_41EF			; 41DF
 	inc cs:byte ptr .153ah		; 41E1
 	mov word ptr [di], 0		; 41E6
-	mov di, word ptr 2[di]		; 41EA
+	mov di, 2[di]			; 41EA
 	jmps loc_41D4			; 41ED
 loc_41EF:	
 	mov word ptr [di], 0		; 41EF
@@ -3568,7 +3568,7 @@ loc_41FD:
 loc_4224:	
 	mov si, cs:.1538h	; 4224
 	mov word ptr 2[si], 0		; 4229
-	mov word ptr 4[si], bx		; 422E
+	mov 4[si], bx			; 422E
 	mov cs:.1538h, bx	; 4231
 loc_4236:	
 	pop ds				; 4236
@@ -3619,14 +3619,14 @@ sap_lookup_connection:
 	mov cx, 4bh			; 42ED
 	mul cx				; 42F0
 	add di, ax			; add di, ax               ; 42F2
-	cmp word ptr 7[di], si		; 42F4
+	cmp 7[di], si			; 42F4
 	jne loc_4301			; 42F7
 	mov si, di			; mov si, di               ; 42F9
 	add si, 7			; 42FB
 	clc				; 42FE
 	jmps loc_430F			; 42FF
 loc_4301:	
-	cmp word ptr 29h[di], si	; 4301
+	cmp 29h[di], si			; 4301
 	jne loc_430E			; 4304
 	mov si, di			; mov si, di               ; 4306
 	add si, 29h			; 4308
@@ -3639,16 +3639,16 @@ loc_430F:
 	ret				; 4310
 loc_4311:	
 sap_increment_tx_seq:	
-	mov al, byte ptr 6[si]		; 4311
+	mov al, 6[si]			; 4311
 	cmp al, 0feh			; 4314
 	je loc_431B			; 4316
 	inc byte ptr 6[si]		; 4318
 loc_431B:	
-	mov byte ptr 10h[si], al	; 431B
+	mov 10h[si], al			; 431B
 	mov es, cs:.saved_ds	; 431E
 	mov al, 5			; 4323
 	stosb				; 4325
-	mov al, byte ptr [si]		; 4326
+	mov al, [si]			; 4326
 	push si				; 4328
 	mov si, lan_multicast_table	; 4329
 	cmp al, 8			; 432C
@@ -3663,7 +3663,7 @@ loc_433C:
 	mov cx, 3			; 433C
 	rep movsw			; 433F
 	pop si				; 4341
-	mov ax, word ptr 9[si]		; 4342
+	mov ax, 9[si]			; 4342
 	stosw				; 4345
 	mov ax, si			; mov ax, si               ; 4346
 	add ax, 000Bh			; 4348
@@ -3685,7 +3685,7 @@ sap_deliver_confirm_success:
 	stosb				; 4364
 	mov ax, si			; mov ax, si               ; 4365
 	stosw				; 4367
-	mov al, byte ptr 11h[si]	; 4368
+	mov al, 11h[si]			; 4368
 	stosb				; 436B
 	mov byte ptr 21h[si], 1		; 436C
 	push si				; 4370
@@ -3696,9 +3696,9 @@ sap_deliver_confirm_success:
 loc_4377:	
 sap_deliver_indication_event:	
 	les di, 15h[si]			; 4377
-	mov bx, word ptr [si]		; 437A
-	mov al, byte ptr 6[bx]		; 437C
-	mov es:byte ptr 5[di], al	; 437F
+	mov bx, [si]			; 437A
+	mov al, 6[bx]			; 437C
+	mov es:5[di], al		; 437F
 	mov di, 151fh			; 4383
 	mov es, cs:.saved_ds	; 4386
 	mov al, 4			; 438B
@@ -3720,8 +3720,8 @@ sap_build_disconnect_ind:
 	push bx				; 43A6
 	mov bx, 151fh			; 43A7
 	mov byte ptr 0ah[bx], 2		; 43AA
-	mov byte ptr 0bh[bx], al	; 43AE
-	mov byte ptr 0ch[bx], ah	; 43B1
+	mov 0bh[bx], al			; 43AE
+	mov 0ch[bx], ah			; 43B1
 	jmp loc_43CB			; 43B4
 loc_43B7:	
 sap_build_connect_ind:	
@@ -3729,9 +3729,9 @@ sap_build_connect_ind:
 	push bx				; 43BA
 	mov bx, 151fh			; 43BB
 	mov byte ptr 0ah[bx], 4		; 43BE
-	mov byte ptr 0bh[bx], ah	; 43C2
-	mov al, byte ptr 4[si]		; 43C5
-	mov byte ptr 0ch[bx], al	; 43C8
+	mov 0bh[bx], ah			; 43C2
+	mov al, 4[si]			; 43C5
+	mov 0ch[bx], al			; 43C8
 loc_43CB:	
 	push si				; 43CB
 	push di				; 43CC
@@ -3760,11 +3760,11 @@ sap_init_indication_header:
 	pop di				; 43F2
 	pop es				; 43F3
 	pop si				; 43F4
-	mov al, es:byte ptr 1[di]	; 43F5
+	mov al, es:1[di]		; 43F5
 	mov bx, 151fh			; 43F9
-	mov byte ptr 7[bx], al		; 43FC
-	mov al, es:byte ptr [di]	; 43FF
-	mov byte ptr 8[bx], al		; 4402
+	mov 7[bx], al			; 43FC
+	mov al, es:[di]			; 43FF
+	mov 8[bx], al			; 4402
 	mov byte ptr 9[bx], 3		; 4405
 	pop bx				; 4409
 	pop ax				; 440A
@@ -3801,7 +3801,7 @@ loc_441E:
 	ret				; 442F
 loc_4430:	
 get_remote_conn_index:	
-	mov ax, word ptr 19h[si]	; 4430
+	mov ax, 19h[si]			; 4430
 	sub ax, 1545h			; 4433
 	xor dx, dx			; xor dx, dx               ; 4436
 	mov cx, 4bh			; 4438
