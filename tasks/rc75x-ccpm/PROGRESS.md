@@ -1106,3 +1106,23 @@ Samtlige anonyme `sub_...` rutiner i de centrale RSP-moduler er nu fuldt identif
     - **Verifikation**:
       * `./tasks/rc75x-ccpm/build_all.sh` afviklet: Samtlige 7 RSP'er, begge XIOS-varianter og `CCPM1.SYS` opretholder **100% byte-match (0 bytes diff)** mod distributionsbinærerne.
 
+17. **Kildekoderekonstruktion i Intel PL/M-86 og Compiler-Arkitektur (2026-11-28)**:
+    - **Genoprettelse af VOUT.PLM og PIN.PLM**:
+      * `VOUT` og `PIN` er blevet kildekodemæssigt rekonstrueret i autentisk Intel PL/M-86 (`tasks/rc75x-ccpm/rc/rc759/rsp/vout/VOUT.PLM` og `tasks/rc75x-ccpm/rc/rc759/rsp/pin/PIN.PLM`).
+      * Alle nødvendige PL/M include-filer (`.lit`) er oprettet under `tasks/rc75x-ccpm/rc/rc759/include/` (`copyrt.lit`, `comlit.lit`, `qd.lit`, `mfunc.lit`, `mxfunc.lit`, `fcb.lit`, `sd.lit`, `vccb.lit`, `proces.lit`, `sdpin.lit`).
+      * Begge kilder kompilerer fejlfrit (0 errors) under `emu2` med Intel PL/M-86 v3.30 (`cpm86-crossdev/share/intel/plm86.exe`).
+    - **Afklaring af Historisk Compiler-Arkitektur**:
+      * **Digital Researchs oprindelige miljø (april 1983)**: DRI benyttede **Intel PL/M-86 v1.0** som krydskompiler på DEC VAX/VMS (`VAX/VMS PL/M-86 V1.0 COMPILATION OF MODULE VOUT`, med `PLM86 VOUT.PLM OPTIMIZE(3) DEBUG XREF`).
+      * **Hvorfor `PLM86.CMD` ikke findes**: PL/M-86 var Intels proprietære sprog; DRI solgte PL/I-86, men aldrig PL/M-86 til CP/M-86. Intel udgav det kun til ISIS-II, VAX/VMS og senere MS-DOS.
+      * **7 bytes delta i VOUT (v1.0 vs v3.30)**: Intel PL/M-86 v1.0 genererede `mov ax, 0` (`B8 00 00` – 3 bytes), mens v2.7/v3.30 indførte en fast peephole-optimering i `OPTIMIZE(2/3)` der udsender `xor ax, ax` (`31 C0` – 2 bytes). I `VOUT.PLM` er der præcis 7 forekomster, hvilket sparer 7 bytes (1.703 bytes vs. 1.710 bytes). Compileren tilbyder intet `NOPEEPHOLE`-flag til at deaktivere individuelle regler.
+    - **Regnecentralens Hardwaretilpasninger i PL/M-kilden**:
+      * `VOUT.PLM`: Præcis 1 linjes forskel fra DRIs standard: `call pxios1(mx$upstatus, 0, ccb.pc);` i stedet for `0, 0` for at videregive fysisk konsolindeks.
+      * `PIN.PLM`: Præcis 3 ændringer: `cnmode word` variabel, `get$cons$mode` procedure (PXIOS funk. 30) og konsolmode-validering i `switch`: `if low(cnmode) > 0fh then return;`.
+    - **Dual-Source Strategi og Fremtidige Builds**:
+      * `VOUT.A86` og `PIN.A86` bibeholdes i testkæden som deterministiske 100% byte-match orakler mod de originale 1983-disketter.
+      * `VOUT.PLM` og `PIN.PLM` er de primære, kanoniske kildetekster til videreudvikling.
+      * Til fremtidige builds, når vi ændrer på kildeteksten (f.eks. til RC750 Partner eller driverudvidelser), er 100% byte-match mod 1983-disketterne ikke længere et krav eller forventet.
+    - **Verifikation**:
+      * `./tasks/rc75x-ccpm/build_all.sh` afviklet: Samtlige XIOS-varianter, alle 7 RSP'er og `CCPM1.SYS` opretholder **100% byte-match (0 bytes diff)**.
+
+

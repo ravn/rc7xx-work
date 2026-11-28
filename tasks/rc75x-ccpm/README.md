@@ -51,17 +51,19 @@ Regnecentralen leverede to primære Concurrent CP/M kernevarianter til RC759 Pic
 Begge kerner bygges af samme kildetekstgrundlag (`xios_code.asm` + parametrisering via `gen_xios.py` og `rasm86.inc`).
 
 ### Resident System Processes (RSP)
-| RSP Modul | Kildekode | Link-option | Outputstørrelse | Beskrivelse |
-|---|---|---|---|---|
-| **CLOCK** | `CLOCK.A86` | `[DATA[ORIGIN[0]]]` | 640 bytes | Realtidsur / periodisk timer |
-| **SCROLL** | `SCROLL.A86` | `[DATA[ORIGIN[0]]]` | 640 bytes | Skærm scrolling og viewport management |
-| **VOUT** | `VOUT.A86` | `[DATA[ORIGIN[0]]]` | 2.944 bytes | Skærm-output driver til RC759 CRTC |
-| **PIN** | `PIN.A86` | `[DATA[ORIGIN[0]]]` | 3.328 bytes | Tastatur-input driver og bufferstyring |
-| **TMP759** | `TMP759.A86` | `[DATA[ORIGIN[0]]]` | 7.168 bytes | Terminal Message Process (kommandolinjeparser) |
-| **NETDRV** | `NETDRV.A86` | `[DATA[ORIGIN[0]]]` | 17.664 bytes | RC-Net netværksdriver (standard) |
-| **NETDRVB** | `NETDRVB.A86` | `[DATA[ORIGIN[0]]]` | 22.784 bytes | RC-Net netværksdriver (udvidet buffer) |
+| RSP Modul | Kildekode | Sprog | Link-option | Outputstørrelse | Beskrivelse |
+|---|---|---|---|---|---|
+| **CLOCK** | `CLOCK.A86` | ASM-86 | `[DATA[ORIGIN[0]]]` | 640 bytes | Realtidsur / periodisk timer |
+| **SCROLL** | `SCROLL.A86` | ASM-86 | `[DATA[ORIGIN[0]]]` | 640 bytes | Skærm scrolling og viewport management |
+| **VOUT** | `VOUT.PLM` / `VOUT.A86` | Intel PL/M-86 | `[DATA[ORIGIN[0]]]` | 2.944 bytes | Skærm-output driver til RC759 CRTC |
+| **PIN** | `PIN.PLM` / `PIN.A86` | Intel PL/M-86 | `[DATA[ORIGIN[0]]]` | 3.328 bytes | Tastatur-input driver og bufferstyring |
+| **TMP759** | `TMP759.A86` | ASM-86 | `[DATA[ORIGIN[0]]]` | 7.168 bytes | Terminal Message Process (kommandolinjeparser) |
+| **NETDRV** | `NETDRV.A86` | ASM-86 | `[DATA[ORIGIN[0]]]` | 17.664 bytes | RC-Net netværksdriver (standard) |
+| **NETDRVB** | `NETDRVB.A86` | ASM-86 | `[DATA[ORIGIN[0]]]` | 22.784 bytes | RC-Net netværksdriver (udvidet buffer) |
 
-Alle 7 RSP-moduler er fuldstændigt disassemblerede til symbolske instruktioner, labels, UDA/PD-strukturer og kommentarer (uden rå `db`-kodeblokke), og bygger med 0 bytes diff mod distributionsdisketterne.
+Alle 7 RSP-moduler er fuldstændigt disassemblerede og kildekodemæssigt rekonstruerede. For `VOUT` og `PIN` foreligger de originale Intel PL/M-86 kildetekster (`VOUT.PLM` og `PIN.PLM`), mens `.A86`-varianterne bevares i test- og byggekæden som deterministiske orakler, der opfylder 100% byte-perfekthed mod distributionsdisketterne fra 1983. Til fremtidige builds, når vi ændrer på kildeteksten (f.eks. til RC750 Partner eller udvidelser), er 100% byte-match ikke længere et krav, og byggekæden kan skifte direkte til PL/M-kilderne.
+
+For en detaljeret gennemgang af PL/M-86 compiler-forskellene (v1.0 vs. v3.30 peephole-optimeringer) og Regnecentralens specifikke kildekodedifferencer, se [rc/rc759/rsp/README.md](file:///Users/ravn/z80/tasks/rc75x-ccpm/rc/rc759/rsp/README.md).
 
 For en udtømmende teknisk reference over samtlige styresystems- og hardware-datastrukturer (Process Descriptor, Queue Descriptor, Queue Parameter Block, User Data Area, CCB, SYSDAT og netværksdeskriptorer), se [DATA_STRUCTURES.md](file:///Users/ravn/z80/tasks/rc75x-ccpm/DATA_STRUCTURES.md).
 

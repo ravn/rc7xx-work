@@ -185,6 +185,47 @@ tmp_net_error_table		equ	1333h		; Tabel over RC-Net fejlbesked-strenge
 tmp_cmd_name_table		equ	15f3h		; Tabel over 8-tegns kommandonavne
 tmp_cmd_dispatch_table		equ	16a4h		; Springtabel for kommandoer
 decimal_divisors		equ	03f0h		; Tabel over tier-potenser (1000, 100, 10)
+sysdat_segment_base		equ	0000h		; Offset 0000h: SYSDAT segmentreference
+rsp_ncopies		equ	0004h		; Offset 0004h: RSP header ncopies
+pd_default_con_id	equ	001bh		; Offset 001Bh: PD konsol-id offset (Tmp 0 -> 0)
+uda_banner_seg		equ	0040h		; Offset 0040h: UDA startbanner segment
+sysdat_srchdisk		equ	004bh		; Offset 004Bh: SYSDAT soegedrev
+sysdat_max_mem		equ	004ch		; Offset 004Ch: SYSDAT maks hukommelse pr proces
+uda_banner_off		equ	0078h		; Offset 0078h: UDA startbanner offset
+sysdat_num_drives	equ	0083h		; Offset 0083h: SYSDAT antal drev
+tmp_batch_flag		equ	0140h		; Offset 0140h: Batch-flag
+tmp_con_mode		equ	0149h		; Offset 0149h: Konsoltilstand (50h/0)
+tmp_col_cnt		equ	01cdh		; Offset 01CDh: DIR kolonne-taeller
+tmp_attr_filter		equ	01ceh		; Offset 01CEh: DIR attributfilter
+tmp_user_num		equ	01cfh		; Offset 01CFh: DIR brugernummer
+tmp_cmd_ptr		equ	01d0h		; Offset 01D0h: Kommandolinje-peger
+tmp_mode_flag		equ	01d2h		; Offset 01D2h: Menu/batch tilstand
+tmp_batch_active	equ	01d3h		; Offset 01D3h: Batch aktiv flag
+tmp_cmd_len		equ	01d5h		; Offset 01D5h: Kommandolinje laengde
+tmp_cmd_buf		equ	01d6h		; Offset 01D6h: Kommandolinje buffer
+tmp_exec_flag		equ	0259h		; Offset 0259h: Eksekveringsflag
+tmp_param_ptr		equ	025ah		; Offset 025Ah: Parameterpeger
+tmp_saved_ds		equ	0262h		; Offset 0262h: Gemt DS segment
+tmp_startup_char	equ	0293h		; Offset 0293h: Konsoltegn i STARTUP x
+tmp_drive_wildcard	equ	02aeh		; Offset 02AEh: Drev wildcard (?)
+tmp_default_drive	equ	02afh		; Offset 02AFh: Standard drev
+tmp_dev_src		equ	02b0h		; Offset 02B0h: Kilde-enhed
+tmp_dev_dst		equ	02b1h		; Offset 02B1h: Maal-enhed
+tmp_parse_flag		equ	02bfh		; Offset 02BFh: Parserflag
+tmp_input_q_char	equ	035dh		; Offset 035Dh: Konsoltegn i input-koe Tmp p
+tmp_disp_q_char		equ	03ebh		; Offset 03EBh: Konsoltegn i display-koe Tmp d
+tmp_banner_num		equ	03f8h		; Offset 03F8h: Banner konsolnummer ciffer
+tmp_banner_space	equ	03f9h		; Offset 03F9h: Banner mellemrumstegn
+tmp_mem_limit		equ	0410h		; Offset 0410h: Hukommelsesgraense i paragraffer
+tmp_screen_mode		equ	0412h		; Offset 0412h: Skaermtilstand flag
+tmp_net_state		equ	0413h		; Offset 0413h: Netvaerkstilstand
+tmp_station_id		equ	041eh		; Offset 041Eh: Eget stationsnummer
+tmp_net_flag		equ	041fh		; Offset 041Fh: Netvaerksflag
+tmp_net_unit		equ	0420h		; Offset 0420h: Netvaerksenhed
+tmp_name_type		equ	0444h		; Offset 0444h: Navnetype
+tmp_src_unit		equ	0445h		; Offset 0445h: Kildeenhed
+tmp_dst_unit		equ	044eh		; Offset 044Eh: Maalenhed
+tmp_prompt_char		equ	15e5h		; Offset 15E5h: Kommando prompt tegn (>)
 cseg
 ; ===========================================================================
 ; RSP 1: TMP759 ÃÂ¢ÃÂÃÂ Terminal Message Processor (Piccoline CLI / kommandofortolker)
@@ -214,13 +255,13 @@ rsp_tmp759_start:
 
 loc_0FD44:				; 0FD44
 	call bdos_call			; 0FD44  eksekver BDOS 45
-	mov dl, .4			; 0FD47  hent konsolnummer fra procesheader
+	mov dl, .rsp_ncopies			; 0FD47  hent konsolnummer fra procesheader
 	call bdos_attach_console	; 0FD4B  BDOS 148: Tilknyt konsol
 	call bdos_attach_list		; 0FD4E  BDOS 162: Tilknyt printer/liste
 	push ds				; 0FD51  0x1E
-	mov ds, .0			; 0FD52  hent UDA segment
-	mov dx, .78h			; 0FD56  boot banner offset
-	mov ds, .40h			; 0FD5A  boot banner segment
+	mov ds, .sysdat_segment_base			; 0FD52  hent UDA segment
+	mov dx, .uda_banner_off			; 0FD56  boot banner offset
+	mov ds, .uda_banner_seg			; 0FD5A  boot banner segment
 	call print_string		; 0FD5E  udskriv startbanner
 	pop ds				; 0FD61  0x1F
 	call bdos_detach_console	; 0FD62  BDOS 147: Frigiv konsol
@@ -232,10 +273,10 @@ loc_0FD44:				; 0FD44
 	call bdos_call			; 0FD71  0xE8, 0xAF, 0x0E
 
 ; Tilpas skabeloner med konsolnummer ('0'..'3')
-	mov al, .1bh			; 0FD74  konsol-id i PD ("Tmp 0" -> '0')
-	mov .293h, al			; 0FD77  indsÃÂÃÂ¦t i "STARTUP x  " -> "STARTUP 0  "
-	mov .35dh, al			; 0FD7A  indsÃÂÃÂ¦t i input-kÃÂÃÂ¸ "Tmp     p"
-	mov .3ebh, al			; 0FD7D  indsÃÂÃÂ¦t i display-kÃÂÃÂ¸ "Tmp     d"
+	mov al, .pd_default_con_id			; 0FD74  konsol-id i PD ("Tmp 0" -> '0')
+	mov .tmp_startup_char, al			; 0FD77  indsÃÂÃÂ¦t i "STARTUP x  " -> "STARTUP 0  "
+	mov .tmp_input_q_char, al			; 0FD7A  indsÃÂÃÂ¦t i input-kÃÂÃÂ¸ "Tmp     p"
+	mov .tmp_disp_q_char, al			; 0FD7D  indsÃÂÃÂ¦t i display-kÃÂÃÂ¸ "Tmp     d"
 
 ; ForespÃÂÃÂ¸rg hardware-konfiguration via XIOS INT 28h
 	mov ax, 4			; 0FD80  XIOS func 4: Hent skÃÂÃÂ¦rmopsÃÂÃÂ¦tning
@@ -244,14 +285,14 @@ loc_0FD44:				; 0FD44
 	mov ax, 3			; 0FD8A  XIOS func 3: Hent systemstatus
 	int 28h				; 0FD8D  kald Piccoline BIOS
 	mov al, es:cfg_net_attr[si]		; 0FD8F  hent netvÃÂÃÂ¦rksattribut
-	mov .413h, al			; 0FD93  gem netvÃÂÃÂ¦rkstilstand
+	mov .tmp_net_state, al			; 0FD93  gem netvÃÂÃÂ¦rkstilstand
 	je loc_0FD9D			; 0FD96  0x74, 0x05
-	mov byte ptr .413h, 0ffh	; 0FD98  marker netvÃÂÃÂ¦rk deaktiveret
+	mov byte ptr .tmp_net_state, 0ffh	; 0FD98  marker netvÃÂÃÂ¦rk deaktiveret
 
 loc_0FD9D:				; 0FD9D
 	mov al, es:cfg_net_status[si]		; 0FD9D  0x26, 0x8A, 0x44, 0x1D
-	mov .41eh, al			; 0FDA1  0xA2, 0x1E, 0x04
-	mov cl, .1bh			; 0FDA4  0x8A, 0x0E, 0x1B, 0x00
+	mov .tmp_station_id, al			; 0FDA1  0xA2, 0x1E, 0x04
+	mov cl, .pd_default_con_id			; 0FDA4  0x8A, 0x0E, 0x1B, 0x00
 	sub cl, 30h			; 0FDA8  0x80, 0xE9, 0x30
 	mov al, 1			; 0FDAB  0xB0, 0x01
 	shl al, cl			; 0FDAD  0xD2, 0xE0
@@ -265,8 +306,8 @@ loc_0FD9D:				; 0FD9D
 
 loc_0FDC2:				; 0FDC2
 	call clear_fcb_name_buffer	; 0FDC2  0xE8, 0x66, 0x0C
-	mov al, .413h			; 0FDC5  0xA0, 0x13, 0x04
-	mov .2afh, al			; 0FDC8  0xA2, 0xAF, 0x02
+	mov al, .tmp_net_state			; 0FDC5  0xA0, 0x13, 0x04
+	mov .tmp_default_drive, al			; 0FDC8  0xA2, 0xAF, 0x02
 	mov cx, 5			; 0FDCB  0xB9, 0x05, 0x00
 
 loc_0FDCE:				; 0FDCE
@@ -288,12 +329,12 @@ loc_0FDCE:				; 0FDCE
 
 loc_0FDED:				; 0FDED
 	push ds				; 0FDED  0x1E
-	mov ds, .0			; 0FDEE  0x8E, 0x1E, 0x00, 0x00
-	mov dl, .4bh			; 0FDF2  0x8A, 0x16, 0x4B, 0x00
+	mov ds, .sysdat_segment_base			; 0FDEE  0x8E, 0x1E, 0x00, 0x00
+	mov dl, .sysdat_srchdisk			; 0FDF2  0x8A, 0x16, 0x4B, 0x00
 	pop ds				; 0FDF6  0x1F
 	call bdos_select_disk		; 0FDF7  0xE8, 0xEE, 0x0D
 	call print_crlf			; 0FDFA  0xE8, 0xA6, 0x0D
-	cmp byte ptr .412h, 0ffh	; 0FDFD  0x80, 0x3E, 0x12, 0x04, 0xFF
+	cmp byte ptr .tmp_screen_mode, 0ffh	; 0FDFD  0x80, 0x3E, 0x12, 0x04, 0xFF
 	jne loc_0FE11			; 0FE02  0x75, 0x0D
 	call bdos_get_disk		; 0FE04  0xE8, 0xE6, 0x0D
 	call with_selected_disk		; 0FE07  0xE8, 0x53, 0x05
@@ -341,7 +382,7 @@ loc_0FE57:				; 0FE57
 	call bdos_call			; 0FE5C  0xE8, 0xC4, 0x0D
 	test al, al			; 0FE5F  0x84, 0xC0
 	jne loc_0FE71			; 0FE61  0x75, 0x0E
-	mov .262h, ds			; 0FE63  0x8C, 0x1E, 0x62, 0x02
+	mov .tmp_saved_ds, ds			; 0FE63  0x8C, 0x1E, 0x62, 0x02
 	mov dx, PORT_PRN_CTRL		; 0FE67  0xBA, 0x60, 0x02
 	mov cl, 6fh			; BDOS func 111: f_prt_block (Print Block)
 	call bdos_call			; 0FE6C  0xE8, 0xB4, 0x0D
@@ -387,7 +428,7 @@ loc_0FE7F:				; 0FE7F
 	sub di, 14ah			; 0FEC3  0x81, 0xEF, 0x4A, 0x01
 	mov ax, di			; 0FEC7  mov ax, di
 	dec ax				; 0FEC9  0x48
-	mov .149h, al			; 0FECA  0xA2, 0x49, 0x01
+	mov .tmp_con_mode, al			; 0FECA  0xA2, 0x49, 0x01
 	mov dx, 16d0h			; 0FECD  0xBA, 0xD0, 0x16
 	call print_cs_string		; 0FED0  0xE8, 0xD3, 0x0C
 	mov dx, 14ah			; 0FED3  0xBA, 0x4A, 0x01
@@ -411,13 +452,13 @@ loc_0FEDC:				; 0FEDC
 	rep stosw			; 0FEF3  0xF3, 0xAB
 	pop di				; 0FEF5  0x5F
 	mov bx, 14ah			; 0FEF6  0xBB, 0x4A, 0x01
-	mov si, .1d0h			; 0FEF9  0x8B, 0x36, 0xD0, 0x01
-	mov dl, .149h			; 0FEFD  0x8A, 0x16, 0x49, 0x01
+	mov si, .tmp_cmd_ptr			; 0FEF9  0x8B, 0x36, 0xD0, 0x01
+	mov dl, .tmp_con_mode			; 0FEFD  0x8A, 0x16, 0x49, 0x01
 	xor dh, dh			; 0FF01  xor dh, dh
 	xor cx, cx			; 0FF03  xor cx, cx
 	cmp dx, si			; 0FF05  cmp dx, si
 	jne loc_0FF13			; 0FF07  0x75, 0x0A
-	mov byte ptr .1d3h, 0		; 0FF09  0xC6, 0x06, 0xD3, 0x01, 0x00
+	mov byte ptr .tmp_batch_active, 0		; 0FF09  0xC6, 0x06, 0xD3, 0x01, 0x00
 	call read_cmd_input		; 0FF0E  0xE8, 0x15, 0x0D
 	jmps loc_0FEDC			; 0FF11  0xEB, 0xC9
 
@@ -426,15 +467,15 @@ loc_0FF13:				; 0FF13
 	je loc_0FF3A			; 0FF15  0x74, 0x23
 	mov al, [bx + si]		; 0FF17  0x8A, 0x00
 	inc si				; 0FF19  0x46
-	inc word ptr .1d0h		; 0FF1A  0xFF, 0x06, 0xD0, 0x01
+	inc word ptr .tmp_cmd_ptr		; 0FF1A  0xFF, 0x06, 0xD0, 0x01
 	cmp al, 2fh			; 0FF1E  0x3C, 0x2F
 	jne loc_0FF36			; 0FF20  0x75, 0x14
 	cmp dx, si			; 0FF22  cmp dx, si
 	je loc_0FF36			; 0FF24  0x74, 0x10
 	cmp byte ptr [bx+si], 2fh	; 0FF26  0x80, 0x38, 0x2F
 	jne loc_0FF36			; 0FF29  0x75, 0x0B
-	mov byte ptr .1d3h, 0ffh	; 0FF2B  0xC6, 0x06, 0xD3, 0x01, 0xFF
-	inc word ptr .1d0h		; 0FF30  0xFF, 0x06, 0xD0, 0x01
+	mov byte ptr .tmp_batch_active, 0ffh	; 0FF2B  0xC6, 0x06, 0xD3, 0x01, 0xFF
+	inc word ptr .tmp_cmd_ptr		; 0FF30  0xFF, 0x06, 0xD0, 0x01
 	jmps loc_0FF3A			; 0FF34  0xEB, 0x04
 
 loc_0FF36:				; 0FF36
@@ -443,17 +484,17 @@ loc_0FF36:				; 0FF36
 	jmps loc_0FF13			; 0FF38  0xEB, 0xD9
 
 loc_0FF3A:				; 0FF3A
-	mov .1d5h, cl			; 0FF3A  0x88, 0x0E, 0xD5, 0x01
-	cmp byte ptr .259h, 0		; 0FF3E  0x80, 0x3E, 0x59, 0x02, 0x00
+	mov .tmp_cmd_len, cl			; 0FF3A  0x88, 0x0E, 0xD5, 0x01
+	cmp byte ptr .tmp_exec_flag, 0		; 0FF3E  0x80, 0x3E, 0x59, 0x02, 0x00
 	je loc_0FF4D			; 0FF43  0x74, 0x08
-	mov byte ptr .259h, 0		; 0FF45  0xC6, 0x06, 0x59, 0x02, 0x00
+	mov byte ptr .tmp_exec_flag, 0		; 0FF45  0xC6, 0x06, 0x59, 0x02, 0x00
 	call print_crlf			; 0FF4A  0xE8, 0x56, 0x0C
 
 loc_0FF4D:				; 0FF4D
-	lea bx, .1d6h			; 0FF4D  0x8D, 0x1E, 0xD6, 0x01
+	lea bx, .tmp_cmd_buf			; 0FF4D  0x8D, 0x1E, 0xD6, 0x01
 
 loc_0FF51:				; 0FF51
-	cmp byte ptr .1d5h, 0		; 0FF51  0x80, 0x3E, 0xD5, 0x01, 0x00
+	cmp byte ptr .tmp_cmd_len, 0		; 0FF51  0x80, 0x3E, 0xD5, 0x01, 0x00
 	je loc_0FFA9			; 0FF56  0x74, 0x51
 	cmp byte ptr [bx], 20h		; 0FF58  0x80, 0x3F, 0x20
 	je loc_0FF62			; 0FF5B  0x74, 0x05
@@ -462,17 +503,17 @@ loc_0FF51:				; 0FF51
 
 loc_0FF62:				; 0FF62
 	inc bx				; 0FF62  0x43
-	dec byte ptr .1d5h		; 0FF63  0xFE, 0x0E, 0xD5, 0x01
+	dec byte ptr .tmp_cmd_len		; 0FF63  0xFE, 0x0E, 0xD5, 0x01
 	jmps loc_0FF51			; 0FF67  0xEB, 0xE8
 
 loc_0FF69:				; 0FF69
-	lea ax, .1d6h			; 0FF69  0x8D, 0x06, 0xD6, 0x01
+	lea ax, .tmp_cmd_buf			; 0FF69  0x8D, 0x06, 0xD6, 0x01
 	cmp ax, bx			; 0FF6D  cmp ax, bx
 	je loc_0FF82			; 0FF6F  0x74, 0x11
 	push ds				; 0FF71  0x1E
 	pop es				; 0FF72  0x07
 	xor ch, ch			; 0FF73  xor ch, ch
-	mov cl, .1d5h			; 0FF75  0x8A, 0x0E, 0xD5, 0x01
+	mov cl, .tmp_cmd_len			; 0FF75  0x8A, 0x0E, 0xD5, 0x01
 	mov di, ax			; 0FF79  mov di, ax
 	mov si, bx			; 0FF7B  mov si, bx
 	cld				; 0FF7D  0xFC
@@ -480,14 +521,14 @@ loc_0FF69:				; 0FF69
 	mov bx, ax			; 0FF80  mov bx, ax
 
 loc_0FF82:				; 0FF82
-	mov al, .1d5h			; 0FF82  0xA0, 0xD5, 0x01
+	mov al, .tmp_cmd_len			; 0FF82  0xA0, 0xD5, 0x01
 	xor ah, ah			; 0FF85  xor ah, ah
 	add ax, bx			; 0FF87  add ax, bx
 	dec ax				; 0FF89  0x48
 	mov di, ax			; 0FF8A  mov di, ax
 
 loc_0FF8C:				; 0FF8C
-	cmp byte ptr .1d5h, 0		; 0FF8C  0x80, 0x3E, 0xD5, 0x01, 0x00
+	cmp byte ptr .tmp_cmd_len, 0		; 0FF8C  0x80, 0x3E, 0xD5, 0x01, 0x00
 	je loc_0FFA9			; 0FF91  0x74, 0x16
 	cmp byte ptr [di], 20h		; 0FF93  0x80, 0x3D, 0x20
 	je loc_0FF9D			; 0FF96  0x74, 0x05
@@ -495,7 +536,7 @@ loc_0FF8C:				; 0FF8C
 	jne loc_0FFA4			; 0FF9B  0x75, 0x07
 
 loc_0FF9D:				; 0FF9D
-	dec byte ptr .1d5h		; 0FF9D  0xFE, 0x0E, 0xD5, 0x01
+	dec byte ptr .tmp_cmd_len		; 0FF9D  0xFE, 0x0E, 0xD5, 0x01
 	dec di				; 0FFA1  0x4F
 	jmps loc_0FF8C			; 0FFA2  0xEB, 0xE8
 
@@ -508,13 +549,13 @@ loc_0FFA9:				; 0FFA9
 
 loc_0FFAC:				; 0FFAC
 	mov bx, 1d6h			; 0FFAC  0xBB, 0xD6, 0x01
-	mov al, .1d5h			; 0FFAF  0xA0, 0xD5, 0x01
+	mov al, .tmp_cmd_len			; 0FFAF  0xA0, 0xD5, 0x01
 	mov ah, 0			; 0FFB2  0xB4, 0x00
 	add bx, ax			; 0FFB4  add bx, ax
 	mov byte ptr [bx], 0		; 0FFB6  0xC6, 0x07, 0x00
-	cmp byte ptr .1d2h, 1		; 0FFB9  0x80, 0x3E, 0xD2, 0x01, 0x01
+	cmp byte ptr .tmp_mode_flag, 1		; 0FFB9  0x80, 0x3E, 0xD2, 0x01, 0x01
 	je loc_0FFD3			; 0FFBE  0x74, 0x13
-	cmp byte ptr .1d3h, 0ffh	; 0FFC0  0x80, 0x3E, 0xD3, 0x01, 0xFF
+	cmp byte ptr .tmp_batch_active, 0ffh	; 0FFC0  0x80, 0x3E, 0xD3, 0x01, 0xFF
 	jne loc_0FFD3			; 0FFC5  0x75, 0x0C
 	call print_prompt		; 0FFC7  0xE8, 0x9D, 0x0D
 	mov dx, 1d6h			; 0FFCA  0xBA, 0xD6, 0x01
@@ -522,8 +563,8 @@ loc_0FFAC:				; 0FFAC
 	call print_crlf			; 0FFD0  0xE8, 0xD0, 0x0B
 
 loc_0FFD3:				; 0FFD3
-	lea bx, .1d6h			; 0FFD3  0x8D, 0x1E, 0xD6, 0x01
-	cmp byte ptr .1d5h, 2		; 0FFD7  0x80, 0x3E, 0xD5, 0x01, 0x02
+	lea bx, .tmp_cmd_buf			; 0FFD3  0x8D, 0x1E, 0xD6, 0x01
+	cmp byte ptr .tmp_cmd_len, 2		; 0FFD7  0x80, 0x3E, 0xD5, 0x01, 0x02
 	jne loc_10021			; 0FFDC  0x75, 0x43
 	cmp byte ptr 1[bx], 3ah		; 0FFDE  0x80, 0x7F, 0x01, 0x3A
 	jne loc_10021			; 0FFE2  0x75, 0x3D
@@ -535,7 +576,7 @@ loc_0FFD3:				; 0FFD3
 	ja loc_1000F			; 0FFF1  0x77, 0x1C
 	call bdos_select_disk_checked	; 0FFF3  0xE8, 0xEC, 0x0B
 	jae loc_1000C			; 0FFF6  0x73, 0x14
-	cmp byte ptr .412h, 0ffh	; 0FFF8  0x80, 0x3E, 0x12, 0x04, 0xFF
+	cmp byte ptr .tmp_screen_mode, 0ffh	; 0FFF8  0x80, 0x3E, 0x12, 0x04, 0xFF
 	jne loc_1000C			; 0FFFD  0x75, 0x0D
 	call bdos_get_disk		; 0FFFF  0xE8, 0xEB, 0x0B
 	call with_selected_disk		; 10002  0xE8, 0x58, 0x03
@@ -566,7 +607,7 @@ loc_10021:				; 10021
 	mov si, 2afh			; 1002E  0xBE, 0xAF, 0x02
 	mov di, 2d2h			; 10031  0xBF, 0xD2, 0x02
 	call bdos_parse_filename	; 10034  0xE8, 0xBF, 0x0A
-	mov .25ah, ax			; 10037  0xA3, 0x5A, 0x02
+	mov .tmp_param_ptr, ax			; 10037  0xA3, 0x5A, 0x02
 	jcxz loc_1003F			; 1003A  0xE3, 0x03
 	jmp loc_1010C			; 1003C  0xE9, 0xCD, 0x00
 
@@ -596,7 +637,7 @@ loc_10021:				; 10021
 ;   4. jmp word [cs:bx + cmd_dispatch_table] -> springer direkte til cmd_dir!
 ; ===========================================================================
 loc_1003F:				; 1003F
-	cmp byte ptr .2afh, 0		; 1003F  0x80, 0x3E, 0xAF, 0x02, 0x00
+	cmp byte ptr .tmp_default_drive, 0		; 1003F  0x80, 0x3E, 0xAF, 0x02, 0x00
 	je loc_10049			; 10044  0x74, 0x03
 	jmp loc_10083			; 10046  0xE9, 0x3A, 0x00
 
@@ -628,7 +669,7 @@ xios_imod_dispatch_jmp:			; 10075
 	jmp cs:word ptr tmp_cmd_dispatch_table[bx]	; 10075  0x2E, 0xFF, 0xA7, 0xA4, 0x16
 
 bdos_p_cli:				; 1007A
-	lea dx, .1d5h			; 1007A  0x8D, 0x16, 0xD5, 0x01
+	lea dx, .tmp_cmd_len			; 1007A  0x8D, 0x16, 0xD5, 0x01
 	mov cl, 96h			; BDOS func 150: f_clicmd (CLI Command / Parse CLI)
 	int 0e0h			; 10080  0xCD, 0xE0
 	ret				; 10082  0xC3
@@ -636,10 +677,10 @@ bdos_p_cli:				; 1007A
 loc_10083:				; 10083
 	mov ax, ds			; 10083  0x8C, 0xD8
 	mov es, ax			; 10085  0x8E, 0xC0
-	mov byte ptr .1d5h, 0		; 10087  0xC6, 0x06, 0xD5, 0x01, 0x00
-	mov byte ptr .140h, 0		; 1008C  0xC6, 0x06, 0x40, 0x01, 0x00
-	mov byte ptr .259h, 0ffh	; 10091  0xC6, 0x06, 0x59, 0x02, 0xFF
-	mov ax, .410h			; 10096  0xA1, 0x10, 0x04
+	mov byte ptr .tmp_cmd_len, 0		; 10087  0xC6, 0x06, 0xD5, 0x01, 0x00
+	mov byte ptr .tmp_batch_flag, 0		; 1008C  0xC6, 0x06, 0x40, 0x01, 0x00
+	mov byte ptr .tmp_exec_flag, 0ffh	; 10091  0xC6, 0x06, 0x59, 0x02, 0xFF
+	mov ax, .tmp_mem_limit			; 10096  0xA1, 0x10, 0x04
 	call save_mem_limit		; 10099  0xE8, 0x6D, 0x0B
 	mov cl, 6dh			; BDOS func 109: f_conmode (Get/Set Console Mode)
 	xor dx, dx			; 1009E  xor dx, dx
@@ -726,7 +767,7 @@ loc_10121:				; 10121
 	db 02eh, 08bh, 094h, 002h, 000h	; mov dx, cs:word ptr 2[si] (disp16)
 	cmp dx, 0			; 10126  0x83, 0xFA, 0x00
 	jne loc_10133			; 10129  0x75, 0x08
-	mov byte ptr .259h, 0		; 1012B  0xC6, 0x06, 0x59, 0x02, 0x00
+	mov byte ptr .tmp_exec_flag, 0		; 1012B  0xC6, 0x06, 0x59, 0x02, 0x00
 	jmp loc_0FED9			; 10130  0xE9, 0xA6, 0xFD
 
 loc_10133:				; 10133
@@ -765,7 +806,7 @@ loc_1014D:				; 1014D
 ; ===========================================================================
 cmd_user:	
 	mov si, 2afh			; 10150  0xBE, 0xAF, 0x02
-	mov di, .25ah			; 10153  0x8B, 0x3E, 0x5A, 0x02
+	mov di, .tmp_param_ptr			; 10153  0x8B, 0x3E, 0x5A, 0x02
 	cmp di, 0			; 10157  0x83, 0xFF, 0x00
 	je loc_10188			; 1015A  ingen parameter: vis blot aktuelt nummer
 	inc di				; 1015C  0x47
@@ -783,13 +824,13 @@ cmd_user:
 	jmp loc_10188			; 10178  vis bekrÃÂÃÂ¦ftelse
 
 loc_1017B:				; 1017B: Fejl ved brugernummer
-	cmp byte ptr .1d2h, 1		; 1017B  tjek menu/batch tilstand
+	cmp byte ptr .tmp_mode_flag, 1		; 1017B  tjek menu/batch tilstand
 	je loc_1019B			; 10180  undertryk fejl hvis batch
 	mov dx, 1424h			; 10182  "Ulovligt bruger nummer\r\n"
 	call print_cs_string		; 10185  udskriv fejlbesked
 
 loc_10188:				; 10188: Vis aktuelt brugernummer
-	cmp byte ptr .1d2h, 1		; 10188  tjek menu/batch tilstand
+	cmp byte ptr .tmp_mode_flag, 1		; 10188  tjek menu/batch tilstand
 	je loc_1019B			; 1018D  0x74, 0x0C
 	mov dx, 143dh			; 1018F  "Bruger nummer er "
 	call print_cs_string		; 10192  udskriv ledetekst
@@ -828,7 +869,7 @@ print_user_number:
 ; ===========================================================================
 cmd_printer:	
 	mov si, 2afh			; 101A6  0xBE, 0xAF, 0x02
-	mov di, .25ah			; 101A9  0x8B, 0x3E, 0x5A, 0x02
+	mov di, .tmp_param_ptr			; 101A9  0x8B, 0x3E, 0x5A, 0x02
 	cmp di, 0			; 101AD  0x83, 0xFF, 0x00
 	je loc_101DD			; 101B0  ingen parameter: vis blot aktuel
 	inc di				; 101B2  0x47
@@ -846,13 +887,13 @@ cmd_printer:
 	jcxz loc_101DD			; 101CE  hvis succes -> vis aktuel
 
 loc_101D0:				; 101D0: Fejl ved printernummer
-	cmp byte ptr .1d2h, 1		; 101D0  tjek menu/batch tilstand
+	cmp byte ptr .tmp_mode_flag, 1		; 101D0  tjek menu/batch tilstand
 	je loc_101F5			; 101D5  0x74, 0x1E
 	mov dx, 144fh			; 101D7  "Ulovligt skriver nummer\r\n"
 	call print_cs_string		; 101DA  udskriv fejlbesked
 
 loc_101DD:				; 101DD: Vis aktuel printer
-	cmp byte ptr .1d2h, 1		; 101DD  tjek menu/batch tilstand
+	cmp byte ptr .tmp_mode_flag, 1		; 101DD  tjek menu/batch tilstand
 	je loc_101F5			; 101E2  0x74, 0x11
 	mov dx, 1469h			; 101E4  "Skriver nummer er "
 	call print_cs_string		; 101E7  udskriv ledetekst
@@ -886,7 +927,7 @@ loc_101F5:				; 101F5
 ; ===========================================================================
 cmd_size:	
 	mov si, 2afh			; 101F8  0xBE, 0xAF, 0x02
-	mov di, .25ah			; 101FB  0x8B, 0x3E, 0x5A, 0x02
+	mov di, .tmp_param_ptr			; 101FB  0x8B, 0x3E, 0x5A, 0x02
 	cmp di, 0			; 101FF  0x83, 0xFF, 0x00
 	je loc_10235			; 10202  ingen parameter: vis blot aktuel
 	inc di				; 10204  0x47
@@ -906,15 +947,15 @@ cmd_size:
 	jmp loc_10235			; 10225  vis bekrÃÂÃÂ¦ftelse
 
 loc_10228:				; 10228: Fejl ved hukommelsesgrÃÂÃÂ¦nse
-	cmp byte ptr .1d2h, 1		; 10228  tjek menu/batch tilstand
+	cmp byte ptr .tmp_mode_flag, 1		; 10228  tjek menu/batch tilstand
 	je loc_1024F			; 1022D  0x74, 0x20
 	mov dx, 14b5h			; 1022F  "Ulovlig lagergrÃÂÃÂ¦nse, (16-768 K)\r\n"
 	call print_cs_string		; 10232  udskriv fejlbesked
 
 loc_10235:				; 10235: Vis aktuel hukommelsesgrÃÂÃÂ¦nse
-	cmp byte ptr .1d2h, 1		; 10235  tjek menu/batch tilstand
+	cmp byte ptr .tmp_mode_flag, 1		; 10235  tjek menu/batch tilstand
 	je loc_1024F			; 1023A  0x74, 0x13
-	mov ax, .410h			; 1023C  hent grÃÂÃÂ¦nse i paragraffer
+	mov ax, .tmp_mem_limit			; 1023C  hent grÃÂÃÂ¦nse i paragraffer
 	mov cl, 6			; 1023F  6 bit hÃÂÃÂ¸jreskift (divider med 64)
 	shr ax, cl			; 10241  konverter paragraffer til KB
 	mov di, 402h			; 10243  buffer i "Size =     K bytes"
@@ -947,18 +988,18 @@ loc_1024F:				; 1024F
 ; ===========================================================================
 cmd_dir:	
 	call bdos_get_user		; 10252  hent aktuelt brugernummer
-	mov .1cfh, al			; 10255  gem brugernummer
-	mov byte ptr .1ceh, 0		; 10258  nulstil attributfilter
-	mov byte ptr .1cdh, 0ffh	; 1025D  init kolonne-tÃÂÃÂ¦ller
+	mov .tmp_user_num, al			; 10255  gem brugernummer
+	mov byte ptr .tmp_attr_filter, 0		; 10258  nulstil attributfilter
+	mov byte ptr .tmp_col_cnt, 0ffh	; 1025D  init kolonne-tÃÂÃÂ¦ller
 	mov si, 2afh			; 10262  arbejds-FCB
-	mov di, .25ah			; 10265  kommandolinjepointer
+	mov di, .tmp_param_ptr			; 10265  kommandolinjepointer
 	cmp di, 0			; 10269  tjek om parameter er givet
 	je loc_1028D			; 1026C  hvis tom -> standard maske *.*
 	call dir_parse_options		; 1026E  tjek drevangivelse
 	cmp byte ptr [di], 0		; 10271  slut pÃÂÃÂ¥ linje?
 	je loc_1028D			; 10274  hvis ja -> standard maske
 	call bdos_parse_filename	; 10276  parse filspecifikation til FCB
-	mov .25ah, ax			; 10279  gem opdateret pointer
+	mov .tmp_param_ptr, ax			; 10279  gem opdateret pointer
 	cmp ax, 0			; 1027C  fejl i parsing?
 	jns loc_10284			; 1027F  hvis >= 0 -> succes
 	jmp loc_10350			; 10281  syntaksfejl
@@ -972,7 +1013,7 @@ loc_10284:				; 10284
 loc_1028D:				; 1028D: Udfyld FCB med standardmaske (? ? ?)
 	mov ax, ds			; 1028D  0x8C, 0xD8
 	mov es, ax			; 1028F  0x8E, 0xC0
-	mov byte ptr .2afh, 0		; 10291  standard drev (0 = aktuelt)
+	mov byte ptr .tmp_default_drive, 0		; 10291  standard drev (0 = aktuelt)
 
 loc_10296:				; 10296
 	mov di, 2b0h			; 10296  FCB filnavn
@@ -991,14 +1032,14 @@ loc_102A7:				; 102A7
 	mov cx, 0bh			; 102B0  0xB9, 0x0B, 0x00
 	repe scasb			; 102B3  0xF3, 0xAE
 	je loc_10296			; 102B5  0x74, 0xDF
-	mov al, .2afh			; 102B7  0xA0, 0xAF, 0x02
+	mov al, .tmp_default_drive			; 102B7  0xA0, 0xAF, 0x02
 	dec al				; 102BA  0xFE, 0xC8
 	jns loc_102C1			; 102BC  0x79, 0x03
 	call bdos_get_disk		; 102BE  0xE8, 0x2C, 0x09
 
 loc_102C1:				; 102C1
 	inc al				; 102C1  0xFE, 0xC0
-	mov .2afh, al			; 102C3  0xA2, 0xAF, 0x02
+	mov .tmp_default_drive, al			; 102C3  0xA2, 0xAF, 0x02
 	mov dx, 1d6h			; 102C6  0xBA, 0xD6, 0x01
 	mov cl, 1ah			; BDOS func 26: f_setdma (Set DMA Offset)
 	call bdos_call			; 102CB  0xE8, 0x55, 0x09
@@ -1015,7 +1056,7 @@ loc_102C1:				; 102C1
 loc_102E5:				; 102E5
 	mov dx, 1512h			; 102E5  0xBA, 0x12, 0x15
 	call print_cs_string		; 102E8  0xE8, 0xBB, 0x08
-	mov al, .2afh			; 102EB  0xA0, 0xAF, 0x02
+	mov al, .tmp_default_drive			; 102EB  0xA0, 0xAF, 0x02
 	dec al				; 102EE  0xFE, 0xC8
 	call with_selected_disk		; 102F0  0xE8, 0x6A, 0x00
 	jae loc_10339			; 102F3  0x73, 0x44
@@ -1045,7 +1086,7 @@ loc_10317:				; 10317
 	jns loc_10309			; 1031F  0x79, 0xE8
 	call rcnet_check_error		; 10321  0xE8, 0x7B, 0x0A
 	jae loc_10339			; 10324  0x73, 0x13
-	cmp byte ptr .1ceh, 80h		; 10326  0x80, 0x3E, 0xCE, 0x01, 0x80
+	cmp byte ptr .tmp_attr_filter, 80h		; 10326  0x80, 0x3E, 0xCE, 0x01, 0x80
 	jne loc_10336			; 1032B  0x75, 0x09
 	call print_crlf			; 1032D  0xE8, 0x73, 0x08
 	mov dx, 152bh			; 10330  0xBA, 0x2B, 0x15
@@ -1055,7 +1096,7 @@ loc_10336:				; 10336
 	call print_crlf			; 10336  0xE8, 0x6A, 0x08
 
 loc_10339:				; 10339
-	mov dl, .1cfh			; 10339  0x8A, 0x16, 0xCF, 0x01
+	mov dl, .tmp_user_num			; 10339  0x8A, 0x16, 0xCF, 0x01
 	call bdos_set_user		; 1033D  0xE8, 0x5E, 0x08
 	jmp loc_0FED9			; 10340  0xE9, 0x96, 0xFB
 
@@ -1085,7 +1126,7 @@ with_selected_disk:			; 1035D
 	mov dx, 1d6h			; 10368  0xBA, 0xD6, 0x01
 	mov cl, 1ah			; BDOS func 26: f_setdma (Set DMA Offset)
 	int 0e0h			; 1036D  0xCD, 0xE0
-	mov byte ptr .2aeh, 3fh		; 1036F  0xC6, 0x06, 0xAE, 0x02, 0x3F
+	mov byte ptr .tmp_drive_wildcard, 3fh		; 1036F  0xC6, 0x06, 0xAE, 0x02, 0x3F
 	mov cl, 11h			; BDOS func 17: f_searchfirst (Search First)
 
 loc_10376:				; 10376
@@ -1154,16 +1195,16 @@ loc_103C5:				; 103C5
 
 dir_print_entry:			; 103CD
 	call dir_get_entry_di		; 103CD  0xE8, 0xF2, 0xFF
-	test byte ptr .1ceh, 1		; 103D0  0xF6, 0x06, 0xCE, 0x01, 0x01
+	test byte ptr .tmp_attr_filter, 1		; 103D0  0xF6, 0x06, 0xCE, 0x01, 0x01
 	jne loc_103E3			; 103D5  0x75, 0x0C
 	test byte ptr 0ah[di], 80h	; 103D7  0xF6, 0x45, 0x0A, 0x80
 	je loc_103E3			; 103DB  0x74, 0x06
-	or byte ptr .1ceh, 80h		; 103DD  0x80, 0x0E, 0xCE, 0x01, 0x80
+	or byte ptr .tmp_attr_filter, 80h		; 103DD  0x80, 0x0E, 0xCE, 0x01, 0x80
 	ret				; 103E2  0xC3
 
 loc_103E3:				; 103E3
 	push di				; 103E3  0x57
-	cmp byte ptr .1cdh, 5		; 103E4  0x80, 0x3E, 0xCD, 0x01, 0x05
+	cmp byte ptr .tmp_col_cnt, 5		; 103E4  0x80, 0x3E, 0xCD, 0x01, 0x05
 	jb loc_103EE			; 103E9  0x72, 0x03
 	call dir_print_drive_user_header	; 103EB  0xE8, 0x1F, 0x00
 
@@ -1171,7 +1212,7 @@ loc_103EE:				; 103EE
 	mov dx, 14eeh			; 103EE  0xBA, 0xEE, 0x14
 	call print_cs_string		; 103F1  0xE8, 0xB2, 0x07
 	pop si				; 103F4  0x5E
-	inc byte ptr .1cdh		; 103F5  0xFE, 0x06, 0xCD, 0x01
+	inc byte ptr .tmp_col_cnt		; 103F5  0xFE, 0x06, 0xCD, 0x01
 	inc si				; 103F9  0x46
 	mov cx, 8			; 103FA  0xB9, 0x08, 0x00
 	call print_string_si_len_cx	; 103FD  0xE8, 0x91, 0x00
@@ -1183,7 +1224,7 @@ loc_103EE:				; 103EE
 	jmp print_string_si_len_cx	; 1040A  0xE9, 0x84, 0x00
 
 dir_print_drive_user_header:		; 1040D
-	mov byte ptr .1cdh, 0		; 1040D  0xC6, 0x06, 0xCD, 0x01, 0x00
+	mov byte ptr .tmp_col_cnt, 0		; 1040D  0xC6, 0x06, 0xCD, 0x01, 0x00
 	call print_crlf			; 10412  0xE8, 0x8E, 0x07
 	call bdos_get_user		; 10415  0xE8, 0x84, 0x07
 	test bl, bl			; 10418  0x84, 0xDB
@@ -1192,7 +1233,7 @@ dir_print_drive_user_header:		; 1040D
 	call print_decimal_byte		; 1041E  0xE8, 0x64, 0x07
 
 loc_10421:				; 10421
-	mov bl, .2afh			; 10421  0x8A, 0x1E, 0xAF, 0x02
+	mov bl, .tmp_default_drive			; 10421  0x8A, 0x1E, 0xAF, 0x02
 	dec bl				; 10425  0xFE, 0xCB
 	jns loc_1042C			; 10427  0x79, 0x03
 	call bdos_get_disk		; 10429  0xE8, 0xC1, 0x07
@@ -1231,7 +1272,7 @@ loc_10459:				; 10459
 	and al, 5fh			; 10459  0x24, 0x5F
 	cmp al, 53h			; 1045B  0x3C, 0x53
 	jne loc_10466			; 1045D  0x75, 0x07
-	or byte ptr .1ceh, 1		; 1045F  0x80, 0x0E, 0xCE, 0x01, 0x01
+	or byte ptr .tmp_attr_filter, 1		; 1045F  0x80, 0x0E, 0xCE, 0x01, 0x01
 	jmps dir_parse_single_option	; 10464  0xEB, 0xE0
 
 loc_10466:				; 10466
@@ -1296,11 +1337,11 @@ cmd_abort:
 	mov ax, ds			; 104A3  0x8C, 0xD8
 	mov es, ax			; 104A5  0x8E, 0xC0
 	mov si, 2afh			; 104A7  0xBE, 0xAF, 0x02
-	mov di, .25ah			; 104AA  0x8B, 0x3E, 0x5A, 0x02
+	mov di, .tmp_param_ptr			; 104AA  0x8B, 0x3E, 0x5A, 0x02
 	cmp di, 0			; 104AE  0x83, 0xFF, 0x00
 	je loc_104E9			; 104B1  hvis ingen proces angivet -> tjek konsol
 	call bdos_parse_filename	; 104B3  parse procesnavn til FCB
-	mov .25ah, ax			; 104B6  gem opdateret pointer
+	mov .tmp_param_ptr, ax			; 104B6  gem opdateret pointer
 	cmp ax, 0			; 104B9  fejl i parsing?
 	js loc_104EC			; 104BC  0x78, 0x2E
 	je loc_104E4			; 104BE  0x74, 0x24
@@ -1313,15 +1354,15 @@ cmd_abort:
 	and al, 5fh			; 104CD  0x24, 0x5F
 	sub al, 10h			; 104CF  0x2C, 0x10
 	js loc_10547			; 104D1  0x78, 0x74
-	mov es, .0			; 104D3  0x8E, 0x06, 0x00, 0x00
-	cmp al, es:.83h	; 104D7  0x26, 0x3A, 0x06, 0x83, 0x00
+	mov es, .sysdat_segment_base			; 104D3  0x8E, 0x06, 0x00, 0x00
+	cmp al, es:.sysdat_num_drives	; 104D7  0x26, 0x3A, 0x06, 0x83, 0x00
 	jbe loc_104F1			; 104DC  0x76, 0x13
 	mov ah, 0ffh			; 104DE  0xB4, 0xFF
 	cmp al, 43h			; 104E0  0x3C, 0x43
 	jne loc_10547			; 104E2  0x75, 0x63
 
 loc_104E4:				; 104E4
-	mov al, .4			; 104E4  0xA0, 0x04, 0x00
+	mov al, .rsp_ncopies			; 104E4  0xA0, 0x04, 0x00
 	jmps loc_10508			; 104E7  0xEB, 0x1F
 
 loc_104E9:				; 104E9
@@ -1416,7 +1457,7 @@ loc_1055A:				; 1055A
 ; Returnerer: CF=1 hvis netvÃÂÃÂ¦rk er aktivt, CF=0 hvis inaktivt/fejl.
 ; ---------------------------------------------------------------------------
 rcnet_check_active:	
-	cmp byte ptr .413h, 0ffh	; 10560  tjek netvÃÂÃÂ¦rksaktiveringsflag
+	cmp byte ptr .tmp_net_state, 0ffh	; 10560  tjek netvÃÂÃÂ¦rksaktiveringsflag
 	je loc_10581			; 10565  hvis deaktiveret -> CF=0 retur
 	mov dx, 0			; 10567  0xBA, 0x00, 0x00
 	mov cl, 49h			; BDOS func 73: f_netstatus (Get Network Status)
@@ -1505,7 +1546,7 @@ loc_105BC:				; 105BC
 cmd_logon:	
 	cld				; 105BD  0xFC
 	call rcnet_require_ready	; 105BE  valider netvÃÂÃÂ¦rkstilstand
-	mov di, .25ah			; 105C1  hent parameterpointer
+	mov di, .tmp_param_ptr			; 105C1  hent parameterpointer
 	cmp di, 0			; 105C5  tjek om parameter er givet
 	jne loc_105CF			; 105C8  hvis ja -> parse parameter
 	call rcnet_init_device_request	; 105CA  ellers brug standard server
@@ -1516,8 +1557,8 @@ loc_105CF:				; 105CF
 
 loc_105D2:				; 105D2
 	jb loc_10600			; 105D2  hvis parse-fejl -> vis fejl
-	mov al, .41eh			; 105D4  eget stationsnummer
-	cmp al, .2afh			; 105D7  sammenlign med mÃÂÃÂ¥l-stationsnummer
+	mov al, .tmp_station_id			; 105D4  eget stationsnummer
+	cmp al, .tmp_default_drive			; 105D7  sammenlign med mÃÂÃÂ¥l-stationsnummer
 	jne loc_105E3			; 105DB  hvis forskellig -> fortsÃÂÃÂ¦t
 	mov dx, 138bh			; 105DD  "Kan ikke oprette til eget nummer\r\n"
 	jmp loc_10ADC			; 105E0  fejludgang
@@ -1553,7 +1594,7 @@ loc_10600:				; 10600: SlÃÂÃÂ¥ fejltekst op i indekseret tabel
 ; ===========================================================================
 cmd_logoff:	
 	call rcnet_require_logged_on	; 1060C  sikrer vi er forbundet
-	mov di, .25ah			; 1060F  hent parameter
+	mov di, .tmp_param_ptr			; 1060F  hent parameter
 	cmp di, 0			; 10613  parameter givet?
 	jne loc_1061D			; 10616  hvis ja -> parse drev
 	call rcnet_init_device_request	; 10618  ellers standard drev
@@ -1564,8 +1605,8 @@ loc_1061D:				; 1061D
 
 loc_10620:				; 10620
 	jb loc_10600			; 10620  fejl ved parsing -> vis fejl
-	mov al, .41eh			; 10622  eget stationsnummer
-	cmp al, .2afh			; 10625  mÃÂÃÂ¥l-stationsnummer
+	mov al, .tmp_station_id			; 10622  eget stationsnummer
+	cmp al, .tmp_default_drive			; 10625  mÃÂÃÂ¥l-stationsnummer
 	jne loc_10631			; 10629  0x75, 0x06
 	mov dx, 13aeh			; 1062B  "Kan ikke afbryde fra eget nummer\r\n"
 	jmp loc_10ADC			; 1062E  fejludgang
@@ -1589,7 +1630,7 @@ loc_10631:				; 10631
 ;   Hver maskine identificeres med et unikt navn i RC-Net NAMSVR.DAT databasen.
 ; ===========================================================================
 cmd_navngiv:	
-	mov di, .25ah			; 10643  hent parameterpointer
+	mov di, .tmp_param_ptr			; 10643  hent parameterpointer
 	cmp di, 0			; 10647  ingen parameter givet?
 	jne loc_10658			; 1064A  hvis parameter -> fortsÃÂÃÂ¦t
 
@@ -1603,7 +1644,7 @@ loc_10652:				; 10652
 
 loc_10658:				; 10658
 	call rcnet_require_ready	; 10658  valider netvÃÂÃÂ¦rk
-	mov di, .25ah			; 1065B  0x8B, 0x3E, 0x5A, 0x02
+	mov di, .tmp_param_ptr			; 1065B  0x8B, 0x3E, 0x5A, 0x02
 	cmp di, 0			; 1065F  0x83, 0xFF, 0x00
 	je loc_1064C			; 10662  0x74, 0xE8
 	mov si, 444h			; 10664  arbejdsbuffer
@@ -1618,10 +1659,10 @@ loc_10658:				; 10658
 	inc di				; 1067A  spring '=' over
 	mov si, 44dh			; 1067B  buffer til tildelt vÃÂÃÂ¦rdi
 	call parse_device_spec		; 1067E  parse vÃÂÃÂ¦rdi
-	cmp al, .444h			; 10681  sammenlign typer
+	cmp al, .tmp_name_type			; 10681  sammenlign typer
 	jne loc_10652			; 10685  uoverensstemmelse -> fejl
-	mov al, .413h			; 10687  hent netvÃÂÃÂ¦rksattribut
-	mov .2afh, al			; 1068A  gem i buffer
+	mov al, .tmp_net_state			; 10687  hent netvÃÂÃÂ¦rksattribut
+	mov .tmp_default_drive, al			; 1068A  gem i buffer
 	call skip_spaces		; 1068D  0xE8, 0x5B, 0x04
 	cmp byte ptr [di], 0		; 10690  slut pÃÂÃÂ¥ linje?
 	je loc_1069D			; 10693  hvis ja -> udfÃÂÃÂ¸r tildeling
@@ -1632,13 +1673,13 @@ loc_10658:				; 10658
 loc_1069D:				; 1069D: Opbyg navnepakke og send
 	mov di, 2afh			; 1069D  destinationsbuffer
 	push word ptr [di]		; 106A0  gem initial word
-	mov al, .444h			; 106A2  hent navnetype
+	mov al, .tmp_name_type			; 106A2  hent navnetype
 	mov [di], al			; 106A5  gem type
 	cmp al, 3			; 106A7  type 3 (stationsnavn)?
 	je loc_106C0			; 106A9  hvis ja -> kopier 8 tegn
-	mov al, .445h			; 106AB  hent kildeenhed
+	mov al, .tmp_src_unit			; 106AB  hent kildeenhed
 	mov 1[di], al			; 106AE  0x88, 0x45, 0x01
-	mov al, .44eh			; 106B1  hent mÃÂÃÂ¥lenhed
+	mov al, .tmp_dst_unit			; 106B1  hent mÃÂÃÂ¥lenhed
 	or al, 80h			; 106B4  sÃÂÃÂ¦t netvÃÂÃÂ¦rksflag
 	mov 2[di], al			; 106B6  0x88, 0x45, 0x02
 	pop ax				; 106B9  gendan word
@@ -1687,7 +1728,7 @@ loc_106F2:				; 106F2
 ; ===========================================================================
 cmd_local:	
 	call rcnet_require_logged_on	; 106F8  sikrer netvÃÂÃÂ¦rksforbindelse
-	mov di, .25ah			; 106FB  hent parameter
+	mov di, .tmp_param_ptr			; 106FB  hent parameter
 	cmp di, 0			; 106FF  parameter givet?
 	je loc_106EC			; 10702  mangler parameter -> fejl
 	mov si, 444h			; 10704  arbejdsbuffer
@@ -1699,7 +1740,7 @@ cmd_local:
 	cmp al, 3			; 10712  type 3?
 	jne loc_10728			; 10714  0x75, 0x12
 	inc al				; 10716  0xFE, 0xC0
-	mov .2afh, al			; 10718  0xA2, 0xAF, 0x02
+	mov .tmp_default_drive, al			; 10718  0xA2, 0xAF, 0x02
 	mov di, 2b0h			; 1071B  0xBF, 0xB0, 0x02
 	mov si, 445h			; 1071E  0xBE, 0x45, 0x04
 	mov cx, 4			; 10721  0xB9, 0x04, 0x00
@@ -1707,10 +1748,10 @@ cmd_local:
 	jmps loc_10736			; 10726  0xEB, 0x0E
 
 loc_10728:				; 10728
-	mov .2afh, al			; 10728  0xA2, 0xAF, 0x02
-	mov al, .445h			; 1072B  0xA0, 0x45, 0x04
-	mov .2b0h, al			; 1072E  0xA2, 0xB0, 0x02
-	mov byte ptr .2b1h, 0		; 10731  0xC6, 0x06, 0xB1, 0x02, 0x00
+	mov .tmp_default_drive, al			; 10728  0xA2, 0xAF, 0x02
+	mov al, .tmp_src_unit			; 1072B  0xA0, 0x45, 0x04
+	mov .tmp_dev_src, al			; 1072E  0xA2, 0xB0, 0x02
+	mov byte ptr .tmp_dev_dst, 0		; 10731  0xC6, 0x06, 0xB1, 0x02, 0x00
 
 loc_10736:				; 10736
 	mov dx, 2afh			; 10736  0xBA, 0xAF, 0x02
@@ -1734,7 +1775,7 @@ loc_10748:				; 10748
 ;   Aktiverer cursor-positionering, statuslinje og fuldskÃÂÃÂ¦rms linjeeditor.
 ; ===========================================================================
 cmd_screen:	
-	mov byte ptr .412h, 0ffh	; 1074B  aktiver skÃÂÃÂ¦rmtilstand
+	mov byte ptr .tmp_screen_mode, 0ffh	; 1074B  aktiver skÃÂÃÂ¦rmtilstand
 	jmp loc_0FED9			; 10750  retur til kommandolÃÂÃÂ¸kke
 
 ; ===========================================================================
@@ -1748,7 +1789,7 @@ cmd_screen:
 ;   eller linjeprinter-output.
 ; ===========================================================================
 cmd_line:	
-	mov byte ptr .412h, 0		; 10753  aktiver linjetilstand
+	mov byte ptr .tmp_screen_mode, 0		; 10753  aktiver linjetilstand
 	jmp loc_0FED9			; 10758  retur til kommandolÃÂÃÂ¸kke
 
 ; ===========================================================================
@@ -1764,25 +1805,25 @@ cmd_line:
 cmd_help:	
 	mov dx, 14d7h			; 1075B  "Indbyggede kommandoer:\r\n"
 	call print_cs_string		; 1075E  udskriv overskrift
-	mov byte ptr .1cdh, 0ffh	; 10761  nulstil kolonne-tÃÂÃÂ¦ller
+	mov byte ptr .tmp_col_cnt, 0ffh	; 10761  nulstil kolonne-tÃÂÃÂ¦ller
 	mov si, 15f3h			; 10766  pointer til cmd_names_list
 
 loc_10769:				; 10769: LÃÂÃÂ¸kke over kommandoer
 	db 02eh, 080h, 0bch, 000h, 000h, 000h	; cmp cs:byte ptr 0[si], 0 (disp16)
 	je loc_10796			; 1076F  hvis slut pÃÂÃÂ¥ liste -> afslut
-	cmp byte ptr .1cdh, 7		; 10771  8 kommandoer per linje?
+	cmp byte ptr .tmp_col_cnt, 7		; 10771  8 kommandoer per linje?
 	jb loc_10782			; 10776  hvis under 8 -> udskriv pÃÂÃÂ¥ samme linje
 	push si				; 10778  0x56
 	call print_crlf			; 10779  linjeskift efter 8 kolonner
 	pop si				; 1077C  0x5E
-	mov byte ptr .1cdh, 0		; 1077D  nulstil tÃÂÃÂ¦ller
+	mov byte ptr .tmp_col_cnt, 0		; 1077D  nulstil tÃÂÃÂ¦ller
 
 loc_10782:				; 10782: Udskriv ÃÂÃÂ©t kommandoord
 	push si				; 10782  0x56
 	call print_cmd_name_entry	; 10783  udskriv 8 tegn
 	mov dx, 14eeh			; 10786  "   " (3 mellemrum mellem kolonner)
 	call print_cs_string		; 10789  udskriv mellemrum
-	inc byte ptr .1cdh		; 1078C  tÃÂÃÂ¦l kolonne op
+	inc byte ptr .tmp_col_cnt		; 1078C  tÃÂÃÂ¦l kolonne op
 	pop si				; 10790  0x5E
 	add si, 8			; 10791  nÃÂÃÂ¦ste kommando i listen
 	jmps loc_10769			; 10794  gentag for alle 22 ord
@@ -1906,7 +1947,7 @@ rcnet_check_ready:			; 10842
 	jmps loc_10864			; 1084C  0xEB, 0x16
 
 rcnet_check_logged_on:			; 1084E
-	cmp byte ptr .413h, 0ffh	; 1084E  0x80, 0x3E, 0x13, 0x04, 0xFF
+	cmp byte ptr .tmp_net_state, 0ffh	; 1084E  0x80, 0x3E, 0x13, 0x04, 0xFF
 	je loc_10864			; 10853  0x74, 0x0F
 	mov cl, 44h			; BDOS func 68: f_netlogin (Network Login)
 	call bdos_call			; 10857  0xE8, 0xC9, 0x03
@@ -1925,8 +1966,8 @@ loc_10866:				; 10866
 
 rcnet_init_device_request:		; 10868
 	call clear_fcb_name_buffer	; 10868  0xE8, 0xC0, 0x01
-	mov al, .413h			; 1086B  0xA0, 0x13, 0x04
-	mov .2afh, al			; 1086E  0xA2, 0xAF, 0x02
+	mov al, .tmp_net_state			; 1086B  0xA0, 0x13, 0x04
+	mov .tmp_default_drive, al			; 1086E  0xA2, 0xAF, 0x02
 	mov dx, 2afh			; 10871  0xBA, 0xAF, 0x02
 	clc				; 10874  0xF8
 	ret				; 10875  0xC3
@@ -1971,7 +2012,7 @@ loc_108AD:				; 108AD
 	jmps loc_1089A			; 108B3  0xEB, 0xE5
 
 loc_108B5:				; 108B5
-	mov .2afh, bl			; 108B5  0x88, 0x1E, 0xAF, 0x02
+	mov .tmp_default_drive, bl			; 108B5  0x88, 0x1E, 0xAF, 0x02
 	inc di				; 108B9  0x47
 	inc di				; 108BA  0x47
 	call skip_spaces		; 108BB  0xE8, 0x2D, 0x02
@@ -2003,7 +2044,7 @@ loc_108D0:				; 108D0
 	jne loc_108C0			; 108EA  0x75, 0xD4
 
 loc_108EC:				; 108EC
-	cmp byte ptr .2afh, 0ffh	; 108EC  0x80, 0x3E, 0xAF, 0x02, 0xFF
+	cmp byte ptr .tmp_default_drive, 0ffh	; 108EC  0x80, 0x3E, 0xAF, 0x02, 0xFF
 	je loc_1090C			; 108F1  0x74, 0x19
 	mov dx, 2afh			; 108F3  0xBA, 0xAF, 0x02
 	clc				; 108F6  0xF8
@@ -2011,7 +2052,7 @@ loc_108EC:				; 108EC
 	pushf				; 108F8  0x9C
 	push ax				; 108F9  0x50
 	push dx				; 108FA  0x52
-	cmp byte ptr .41fh, 0		; 108FB  0x80, 0x3E, 0x1F, 0x04, 0x00
+	cmp byte ptr .tmp_net_flag, 0		; 108FB  0x80, 0x3E, 0x1F, 0x04, 0x00
 	je loc_10908			; 10900  0x74, 0x06
 	mov cl, 4ah			; BDOS func 74: f_netlogoff (Network Logoff)
 	xor dx, dx			; 10904  xor dx, dx
@@ -2024,15 +2065,15 @@ loc_10908:				; 10908
 	ret				; 1090B  0xC3
 
 loc_1090C:				; 1090C
-	mov byte ptr .41fh, 0		; 1090C  0xC6, 0x06, 0x1F, 0x04, 0x00
+	mov byte ptr .tmp_net_flag, 0		; 1090C  0xC6, 0x06, 0x1F, 0x04, 0x00
 	mov ax, 0bb8h			; 10911  0xB8, 0xB8, 0x0B
 	push ax				; 10914  0x50
 	push ds				; 10915  0x1E
-	mov ds, .0			; 10916  0x8E, 0x1E, 0x00, 0x00
-	mov al, .4bh			; 1091A  0xA0, 0x4B, 0x00
+	mov ds, .sysdat_segment_base			; 10916  0x8E, 0x1E, 0x00, 0x00
+	mov al, .sysdat_srchdisk			; 1091A  0xA0, 0x4B, 0x00
 	pop ds				; 1091D  0x1F
 	inc al				; 1091E  0xFE, 0xC0
-	mov .420h, al			; 10920  0xA2, 0x20, 0x04
+	mov .tmp_net_unit, al			; 10920  0xA2, 0x20, 0x04
 	call rcnet_reset_request_fcb	; 10923  0xE8, 0xE2, 0x00
 	je loc_1092A			; 10926  0x74, 0x02
 	jmps loc_10933			; 10928  0xEB, 0x09
@@ -2058,7 +2099,7 @@ loc_1093A:				; 1093A
 	or al, al			; 10941  or al, al
 	jne loc_1097B			; 10943  0x75, 0x36
 	mov di, 1d6h			; 10945  0xBF, 0xD6, 0x01
-	mov al, .2afh			; 10948  0xA0, 0xAF, 0x02
+	mov al, .tmp_default_drive			; 10948  0xA0, 0xAF, 0x02
 	mov cx, 8			; 1094B  0xB9, 0x08, 0x00
 
 loc_1094E:				; 1094E
@@ -2088,14 +2129,14 @@ loc_10973:				; 10973
 	jmp loc_1093A			; 10978  0xE9, 0xBF, 0xFF
 
 loc_1097B:				; 1097B
-	cmp byte ptr .2afh, 0ffh	; 1097B  0x80, 0x3E, 0xAF, 0x02, 0xFF
+	cmp byte ptr .tmp_default_drive, 0ffh	; 1097B  0x80, 0x3E, 0xAF, 0x02, 0xFF
 	jne loc_10987			; 10980  0x75, 0x05
 	mov al, 2			; 10982  0xB0, 0x02
 	stc				; 10984  0xF9
 	jmps loc_109A5			; 10985  0xEB, 0x1E
 
 loc_10987:				; 10987
-	mov byte ptr .2bfh, 0		; 10987  0xC6, 0x06, 0xBF, 0x02, 0x00
+	mov byte ptr .tmp_parse_flag, 0		; 10987  0xC6, 0x06, 0xBF, 0x02, 0x00
 	clc				; 1098C  0xF8
 	jmps loc_109A5			; 1098D  0xEB, 0x16
 
@@ -2106,7 +2147,7 @@ loc_1098F:				; 1098F
 	rep movsw			; 10997  0xF3, 0xA5
 	xchg si, di			; 10999  87 F7
 	mov al, 2[di]			; 1099B  0x8A, 0x45, 0x02
-	mov .2afh, al			; 1099E  0xA2, 0xAF, 0x02
+	mov .tmp_default_drive, al			; 1099E  0xA2, 0xAF, 0x02
 	mov dx, 2afh			; 109A1  0xBA, 0xAF, 0x02
 	clc				; 109A4  0xF8
 
@@ -2128,12 +2169,12 @@ bdos_network_func_73:			; 109B3
 	int 0e0h			; 109B7  0xCD, 0xE0
 	or ax, ax			; 109B9  or ax, ax
 	jne loc_10A05			; 109BB  0x75, 0x48
-	mov byte ptr .41fh, 0ffh	; 109BD  0xC6, 0x06, 0x1F, 0x04, 0xFF
+	mov byte ptr .tmp_net_flag, 0ffh	; 109BD  0xC6, 0x06, 0x1F, 0x04, 0xFF
 	mov cl, 40h			; BDOS func 64: f_netconnect (Network Connect)
 	mov dx, 413h			; 109C4  0xBA, 0x13, 0x04
 	int 0e0h			; 109C7  0xCD, 0xE0
 	mov di, 1d6h			; 109C9  0xBF, 0xD6, 0x01
-	mov al, .413h			; 109CC  0xA0, 0x13, 0x04
+	mov al, .tmp_net_state			; 109CC  0xA0, 0x13, 0x04
 	mov [di], al			; 109CF  0x88, 0x05
 	mov dx, di			; 109D1  mov dx, di
 	mov cl, 47h			; BDOS func 71: f_netnodestat (Network Get Node Status / Name Server)
@@ -2143,14 +2184,14 @@ bdos_network_func_73:			; 109B3
 	jmp loc_1092F			; 109DB  0xE9, 0x51, 0xFF
 
 loc_109DE:				; 109DE
-	mov al, .1d6h			; 109DE  0xA0, 0xD6, 0x01
+	mov al, .tmp_cmd_buf			; 109DE  0xA0, 0xD6, 0x01
 	mov di, 1d6h			; 109E1  0xBF, 0xD6, 0x01
 	mov byte ptr [di], 0		; 109E4  0xC6, 0x05, 0x00
 	mov byte ptr 1[di], 0dh		; 109E7  0xC6, 0x45, 0x01, 0x0D
-	mov byte ptr .420h, 0eh		; 109EB  0xC6, 0x06, 0x20, 0x04, 0x0E
+	mov byte ptr .tmp_net_unit, 0eh		; 109EB  0xC6, 0x06, 0x20, 0x04, 0x0E
 	or al, 80h			; 109F0  0x0C, 0x80
 	mov 2[di], al			; 109F2  0x88, 0x45, 0x02
-	mov al, .413h			; 109F5  0xA0, 0x13, 0x04
+	mov al, .tmp_net_state			; 109F5  0xA0, 0x13, 0x04
 	mov 3[di], al			; 109F8  0x88, 0x45, 0x03
 	mov dx, di			; 109FB  mov dx, di
 	mov cl, 45h			; BDOS func 69: f_netstation (Network Station Name)
@@ -2183,7 +2224,7 @@ clear_fcb_name_buffer:			; 10A2B
 	mov ax, 2020h			; 10A33  0xB8, 0x20, 0x20
 	mov cx, 10h			; 10A36  0xB9, 0x10, 0x00
 	rep stosw			; 10A39  0xF3, 0xAB
-	mov byte ptr .2afh, 0ffh	; 10A3B  0xC6, 0x06, 0xAF, 0x02, 0xFF
+	mov byte ptr .tmp_default_drive, 0ffh	; 10A3B  0xC6, 0x06, 0xAF, 0x02, 0xFF
 	pop di				; 10A40  0x5F
 	inc di				; 10A41  0x47
 	mov si, 414h			; 10A42  0xBE, 0x14, 0x04
@@ -2239,7 +2280,7 @@ loc_10A82:				; 10A82
 	mov bx, 2bfh			; 10A89  0xBB, 0xBF, 0x02
 	cmp byte ptr [bx], 0		; 10A8C  0x80, 0x3F, 0x00
 	jne loc_10AB3			; 10A8F  0x75, 0x22
-	mov al, .2afh			; 10A91  0xA0, 0xAF, 0x02
+	mov al, .tmp_default_drive			; 10A91  0xA0, 0xAF, 0x02
 
 print_hex_byte:				; 10A94
 	push ax				; 10A94  0x50
@@ -2515,19 +2556,19 @@ bdos_read_console:			; 10C01
 	jmps bdos_call			; 10C07  0xEB, 0x1A
 
 save_mem_limit:				; 10C09
-	mov .410h, ax			; 10C09  0xA3, 0x10, 0x04
+	mov .tmp_mem_limit, ax			; 10C09  0xA3, 0x10, 0x04
 	push ds				; 10C0C  0x1E
-	mov ds, .0			; 10C0D  0x8E, 0x1E, 0x00, 0x00
-	mov .4ch, ax			; 10C11  0xA3, 0x4C, 0x00
+	mov ds, .sysdat_segment_base			; 10C0D  0x8E, 0x1E, 0x00, 0x00
+	mov .sysdat_max_mem, ax			; 10C11  0xA3, 0x4C, 0x00
 	pop ds				; 10C14  0x1F
 	ret				; 10C15  0xC3
 
 load_mem_limit:				; 10C16
 	push ds				; 10C16  0x1E
-	mov ds, .0			; 10C17  0x8E, 0x1E, 0x00, 0x00
-	mov ax, .4ch			; 10C1B  0xA1, 0x4C, 0x00
+	mov ds, .sysdat_segment_base			; 10C17  0x8E, 0x1E, 0x00, 0x00
+	mov ax, .sysdat_max_mem			; 10C1B  0xA1, 0x4C, 0x00
 	pop ds				; 10C1E  0x1F
-	mov .410h, ax			; 10C1F  0xA3, 0x10, 0x04
+	mov .tmp_mem_limit, ax			; 10C1F  0xA3, 0x10, 0x04
 	ret				; 10C22  0xC3
 
 bdos_call:				; 10C23
@@ -2535,15 +2576,15 @@ bdos_call:				; 10C23
 	ret				; 10C25  0xC3
 
 read_cmd_input:				; 10C26
-	mov word ptr .1d0h, 0		; 10C26  0xC7, 0x06, 0xD0, 0x01, 0x00, 0x00
+	mov word ptr .tmp_cmd_ptr, 0		; 10C26  0xC7, 0x06, 0xD0, 0x01, 0x00, 0x00
 	mov cl, 8ah			; BDOS func 138: f_cqread (Conditional Read Queue)
 	mov dx, 3e0h			; 10C2E  0xBA, 0xE0, 0x03
 	int 0e0h			; 10C31  0xCD, 0xE0
 	or ax, ax			; 10C33  or ax, ax
 	jne loc_10C81			; 10C35  0x75, 0x4A
-	mov byte ptr .259h, 0		; 10C37  0xC6, 0x06, 0x59, 0x02, 0x00
-	mov byte ptr .3f9h, 20h		; 10C3C  0xC6, 0x06, 0xF9, 0x03, 0x20
-	mov byte ptr .3f8h, 37h		; 10C41  0xC6, 0x06, 0xF8, 0x03, 0x37
+	mov byte ptr .tmp_exec_flag, 0		; 10C37  0xC6, 0x06, 0x59, 0x02, 0x00
+	mov byte ptr .tmp_banner_space, 20h		; 10C3C  0xC6, 0x06, 0xF9, 0x03, 0x20
+	mov byte ptr .tmp_banner_num, 37h		; 10C41  0xC6, 0x06, 0xF8, 0x03, 0x37
 	mov dx, 3f6h			; 10C46  0xBA, 0xF6, 0x03
 	call print_string		; 10C49  0xE8, 0x64, 0xFF
 	push es				; 10C4C  0x06
@@ -2555,28 +2596,28 @@ read_cmd_input:				; 10C26
 	repe cmpsb			; 10C5A  0xF3, 0xA6
 	pop es				; 10C5C  0x07
 	je loc_10C66			; 10C5D  0x74, 0x07
-	mov byte ptr .1d2h, 1		; 10C5F  0xC6, 0x06, 0xD2, 0x01, 0x01
+	mov byte ptr .tmp_mode_flag, 1		; 10C5F  0xC6, 0x06, 0xD2, 0x01, 0x01
 	jmps loc_10CAF			; 10C64  0xEB, 0x49
 
 loc_10C66:				; 10C66
-	mov byte ptr .3f9h, 20h		; 10C66  0xC6, 0x06, 0xF9, 0x03, 0x20
-	mov byte ptr .3f8h, 36h		; 10C6B  0xC6, 0x06, 0xF8, 0x03, 0x36
+	mov byte ptr .tmp_banner_space, 20h		; 10C66  0xC6, 0x06, 0xF9, 0x03, 0x20
+	mov byte ptr .tmp_banner_num, 36h		; 10C6B  0xC6, 0x06, 0xF8, 0x03, 0x36
 	mov dx, 3f6h			; 10C70  0xBA, 0xF6, 0x03
 	call print_cs_string_mode109	; 10C73  0xE8, 0x3E, 0xFF
 	mov dx, 1593h			; 10C76  0xBA, 0x93, 0x15
 	call print_raw_mode109		; 10C79  0xE8, 0x3B, 0xFF
-	mov byte ptr .259h, 0ffh	; 10C7C  0xC6, 0x06, 0x59, 0x02, 0xFF
+	mov byte ptr .tmp_exec_flag, 0ffh	; 10C7C  0xC6, 0x06, 0x59, 0x02, 0xFF
 
 loc_10C81:				; 10C81
-	mov byte ptr .1d2h, 0		; 10C81  0xC6, 0x06, 0xD2, 0x01, 0x00
-	cmp byte ptr .259h, 0		; 10C86  0x80, 0x3E, 0x59, 0x02, 0x00
+	mov byte ptr .tmp_mode_flag, 0		; 10C81  0xC6, 0x06, 0xD2, 0x01, 0x00
+	cmp byte ptr .tmp_exec_flag, 0		; 10C86  0x80, 0x3E, 0x59, 0x02, 0x00
 	je loc_10C95			; 10C8B  0x74, 0x08
-	mov byte ptr .259h, 0		; 10C8D  0xC6, 0x06, 0x59, 0x02, 0x00
+	mov byte ptr .tmp_exec_flag, 0		; 10C8D  0xC6, 0x06, 0x59, 0x02, 0x00
 	call print_crlf			; 10C92  0xE8, 0x0E, 0xFF
 
 loc_10C95:				; 10C95
 	call print_prompt		; 10C95  0xE8, 0xCF, 0x00
-	cmp byte ptr .412h, 0ffh	; 10C98  0x80, 0x3E, 0x12, 0x04, 0xFF
+	cmp byte ptr .tmp_screen_mode, 0ffh	; 10C98  0x80, 0x3E, 0x12, 0x04, 0xFF
 	je loc_10CA7			; 10C9D  0x74, 0x08
 	mov dx, 148h			; 10C9F  0xBA, 0x48, 0x01
 	call bdos_read_console		; 10CA2  0xE8, 0x5C, 0xFF
@@ -2624,17 +2665,17 @@ loc_10CE8:				; 10CE8
 	stosb				; 10CE9  0xAA
 	loop loc_10CE8			; 10CEA  0xE2, 0xFC
 	mov ds, bx			; 10CEC  0x8E, 0xDB
-	mov byte ptr .149h, 50h		; 10CEE  0xC6, 0x06, 0x49, 0x01, 0x50
+	mov byte ptr .tmp_con_mode, 50h		; 10CEE  0xC6, 0x06, 0x49, 0x01, 0x50
 	mov di, 14ah			; 10CF3  0xBF, 0x4A, 0x01
 	mov cx, 4			; 10CF6  0xB9, 0x04, 0x00
-	mov al, cs:.15e5h	; 10CF9  0x2E, 0xA0, 0xE5, 0x15
+	mov al, cs:.tmp_prompt_char	; 10CF9  0x2E, 0xA0, 0xE5, 0x15
 	repne scasb			; 10CFD  0xF2, 0xAE
 	jne loc_10D13			; 10CFF  0x75, 0x12
 	mov si, di			; 10D01  mov si, di
 	mov di, 14ah			; 10D03  0xBF, 0x4A, 0x01
 	sub cl, 4			; 10D06  0x80, 0xE9, 0x04
-	add cl, .149h		; 10D09  0x02, 0x0E, 0x49, 0x01
-	mov .149h, cl			; 10D0D  0x88, 0x0E, 0x49, 0x01
+	add cl, .tmp_con_mode		; 10D09  0x02, 0x0E, 0x49, 0x01
+	mov .tmp_con_mode, cl			; 10D0D  0x88, 0x0E, 0x49, 0x01
 	rep movsb			; 10D11  0xF3, 0xA4
 
 loc_10D13:				; 10D13
@@ -2700,7 +2741,7 @@ print_prompt:				; 10D67
 loc_10D78:				; 10D78
 	call bdos_get_disk		; 10D78  0xE8, 0x72, 0xFE
 	mov dl, 61h			; 10D7B  0xB2, 0x61
-	cmp byte ptr .412h, 0ffh	; 10D7D  0x80, 0x3E, 0x12, 0x04, 0xFF
+	cmp byte ptr .tmp_screen_mode, 0ffh	; 10D7D  0x80, 0x3E, 0x12, 0x04, 0xFF
 	je loc_10D86			; 10D82  0x74, 0x02
 	mov dl, 41h			; 10D84  0xB2, 0x41
 
@@ -2709,7 +2750,7 @@ loc_10D86:				; 10D86
 	call bdos_con_out		; 10D88  0xE8, 0x0C, 0xFE
 	mov dx, 15e5h			; 10D8B  0xBA, 0xE5, 0x15
 	call print_cs_string		; 10D8E  0xE8, 0x15, 0xFE
-	cmp byte ptr .412h, 0ffh	; 10D91  0x80, 0x3E, 0x12, 0x04, 0xFF
+	cmp byte ptr .tmp_screen_mode, 0ffh	; 10D91  0x80, 0x3E, 0x12, 0x04, 0xFF
 	je loc_10D9E			; 10D96  0x74, 0x06
 
 print_dir_stopped_by_user:		; 10D98
