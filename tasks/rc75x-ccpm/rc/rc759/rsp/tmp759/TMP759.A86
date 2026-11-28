@@ -163,6 +163,28 @@ PORT_PCB_DMA1_DSTLO equ 0FFD4h
 PORT_PCB_DMA1_DSTHI equ 0FFD6h
 PORT_PCB_DMA1_CNT equ 0FFD8h
 PORT_PCB_DMA1_CON equ 0FFDAh
+; ===========================================================================
+; Hardware Konfiguration (INT 28h) og FCB Strukturoffsets
+; ===========================================================================
+cfg_display_flags		equ	0dh		; Offset 0Dh i INT 28h AX=4 tabel: Skaermkonfiguration
+cfg_net_status			equ	1dh		; Offset 1Dh i INT 28h AX=3 tabel: Netvaerksstatus
+cfg_net_attr			equ	1eh		; Offset 1Eh i INT 28h AX=3 tabel: Netvaerksattribut
+cfg_net_node_mask		equ	1fh		; Offset 1Fh i INT 28h AX=3 tabel: Knudemaske for netvaerk
+
+; File Control Block (FCB) Strukturoffsets
+fcb_attr_byte			equ	5		; Offset 05h: Interface/attribut bit 7
+fcb_attr_f6			equ	6		; Offset 06h: Attribut f6 bit 7
+fcb_extent			equ	0ch		; Offset 0Ch: Extent nummer (lav)
+fcb_record_count		equ	0eh		; Offset 0Eh: Record count / system byte
+fcb_current_record		equ	20h		; Offset 20h: Current record (sekventiel I/O)
+fcb_random_record		equ	22h		; Offset 22h: Random record position
+
+; Tabeller og konstanter i CSEG / DSEG
+tmp_ccpm_error_table		equ	1247h		; Tabel over CCP/M fejlbesked-strenge
+tmp_net_error_table		equ	1333h		; Tabel over RC-Net fejlbesked-strenge
+tmp_cmd_name_table		equ	15f3h		; Tabel over 8-tegns kommandonavne
+tmp_cmd_dispatch_table		equ	16a4h		; Springtabel for kommandoer
+decimal_divisors		equ	03f0h		; Tabel over tier-potenser (1000, 100, 10)
 cseg
 ; ===========================================================================
 ; RSP 1: TMP759 ÃÂ¢ÃÂÃÂ Terminal Message Processor (Piccoline CLI / kommandofortolker)
@@ -218,22 +240,22 @@ loc_0FD44:				; 0FD44
 ; ForespÃÂÃÂ¸rg hardware-konfiguration via XIOS INT 28h
 	mov ax, 4			; 0FD80  XIOS func 4: Hent skÃÂÃÂ¦rmopsÃÂÃÂ¦tning
 	int 28h				; 0FD83  kald Piccoline BIOS
-	cmp es:byte ptr 0dh[si], 0ffh	; 0FD85  tjek skÃÂÃÂ¦rmkonfiguration
+	cmp es:byte ptr cfg_display_flags[si], 0ffh	; 0FD85  tjek skÃÂÃÂ¦rmkonfiguration
 	mov ax, 3			; 0FD8A  XIOS func 3: Hent systemstatus
 	int 28h				; 0FD8D  kald Piccoline BIOS
-	mov al, es:1eh[si]		; 0FD8F  hent netvÃÂÃÂ¦rksattribut
+	mov al, es:cfg_net_attr[si]		; 0FD8F  hent netvÃÂÃÂ¦rksattribut
 	mov .413h, al			; 0FD93  gem netvÃÂÃÂ¦rkstilstand
 	je loc_0FD9D			; 0FD96  0x74, 0x05
 	mov byte ptr .413h, 0ffh	; 0FD98  marker netvÃÂÃÂ¦rk deaktiveret
 
 loc_0FD9D:				; 0FD9D
-	mov al, es:1dh[si]		; 0FD9D  0x26, 0x8A, 0x44, 0x1D
+	mov al, es:cfg_net_status[si]		; 0FD9D  0x26, 0x8A, 0x44, 0x1D
 	mov .41eh, al			; 0FDA1  0xA2, 0x1E, 0x04
 	mov cl, .1bh			; 0FDA4  0x8A, 0x0E, 0x1B, 0x00
 	sub cl, 30h			; 0FDA8  0x80, 0xE9, 0x30
 	mov al, 1			; 0FDAB  0xB0, 0x01
 	shl al, cl			; 0FDAD  0xD2, 0xE0
-	test es:1fh[si], al		; 0FDAF  0x26, 0x84, 0x44, 0x1F
+	test es:cfg_net_node_mask[si], al		; 0FDAF  0x26, 0x84, 0x44, 0x1F
 	je loc_0FDED			; 0FDB3  0x74, 0x38
 	call rcnet_check_active		; 0FDB5  0xE8, 0xA8, 0x07
 	jb loc_0FDC2			; 0FDB8  0x72, 0x08
@@ -306,7 +328,7 @@ loc_0FE3A:				; 0FE3A
 	mov cl, 1ah			; BDOS func 26: f_setdma (Set DMA Offset)
 	call bdos_call			; 0FE42  0xE8, 0xDE, 0x0D
 	mov bx, 266h			; 0FE45  0xBB, 0x66, 0x02
-	or byte ptr 5[bx], 80h		; 0FE48  0x80, 0x4F, 0x05, 0x80
+	or byte ptr fcb_attr_byte[bx], 80h		; 0FE48  0x80, 0x4F, 0x05, 0x80
 	mov dx, bx			; 0FE4C  mov dx, bx
 	mov cl, 0fh			; BDOS func 15: f_fopen (Open File)
 	call bdos_call			; 0FE50  0xE8, 0xD0, 0x0D
@@ -336,7 +358,7 @@ loc_0FE7F:				; 0FE7F
 	call set_raw_console_mode	; 0FE7F  0xE8, 0x60, 0x0C
 	push bx				; 0FE82  0x53
 	mov bx, 28ah			; 0FE83  0xBB, 0x8A, 0x02
-	or byte ptr 5[bx], 80h		; 0FE86  0x80, 0x4F, 0x05, 0x80
+	or byte ptr fcb_attr_byte[bx], 80h		; 0FE86  0x80, 0x4F, 0x05, 0x80
 	mov dx, bx			; 0FE8A  mov dx, bx
 	pop bx				; 0FE8C  0x5B
 	mov cl, 0fh			; BDOS func 15: f_fopen (Open File)
@@ -586,10 +608,10 @@ loc_10049:				; 10049
 
 loc_10052:				; 10052
 	inc ax				; 10052  0x40
-	cmp cs:byte ptr 15f3h[bx], 0	; 10053  0x2E, 0x80, 0xBF, 0xF3, 0x15, 0x00
+	cmp cs:byte ptr tmp_cmd_name_table[bx], 0	; 10053  0x2E, 0x80, 0xBF, 0xF3, 0x15, 0x00
 	je loc_10083			; 10059  0x74, 0x28
 	mov si, 2b0h			; 1005B  0xBE, 0xB0, 0x02
-	lea di, 15f3h[bx]		; 1005E  0x8D, 0xBF, 0xF3, 0x15
+	lea di, tmp_cmd_name_table[bx]		; 1005E  0x8D, 0xBF, 0xF3, 0x15
 	mov cx, 8			; 10062  0xB9, 0x08, 0x00
 	add bx, cx			; 10065  add bx, cx
 	shr cx, 1			; 10067  0xD1, 0xE9
@@ -603,7 +625,7 @@ xios_imod_dispatch_shl:			; 1006D
 	mov es, ax			; 10073  0x8E, 0xC0
 
 xios_imod_dispatch_jmp:			; 10075
-	jmp cs:word ptr 16a4h[bx]	; 10075  0x2E, 0xFF, 0xA7, 0xA4, 0x16
+	jmp cs:word ptr tmp_cmd_dispatch_table[bx]	; 10075  0x2E, 0xFF, 0xA7, 0xA4, 0x16
 
 bdos_p_cli:				; 1007A
 	lea dx, .1d5h			; 1007A  0x8D, 0x16, 0xD5, 0x01
@@ -1519,7 +1541,7 @@ loc_10600:				; 10600: SlÃÂÃÂ¥ fejltekst op i indekseret tabel
 	db 98h				; 10600  cwde
 	shl ax, 1			; 10601  indeks til word-offset
 	mov bx, ax			; 10603  mov bx, ax
-	mov dx, cs:1333h[bx]		; 10605  hent pointer til fejlbesked
+	mov dx, cs:tmp_net_error_table[bx]		; 10605  hent pointer til fejlbesked
 	jmps loc_105FA			; 1060A  udskriv fejlbesked
 
 ; ===========================================================================
@@ -2142,11 +2164,11 @@ loc_10A05:				; 10A05
 
 rcnet_reset_request_fcb:		; 10A08
 	mov bx, 420h			; 10A08  0xBB, 0x20, 0x04
-	or byte ptr 6[bx], 80h		; 10A0B  0x80, 0x4F, 0x06, 0x80
-	mov word ptr 0ch[bx], 0		; 10A0F  0xC7, 0x47, 0x0C, 0x00, 0x00
-	mov word ptr 0eh[bx], 0		; 10A14  0xC7, 0x47, 0x0E, 0x00, 0x00
-	mov word ptr 20h[bx], 0		; 10A19  0xC7, 0x47, 0x20, 0x00, 0x00
-	mov byte ptr 22h[bx], 0		; 10A1E  0xC6, 0x47, 0x22, 0x00
+	or byte ptr fcb_attr_f6[bx], 80h		; 10A0B  0x80, 0x4F, 0x06, 0x80
+	mov word ptr fcb_extent[bx], 0		; 10A0F  0xC7, 0x47, 0x0C, 0x00, 0x00
+	mov word ptr fcb_record_count[bx], 0		; 10A14  0xC7, 0x47, 0x0E, 0x00, 0x00
+	mov word ptr fcb_current_record[bx], 0		; 10A19  0xC7, 0x47, 0x20, 0x00, 0x00
+	mov byte ptr fcb_random_record[bx], 0		; 10A1E  0xC6, 0x47, 0x22, 0x00
 	mov dx, bx			; 10A22  mov dx, bx
 	mov cl, 0fh			; BDOS func 15: f_fopen (Open File)
 	int 0e0h			; 10A26  0xCD, 0xE0
@@ -2353,7 +2375,7 @@ format_uint_to_ascii:			; 10B53
 
 loc_10B56:				; 10B56
 	sub dx, dx			; 10B56  sub dx, dx
-	idiv word ptr 3f0h[si]		; 10B58
+	idiv word ptr decimal_divisors[si]		; 10B58
 	add al, 30h			; 10B5C  0x04, 0x30
 	mov [di], al			; 10B5E  0x88, 0x05
 	inc si				; 10B60  0x46
@@ -2706,7 +2728,7 @@ rcnet_check_error:			; 10D9F
 	mov bl, ah			; 10DA9  mov bl, ah
 	xor bh, bh			; 10DAB  xor bh, bh
 	shl bx, 1			; 10DAD  0xD1, 0xE3
-	mov dx, cs:1247h[bx]		; 10DAF  0x2E, 0x8B, 0x97, 0x47, 0x12
+	mov dx, cs:tmp_ccpm_error_table[bx]		; 10DAF  0x2E, 0x8B, 0x97, 0x47, 0x12
 	call print_cs_string		; 10DB4  0xE8, 0xEF, 0xFD
 	clc				; 10DB7  0xF8
 

@@ -1,3 +1,56 @@
+; ===========================================================================
+; CCP/M-86 Kernel, CCB, LCB og PD Strukturoffsets
+; ===========================================================================
+; SYSDAT offset-adresser i CCP/M-86 kernen
+sysdat_segment_base		equ	0000h	; Offset 0000h: SYSDAT segmentreference
+sysdat_intsys_entry		equ	0000h	; Offset 0000h: Far vector til RTM intsys entry
+sysdat_pxios_entry		equ	0028h	; Offset 0028h: Far vector til XIOS pxios entry
+sysdat_module_map		equ	0046h	; Offset 0046h: Bitmaske over installerede moduler
+sysdat_ccb_table		equ	0054h	; Offset 0054h: Adresse paa CCB tabel i SYSDAT
+sysdat_running_list_root	equ	0068h	; Offset 0068h: rlr (Running List Root / aktiv proces PD)
+sysdat_lcb_table		equ	0086h	; Offset 0086h: Adresse paa LCB tabel i SYSDAT
+
+; RSP Header offsets (DSEG)
+rsp_header_ncopies_offset	equ	0004h	; Offset 0004h i RSP header: ncopies
+
+; Strukturoffsets i Process Descriptor (PD)
+pd_stat_offset			equ	4	; Offset 04h i PD: p_stat (processtatus)
+pd_uda_offset			equ	10h	; Offset 10h i PD: p_uda (paragraf-offset til UDA)
+pd_net_node_offset		equ	1ch	; Offset 1Ch i PD: p_org / p_net (netvaerksknude)
+pd_list_dev_offset		equ	24h	; Offset 24h i PD: p_lst (standard printerenhed)
+pd_flag2_offset			equ	26h	; Offset 26h i PD: p_flag2 (udvidede procestilstandsflag)
+
+; Strukturoffsets i Virtual Console Control Block (VCCB / CCB)
+ccb_attach			equ	0	; Offset 00h: Ejer-proces PD pointer
+ccb_queue			equ	2	; Offset 02h: Koeliste over ventende PDere
+ccb_flag			equ	4	; Offset 04h: Runtime flags (cf_conout m.fl.)
+ccb_strtcol			equ	5	; Offset 05h: Startkolonne for linjeeditering
+ccb_column			equ	6	; Offset 06h: Nuv�rende kolonne / nchar
+ccb_mimic			equ	8	; Offset 08h: Mimic device ID
+ccb_msource			equ	9	; Offset 09h: Kilde for mimic
+ccb_pc				equ	0ah	; Offset 0Ah: Fysisk konsolnummer (physical console)
+ccb_vc				equ	0bh	; Offset 0Bh: Virtuelt konsolnummer (virtual console)
+ccb_state			equ	0eh	; Offset 0Eh: Konsoltilstandsord
+ccb_vinq			equ	12h	; Offset 12h: Pointer til QPB for input-koe
+ccb_voutq			equ	14h	; Offset 14h: Pointer til QPB for output-koe
+ccb_vcmxq			equ	16h	; Offset 16h: Pointer til QPB for skift-af-skaerm MX-koe
+ccb_cosleep			equ	22h	; Offset 22h: Koeliste for sovende conout-processer
+ccb_usleep			equ	24h	; Offset 24h: Koeliste for sovende brugerprocesser
+ccb_vsleep			equ	26h	; Offset 26h: Koeliste for sovende VOUT-proces
+ccb_next_vc			equ	28h	; Offset 28h: K�depeger til naeste virtuelle konsol
+
+; Strukturoffsets i List Control Block (LCB)
+lcb_attach			equ	0	; Offset 00h: Ejer-proces PD pointer
+lcb_queue			equ	2	; Offset 02h: Koeliste over ventende PDere
+lcb_flag			equ	4	; Offset 04h: K�rselstidsflag
+lcb_mimic			equ	8	; Offset 08h: Mimic enhed
+lcb_msource			equ	9	; Offset 09h: Kilde for mimic
+
+; Stack-parametre for PL/M-86 kaldstubs (BP-relative offsets)
+stk_param1			equ	4	; Foerste parameter (dx / bx / arg1)
+stk_param2			equ	6	; Anden parameter (cx / dx / arg2)
+stk_param3			equ	8	; Tredje parameter (ax / cx / arg3)
+stk_param4			equ	0ah	; Fjerde parameter (ekstra argument)
 pin_sysdat_ptr equ 0140h
 pin_sysdat_seg equ 0142h
 pin_pd_ptr equ 0144h
@@ -42,7 +95,7 @@ pin_drive_list equ 0194h
 pin_drive_count equ 01a5h
 cseg
 ; ===========================================================================
-; Regnecentralen RC759 Piccoline Ã¢ÂÂ PIN.RSP Code Segment
+; Regnecentralen RC759 Piccoline ÃÂ¢ÃÂÃÂ PIN.RSP Code Segment
 ; Process INput (tastatur- og linjeeditering for Piccoline)
 ; 167 paragraphs = 2.672 bytes (0x117D0 - 0x1223F)
 ; ===========================================================================
@@ -50,59 +103,59 @@ cseg
 ; %include "rasm86.inc" 
 
 ; -----------------------------------------------------------------------------
-; pin_xdos (mon1..4) Ã¢ÂÂ BDOS / XDOS system call entry
+; pin_xdos (mon1..4) ÃÂ¢ÃÂÃÂ BDOS / XDOS system call entry
 ; Invokes INT 0xE0 with function in CX, parameter in DX.
 ; -----------------------------------------------------------------------------
 pin_xdos:				; 117D0
 	push bp				; 117D0  0x55
 	mov bp, sp			; 117D1  mov bp, sp (d=1)
-	mov dx, 4[bp]			; 117D3  0x8B, 0x56, 0x04
-	mov cx, 6[bp]			; 117D6  0x8B, 0x4E, 0x06
+	mov dx, stk_param1[bp]		; 117D3  0x8B, 0x56, 0x04
+	mov cx, stk_param2[bp]		; 117D6  0x8B, 0x4E, 0x06
 	int 0e0h			; 117D9  0xCD, 0xE0
 	pop bp				; 117DB  0x5D
 	ret 4				; 117DC  0xC2, 0x04, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_intsys Ã¢ÂÂ Calls CCP/M-86 supervisor functions directly
+; pin_intsys ÃÂ¢ÃÂÃÂ Calls CCP/M-86 supervisor functions directly
 ; Used for internal OS operations (sleep, wakeup) via SYSDAT:0x0000.
 ; -----------------------------------------------------------------------------
 pin_intsys:				; 117DF
 	push bp				; 117DF  0x55
 	mov bp, sp			; 117E0  mov bp, sp
-	mov bx, 4[bp]			; 117E2  0x8B, 0x5E, 0x04
-	mov dx, 6[bp]			; 117E5  0x8B, 0x56, 0x06
-	mov cx, 8[bp]			; 117E8  0x8B, 0x4E, 0x08
+	mov bx, stk_param1[bp]		; 117E2  0x8B, 0x5E, 0x04
+	mov dx, stk_param2[bp]		; 117E5  0x8B, 0x56, 0x06
+	mov cx, stk_param3[bp]		; 117E8  0x8B, 0x4E, 0x08
 	push ds				; 117EB  0x1E
-	mov ds, .0			; 117EC  0x8E, 0x1E, 0x00, 0x00
-	mov si, .68h			; 117F0  0x8B, 0x36, 0x68, 0x00
-	mov es, 10h[si]			; 117F4  0x8E, 0x44, 0x10
-	callf dword ptr .0		; 117F7  0xFF, 0x1E, 0x00, 0x00
+	mov ds, .sysdat_segment_base	; 117EC  0x8E, 0x1E, 0x00, 0x00
+	mov si, .sysdat_running_list_root	; 117F0  0x8B, 0x36, 0x68, 0x00
+	mov es, pd_uda_offset[si]	; 117F4  0x8E, 0x44, 0x10
+	callf dword ptr .sysdat_intsys_entry	; 117F7  0xFF, 0x1E, 0x00, 0x00
 	pop ds				; 117FB  0x1F
 	pop bp				; 117FC  0x5D
 	ret 6				; 117FD  0xC2, 0x06, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_pxios1 Ã¢ÂÂ Physical XIOS call wrapper (CIO interface)
+; pin_pxios1 ÃÂ¢ÃÂÃÂ Physical XIOS call wrapper (CIO interface)
 ; Invokes XIOS far call via SYSDAT:0x0028 (xiosmod).
 ; -----------------------------------------------------------------------------
 pin_pxios1:				; 11800
 	push bp				; 11800  0x55
 	mov bp, sp			; 11801  mov bp, sp
-	mov ax, 8[bp]			; 11803  0x8B, 0x46, 0x08
-	mov cx, 6[bp]			; 11806  0x8B, 0x4E, 0x06
-	mov dx, 4[bp]			; 11809  0x8B, 0x56, 0x04
+	mov ax, stk_param3[bp]		; 11803  0x8B, 0x46, 0x08
+	mov cx, stk_param2[bp]		; 11806  0x8B, 0x4E, 0x06
+	mov dx, stk_param1[bp]		; 11809  0x8B, 0x56, 0x04
 	push ds				; 1180C  0x1E
-	mov ds, .0			; 1180D  0x8E, 0x1E, 0x00, 0x00
-	mov si, .68h			; 11811  0x8B, 0x36, 0x68, 0x00
-	mov es, 10h[si]			; 11815  0x8E, 0x44, 0x10
-	callf dword ptr .28h		; 11818  0xFF, 0x1E, 0x28, 0x00
+	mov ds, .sysdat_segment_base	; 1180D  0x8E, 0x1E, 0x00, 0x00
+	mov si, .sysdat_running_list_root	; 11811  0x8B, 0x36, 0x68, 0x00
+	mov es, pd_uda_offset[si]	; 11815  0x8E, 0x44, 0x10
+	callf dword ptr .sysdat_pxios_entry	; 11818  0xFF, 0x1E, 0x28, 0x00
 	pop ds				; 1181C  0x1F
 	pop bp				; 1181D  0x5D
 	ret 6				; 1181E  0xC2, 0x06, 0x00
 	db 00h				; 11821  .
 
 ; -----------------------------------------------------------------------------
-; pin_conin Ã¢ÂÂ Reads console input character/word from XIOS
+; pin_conin ÃÂ¢ÃÂÃÂ Reads console input character/word from XIOS
 ; Calls pxios3(mx, 0, ccb.pc). Result returned in cword.
 ; -----------------------------------------------------------------------------
 pin_conin:				; 11822
@@ -113,7 +166,7 @@ pin_conin:				; 11822
 	mov ax, 0			; 11829  0xB8, 0x00, 0x00
 	push ax				; 1182C  0x50
 	les bx, dword ptr .pin_cur_ccb	; 1182D  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 11831  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 11831  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 11835  0xB4, 0x00
 	push ax				; 11837  0x50
 	call pin_pxios1			; 11838  0xE8, 0xC5, 0xFF
@@ -124,7 +177,7 @@ loc_1183B:				; 1183B
 	ret				; 1183F  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_get_cons_mode Ã¢ÂÂ Reads console mode from XIOS
+; pin_get_cons_mode ÃÂ¢ÃÂÃÂ Reads console mode from XIOS
 ; Calls pxios3(mx, 0x100, ccb.vc). Result in cnmode.
 ; -----------------------------------------------------------------------------
 pin_get_cons_mode:			; 11840
@@ -135,7 +188,7 @@ pin_get_cons_mode:			; 11840
 	mov ax, 100h			; 11847  0xB8, 0x00, 0x01
 	push ax				; 1184A  0x50
 	les bx, dword ptr .pin_cur_ccb	; 1184B  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0bh[bx]		; 1184F  0x26, 0x8A, 0x47, 0x0B
+	mov al, es:ccb_vc[bx]		; 1184F  0x26, 0x8A, 0x47, 0x0B
 	mov ah, 0			; 11853  0xB4, 0x00
 	push ax				; 11855  0x50
 	call pin_pxios1			; 11856  0xE8, 0xA7, 0xFF
@@ -144,7 +197,7 @@ pin_get_cons_mode:			; 11840
 	ret				; 1185D  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_read_change_mxq Ã¢ÂÂ Locks CCB mutex queue (VCMXQ)
+; pin_read_change_mxq ÃÂ¢ÃÂÃÂ Locks CCB mutex queue (VCMXQ)
 ; Reads the mutex message from qaddr (BDOS 137: Q_READ).
 ; -----------------------------------------------------------------------------
 pin_read_change_mxq:			; 1185E
@@ -156,9 +209,9 @@ loc_11866:				; 11866
 	mov al, .pin_mxq_count		; 11866  0xA0, 0x92, 0x01
 	mov ah, 0			; 11869  0xB4, 0x00
 	db 089h, 0c6h			; mov si, ax (d=0)
-	les bx, 4[bp]			; 1186D  0xC4, 0x5E, 0x04
+	les bx, stk_param1[bp]		; 1186D  0xC4, 0x5E, 0x04
 	mov cl, es:[bx+si]		; 11870  0x26, 0x8A, 0x08
-	cmp cl, 8[bp]			; 11873  0x3A, 0x4E, 0x08
+	cmp cl, stk_param3[bp]		; 11873  0x3A, 0x4E, 0x08
 	mov al, 0ffh			; 11876  0xB0, 0xFF
 	jne loc_1187B			; 11878  0x75, 0x01
 	inc ax				; 1187A  0x40
@@ -166,7 +219,7 @@ loc_11866:				; 11866
 loc_1187B:				; 1187B
 	db 089h, 0f2h			; mov dx, si (d=0)
 	push ax				; 1187D  0x50
-	cmp dl, 0ah[bp]			; 1187E  0x3A, 0x56, 0x0A
+	cmp dl, stk_param4[bp]		; 1187E  0x3A, 0x56, 0x0A
 	mov al, 0ffh			; 11881  0xB0, 0xFF
 	jb loc_11886			; 11883  0x72, 0x01
 	inc ax				; 11885  0x40
@@ -182,7 +235,7 @@ loc_11886:				; 11886
 	mov ah, 0			; 11894  0xB4, 0x00
 	push ax				; 11896  0x50
 	les bx, dword ptr .pin_cur_ccb	; 11897  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0bh[bx]		; 1189B  0x26, 0x8A, 0x47, 0x0B
+	mov al, es:ccb_vc[bx]		; 1189B  0x26, 0x8A, 0x47, 0x0B
 	mov ah, 0			; 1189F  0xB4, 0x00
 	push ax				; 118A1  0x50
 	call pin_pxios1			; 118A2  0xE8, 0x5B, 0xFF
@@ -194,13 +247,13 @@ loc_118AB:				; 118AB
 	ret 8				; 118AC  0xC2, 0x08, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_write_change_mxq Ã¢ÂÂ Unlocks CCB mutex queue (VCMXQ)
+; pin_write_change_mxq ÃÂ¢ÃÂÃÂ Unlocks CCB mutex queue (VCMXQ)
 ; Writes the mutex message back to qaddr (BDOS 139: Q_WRITE).
 ; -----------------------------------------------------------------------------
 pin_write_change_mxq:			; 118AF
 	push bp				; 118AF  0x55
 	mov bp, sp			; 118B0  mov bp, sp
-	mov ax, 4[bp]			; 118B2  0x8B, 0x46, 0x04
+	mov ax, stk_param1[bp]		; 118B2  0x8B, 0x46, 0x04
 	mov .pin_listroot, ax		; 118B5  0xA3, 0x6A, 0x01
 	mov al, 89h			; 118B8  0xB0, 0x89
 	push ax				; 118BA  0x50
@@ -211,13 +264,13 @@ pin_write_change_mxq:			; 118AF
 	ret 2				; 118C3  0xC2, 0x02, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_sleep Ã¢ÂÂ Puts process to sleep on list root
+; pin_sleep ÃÂ¢ÃÂÃÂ Puts process to sleep on list root
 ; Calls intsys(mi, list_root, 0x212).
 ; -----------------------------------------------------------------------------
 pin_sleep:				; 118C6
 	push bp				; 118C6  0x55
 	mov bp, sp			; 118C7  mov bp, sp
-	mov ax, 4[bp]			; 118C9  0x8B, 0x46, 0x04
+	mov ax, stk_param1[bp]		; 118C9  0x8B, 0x46, 0x04
 	mov .pin_listroot, ax		; 118CC  0xA3, 0x6A, 0x01
 	mov al, 8bh			; 118CF  0xB0, 0x8B
 	push ax				; 118D1  0x50
@@ -228,7 +281,7 @@ pin_sleep:				; 118C6
 	ret 2				; 118DA  0xC2, 0x02, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_wake_up Ã¢ÂÂ Wakes sleeping process on list root
+; pin_wake_up ÃÂ¢ÃÂÃÂ Wakes sleeping process on list root
 ; Calls intsys(mi, list_root, 0).
 ; -----------------------------------------------------------------------------
 pin_wake_up:				; 118DD
@@ -236,7 +289,7 @@ pin_wake_up:				; 118DD
 	mov bp, sp			; 118DE  mov bp, sp
 	mov ax, 212h			; 118E0  0xB8, 0x12, 0x02
 	push ax				; 118E3  0x50
-	push word ptr 4[bp]		; 118E4  0xFF, 0x76, 0x04
+	push word ptr stk_param1[bp]	; 118E4  0xFF, 0x76, 0x04
 	mov ax, 9			; 118E7  0xB8, 0x09, 0x00
 	push ax				; 118EA  0x50
 	call pin_intsys			; 118EB  0xE8, 0xF1, 0xFE
@@ -244,7 +297,7 @@ pin_wake_up:				; 118DD
 	ret 2				; 118EF  0xC2, 0x02, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_set_conout_flag Ã¢ÂÂ Acquires console output flag (cf)
+; pin_set_conout_flag ÃÂ¢ÃÂÃÂ Acquires console output flag (cf)
 ; Ensures exclusive access before calling XIOS console output routines.
 ; -----------------------------------------------------------------------------
 pin_set_conout_flag:			; 118F2
@@ -252,7 +305,7 @@ pin_set_conout_flag:			; 118F2
 	mov bp, sp			; 118F3  mov bp, sp
 	mov ax, 213h			; 118F5  0xB8, 0x13, 0x02
 	push ax				; 118F8  0x50
-	push word ptr 4[bp]		; 118F9  0xFF, 0x76, 0x04
+	push word ptr stk_param1[bp]	; 118F9  0xFF, 0x76, 0x04
 	mov ax, 0			; 118FC  0xB8, 0x00, 0x00
 	push ax				; 118FF  0x50
 	call pin_intsys			; 11900  0xE8, 0xDC, 0xFE
@@ -260,7 +313,7 @@ pin_set_conout_flag:			; 118F2
 	ret 2				; 11904  0xC2, 0x02, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_reset_conout_flag Ã¢ÂÂ Releases console output flag (cf)
+; pin_reset_conout_flag ÃÂ¢ÃÂÃÂ Releases console output flag (cf)
 ; Clears flag and wakes any sleeping process on ccb.cosleep.
 ; -----------------------------------------------------------------------------
 pin_reset_conout_flag:			; 11907
@@ -269,51 +322,51 @@ pin_reset_conout_flag:			; 11907
 	cli				; 1190A  0xFA
 
 loc_1190B:				; 1190B
-	les bx, 4[bp]			; 1190B  0xC4, 0x5E, 0x04
-	mov al, es:4[bx]		; 1190E  0x26, 0x8A, 0x47, 0x04
+	les bx, stk_param1[bp]		; 1190B  0xC4, 0x5E, 0x04
+	mov al, es:ccb_flag[bx]		; 1190E  0x26, 0x8A, 0x47, 0x04
 	and al, 8			; 11912  0x24, 0x08
 	cmp al, 0			; 11914  0x3C, 0x00
 	je loc_11921			; 11916  0x74, 0x09
-	lea ax, 22h[bx]			; 11918  0x8D, 0x47, 0x22
+	lea ax, ccb_cosleep[bx]		; 11918  0x8D, 0x47, 0x22
 	push ax				; 1191B  0x50
 	call pin_wake_up		; 1191C  0xE8, 0xBE, 0xFF
 	jmps loc_1190B			; 1191F  0xEB, 0xEA
 
 loc_11921:				; 11921
-	les bx, 4[bp]			; 11921  0xC4, 0x5E, 0x04
-	or es:byte ptr 4[bx], 8		; 11924  0x26, 0x80, 0x4F, 0x04, 0x08
+	les bx, stk_param1[bp]		; 11921  0xC4, 0x5E, 0x04
+	or es:byte ptr ccb_flag[bx], 8	; 11924  0x26, 0x80, 0x4F, 0x04, 0x08
 	sti				; 11929  0xFB
 	pop bp				; 1192A  0x5D
 	ret 4				; 1192B  0xC2, 0x04, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_wake_vout Ã¢ÂÂ Wakes VOUT RSP by writing wake message to voutq
+; pin_wake_vout ÃÂ¢ÃÂÃÂ Wakes VOUT RSP by writing wake message to voutq
 ; -----------------------------------------------------------------------------
 pin_wake_vout:				; 1192E
 	push bp				; 1192E  0x55
 	mov bp, sp			; 1192F  mov bp, sp
-	les bx, 4[bp]			; 11931  0xC4, 0x5E, 0x04
-	and es:byte ptr 4[bx], 0f7h	; 11934  0x26, 0x80, 0x67, 0x04, 0xF7
-	lea ax, 22h[bx]			; 11939  0x8D, 0x47, 0x22
+	les bx, stk_param1[bp]		; 11931  0xC4, 0x5E, 0x04
+	and es:byte ptr ccb_flag[bx], 0f7h	; 11934  0x26, 0x80, 0x67, 0x04, 0xF7
+	lea ax, ccb_cosleep[bx]		; 11939  0x8D, 0x47, 0x22
 	push ax				; 1193C  0x50
 	call pin_set_conout_flag	; 1193D  0xE8, 0xB2, 0xFF
 	pop bp				; 11940  0x5D
 	ret 4				; 11941  0xC2, 0x04, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_write_vinq Ã¢ÂÂ Writes character word to Virtual Input Queue (vinq)
+; pin_write_vinq ÃÂ¢ÃÂÃÂ Writes character word to Virtual Input Queue (vinq)
 ; If queue is full, rings console bell via set_conout_flag + pxios1(conout, BELL).
 ; -----------------------------------------------------------------------------
 pin_write_vinq:				; 11944
 	push bp				; 11944  0x55
 	mov bp, sp			; 11945  mov bp, sp
-	les bx, 4[bp]			; 11947  0xC4, 0x5E, 0x04
-	mov ax, es:0eh[bx]		; 1194A  0x26, 0x8B, 0x47, 0x0E
+	les bx, stk_param1[bp]		; 11947  0xC4, 0x5E, 0x04
+	mov ax, es:ccb_state[bx]	; 1194A  0x26, 0x8B, 0x47, 0x0E
 	and ax, 1			; 1194E  25 01 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11994			; 11954  0x74, 0x3E
-	les bx, 4[bp]			; 11956  0xC4, 0x5E, 0x04
-	mov ax, es:14h[bx]		; 11959  0x26, 0x8B, 0x47, 0x14
+	les bx, stk_param1[bp]		; 11956  0xC4, 0x5E, 0x04
+	mov ax, es:ccb_voutq[bx]	; 11959  0x26, 0x8B, 0x47, 0x14
 	mov .pin_listroot, ax		; 1195D  0xA3, 0x6A, 0x01
 	mov word ptr .pin_drvmask_ptr, 1a6h	; 11960  0xC7, 0x06, 0x6E, 0x01, 0xA6, 0x01
 	mov al, 8ch			; 11966  0xB0, 0x8C
@@ -321,8 +374,8 @@ pin_write_vinq:				; 11944
 	mov ax, 168h			; 11969  0xB8, 0x68, 0x01
 	push ax				; 1196C  0x50
 	call pin_xdos			; 1196D  call pin_xdos
-	les bx, 4[bp]			; 11970  0xC4, 0x5E, 0x04
-	mov ax, es:14h[bx]		; 11973  0x26, 0x8B, 0x47, 0x14
+	les bx, stk_param1[bp]		; 11970  0xC4, 0x5E, 0x04
+	mov ax, es:ccb_voutq[bx]	; 11973  0x26, 0x8B, 0x47, 0x14
 	mov .pin_listroot, ax		; 11977  0xA3, 0x6A, 0x01
 	mov word ptr .pin_drvmask_ptr, 1a6h	; 1197A  0xC7, 0x06, 0x6E, 0x01, 0xA6, 0x01
 	mov al, 8ch			; 11980  0xB0, 0x8C
@@ -330,8 +383,8 @@ pin_write_vinq:				; 11944
 	mov ax, 168h			; 11983  0xB8, 0x68, 0x01
 	push ax				; 11986  0x50
 	call pin_xdos			; 11987  call pin_xdos
-	les bx, 4[bp]			; 1198A  0xC4, 0x5E, 0x04
-	lea ax, 26h[bx]			; 1198D  0x8D, 0x47, 0x26
+	les bx, stk_param1[bp]		; 1198A  0xC4, 0x5E, 0x04
+	lea ax, ccb_vsleep[bx]		; 1198D  0x8D, 0x47, 0x26
 	push ax				; 11990  0x50
 	call pin_set_conout_flag	; 11991  0xE8, 0x5E, 0xFF
 
@@ -340,16 +393,16 @@ loc_11994:				; 11994
 	ret 4				; 11995  0xC2, 0x04, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_set_ccb Ã¢ÂÂ Switches active CCB pointer to target virtual console
+; pin_set_ccb ÃÂ¢ÃÂÃÂ Switches active CCB pointer to target virtual console
 ; Updates ccb to point to SYSDAT:ccb + vc * sizeof(ccb).
 ; -----------------------------------------------------------------------------
 pin_set_ccb:				; 11998
 	push bp				; 11998  0x55
 	mov bp, sp			; 11999  mov bp, sp
 	les bx, dword ptr .pin_cur_ccb	; 1199B  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:12h[bx]		; 1199F  0x26, 0x8B, 0x47, 0x12
+	mov ax, es:ccb_vinq[bx]		; 1199F  0x26, 0x8B, 0x47, 0x12
 	mov .pin_listroot, ax		; 119A3  0xA3, 0x6A, 0x01
-	lea ax, 4[bp]			; 119A6  0x8D, 0x46, 0x04
+	lea ax, stk_param1[bp]		; 119A6  0x8D, 0x46, 0x04
 	mov .pin_drvmask_ptr, ax	; 119A9  0xA3, 0x6E, 0x01
 	mov al, 8ch			; 119AC  0xB0, 0x8C
 	push ax				; 119AE  0x50
@@ -367,7 +420,7 @@ pin_set_ccb:				; 11998
 	mov ax, 7			; 119C8  0xB8, 0x07, 0x00
 	push ax				; 119CB  0x50
 	les bx, dword ptr .pin_cur_ccb	; 119CC  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0bh[bx]		; 119D0  0x26, 0x8A, 0x47, 0x0B
+	mov al, es:ccb_vc[bx]		; 119D0  0x26, 0x8A, 0x47, 0x0B
 	mov ah, 0			; 119D4  0xB4, 0x00
 	push ax				; 119D6  0x50
 	call pin_pxios1			; 119D7  0xE8, 0x26, 0xFE
@@ -381,7 +434,7 @@ loc_119E3:				; 119E3
 	ret 2				; 119E4  0xC2, 0x02, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_switch Ã¢ÂÂ Switches active virtual console
+; pin_switch ÃÂ¢ÃÂÃÂ Switches active virtual console
 ; Handles screen switch requests from XIOS.
 ; -----------------------------------------------------------------------------
 pin_switch:				; 119E7
@@ -390,18 +443,18 @@ pin_switch:				; 119E7
 	les ax, dword ptr .pin_cur_ccb	; 119EA  0xC4, 0x06, 0x58, 0x01
 	mov .pin_prev_ccb, ax		; 119EE  0xA3, 0x5C, 0x01
 	mov .pin_prev_ccb_seg, es	; 119F1  0x8C, 0x06, 0x5E, 0x01
-	mov al, 4[bp]			; 119F5  0x8A, 0x46, 0x04
+	mov al, stk_param1[bp]		; 119F5  0x8A, 0x46, 0x04
 	mov ah, 0			; 119F8  0xB4, 0x00
 	mov cx, 2ch			; 119FA  0xB9, 0x2C, 0x00
 	mul cx				; 119FD  mul cx
 	les bx, dword ptr .pin_sysdat_ptr	; 119FF  0xC4, 0x1E, 0x40, 0x01
-	add ax, es:54h[bx]		; 11A03  0x26, 0x03, 0x47, 0x54
+	add ax, es:sysdat_ccb_table[bx]	; 11A03  0x26, 0x03, 0x47, 0x54
 	mov .pin_cur_ccb, ax		; 11A07  0xA3, 0x58, 0x01
 	pop bp				; 11A0A  0x5D
 	ret 2				; 11A0B  0xC2, 0x02, 0x00
 
 ; -----------------------------------------------------------------------------
-; pin_controlC Ã¢ÂÂ Processes Ctrl-C keyboard interrupt
+; pin_controlC ÃÂ¢ÃÂÃÂ Processes Ctrl-C keyboard interrupt
 ; If process has pcm set, passes through to vinq; otherwise aborts process.
 ; -----------------------------------------------------------------------------
 pin_controlC:				; 11A0E
@@ -415,7 +468,7 @@ pin_controlC:				; 11A0E
 
 loc_11A1C:				; 11A1C
 	les bx, dword ptr .pin_cur_ccb	; 11A1C  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:0eh[bx]		; 11A20  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11A20  0x26, 0x8B, 0x47, 0x0E
 	and ax, 8			; 11A24  25 08 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11A2E			; 11A2A  0x74, 0x02
@@ -436,7 +489,7 @@ loc_11A3E:				; 11A3E
 	add .pin_cword, al		; 11A41  0x00, 0x06, 0x7E, 0x01
 	mov al, .pin_cword		; 11A45  0xA0, 0x7E, 0x01
 	les bx, dword ptr .pin_cur_ccb	; 11A48  0xC4, 0x1E, 0x58, 0x01
-	cmp al, es:0bh[bx]		; 11A4C  0x26, 0x3A, 0x47, 0x0B
+	cmp al, es:ccb_vc[bx]		; 11A4C  0x26, 0x3A, 0x47, 0x0B
 	jne loc_11A54			; 11A50  0x75, 0x02
 	pop bp				; 11A52  0x5D
 	ret				; 11A53  0xC3
@@ -447,7 +500,7 @@ loc_11A54:				; 11A54
 	push word ptr .pin_cword	; 11A5A  0xFF, 0x36, 0x7E, 0x01
 	call pin_switch			; 11A5E  0xE8, 0x86, 0xFF
 	les bx, dword ptr .pin_prev_ccb	; 11A61  0xC4, 0x1E, 0x5C, 0x01
-	push es:word ptr 16h[bx]	; 11A65  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11A65  0x26, 0xFF, 0x77, 0x16
 	call pin_write_change_mxq	; 11A69  0xE8, 0x43, 0xFE
 	les bx, dword ptr .pin_prev_ccb	; 11A6C  0xC4, 0x1E, 0x5C, 0x01
 	push es				; 11A70  0x06
@@ -457,15 +510,15 @@ loc_11A54:				; 11A54
 	mov ax, es:[bx]			; 11A79  0x26, 0x8B, 0x07
 	mov .pin_pd_ptr, ax		; 11A7C  0xA3, 0x44, 0x01
 	les si, dword ptr .pin_pd_ptr	; 11A7F  0xC4, 0x36, 0x44, 0x01
-	mov ax, es:10h[si]		; 11A83  0x26, 0x8B, 0x44, 0x10
+	mov ax, es:pd_uda_offset[si]	; 11A83  0x26, 0x8B, 0x44, 0x10
 	mov .pin_uda_seg, ax		; 11A87  0xA3, 0x4A, 0x01
 	mov word ptr .pin_flags, 0	; 11A8A  0xC7, 0x06, 0x48, 0x01, 0x00, 0x00
-	mov ax, es:26h[si]		; 11A90  0x26, 0x8B, 0x44, 0x26
+	mov ax, es:pd_flag2_offset[si]	; 11A90  0x26, 0x8B, 0x44, 0x26
 	and ax, 1			; 11A94  25 01 00
 	rcr al, 1			; 11A97  0xD0, 0xD8
 	jae loc_11AA5			; 11A99  0x73, 0x0A
 	mov es, .pin_prev_ccb_seg	; 11A9B  0x8E, 0x06, 0x5E, 0x01
-	or es:word ptr 0eh[bx], 10h	; 11A9F
+	or es:word ptr ccb_state[bx], 10h	; 11A9F
 
 loc_11AA5:				; 11AA5
 	mov al, 9ch			; 11AA5  0xB0, 0x9C
@@ -476,29 +529,29 @@ loc_11AA5:				; 11AA5
 	mov .pin_pd_ptr, bx		; 11AAF  0x89, 0x1E, 0x44, 0x01
 	mov .pin_pd_seg, es		; 11AB3  0x8C, 0x06, 0x46, 0x01
 	les bx, dword ptr .pin_prev_ccb	; 11AB7  0xC4, 0x1E, 0x5C, 0x01
-	mov ax, es:0eh[bx]		; 11ABB  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11ABB  0x26, 0x8B, 0x47, 0x0E
 	or ax, 2			; 11ABF  0D 02 00
-	mov es:0eh[bx], ax		; 11AC2  0x26, 0x89, 0x47, 0x0E
+	mov es:ccb_state[bx], ax	; 11AC2  0x26, 0x89, 0x47, 0x0E
 	and ax, 4			; 11AC6  25 04 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11AD4			; 11ACC  0x74, 0x06
-	and es:word ptr 0eh[bx], 0fffbh	; 11ACE
+	and es:word ptr ccb_state[bx], 0fffbh	; 11ACE
 
 loc_11AD4:				; 11AD4
 	les bx, dword ptr .pin_cur_ccb	; 11AD4  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11AD8  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11AD8  0x26, 0xFF, 0x77, 0x16
 	call pin_write_change_mxq	; 11ADC  0xE8, 0xD0, 0xFD
 	les bx, dword ptr .pin_cur_ccb	; 11ADF  0xC4, 0x1E, 0x58, 0x01
 	push es				; 11AE3  0x06
 	push bx				; 11AE4  0x53
 	call pin_reset_conout_flag	; 11AE5  0xE8, 0x1F, 0xFE
 	les bx, dword ptr .pin_cur_ccb	; 11AE8  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 11AEC  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 11AEC  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 11AF0  0xB4, 0x00
 	mov .pin_saved_wrd, ax		; 11AF2  0xA3, 0x64, 0x01
 	mov cl, 8			; 11AF5  0xB1, 0x08
 	shl ax, cl			; 11AF7  0xD3, 0xE0
-	mov cl, es:0bh[bx]		; 11AF9  0x26, 0x8A, 0x4F, 0x0B
+	mov cl, es:ccb_vc[bx]		; 11AF9  0x26, 0x8A, 0x4F, 0x0B
 	mov ch, 0			; 11AFD  0xB5, 0x00
 	add ax, cx			; 11AFF  add ax, cx
 	mov .pin_saved_wrd, ax		; 11B01  0xA3, 0x64, 0x01
@@ -513,10 +566,10 @@ loc_11AD4:				; 11AD4
 	push ax				; 11B15  0x50
 	call pin_wake_vout		; 11B16  0xE8, 0x15, 0xFE
 	les bx, dword ptr .pin_prev_ccb	; 11B19  0xC4, 0x1E, 0x5C, 0x01
-	push es:word ptr 16h[bx]	; 11B1D  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11B1D  0x26, 0xFF, 0x77, 0x16
 	call pin_sleep			; 11B21  0xE8, 0xA2, 0xFD
 	les bx, dword ptr .pin_prev_ccb	; 11B24  0xC4, 0x1E, 0x5C, 0x01
-	mov ax, es:0eh[bx]		; 11B28  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11B28  0x26, 0x8B, 0x47, 0x0E
 	and ax, 1			; 11B2C  25 01 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11B39			; 11B32  0x74, 0x05
@@ -526,12 +579,12 @@ loc_11AD4:				; 11AD4
 
 loc_11B39:				; 11B39
 	les bx, dword ptr .pin_cur_ccb	; 11B39  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:0eh[bx]		; 11B3D  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11B3D  0x26, 0x8B, 0x47, 0x0E
 	and ax, 10h			; 11B41  25 10 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11BC1			; 11B47  0x74, 0x78
 	cli				; 11B49  0xFA
-	and es:word ptr 0eh[bx], 0ffefh	; 11B4A
+	and es:word ptr ccb_state[bx], 0ffefh	; 11B4A
 	mov ax, es:[bx]			; 11B50  0x26, 0x8B, 0x07
 	mov .pin_pd_ptr, ax		; 11B53  0xA3, 0x44, 0x01
 	mov word ptr .pin_pd_scan, 0a8h	; 11B56  0xC7, 0x06, 0x80, 0x01, 0xA8, 0x00
@@ -576,7 +629,7 @@ loc_11B84:				; 11B84
 	mov ax, es:[bx]			; 11BA7  0x26, 0x8B, 0x07
 	mov es, .pin_pd_seg		; 11BAA  0x8E, 0x06, 0x46, 0x01
 	mov es:[si], ax			; 11BAE  0x26, 0x89, 0x04
-	mov es:byte ptr 4[si], 0	; 11BB1  0x26, 0xC6, 0x44, 0x04, 0x00
+	mov es:byte ptr pd_stat_offset[si], 0	; 11BB1  0x26, 0xC6, 0x44, 0x04, 0x00
 	mov ax, .pin_pd_ptr		; 11BB6  0xA1, 0x44, 0x01
 	mov es, .pin_pd_link_seg	; 11BB9  0x8E, 0x06, 0x86, 0x01
 	mov es:[bx], ax			; 11BBD  0x26, 0x89, 0x07
@@ -586,16 +639,16 @@ loc_11BC0:				; 11BC0
 
 loc_11BC1:				; 11BC1
 	les bx, dword ptr .pin_cur_ccb	; 11BC1  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:0eh[bx]		; 11BC5  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11BC5  0x26, 0x8B, 0x47, 0x0E
 	and ax, 0fffdh			; 11BC9  25 FD FF
-	mov es:0eh[bx], ax		; 11BCC  0x26, 0x89, 0x47, 0x0E
+	mov es:ccb_state[bx], ax	; 11BCC  0x26, 0x89, 0x47, 0x0E
 	and ax, 1			; 11BD0  25 01 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11BEB			; 11BD6  0x74, 0x13
-	mov ax, es:0eh[bx]		; 11BD8  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11BD8  0x26, 0x8B, 0x47, 0x0E
 	or ax, 4			; 11BDC  0D 04 00
 	and ax, 0ffbfh			; 11BDF  25 BF FF
-	mov es:0eh[bx], ax		; 11BE2  0x26, 0x89, 0x47, 0x0E
+	mov es:ccb_state[bx], ax	; 11BE2  0x26, 0x89, 0x47, 0x0E
 	push es				; 11BE6  0x06
 	push bx				; 11BE7  0x53
 	call pin_write_vinq		; 11BE8  0xE8, 0x59, 0xFD
@@ -606,10 +659,10 @@ loc_11BEB:				; 11BEB
 	push ax				; 11BF0  0x50
 	call pin_wake_vout		; 11BF1  0xE8, 0x3A, 0xFD
 	les bx, dword ptr .pin_cur_ccb	; 11BF4  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11BF8  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11BF8  0x26, 0xFF, 0x77, 0x16
 	call pin_sleep			; 11BFC  0xE8, 0xC7, 0xFC
 	les bx, dword ptr .pin_cur_ccb	; 11BFF  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:0eh[bx]		; 11C03  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11C03  0x26, 0x8B, 0x47, 0x0E
 	and ax, 80h			; 11C07  0x25, 0x80, 0x00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11C16			; 11C0D  0x74, 0x07
@@ -625,7 +678,7 @@ loc_11C1B:				; 11C1B
 	mov ax, 0			; 11C1F  0xB8, 0x00, 0x00
 	push ax				; 11C22  0x50
 	les bx, dword ptr .pin_cur_ccb	; 11C23  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 11C27  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 11C27  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 11C2B  0xB4, 0x00
 	push ax				; 11C2D  0x50
 	call pin_pxios1			; 11C2E  0xE8, 0xCF, 0xFB
@@ -633,13 +686,13 @@ loc_11C1B:				; 11C1B
 	ret				; 11C32  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_controlO Ã¢ÂÂ Toggles Ctrl-O console output suppression
+; pin_controlO ÃÂ¢ÃÂÃÂ Toggles Ctrl-O console output suppression
 ; -----------------------------------------------------------------------------
 pin_controlO:				; 11C33
 	push bp				; 11C33  0x55
 	mov bp, sp			; 11C34  mov bp, sp
 	les bx, dword ptr .pin_pd_ptr	; 11C36  0xC4, 0x1E, 0x44, 0x01
-	mov ax, es:22h[bx]		; 11C3A  0x26, 0x8B, 0x47, 0x22
+	mov ax, es:ccb_cosleep[bx]	; 11C3A  0x26, 0x8B, 0x47, 0x22
 	and ax, 8			; 11C3E  25 08 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11C4F			; 11C44  0x74, 0x09
@@ -650,24 +703,24 @@ pin_controlO:				; 11C33
 
 loc_11C4F:				; 11C4F
 	les bx, dword ptr .pin_cur_ccb	; 11C4F  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11C53  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11C53  0x26, 0xFF, 0x77, 0x16
 	call pin_write_change_mxq	; 11C57  0xE8, 0x55, 0xFC
 	les bx, dword ptr .pin_cur_ccb	; 11C5A  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:0eh[bx]		; 11C5E  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11C5E  0x26, 0x8B, 0x47, 0x0E
 	and ax, 0fe7fh			; 11C62  0x25, 0x7F, 0xFE
-	mov es:0eh[bx], ax		; 11C65  0x26, 0x89, 0x47, 0x0E
+	mov es:ccb_state[bx], ax	; 11C65  0x26, 0x89, 0x47, 0x0E
 	mov byte ptr .pin_suspend_flag, 0	; 11C69  0xC6, 0x06, 0x93, 0x01, 0x00
 	and ax, 4			; 11C6E  25 04 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11C84			; 11C74  0x74, 0x0E
-	mov ax, es:0eh[bx]		; 11C76  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11C76  0x26, 0x8B, 0x47, 0x0E
 	and ax, 0fffbh			; 11C7A  25 FB FF
 	or ax, 20h			; 11C7D  0D 20 00
-	mov es:0eh[bx], ax		; 11C80  0x26, 0x89, 0x47, 0x0E
+	mov es:ccb_state[bx], ax	; 11C80  0x26, 0x89, 0x47, 0x0E
 
 loc_11C84:				; 11C84
 	les bx, dword ptr .pin_cur_ccb	; 11C84  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:12h[bx]		; 11C88  0x26, 0x8B, 0x47, 0x12
+	mov ax, es:ccb_vinq[bx]		; 11C88  0x26, 0x8B, 0x47, 0x12
 	mov .pin_listroot, ax		; 11C8C  0xA3, 0x6A, 0x01
 	mov word ptr .pin_drvmask_ptr, 188h	; 11C8F  0xC7, 0x06, 0x6E, 0x01, 0x88, 0x01
 
@@ -681,14 +734,14 @@ loc_11C95:				; 11C95
 	jne loc_11C95			; 11CA1  0x75, 0xF2
 	les bx, dword ptr .pin_cur_ccb	; 11CA3  0xC4, 0x1E, 0x58, 0x01
 	mov es:byte ptr 7[bx], 0	; 11CA7  0x26, 0xC6, 0x47, 0x07, 0x00
-	push es:word ptr 16h[bx]	; 11CAC  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11CAC  0x26, 0xFF, 0x77, 0x16
 	call pin_sleep			; 11CB0  0xE8, 0x13, 0xFC
 	les bx, dword ptr .pin_cur_ccb	; 11CB3  0xC4, 0x1E, 0x58, 0x01
 	push es				; 11CB7  0x06
 	push bx				; 11CB8  0x53
 	call pin_write_vinq		; 11CB9  0xE8, 0x88, 0xFC
 	les bx, dword ptr .pin_cur_ccb	; 11CBC  0xC4, 0x1E, 0x58, 0x01
-	lea ax, 24h[bx]			; 11CC0  0x8D, 0x47, 0x24
+	lea ax, ccb_usleep[bx]		; 11CC0  0x8D, 0x47, 0x24
 	push ax				; 11CC3  0x50
 	call pin_set_conout_flag	; 11CC4  0xE8, 0x2B, 0xFC
 	les bx, dword ptr .pin_cur_ccb	; 11CC7  0xC4, 0x1E, 0x58, 0x01
@@ -726,7 +779,7 @@ loc_11CF9:				; 11CF9
 	db 083h, 0c0h, 041h		; add ax, 41h
 	mov bl, .pin_drive_count	; 11D20  0x8A, 0x1E, 0xA5, 0x01
 	mov bh, 0			; 11D24  0xB7, 0x00
-	mov 194h[bx], al		; 11D26  0x88, 0x87, 0x94, 0x01
+	mov pin_drive_list[bx], al	; 11D26  0x88, 0x87, 0x94, 0x01
 	inc byte ptr .pin_drive_count	; 11D2A  0xFE, 0x06, 0xA5, 0x01
 
 loc_11D2E:				; 11D2E
@@ -781,7 +834,7 @@ loc_11D70:				; 11D70
 	mov al, 0			; 11D8F  0xB0, 0x00
 	push ax				; 11D91  0x50
 	mov bx, .pin_drive_idx		; 11D92  0x8B, 0x1E, 0x88, 0x01
-	lea ax, 194h[bx]		; 11D96  0x8D, 0x87, 0x94, 0x01
+	lea ax, pin_drive_list[bx]	; 11D96  0x8D, 0x87, 0x94, 0x01
 	push ds				; 11D9A  0x1E
 	push ax				; 11D9B  0x50
 	call pin_read_change_mxq	; 11D9C  0xE8, 0xBF, 0xFA
@@ -798,8 +851,8 @@ loc_11DA6:				; 11DA6
 	push ax				; 11DB1  0x50
 	call pin_read_change_mxq	; 11DB2  0xE8, 0xA9, 0xFA
 	les bx, dword ptr .pin_cur_ccb	; 11DB5  0xC4, 0x1E, 0x58, 0x01
-	mov es:byte ptr 5[bx], 0	; 11DB9  0x26, 0xC6, 0x47, 0x05, 0x00
-	mov es:byte ptr 6[bx], 0	; 11DBE  0x26, 0xC6, 0x47, 0x06, 0x00
+	mov es:byte ptr ccb_strtcol[bx], 0	; 11DB9  0x26, 0xC6, 0x47, 0x05, 0x00
+	mov es:byte ptr ccb_column[bx], 0	; 11DBE  0x26, 0xC6, 0x47, 0x06, 0x00
 	push es				; 11DC3  0x06
 	push bx				; 11DC4  0x53
 	call pin_wake_vout		; 11DC5  0xE8, 0x66, 0xFB
@@ -809,13 +862,13 @@ loc_11DC8:				; 11DC8
 	ret				; 11DC9  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_turn_off_ctrlO Ã¢ÂÂ Turns off Ctrl-O output suppression on any keystroke
+; pin_turn_off_ctrlO ÃÂ¢ÃÂÃÂ Turns off Ctrl-O output suppression on any keystroke
 ; -----------------------------------------------------------------------------
 pin_turn_off_ctrlO:			; 11DCA
 	push bp				; 11DCA  0x55
 	mov bp, sp			; 11DCB  mov bp, sp
 	les bx, dword ptr .pin_pd_ptr	; 11DCD  0xC4, 0x1E, 0x44, 0x01
-	mov ax, es:22h[bx]		; 11DD1  0x26, 0x8B, 0x47, 0x22
+	mov ax, es:ccb_cosleep[bx]	; 11DD1  0x26, 0x8B, 0x47, 0x22
 	and ax, 80h			; 11DD5  0x25, 0x80, 0x00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11DE6			; 11DDB  0x74, 0x09
@@ -826,11 +879,11 @@ pin_turn_off_ctrlO:			; 11DCA
 
 loc_11DE6:				; 11DE6
 	les bx, dword ptr .pin_cur_ccb	; 11DE6  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11DEA  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11DEA  0x26, 0xFF, 0x77, 0x16
 	call pin_write_change_mxq	; 11DEE  0xE8, 0xBE, 0xFA
 	les bx, dword ptr .pin_cur_ccb	; 11DF1  0xC4, 0x1E, 0x58, 0x01
-	xor es:word ptr 0eh[bx], 100h	; 11DF5  0x26, 0x81, 0x77, 0x0E, 0x00, 0x01
-	push es:word ptr 16h[bx]	; 11DFB  0x26, 0xFF, 0x77, 0x16
+	xor es:word ptr ccb_state[bx], 100h	; 11DF5  0x26, 0x81, 0x77, 0x0E, 0x00, 0x01
+	push es:word ptr ccb_vcmxq[bx]	; 11DFB  0x26, 0xFF, 0x77, 0x16
 	call pin_sleep			; 11DFF  0xE8, 0xC4, 0xFA
 	les bx, dword ptr .pin_cur_ccb	; 11E02  0xC4, 0x1E, 0x58, 0x01
 	push es				; 11E06  0x06
@@ -841,7 +894,7 @@ loc_11DE6:				; 11DE6
 	mov ax, 0			; 11E0F  0xB8, 0x00, 0x00
 	push ax				; 11E12  0x50
 	les bx, dword ptr .pin_cur_ccb	; 11E13  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 11E17  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 11E17  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 11E1B  0xB4, 0x00
 	push ax				; 11E1D  0x50
 	call pin_pxios1			; 11E1E  0xE8, 0xDF, 0xF9
@@ -849,18 +902,18 @@ loc_11DE6:				; 11DE6
 	ret				; 11E22  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_controlS Ã¢ÂÂ Handles Ctrl-S screen freeze / pause
+; pin_controlS ÃÂ¢ÃÂÃÂ Handles Ctrl-S screen freeze / pause
 ; Suspends console output until Ctrl-Q or other resumption.
 ; -----------------------------------------------------------------------------
 pin_controlS:				; 11E23
 	push bp				; 11E23  0x55
 	mov bp, sp			; 11E24  mov bp, sp
 	les bx, dword ptr .pin_cur_ccb	; 11E26  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11E2A  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11E2A  0x26, 0xFF, 0x77, 0x16
 	call pin_write_change_mxq	; 11E2E  0xE8, 0x7E, 0xFA
 	les bx, dword ptr .pin_cur_ccb	; 11E31  0xC4, 0x1E, 0x58, 0x01
-	and es:word ptr 0eh[bx], 0feffh	; 11E35  0x26, 0x81, 0x67, 0x0E, 0xFF, 0xFE
-	push es:word ptr 16h[bx]	; 11E3B  0x26, 0xFF, 0x77, 0x16
+	and es:word ptr ccb_state[bx], 0feffh	; 11E35  0x26, 0x81, 0x67, 0x0E, 0xFF, 0xFE
+	push es:word ptr ccb_vcmxq[bx]	; 11E3B  0x26, 0xFF, 0x77, 0x16
 	call pin_sleep			; 11E3F  0xE8, 0x84, 0xFA
 	les bx, dword ptr .pin_cur_ccb	; 11E42  0xC4, 0x1E, 0x58, 0x01
 	push es				; 11E46  0x06
@@ -871,7 +924,7 @@ pin_controlS:				; 11E23
 	mov ax, 0			; 11E4F  0xB8, 0x00, 0x00
 	push ax				; 11E52  0x50
 	les bx, dword ptr .pin_cur_ccb	; 11E53  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 11E57  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 11E57  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 11E5B  0xB4, 0x00
 	push ax				; 11E5D  0x50
 	call pin_pxios1			; 11E5E  0xE8, 0x9F, 0xF9
@@ -879,14 +932,14 @@ pin_controlS:				; 11E23
 	ret				; 11E62  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_controlQ Ã¢ÂÂ Handles Ctrl-Q resume screen output
+; pin_controlQ ÃÂ¢ÃÂÃÂ Handles Ctrl-Q resume screen output
 ; Clears csm and wakes VOUT and user processes.
 ; -----------------------------------------------------------------------------
 pin_controlQ:				; 11E63
 	push bp				; 11E63  0x55
 	mov bp, sp			; 11E64  mov bp, sp
 	les bx, dword ptr .pin_pd_ptr	; 11E66  0xC4, 0x1E, 0x44, 0x01
-	mov ax, es:6[bx]		; 11E6A  0x26, 0x8B, 0x47, 0x06
+	mov ax, es:ccb_column[bx]	; 11E6A  0x26, 0x8B, 0x47, 0x06
 	and ax, 1000h			; 11E6E  0x25, 0x00, 0x10
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11E78			; 11E74  0x74, 0x02
@@ -895,7 +948,7 @@ pin_controlQ:				; 11E63
 
 loc_11E78:				; 11E78
 	les bx, dword ptr .pin_pd_ptr	; 11E78  0xC4, 0x1E, 0x44, 0x01
-	mov ax, es:22h[bx]		; 11E7C  0x26, 0x8B, 0x47, 0x22
+	mov ax, es:ccb_cosleep[bx]	; 11E7C  0x26, 0x8B, 0x47, 0x22
 	and ax, 2			; 11E80  25 02 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11E91			; 11E86  0x74, 0x09
@@ -906,47 +959,47 @@ loc_11E78:				; 11E78
 
 loc_11E91:				; 11E91
 	les bx, dword ptr .pin_cur_ccb	; 11E91  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11E95  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11E95  0x26, 0xFF, 0x77, 0x16
 	call pin_write_change_mxq	; 11E99  0xE8, 0x13, 0xFA
 	les bx, dword ptr .pin_cur_ccb	; 11E9C  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:0eh[bx]		; 11EA0  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11EA0  0x26, 0x8B, 0x47, 0x0E
 	and ax, 0feffh			; 11EA4  0x25, 0xFF, 0xFE
 	or ax, 80h			; 11EA7  0x0D, 0x80, 0x00
-	mov es:0eh[bx], ax		; 11EAA  0x26, 0x89, 0x47, 0x0E
+	mov es:ccb_state[bx], ax	; 11EAA  0x26, 0x89, 0x47, 0x0E
 	mov ax, 8			; 11EAE  0xB8, 0x08, 0x00
 	push ax				; 11EB1  0x50
 	mov ax, 0			; 11EB2  0xB8, 0x00, 0x00
 	push ax				; 11EB5  0x50
-	mov al, es:0ah[bx]		; 11EB6  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 11EB6  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 11EBA  0xB4, 0x00
 	push ax				; 11EBC  0x50
 	call pin_pxios1			; 11EBD  0xE8, 0x40, 0xF9
 	les bx, dword ptr .pin_cur_ccb	; 11EC0  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11EC4  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11EC4  0x26, 0xFF, 0x77, 0x16
 	call pin_sleep			; 11EC8  0xE8, 0xFB, 0xF9
 	mov byte ptr .pin_suspend_flag, 0ffh	; 11ECB  0xC6, 0x06, 0x93, 0x01, 0xFF
 	pop bp				; 11ED0  0x5D
 	ret				; 11ED1  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_controlP Ã¢ÂÂ Toggles Ctrl-P printer echoing / mimic mode
+; pin_controlP ÃÂ¢ÃÂÃÂ Toggles Ctrl-P printer echoing / mimic mode
 ; -----------------------------------------------------------------------------
 pin_controlP:				; 11ED2
 	push bp				; 11ED2  0x55
 	mov bp, sp			; 11ED3  mov bp, sp
 	les bx, dword ptr .pin_cur_ccb	; 11ED5  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11ED9  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11ED9  0x26, 0xFF, 0x77, 0x16
 	call pin_write_change_mxq	; 11EDD  0xE8, 0xCF, 0xF9
 	les bx, dword ptr .pin_cur_ccb	; 11EE0  0xC4, 0x1E, 0x58, 0x01
-	and es:word ptr 0eh[bx], 0ff7fh	; 11EE4  0x26, 0x81, 0x67, 0x0E, 0x7F, 0xFF
-	push es:word ptr 16h[bx]	; 11EEA  0x26, 0xFF, 0x77, 0x16
+	and es:word ptr ccb_state[bx], 0ff7fh	; 11EE4  0x26, 0x81, 0x67, 0x0E, 0x7F, 0xFF
+	push es:word ptr ccb_vcmxq[bx]	; 11EEA  0x26, 0xFF, 0x77, 0x16
 	call pin_sleep			; 11EEE  0xE8, 0xD5, 0xF9
 	les bx, dword ptr .pin_cur_ccb	; 11EF1  0xC4, 0x1E, 0x58, 0x01
 	push es				; 11EF5  0x06
 	push bx				; 11EF6  0x53
 	call pin_write_vinq		; 11EF7  0xE8, 0x4A, 0xFA
 	les bx, dword ptr .pin_cur_ccb	; 11EFA  0xC4, 0x1E, 0x58, 0x01
-	lea ax, 24h[bx]			; 11EFE  0x8D, 0x47, 0x24
+	lea ax, ccb_usleep[bx]		; 11EFE  0x8D, 0x47, 0x24
 	push ax				; 11F01  0x50
 	call pin_set_conout_flag	; 11F02  0xE8, 0xED, 0xF9
 	mov ax, 8			; 11F05  0xB8, 0x08, 0x00
@@ -954,7 +1007,7 @@ pin_controlP:				; 11ED2
 	mov ax, 0			; 11F09  0xB8, 0x00, 0x00
 	push ax				; 11F0C  0x50
 	les bx, dword ptr .pin_cur_ccb	; 11F0D  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 11F11  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 11F11  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 11F15  0xB4, 0x00
 	push ax				; 11F17  0x50
 	call pin_pxios1			; 11F18  0xE8, 0xE5, 0xF8
@@ -963,13 +1016,13 @@ pin_controlP:				; 11ED2
 	ret				; 11F21  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_raw Ã¢ÂÂ Checks if attached process has raw mode enabled (pf)
+; pin_raw ÃÂ¢ÃÂÃÂ Checks if attached process has raw mode enabled (pf)
 ; -----------------------------------------------------------------------------
 pin_raw:				; 11F22
 	push bp				; 11F22  0x55
 	mov bp, sp			; 11F23  mov bp, sp
 	les bx, dword ptr .pin_pd_ptr	; 11F25  0xC4, 0x1E, 0x44, 0x01
-	mov ax, es:22h[bx]		; 11F29  0x26, 0x8B, 0x47, 0x22
+	mov ax, es:ccb_cosleep[bx]	; 11F29  0x26, 0x8B, 0x47, 0x22
 	and ax, 4			; 11F2D  25 04 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_11F3E			; 11F33  0x74, 0x09
@@ -981,10 +1034,10 @@ pin_raw:				; 11F22
 loc_11F3E:				; 11F3E
 	call pin_controlS		; 11F3E  0xE8, 0xE2, 0xFE
 	les bx, dword ptr .pin_cur_ccb	; 11F41  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 11F45  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 11F45  0x26, 0xFF, 0x77, 0x16
 	call pin_write_change_mxq	; 11F49  0xE8, 0x63, 0xF9
 	les bx, dword ptr .pin_cur_ccb	; 11F4C  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:0eh[bx]		; 11F50  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 11F50  0x26, 0x8B, 0x47, 0x0E
 	and ax, 200h			; 11F54  0x25, 0x00, 0x02
 	mov cx, 0			; 11F57  0xB9, 0x00, 0x00
 	cmp ax, cx			; 11F5A  cmp ax, cx
@@ -993,23 +1046,23 @@ loc_11F3E:				; 11F3E
 
 loc_11F61:				; 11F61
 	les bx, dword ptr .pin_pd_ptr	; 11F61  0xC4, 0x1E, 0x44, 0x01
-	mov al, es:24h[bx]		; 11F65  0x26, 0x8A, 0x47, 0x24
+	mov al, es:pd_list_dev_offset[bx]	; 11F65  0x26, 0x8A, 0x47, 0x24
 	mov ah, 0			; 11F69  0xB4, 0x00
 	mov dx, 0ah			; 11F6B  0xBA, 0x0A, 0x00
 	mul dx				; 11F6E  mul dx
 	les si, dword ptr .pin_sysdat_ptr	; 11F70  0xC4, 0x36, 0x40, 0x01
-	add ax, es:86h[si]		; 11F74  0x26, 0x03, 0x84, 0x86, 0x00
+	add ax, es:sysdat_lcb_table[si]	; 11F74  0x26, 0x03, 0x84, 0x86, 0x00
 	mov .pin_wakeup_ptr, ax		; 11F79  0xA3, 0x60, 0x01
 	cli				; 11F7C  0xFA
 	mov byte ptr .pin_scan_char, 0ffh	; 11F7D  0xC6, 0x06, 0x90, 0x01, 0xFF
-	mov al, es:46h[si]		; 11F82  0x26, 0x8A, 0x44, 0x46
+	mov al, es:sysdat_module_map[si]	; 11F82  0x26, 0x8A, 0x44, 0x46
 	and al, 40h			; 11F86  0x24, 0x40
 	cmp al, cl			; 11F88  cmp al, cl
 	je loc_11FD3			; 11F8A  0x74, 0x47
 	mov es, .pin_pd_seg		; 11F8C  0x8E, 0x06, 0x46, 0x01
-	cmp es:1ch[bx], cx		; 11F90  0x26, 0x39, 0x4F, 0x1C
+	cmp es:pd_net_node_offset[bx], cx	; 11F90  0x26, 0x39, 0x4F, 0x1C
 	je loc_11FD3			; 11F94  0x74, 0x3D
-	mov ax, es:1ch[bx]		; 11F96  0x26, 0x8B, 0x47, 0x1C
+	mov ax, es:pd_net_node_offset[bx]	; 11F96  0x26, 0x8B, 0x47, 0x1C
 	mov .pin_ext_seg, ax		; 11F9A  0xA3, 0x4E, 0x01
 	mov .pin_ext_ptr, cx		; 11F9D  0x89, 0x0E, 0x4C, 0x01
 	les si, dword ptr .pin_ext_ptr	; 11FA1  0xC4, 0x36, 0x4C, 0x01
@@ -1017,7 +1070,7 @@ loc_11F61:				; 11F61
 	mov .pin_ext2, ax		; 11FA9  0xA3, 0x50, 0x01
 	mov .pin_ext2_seg, es		; 11FAC  0x8C, 0x06, 0x52, 0x01
 	mov es, .pin_pd_seg		; 11FB0  0x8E, 0x06, 0x46, 0x01
-	mov dl, es:24h[bx]		; 11FB4  0x26, 0x8A, 0x57, 0x24
+	mov dl, es:pd_list_dev_offset[bx]	; 11FB4  0x26, 0x8A, 0x57, 0x24
 	mov dh, 0			; 11FB8  0xB6, 0x00
 	shl dx, 1			; 11FBA  0xD1, 0xE2
 	db 089h, 0c3h			; mov bx, ax (d=0)
@@ -1038,12 +1091,12 @@ loc_11FD3:				; 11FD3
 	jae loc_12008			; 11FE2  0x73, 0x24
 	mov es:word ptr [bx], 0ffffh	; 11FE4  0x26, 0xC7, 0x07, 0xFF, 0xFF
 	mov al, .pin_scan_state		; 11FE9  0xA0, 0x91, 0x01
-	mov es:9[bx], al		; 11FEC  0x26, 0x88, 0x47, 0x09
+	mov es:lcb_msource[bx], al	; 11FEC  0x26, 0x88, 0x47, 0x09
 	les bx, dword ptr .pin_pd_ptr	; 11FF0  0xC4, 0x1E, 0x44, 0x01
-	mov al, es:24h[bx]		; 11FF4  0x26, 0x8A, 0x47, 0x24
+	mov al, es:pd_list_dev_offset[bx]	; 11FF4  0x26, 0x8A, 0x47, 0x24
 	les bx, dword ptr .pin_cur_ccb	; 11FF8  0xC4, 0x1E, 0x58, 0x01
-	mov es:8[bx], al		; 11FFC  0x26, 0x88, 0x47, 0x08
-	or es:word ptr 0eh[bx], 200h	; 12000  0x26, 0x81, 0x4F, 0x0E, 0x00, 0x02
+	mov es:ccb_mimic[bx], al	; 11FFC  0x26, 0x88, 0x47, 0x08
+	or es:word ptr ccb_state[bx], 200h	; 12000  0x26, 0x81, 0x4F, 0x0E, 0x00, 0x02
 	jmps loc_1207F			; 12006  0xEB, 0x77
 
 loc_12008:				; 12008
@@ -1061,8 +1114,8 @@ loc_12008:				; 12008
 	push ax				; 1201D  0x50
 	call pin_read_change_mxq	; 1201E  0xE8, 0x3D, 0xF8
 	les bx, dword ptr .pin_cur_ccb	; 12021  0xC4, 0x1E, 0x58, 0x01
-	mov es:byte ptr 6[bx], 0	; 12025  0x26, 0xC6, 0x47, 0x06, 0x00
-	mov es:byte ptr 5[bx], 0	; 1202A  0x26, 0xC6, 0x47, 0x05, 0x00
+	mov es:byte ptr ccb_column[bx], 0	; 12025  0x26, 0xC6, 0x47, 0x06, 0x00
+	mov es:byte ptr ccb_strtcol[bx], 0	; 1202A  0x26, 0xC6, 0x47, 0x05, 0x00
 	push es				; 1202F  0x06
 	push bx				; 12030  0x53
 	call pin_wake_vout		; 12031  0xE8, 0xFA, 0xF8
@@ -1071,22 +1124,22 @@ loc_12008:				; 12008
 loc_12036:				; 12036
 	cli				; 12036  0xFA
 	les bx, dword ptr .pin_cur_ccb	; 12037  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:8[bx]		; 1203B  0x26, 0x8A, 0x47, 0x08
+	mov al, es:ccb_mimic[bx]	; 1203B  0x26, 0x8A, 0x47, 0x08
 	mov ah, 0			; 1203F  0xB4, 0x00
 	mov cx, 0ah			; 12041  0xB9, 0x0A, 0x00
 	mul cx				; 12044  mul cx
 	les si, dword ptr .pin_sysdat_ptr	; 12046  0xC4, 0x36, 0x40, 0x01
-	add ax, es:86h[si]		; 1204A  0x26, 0x03, 0x84, 0x86, 0x00
+	add ax, es:sysdat_lcb_table[si]	; 1204A  0x26, 0x03, 0x84, 0x86, 0x00
 	mov .pin_wakeup_ptr, ax		; 1204F  0xA3, 0x60, 0x01
 	les si, dword ptr .pin_wakeup_ptr	; 12052  0xC4, 0x36, 0x60, 0x01
 	mov es:word ptr [si], 0		; 12056  0x26, 0xC7, 0x04, 0x00, 0x00
-	mov es:byte ptr 9[si], 0ffh	; 1205B  0x26, 0xC6, 0x44, 0x09, 0xFF
+	mov es:byte ptr lcb_msource[si], 0ffh	; 1205B  0x26, 0xC6, 0x44, 0x09, 0xFF
 	mov es, .pin_ext3_seg		; 12060  0x8E, 0x06, 0x5A, 0x01
-	mov es:byte ptr 8[bx], 0ffh	; 12064  0x26, 0xC6, 0x47, 0x08, 0xFF
-	and es:word ptr 0eh[bx], 0fdffh	; 12069  0x26, 0x81, 0x67, 0x0E, 0xFF, 0xFD
-	and es:byte ptr 4[bx], 0dfh	; 1206F  0x26, 0x80, 0x67, 0x04, 0xDF
+	mov es:byte ptr ccb_mimic[bx], 0ffh	; 12064  0x26, 0xC6, 0x47, 0x08, 0xFF
+	and es:word ptr ccb_state[bx], 0fdffh	; 12069  0x26, 0x81, 0x67, 0x0E, 0xFF, 0xFD
+	and es:byte ptr ccb_flag[bx], 0dfh	; 1206F  0x26, 0x80, 0x67, 0x04, 0xDF
 	mov es, .pin_wakeup_seg		; 12074  0x8E, 0x06, 0x62, 0x01
-	lea ax, 2[si]			; 12078  0x8D, 0x44, 0x02
+	lea ax, lcb_queue[si]		; 12078  0x8D, 0x44, 0x02
 	push ax				; 1207B  0x50
 	call pin_set_conout_flag	; 1207C  0xE8, 0x73, 0xF8
 
@@ -1095,14 +1148,14 @@ loc_1207F:				; 1207F
 
 loc_12080:				; 12080
 	les bx, dword ptr .pin_cur_ccb	; 12080  0xC4, 0x1E, 0x58, 0x01
-	push es:word ptr 16h[bx]	; 12084  0x26, 0xFF, 0x77, 0x16
+	push es:word ptr ccb_vcmxq[bx]	; 12084  0x26, 0xFF, 0x77, 0x16
 	call pin_sleep			; 12088  0xE8, 0x3B, 0xF8
 	mov ax, 8			; 1208B  0xB8, 0x08, 0x00
 	push ax				; 1208E  0x50
 	mov ax, 0			; 1208F  0xB8, 0x00, 0x00
 	push ax				; 12092  0x50
 	les bx, dword ptr .pin_cur_ccb	; 12093  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 12097  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 12097  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 1209B  0xB4, 0x00
 	push ax				; 1209D  0x50
 	call pin_pxios1			; 1209E  0xE8, 0x5F, 0xF7
@@ -1110,7 +1163,7 @@ loc_12080:				; 12080
 	ret				; 120A2  0xC3
 
 ; -----------------------------------------------------------------------------
-; pin_plmstart Ã¢ÂÂ Main initialization and event loop for PIN RSP
+; pin_plmstart ÃÂ¢ÃÂÃÂ Main initialization and event loop for PIN RSP
 ; Loops continuously reading keystrokes via pin_conin and routing them.
 ; -----------------------------------------------------------------------------
 pin_plmstart:				; 120A3
@@ -1122,7 +1175,7 @@ pin_plmstart:				; 120A3
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_120CC			; 120B3  0x74, 0x17
 	les bx, dword ptr .pin_pd_ptr	; 120B5  0xC4, 0x1E, 0x44, 0x01
-	mov ax, es:6[bx]		; 120B9  0x26, 0x8B, 0x47, 0x06
+	mov ax, es:ccb_column[bx]	; 120B9  0x26, 0x8B, 0x47, 0x06
 	and ax, 40h			; 120BD  25 40 00
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	jne loc_120C9			; 120C3  0x75, 0x04
@@ -1139,20 +1192,20 @@ loc_120CC:				; 120CC
 	ret				; 120CF  0xC3
 	push bp				; 120D0  0x55
 	mov bp, sp			; 120D1  mov bp, sp
-	mov ax, .0			; 120D3  0xA1, 0x00, 0x00
+	mov ax, .sysdat_segment_base	; 120D3  0xA1, 0x00, 0x00
 	mov .pin_sysdat_seg, ax		; 120D6  0xA3, 0x42, 0x01
 	mov .pin_wakeup_seg, ax		; 120D9  0xA3, 0x62, 0x01
 	mov .pin_ext3_seg, ax		; 120DC  0xA3, 0x5A, 0x01
 	mov .pin_pd_scan_seg, ax	; 120DF  0xA3, 0x82, 0x01
 	mov .pin_pd_link_seg, ax	; 120E2  0xA3, 0x86, 0x01
 	les bx, dword ptr .pin_sysdat_ptr	; 120E5  0xC4, 0x1E, 0x40, 0x01
-	mov ax, es:54h[bx]		; 120E9  0x26, 0x8B, 0x47, 0x54
+	mov ax, es:sysdat_ccb_table[bx]	; 120E9  0x26, 0x8B, 0x47, 0x54
 	mov .pin_cur_ccb, ax		; 120ED  0xA3, 0x58, 0x01
 	mov byte ptr .pin_scan_step, 0	; 120F0  0xC6, 0x06, 0x8F, 0x01, 0x00
 
 loc_120F5:				; 120F5
 	les bx, dword ptr .pin_cur_ccb	; 120F5  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 120F9  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 120F9  0x26, 0x8A, 0x47, 0x0A
 	cmp al, .4			; 120FD  0x3A, 0x06, 0x04, 0x00
 	je loc_1210A			; 12101  0x74, 0x07
 	add word ptr .pin_cur_ccb, 2ch	; 12103  0x83, 0x06, 0x58, 0x01, 0x2C
@@ -1160,16 +1213,16 @@ loc_120F5:				; 120F5
 
 loc_1210A:				; 1210A
 	les bx, dword ptr .pin_cur_ccb	; 1210A  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0bh[bx]		; 1210E  0x26, 0x8A, 0x47, 0x0B
+	mov al, es:ccb_vc[bx]		; 1210E  0x26, 0x8A, 0x47, 0x0B
 	mov .pin_scan_step, al		; 12112  0xA2, 0x8F, 0x01
 	mov byte ptr .pin_scan_max, 1	; 12115  0xC6, 0x06, 0x8E, 0x01, 0x01
 
 loc_1211A:				; 1211A
 	les bx, dword ptr .pin_cur_ccb	; 1211A  0xC4, 0x1E, 0x58, 0x01
-	cmp es:word ptr 28h[bx], 0	; 1211E  0x26, 0x83, 0x7F, 0x28, 0x00
+	cmp es:word ptr ccb_next_vc[bx], 0	; 1211E  0x26, 0x83, 0x7F, 0x28, 0x00
 	je loc_12132			; 12123  0x74, 0x0D
 	inc byte ptr .pin_scan_max	; 12125  0xFE, 0x06, 0x8E, 0x01
-	mov ax, es:28h[bx]		; 12129  0x26, 0x8B, 0x47, 0x28
+	mov ax, es:ccb_next_vc[bx]	; 12129  0x26, 0x8B, 0x47, 0x28
 	mov .pin_cur_ccb, ax		; 1212D  0xA3, 0x58, 0x01
 	jmps loc_1211A			; 12130  0xEB, 0xE8
 
@@ -1179,7 +1232,7 @@ loc_12132:				; 12132
 	mov cx, 2ch			; 12137  0xB9, 0x2C, 0x00
 	mul cx				; 1213A  mul cx
 	les bx, dword ptr .pin_sysdat_ptr	; 1213C  0xC4, 0x1E, 0x40, 0x01
-	add ax, es:54h[bx]		; 12140  0x26, 0x03, 0x47, 0x54
+	add ax, es:sysdat_ccb_table[bx]	; 12140  0x26, 0x03, 0x47, 0x54
 	mov .pin_cur_ccb, ax		; 12144  0xA3, 0x58, 0x01
 	mov al, 9ch			; 12147  0xB0, 0x9C
 	push ax				; 12149  0x50
@@ -1191,12 +1244,12 @@ loc_12132:				; 12132
 	mov al, .pin_scan_step		; 12159  0xA0, 0x8F, 0x01
 	mov .pin_scan_state, al		; 1215C  0xA2, 0x91, 0x01
 	les bx, dword ptr .pin_cur_ccb	; 1215F  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0ah[bx]		; 12163  0x26, 0x8A, 0x47, 0x0A
+	mov al, es:ccb_pc[bx]		; 12163  0x26, 0x8A, 0x47, 0x0A
 	mov ah, 0			; 12167  0xB4, 0x00
 	mov .pin_saved_wrd, ax		; 12169  0xA3, 0x64, 0x01
 	mov cl, 8			; 1216C  0xB1, 0x08
 	shl ax, cl			; 1216E  0xD3, 0xE0
-	mov cl, es:0bh[bx]		; 12170  0x26, 0x8A, 0x4F, 0x0B
+	mov cl, es:ccb_vc[bx]		; 12170  0x26, 0x8A, 0x4F, 0x0B
 	mov ch, 0			; 12174  0xB5, 0x00
 	add ax, cx			; 12176  add ax, cx
 	mov .pin_saved_wrd, ax		; 12178  0xA3, 0x64, 0x01
@@ -1245,7 +1298,7 @@ loc_121BD:				; 121BD
 	mov ax, 7			; 121D1  0xB8, 0x07, 0x00
 	push ax				; 121D4  0x50
 	les bx, dword ptr .pin_cur_ccb	; 121D5  0xC4, 0x1E, 0x58, 0x01
-	mov al, es:0bh[bx]		; 121D9  0x26, 0x8A, 0x47, 0x0B
+	mov al, es:ccb_vc[bx]		; 121D9  0x26, 0x8A, 0x47, 0x0B
 	mov ah, 0			; 121DD  0xB4, 0x00
 	push ax				; 121DF  0x50
 	call pin_pxios1			; 121E0  0xE8, 0x1D, 0xF6
@@ -1287,7 +1340,7 @@ loc_12219:				; 12219
 
 loc_1221E:				; 1221E
 	les bx, dword ptr .pin_cur_ccb	; 1221E  0xC4, 0x1E, 0x58, 0x01
-	mov ax, es:0eh[bx]		; 12222  0x26, 0x8B, 0x47, 0x0E
+	mov ax, es:ccb_state[bx]	; 12222  0x26, 0x8B, 0x47, 0x0E
 	and ax, 100h			; 12226  0x25, 0x00, 0x01
 	db 083h, 0f8h, 000h		; cmp ax, 0
 	je loc_12231			; 1222C  0x74, 0x03
@@ -1312,19 +1365,19 @@ dseg
 rsp_header_start:
 rsphdr:
 rsp_header_link:
-	dw 0					; rsp_link: klyngepeger til naeste RSP
+	dw 0				; rsp_link: klyngepeger til naeste RSP
 rsp_header_sdatvar:
-	dw 009fh				; rsp_sdatvar: SYSDAT variabel (009Fh = ncondev)
+	dw 009fh			; rsp_sdatvar: SYSDAT variabel (009Fh = ncondev)
 rsp_header_ncopies:
-	db 0					; rsp_ncopies: antal kopier
+	db 0				; rsp_ncopies: antal kopier
 rsp_header_reserved:
-	db 0					; rsp_reserved: ubenyttet
+	db 0				; rsp_reserved: ubenyttet
 rsp_header_mem_desc:
-	dw 0					; rsp_md: Memory Descriptor pointer
+	dw 0				; rsp_md: Memory Descriptor pointer
 rsp_header_code_seg:
-	dw 0					; rsp_cs: faelles kodesegment
+	dw 0				; rsp_cs: faelles kodesegment
 rsp_header_padding:
-	db 0, 0, 0, 0, 0, 0			; rsp_res2: reserveret polstring (6 bytes)
+	db 0, 0, 0, 0, 0, 0		; rsp_res2: reserveret polstring (6 bytes)
 
 ; ===========================================================================
 ; Process Descriptor (PD) (offset 0x0010 - 0x003F)
@@ -1333,55 +1386,55 @@ rsp_header_padding:
 process_descriptor_start:
 pd_pin:
 pd_link_field:
-	dw 0					; p_link: linkfelt i systemlister (RLR, DLR)
+	dw 0				; p_link: linkfelt i systemlister (RLR, DLR)
 pd_thread_field:
-	dw 0					; p_thread: linkfelt i traadliste
+	dw 0				; p_thread: linkfelt i traadliste
 pd_process_status:
-	db 0					; p_stat: procesaktivitet (0 = ps_run)
+	db 0				; p_stat: procesaktivitet (0 = ps_run)
 pd_priority:
 	db 060h				; p_prior: prioritet (96 / 0x60 = printer background spooler)
 pd_process_flag:
-	dw 3					; p_flag: procesflag (0003h = pf_sys|pf_keep)
+	dw 3				; p_flag: procesflag (0003h = pf_sys|pf_keep)
 pd_process_name:
-	db 'PIN     '				; p_name: 8-tegns ASCII procesnavn
+	db 'PIN     '			; p_name: 8-tegns ASCII procesnavn
 pd_uda_paragraph_offset:
-	dw 4					; p_uda: UDA offset i paragraffer (4 para = 0x0040)
+	dw 4				; p_uda: UDA offset i paragraffer (4 para = 0x0040)
 pd_default_disk:
-	db 0					; p_dsk: standarddrev (0 = A:)
+	db 0				; p_dsk: standarddrev (0 = A:)
 pd_default_user:
-	db 0					; p_user: standard brugernummer (0)
+	db 0				; p_user: standard brugernummer (0)
 pd_loaded_disk:
-	db 0					; p_ldsk: indlaest drev
+	db 0				; p_ldsk: indlaest drev
 pd_loaded_user:
-	db 0					; p_luser: indlaest bruger
+	db 0				; p_luser: indlaest bruger
 pd_memory_descriptor:
-	dw 00ffh				; p_mem: pointer til Memory Descriptor liste
+	dw 00ffh			; p_mem: pointer til Memory Descriptor liste
 pd_compatibility_mode:
-	db 0					; p_cmod: kompatibilitetstilstand (F1..F4)
+	db 0				; p_cmod: kompatibilitetstilstand (F1..F4)
 pd_temp_keep_counter:
-	db 0					; p_tkcnt: tempkeep taeller
+	db 0				; p_tkcnt: tempkeep taeller
 pd_wait_parameter:
-	dw 0					; p_wait: venteparameter
+	dw 0				; p_wait: venteparameter
 pd_network_node:
-	dw 0					; p_org / p_net: netvaerksknuder
+	dw 0				; p_org / p_net: netvaerksknuder
 pd_parent_process_descriptor:
-	dw 0					; p_parent: foraelder Process Descriptor
+	dw 0				; p_parent: foraelder Process Descriptor
 pd_default_console:
-	db 0					; p_cns: standard konsol
+	db 0				; p_cns: standard konsol
 pd_abort_return_code:
-	db 0					; p_abort: abort fejlreturkode
+	db 0				; p_abort: abort fejlreturkode
 pd_console_mode:
-	dw 0					; p_conmode: konsoltilstand
+	dw 0				; p_conmode: konsoltilstand
 pd_default_list:
-	db 0					; p_lst: standard printer
+	db 0				; p_lst: standard printer
 pd_reserved_bytes:
-	db 0, 0, 0				; reserveret
+	db 0, 0, 0			; reserveret
 pd_reserved_words:
 	dw 0, 0				; reserveret
 pd_program_return_code:
-	dw 0					; p_pret: returkode ved terminering
+	dw 0				; p_pret: returkode ved terminering
 pd_dispatcher_scratch_word:
-	dw 0					; p_scratch: midlertidigt registerord for dispatcher
+	dw 0				; p_scratch: midlertidigt registerord for dispatcher
 
 ; Polstring til UDA (52 bytes nul-polstring)
 process_descriptor_padding:
@@ -1397,7 +1450,7 @@ process_descriptor_padding:
 user_data_area_start:
 uda_pin:
 uda_stack_pointer:
-	dw 013ah				; initial stack pointer (offset 0x013A)
+	dw 013ah			; initial stack pointer (offset 0x013A)
 uda_register_save_area:
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0

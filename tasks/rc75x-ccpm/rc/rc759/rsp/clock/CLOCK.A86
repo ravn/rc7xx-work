@@ -13,9 +13,18 @@ f_flagwait			equ	84h		; 132: Wait on Flag
 ; SYSDAT offset-adresser i CCP/M-86 kernen
 sysdat_segment_base		equ	0000h		; Offset 0000h: SYSDAT segmentreference
 sysdat_poll_device_routine	equ	0028h		; Offset 0028h: Rutine til polling af enheder
-sysdat_memory_space_table	equ	0068h		; Offset 0068h: msptbl (Memory Space Table)
+sysdat_running_list_root	equ	0068h		; Offset 0068h: rlr (Running List Root / aktiv proces PD)
 sysdat_time_of_day_structure	equ	007eh		; Offset 007Eh: TOD (Time of Day: dato, timer, min, sek)
 sysdat_console_device_count	equ	009fh		; Offset 009Fh: ncondev (Antal tilsluttede konsoller)
+
+; Strukturoffsets i Process Descriptor (PD)
+pd_uda_offset			equ	10h		; Offset 10h i PD: p_uda (paragraf-offset til UDA)
+
+; Strukturoffsets i Time of Day (TOD) strukturen
+tod_date_days			equ	0		; Offset 0 (word): Dage siden 1. jan 1978
+tod_hour_bcd			equ	2		; Offset 2 (byte): Timer (BCD 00-23)
+tod_minute_bcd			equ	3		; Offset 3 (byte): Minutter (BCD 00-59)
+tod_second_bcd			equ	4		; Offset 4 (byte): Sekunder (BCD 00-59)
 
 cseg
 bdos_system_call:
@@ -25,8 +34,8 @@ bdos_system_call:
 clock_process_entry:
 	mov ds, .sysdat_segment_base
 	mov dl, .sysdat_console_device_count
-	mov si, .sysdat_memory_space_table
-	mov es, 10h[si]
+	mov si, .sysdat_running_list_root
+	mov es, pd_uda_offset[si]
 
 clock_tick_loop:
 	push dx
@@ -49,39 +58,39 @@ decrement_console_index:
 
 	mov bx, sysdat_time_of_day_structure
 	clc
-	mov al, byte ptr 4[bx]
+	mov al, byte ptr tod_second_bcd[bx]
 	inc al
 	daa
-	mov byte ptr 4[bx], al
+	mov byte ptr tod_second_bcd[bx], al
 	cmp al, 60h
 	jnc update_minute_counter
 	jmp clock_tick_loop
 
 update_minute_counter:
-	mov byte ptr 4[bx], 0
+	mov byte ptr tod_second_bcd[bx], 0
 	clc
-	mov al, byte ptr 3[bx]
+	mov al, byte ptr tod_minute_bcd[bx]
 	inc al
 	daa
-	mov byte ptr 3[bx], al
+	mov byte ptr tod_minute_bcd[bx], al
 	cmp al, 60h
 	jnc update_hour_counter
 	jmp clock_tick_loop
 
 update_hour_counter:
-	mov byte ptr 3[bx], 0
+	mov byte ptr tod_minute_bcd[bx], 0
 	clc
-	mov al, byte ptr 2[bx]
+	mov al, byte ptr tod_hour_bcd[bx]
 	inc al
 	daa
-	mov byte ptr 2[bx], al
+	mov byte ptr tod_hour_bcd[bx], al
 	cmp al, 24h
 	jnc update_day_counter
 	jmp clock_tick_loop
 
 update_day_counter:
-	mov byte ptr 2[bx], 0
-	inc word ptr 0[bx]
+	mov byte ptr tod_hour_bcd[bx], 0
+	inc word ptr tod_date_days[bx]
 	jmp clock_tick_loop
 
 	db 0, 0, 0, 0, 0, 0
