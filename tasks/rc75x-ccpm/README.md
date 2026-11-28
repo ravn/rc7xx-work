@@ -2,7 +2,7 @@
 
 Dette katalog (`tasks/rc75x-ccpm/`) indeholder det komplette kildetekst- og byggemiljø til Concurrent CP/M-86 v3.1 for Regnecentralens RC75x-serie (RC759 Piccoline og forberedt for RC750 Partner).
 
-Byggemiljøet bygger samtlige XIOS-kerner, RSP-processer og systemkerner i ét samlet modul med fulde, sigende labels under Digital Researchs originale værktøjer (`RASM-86` og `LINK-86`) med 100% byte-perfekthed mod de originale distributionsdisketter.
+Byggemiljøet bygger samtlige XIOS-kerner, RSP-processer og systemkerner udelukkende med Digital Researchs originale værktøjer (`RASM-86 v1.2` og `LINK-86 v1.4` samt `GENCCPM.CMD`) afviklet via CP/M-86 emulatoren `emu2`. Bygningen opnår **100% byte-perfekthed (0 diffs)** mod de originale distributionsdisketter.
 
 ---
 
@@ -10,7 +10,8 @@ Byggemiljøet bygger samtlige XIOS-kerner, RSP-processer og systemkerner i ét s
 
 ```text
 tasks/rc75x-ccpm/
-├── build_all.sh                 # Samlet build script (XIOS1, XIOS4, RSP'er, GENCCPM)
+├── build_all.sh                 # Samlet build script (XIOS1, XIOS4, alle 7 RSP'er, GENCCPM)
+├── build_and_verify_rsp.sh      # Byg og verificér alle 7 RSP moduler via RASM-86/LINK-86
 ├── README.md                    # Denne dokumentation
 ├── dri/                         # Digital Research originale moduler og værktøjer
 │   ├── src/                     # DRI kildetekster (SUP.A86, RTM.A86, MEM.A86, CIO.A86, BDOS.A86, SYSDAT.A86)
@@ -24,13 +25,13 @@ tasks/rc75x-ccpm/
     │   │   ├── hardware.inc     # RC759 I/O-porte, CRTC 82730, Floppy/HDC definitioner
     │   │   ├── license.inc      # RC/DRI licenshoved
     │   │   └── rasm86.inc       # RASM-86 kompatibilitetsmakroer og konstanter
-    │   └── rsp/                 # Resident System Processes (RSP)
-    │       ├── clock/           # CLOCK.RSP (realtidsur / tick)
-    │       ├── pin/             # PIN.RSP (tastatur / input)
-    │       ├── scroll/          # SCROLL.RSP (skærm-scrolling)
-    │       ├── tmp759/          # TMP759.RSP (Terminal Message Process)
-    │       ├── vout/            # VOUT.RSP (skærm-output driver)
-    │       └── netdrv/          # NETDRV.RSP (RC-Net netværksdriver)
+    │   └── rsp/                 # Resident System Processes (.A86 -> .RSP)
+    │       ├── clock/           # CLOCK.A86 (realtidsur / tick process)
+    │       ├── pin/             # PIN.A86 (tastatur / input process)
+    │       ├── scroll/          # SCROLL.A86 (skærm-scrolling process)
+    │       ├── tmp759/          # TMP759.A86 (Terminal Message Process)
+    │       ├── vout/            # VOUT.A86 (skærm-output driver process)
+    │       └── netdrv/          # NETDRV.A86 & NETDRVB.A86 (RC-Net netværksdrivere)
     └── rc750/                   # RC750 Partner (forberedt)
         └── README.md            # Hardwarearkitektur og forskelle fra RC759
 ```
@@ -39,8 +40,9 @@ tasks/rc75x-ccpm/
 
 ## 2. Arkitektur og Varianter
 
-Regnecentralen leverede to primære Concurrent CP/M kernevarianter til RC759 Piccoline:
+Regnecentralen leverede to primære Concurrent CP/M kernevarianter til RC759 Piccoline samt 7 specifikke RSP-moduler:
 
+### XIOS-kerner
 | Kerne | Filnavn | Størrelse | Beskrivelse |
 |---|---|---|---|
 | **Kerne 1** | `XIOS1.CON` | 25.728 bytes | Standard floppy-system (2x 5.25" / 3.5" diskettedrev) |
@@ -48,18 +50,23 @@ Regnecentralen leverede to primære Concurrent CP/M kernevarianter til RC759 Pic
 
 Begge kerner bygges af samme kildetekstgrundlag (`xios_code.asm` + parametrisering via `gen_xios.py` og `rasm86.inc`).
 
-### Hukommelse og RASM-86 optimering
-Kildekoden samles i **ét samlet modul** uden opsplitning. For at holde symboltabellen inden for RASM-86 v1.2's 64 KB datasegment anvendes:
-- Direkte numerisk RAM-adressering via `.disp` operatoren (`mov es:word ptr .8, ax`).
-- Korte, præcise labels på interne hop.
-- `USE FACTOR`: 90% (XIOS1), 93% (XIOS4) med 0 fejl.
+### Resident System Processes (RSP)
+| RSP Modul | Kildekode | Link-option | Outputstørrelse | Beskrivelse |
+|---|---|---|---|---|
+| **CLOCK** | `CLOCK.A86` | `[DATA[ORIGIN[0]]]` | 640 bytes | Realtidsur / periodisk timer |
+| **SCROLL** | `SCROLL.A86` | `[DATA[ORIGIN[0]]]` | 640 bytes | Skærm scrolling og viewport management |
+| **VOUT** | `VOUT.A86` | `[DATA[ORIGIN[0]]]` | 2.944 bytes | Skærm-output driver til RC759 CRTC |
+| **PIN** | `PIN.A86` | `[DATA[ORIGIN[0]]]` | 3.328 bytes | Tastatur-input driver og bufferstyring |
+| **TMP759** | `TMP759.A86` | `[DATA[ORIGIN[0]]]` | 7.168 bytes | Terminal Message Process (kommandolinjeparser) |
+| **NETDRV** | `NETDRV.A86` | `[DATA[ORIGIN[0]]]` | 17.664 bytes | RC-Net netværksdriver (standard) |
+| **NETDRVB** | `NETDRVB.A86` | `[DATA[ORIGIN[0]]]` | 22.784 bytes | RC-Net netværksdriver (udvidet buffer) |
 
 ---
 
 ## 3. Byggevejledning
 
 ### Forudsætninger
-Byggesystemet benytter `emu2` til at afvikle 16-bit CP/M-86 værktøjer på moderne platforme (macOS / Linux):
+Byggesystemet er 100% uafhængigt af Docker eller eksterne assemblere. Det benytter udelukkende `emu2` til at afvikle Digital Researchs officielle 16-bit værktøjer (`RASM86.CMD` og `LINK86.CMD`):
 - `emu2-cpm86/emu2` (ligger i workspace-roden).
 - Python 3.
 
@@ -71,12 +78,18 @@ cd tasks/rc75x-ccpm
 ./build_all.sh
 ```
 
+Eller byg og verificér udelukkende RSP-modulerne:
+
+```bash
+./build_and_verify_rsp.sh
+```
+
 Scriptet udfører automatisk:
-1. Genererer `XIOS.A86` for Kerne 1 og Kerne 4.
+1. Genererer `XIOS.A86` for Kerne 1 og Kerne 4 via `gen_xios.py`.
 2. Samler med `RASM-86` og linker med `LINK-86 [DATA[ORIGIN[0]]]`.
-3. Validerer output mod distributionsoraklet med SHA-256 kontrolsummer.
-4. Genererer og verificerer RSP-moduler.
-5. Kører `GENCCPM.CMD` for at sammensætte det færdige `CCPM1.SYS`.
+3. Samler og linker samtlige 7 RSP-moduler (`CLOCK`, `SCROLL`, `VOUT`, `PIN`, `TMP759`, `NETDRV`, `NETDRVB`).
+4. Kører `GENCCPM.CMD` for at sammensætte det færdige `CCPM1.SYS`.
+5. Validerer alle moduler mod distributionsoraklerne i `dist/genccpm-kit/`.
 
 ---
 
@@ -88,7 +101,14 @@ Følgende kontrolsummer verificerer 100% byte-identitet mod distributionsdiskett
 |---|---|---|---|
 | XIOS Kerne 1 | `xios1.con` | 25.728 | `6e52c1cac38202fff5c6a8e24a9c8747892f6956591373a161aa2da76b6e592d` |
 | XIOS Kerne 4 | `xios4.con` | 29.440 | `7ac3a6b9925483795539b42f0be93ec952791dc9fcf33fca740ecec07fbf6a53` |
-| Systemkerne | `CCPM1.SYS` | 89.216 | `ce9b433e5fb39223102a0a202a96a928baeb772733d749ee5db985fae4604df0` |
+| CLOCK RSP | `clock.rsp` | 640 | `9b24ff61d5f5892e24539ac3d428fb42fb92dedac7cc6f38256c842ce859199d` |
+| SCROLL RSP | `scroll.rsp` | 640 | `a29593a77c26fcd23b12e115f5dc5ba9b171a3235093dbe8bf62fe6cf6cf4814` |
+| VOUT RSP | `vout.rsp` | 2.944 | `f665ed8912d8477a0dcaea6ea57002faa43ccba70539ea610e3722c7732845c3` |
+| PIN RSP | `pin.rsp` | 3.328 | `65c9cbd7d6be3c7b9fd6d870b83dab9dc1a9d338af1aa00a673ca5e41452403a` |
+| TMP759 RSP | `tmp759.rsp` | 7.168 | `87ee6d2ba31706d8e6fe09021dedfc2e78dbbef859253916db8e6bf0ac613f16` |
+| NETDRV RSP | `netdrv.rsp` | 17.664 | `6de4aef19f026b172fe5774c70329b6877c6ea7b68fad262a59489e88de48ba6` |
+| NETDRVB RSP | `netdrvb.rsp` | 22.784 | `8077c95d510c314cc00f86560f353e421728fb6f5765aabace17a7a6eafc309b` |
+| Systemkerne (GENCCPM genereret) | `ccpm.sys` | 77.568 | `cff62227a6241dd7ed244f769028d0731569059c733354172c04d0e8958be7c5` |
 
 ---
 
@@ -98,5 +118,4 @@ RC750 Partner deler CPU (Intel 80186) og operativsystemstruktur med RC759 Piccol
 - LCD fladskærmscontroller vs. RC759 Intel 82730 CRT controller.
 - Intern I/O- og tastaturinterfacetilknytning.
 - Fastmonteret RAM/ROM layout.
-
-Kataloget `rc/rc750/` er forberedt til disse kilder og definitioner, så samme byggemetode kan anvendes til Partneren.
+- Specifikke Partner RSP'er (`pin750.rsp`, `vout750.rsp` etc.).

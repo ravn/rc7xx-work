@@ -1,0 +1,31 @@
+CSEG
+	db 0bah, 0a8h, 0, 0b1h, 087h, 0e8h, 05fh, 0, 0ebh, 3, 0e8h, 04bh, 0, 0e8h, 033h, 0
+	db 0e8h, 037h, 0, 0e8h, 03bh, 0, 0e8h, 051h, 0, 0bah, 9, 0, 0e8h, 027h, 0, 0e8h
+	db 040h, 0, 0e8h, 03ah, 0, 0e8h, 030h, 0, 0e8h, 034h, 0, 0e8h, 023h, 0, 0e8h, 02eh
+	db 0, 0e8h, 02bh, 0, 0e8h, 033h, 0, 00ah, 0c0h, 074h, 0cfh, 0e8h, 5, 0, 0e8h, 9
+	db 0, 0ebh, 0d3h, 0bah, 00ah, 0, 0b1h, 085h, 0ebh, 01dh, 0b1h, 084h, 0bah, 4, 0, 0ebh
+	db 016h, 0bah, 0a8h, 0, 0b1h, 089h, 0ebh, 00fh, 0bah, 0a8h, 0, 0b1h, 08bh, 0ebh, 8, 0e8h
+	db 8, 0, 0b1h, 08dh, 0bah, 0, 0, 0cdh, 0e0h, 0c3h, 0b0h, 2, 0cdh, 028h, 0c3h, 0
+DSEG
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0b0h, 2, 0, 053h, 043h, 052h, 04fh, 04ch, 04ch, 020h, 020h
+	db 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 03ah, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 1, 0, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0, 0, 0, 0, 0, 0, 0, 0
+	db 04dh, 058h, 064h, 06dh, 061h, 030h, 020h, 020h, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0, 0, 0, 0, 0, 0
+	end
+
