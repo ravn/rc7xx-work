@@ -33,8 +33,22 @@ trap 'rm -rf "$BUILD_DIR"' EXIT
 echo "=== Bygger 6 DRI kerne-moduler fra kildekode ==="
 echo "Arbejdsmappe: $BUILD_DIR"
 
-# Kopiér alle kilder og inkludefiler
-cp "$DRI_SRC"/* "$BUILD_DIR/"
+# Kopiér alle kilder og inkludefiler med sikring af CP/M CRLF + ^Z format
+python3 -c "
+import os, glob
+src_dir = '$DRI_SRC'
+dst_dir = '$BUILD_DIR'
+for f in glob.glob(os.path.join(src_dir, '*')):
+    if not os.path.isfile(f): continue
+    bn = os.path.basename(f)
+    with open(f, 'rb') as fin:
+        data = fin.read()
+    # Normalisér linjeskift til CRLF og afslut med CP/M EOF (^Z)
+    text = data.replace(b'\r\n', b'\n').replace(b'\r', b'\n').rstrip(b'\x1a')
+    crlf_data = text.replace(b'\n', b'\r\n') + b'\r\n\x1a'
+    with open(os.path.join(dst_dir, bn), 'wb') as fout:
+        fout.write(crlf_data)
+"
 
 export EMU2_DRIVE_A="$BUILD_DIR"
 export EMU2_DEFAULT_DRIVE="A"
