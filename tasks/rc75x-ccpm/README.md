@@ -10,13 +10,14 @@ Byggemiljøet bygger samtlige XIOS-kerner, RSP-processer og systemkerner udelukk
 
 ```text
 tasks/rc75x-ccpm/
-├── build_all.sh                 # Samlet build script (XIOS1, XIOS4, alle 7 RSP'er, GENCCPM)
+├── build_all.sh                 # Samlet build script (DRI-kerne, XIOS1, XIOS4, alle 7 RSP'er, GENCCPM)
 ├── build_and_verify_rsp.sh      # Byg og verificér alle 7 RSP moduler via RASM-86/LINK-86
 ├── README.md                    # Denne dokumentation
 ├── dri/                         # Digital Research originale moduler og værktøjer
-│   ├── src/                     # DRI kildetekster (SUP.A86, RTM.A86, MEM.A86, CIO.A86, BDOS.A86, SYSDAT.A86)
-│   ├── con/                     # DRI MEMIF moduler og konfigurationsdefinitioner (STDKONF, RDEF*, SDEF)
-│   └── tools/                   # DRI værktøjer til CP/M-86 (GENCCPM.CMD, RASM86.CMD, LINK86.CMD)
+│   ├── build_dri.sh             # Bygger alle 6 DRI kerne-moduler fra kildekode
+│   ├── src/                     # DRI kildetekster og includes (SUP, RTM, MEM, CIO, BDOS, SYSDAT)
+│   ├── con/                     # Genererede DRI moduler og konfigurationsdefinitioner
+│   └── tools/                   # DRI værktøjer (ASM86, RASM86, LINK86, GENCMD, GENCCPM)
 └── rc/                          # Regnecentralen maskinspecifikke moduler
     ├── rc759/                   # RC759 Piccoline
     │   ├── xios/                # XIOS kildetekst og generator

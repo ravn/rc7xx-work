@@ -6,9 +6,10 @@
 # Researchs originale værktøjer (RASM-86 v1.2 + LINK-86 v1.4 + GENCCPM.CMD)
 # afviklet via emu2:
 #
-# 1. RC759 XIOS1.CON (1 konsol) og XIOS4.CON (4 konsoller) via RASM-86 + LINK-86
-# 2. RC759 Standalone RSP-processer (CLOCK, SCROLL, VOUT, PIN, TMP759, NETDRV, NETDRVB)
-# 3. Systemgenerering via GENCCPM (CCPM1.SYS)
+# 1. Digital Research kerne-moduler (SUP, RTM, MEM, CIO, BDOS, SYSDAT)
+# 2. RC759 XIOS1.CON (1 konsol) og XIOS4.CON (4 konsoller) via RASM-86 + LINK-86
+# 3. RC759 Standalone RSP-processer (CLOCK, SCROLL, VOUT, PIN, TMP759, NETDRV, NETDRVB)
+# 4. Systemgenerering via GENCCPM (CCPM1.SYS)
 # =============================================================================
 set -euo pipefail
 
@@ -23,7 +24,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "=================================================================="
 echo "  RC75x Concurrent CP/M-86 3.1 — Fuld systembygning & verifikation"
-echo "  (Ren DRI værktøjskæde: RASM-86 v1.2 + LINK-86 v1.4 + GENCCPM.CMD)"
+echo "  (Ren DRI værktøjskæde: ASM86 v1.1 + RASM-86 v1.2 + LINK-86 v1.4 + GENCCPM.CMD)"
 echo "=================================================================="
 
 # Kontrollér emu2
@@ -48,10 +49,17 @@ cp "$RASM86" "$TMP_DIR/rasm86.cmd"
 cp "$LINK86" "$TMP_DIR/link86.cmd"
 
 # -----------------------------------------------------------------------------
-# 1. Byg RC759 XIOS moduler med DRI RASM-86 og LINK-86
+# 1. DRI kerne-moduler (SUP, RTM, MEM, CIO, BDOS, SYSDAT)
 # -----------------------------------------------------------------------------
 echo ""
-echo "--- [1/3] Bygger RC759 XIOS moduler (RASM-86 v1.2 + LINK-86 v1.4) ---"
+echo "--- [1/4] Bygger DRI kerne-moduler fra kildekode ---"
+"$SCRIPT_DIR/dri/build_dri.sh"
+
+# -----------------------------------------------------------------------------
+# 2. Byg RC759 XIOS moduler med DRI RASM-86 og LINK-86
+# -----------------------------------------------------------------------------
+echo ""
+echo "--- [2/4] Bygger RC759 XIOS moduler (RASM-86 v1.2 + LINK-86 v1.4) ---"
 
 XIOS_DIR="$SCRIPT_DIR/rc/rc759/xios"
 
@@ -92,7 +100,7 @@ fi
 # 2. Byg og verificér samtlige 7 RC759 RSP-processer med RASM-86 + LINK-86
 # -----------------------------------------------------------------------------
 echo ""
-echo "--- [2/3] Bygger samtlige 7 RC759 RSP-processer (RASM-86 v1.2 + LINK-86 v1.4) ---"
+echo "--- [3/4] Bygger samtlige 7 RC759 RSP-processer (RASM-86 v1.2 + LINK-86 v1.4) ---"
 
 for item in \
     "clock:CLOCK:clock:CLOCK.A86:[DATA[ORIGIN[0]]]" \
@@ -128,12 +136,17 @@ done
 # 3. Kernegenerering via GENCCPM (CCPM1.SYS)
 # -----------------------------------------------------------------------------
 echo ""
-echo "--- [3/3] Genererer CCPM1.SYS via DRI GENCCPM.CMD ---"
+echo "--- [4/4] Genererer CCPM1.SYS via DRI GENCCPM.CMD ---"
 
 GC_DIR="$TMP_DIR/genccpm_run"
 mkdir -p "$GC_DIR"
 
 cp "$DIST_KIT"/* "$GC_DIR/" 2>/dev/null || true
+# Overskriv de 6 DRI kerne-moduler med dem vi lige har bygget fra kildekode:
+for m in sup rtm mem cio bdos sysdat; do
+    cp "$SCRIPT_DIR/dri/con/$m.con" "$GC_DIR/$m.con"
+done
+# Overskriv XIOS med det vi lige har bygget:
 cp "$TMP_DIR/xios1.cmd" "$GC_DIR/xios.con"
 cp "$GENCCPM" "$GC_DIR/genccpm.cmd"
 

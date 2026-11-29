@@ -1,0 +1,111 @@
+#!/bin/bash
+# =============================================================================
+# build_dri.sh - Bygger Digital Research Concurrent CP/M-86 v3.1 kerne-moduler
+#
+# Genererer de 6 .CON moduler fra kildekode i tasks/rc75x-ccpm/dri/src/:
+#   - SUP.CON    (ASM86 + filter_h86 + GENCMD)
+#   - RTM.CON    (ASM86 + GENCMD)
+#   - MEM.CON    (ASM86 + GENCMD)
+#   - CIO.CON    (ASM86 + GENCMD)
+#   - BDOS.CON   (RASM86 + LINK86)
+#   - SYSDAT.CON (ASM86 + GENCMD)
+# =============================================================================
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+
+EMU2="${EMU2:-$ROOT_DIR/emu2-cpm86/emu2}"
+DRI_SRC="$SCRIPT_DIR/src"
+DRI_TOOLS="$SCRIPT_DIR/tools"
+DRI_CON="$SCRIPT_DIR/con"
+DIST_ORACLE="$SCRIPT_DIR/../dist/genccpm-kit"
+
+if [ ! -x "$EMU2" ]; then
+    echo "FEJL: emu2 ikke fundet eller ikke eksekverbar: $EMU2" >&2
+    exit 1
+fi
+
+BUILD_DIR=$(mktemp -d /tmp/build_dri_kern.XXXXXX)
+trap 'rm -rf "$BUILD_DIR"' EXIT
+
+echo "=== Bygger 6 DRI kerne-moduler fra kildekode ==="
+echo "Arbejdsmappe: $BUILD_DIR"
+
+# Kopiér alle kilder og inkludefiler
+cp "$DRI_SRC"/* "$BUILD_DIR/"
+
+export EMU2_DRIVE_A="$BUILD_DIR"
+export EMU2_DEFAULT_DRIVE="A"
+
+cd "$BUILD_DIR"
+
+# 1. RTM
+echo "  [1/6] Assembling RTM..."
+"$EMU2" "$DRI_TOOLS/asm86.cmd" "RTM.A86 \$SZPZ" >/dev/null
+"$EMU2" "$DRI_TOOLS/gencmd.cmd" "RTM" >/dev/null
+cp RTM.CMD "$DRI_CON/rtm.con"
+
+# 2. MEM
+echo "  [2/6] Assembling MEM..."
+"$EMU2" "$DRI_TOOLS/asm86.cmd" "MEM.A86 \$SZPZ" >/dev/null
+"$EMU2" "$DRI_TOOLS/gencmd.cmd" "MEM" >/dev/null
+cp MEM.CMD "$DRI_CON/mem.con"
+
+# 3. CIO
+echo "  [3/6] Assembling CIO..."
+"$EMU2" "$DRI_TOOLS/asm86.cmd" "CIO.A86 \$SZPZ" >/dev/null
+"$EMU2" "$DRI_TOOLS/gencmd.cmd" "CIO" >/dev/null
+cp CIO.CMD "$DRI_CON/cio.con"
+
+# 4. BDOS (RASM-86 v1.2 + LINK-86 v1.4)
+echo "  [4/6] Assembling og linking BDOS..."
+"$EMU2" "$DRI_TOOLS/rasm86.cmd" BDOS >/dev/null
+"$EMU2" "$DRI_TOOLS/link86.cmd" "BDOS.CON = BDOS [DATA[ORIGIN[0]]]" >/dev/null
+if [ -f "BDOS.CON" ]; then
+    cp BDOS.CON "$DRI_CON/bdos.con"
+elif [ -f "bdos.con" ]; then
+    cp bdos.con "$DRI_CON/bdos.con"
+fi
+
+# 5. SYSDAT
+echo "  [5/6] Assembling SYSDAT..."
+"$EMU2" "$DRI_TOOLS/asm86.cmd" "SYSDAT.A86 \$SZPZ" >/dev/null
+"$EMU2" "$DRI_TOOLS/gencmd.cmd" "SYSDAT" >/dev/null
+cp SYSDAT.CMD "$DRI_CON/sysdat.con"
+
+# 6. SUP (ASM-86 v1.1 + udelad type 82 DSEG records + GENCMD)
+echo "  [6/6] Assembling SUP..."
+"$EMU2" "$DRI_TOOLS/asm86.cmd" "SUP.A86 \$SZPZ" >/dev/null
+python3 -c "
+with open('SUP.H86', 'r', errors='ignore') as f:
+    lines = [line.strip() for line in f if line.strip().startswith(':')]
+kept = [l for l in lines if int(l[7:9], 16) != 0x82]
+with open('SUP.H86', 'wb') as f:
+    for l in kept:
+        f.write((l + '\r\n').encode('ascii'))
+    f.write(b'\x1a')
+"
+"$EMU2" "$DRI_TOOLS/gencmd.cmd" "SUP" >/dev/null
+cp SUP.CMD "$DRI_CON/sup.con"
+
+echo "=== Verificerer de 6 byggede DRI moduler mod genccpm-kit/ oraklerne ==="
+FAIL=0
+for mod in rtm mem cio bdos sysdat sup; do
+    gen="$DRI_CON/$mod.con"
+    oracle="$DIST_ORACLE/$mod.con"
+    if cmp -s "$gen" "$oracle"; then
+        echo "  OK: $mod.con matcher oraklet 100% byte-for-byte ($(wc -c < "$gen" | tr -d ' ') bytes)"
+    else
+        echo "  FEJL: $mod.con afviger fra oraklet!" >&2
+        FAIL=1
+    fi
+done
+
+if [ "$FAIL" -ne 0 ]; then
+    echo "FEJL: Verifikation af DRI moduler mislykkedes!" >&2
+    exit 1
+fi
+
+echo "=== Alle 6 DRI kerne-moduler bygget og verificeret! ==="

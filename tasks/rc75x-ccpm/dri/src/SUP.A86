@@ -31,7 +31,7 @@
 	eject ! include load.sup
 	eject ! include parse.sup
 	eject ! include rpl.sup
-	eject ! include patch.cod
+	;eject ! include patch.cod
 	eject ! include basep.fmt
 	eject ! include lstk.fmt
 	eject ! include vec.fmt
