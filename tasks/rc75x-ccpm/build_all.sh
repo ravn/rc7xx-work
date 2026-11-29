@@ -77,6 +77,7 @@ python3 "$XIOS_DIR/gen_xios.py" "$TMP_DIR/XIOS.A86" 1 > /dev/null
     cd "$TMP_DIR"
     "$EMU2" rasm86.cmd XIOS > /dev/null
     "$EMU2" link86.cmd "XIOS1=XIOS [DATA[ORIGIN[0]]]" > /dev/null
+    [ -f "XIOS1.CMD" ] && mv -f "XIOS1.CMD" "xios1.cmd"
 )
 
 if cmp -s "$TMP_DIR/xios1.cmd" "$DIST_KIT/xios1.con"; then
@@ -93,6 +94,7 @@ python3 "$XIOS_DIR/gen_xios.py" "$TMP_DIR/XIOS.A86" 4 > /dev/null
     cd "$TMP_DIR"
     "$EMU2" rasm86.cmd XIOS > /dev/null
     "$EMU2" link86.cmd "XIOS4=XIOS [DATA[ORIGIN[0]]]" > /dev/null
+    [ -f "XIOS4.CMD" ] && mv -f "XIOS4.CMD" "xios4.cmd"
 )
 
 if cmp -s "$TMP_DIR/xios4.cmd" "$DIST_KIT/xios4.con"; then

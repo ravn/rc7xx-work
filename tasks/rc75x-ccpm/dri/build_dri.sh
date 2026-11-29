@@ -65,19 +65,19 @@ cd "$BUILD_DIR"
 echo "  [1/6] Assembling RTM..."
 "$EMU2" "$DRI_TOOLS/asm86.cmd" "RTM.A86 \$SZPZ" >/dev/null
 "$EMU2" "$DRI_TOOLS/gencmd.cmd" "RTM" >/dev/null
-cp RTM.CMD "$DRI_CON/rtm.con"
+cp [rR][tT][mM].[cC][mM][dD] "$DRI_CON/rtm.con"
 
 # 2. MEM
 echo "  [2/6] Assembling MEM..."
 "$EMU2" "$DRI_TOOLS/asm86.cmd" "MEM.A86 \$SZPZ" >/dev/null
 "$EMU2" "$DRI_TOOLS/gencmd.cmd" "MEM" >/dev/null
-cp MEM.CMD "$DRI_CON/mem.con"
+cp [mM][eE][mM].[cC][mM][dD] "$DRI_CON/mem.con"
 
 # 3. CIO
 echo "  [3/6] Assembling CIO..."
 "$EMU2" "$DRI_TOOLS/asm86.cmd" "CIO.A86 \$SZPZ" >/dev/null
 "$EMU2" "$DRI_TOOLS/gencmd.cmd" "CIO" >/dev/null
-cp CIO.CMD "$DRI_CON/cio.con"
+cp [cC][iI][oO].[cC][mM][dD] "$DRI_CON/cio.con"
 
 # 4. BDOS (RASM-86 v1.2 + LINK-86 v1.4)
 echo "  [4/6] Assembling og linking BDOS..."
@@ -93,7 +93,7 @@ fi
 echo "  [5/6] Assembling SYSDAT..."
 "$EMU2" "$DRI_TOOLS/asm86.cmd" "SYSDAT.A86 \$SZPZ" >/dev/null
 "$EMU2" "$DRI_TOOLS/gencmd.cmd" "SYSDAT" >/dev/null
-cp SYSDAT.CMD "$DRI_CON/sysdat.con"
+cp [sS][yY][sS][dD][aA][tT].[cC][mM][dD] "$DRI_CON/sysdat.con"
 
 # 6. SUP (ASM-86 v1.1 + udelad type 82 DSEG records + GENCMD)
 echo "  [6/6] Assembling SUP..."
@@ -108,7 +108,7 @@ with open('SUP.H86', 'wb') as f:
     f.write(b'\x1a')
 "
 "$EMU2" "$DRI_TOOLS/gencmd.cmd" "SUP" >/dev/null
-cp SUP.CMD "$DRI_CON/sup.con"
+cp [sS][uU][pP].[cC][mM][dD] "$DRI_CON/sup.con"
 
 echo "=== Verificerer de 6 byggede DRI moduler mod genccpm-kit/ oraklerne ==="
 FAIL=0
