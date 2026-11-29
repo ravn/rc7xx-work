@@ -36,4 +36,4 @@ jobs:
 
       - name: Run full CCP/M-86 build & verification
         run: |
-          ./tasks/rc75x-ccpm/build_all.sh
+          python3 -c "import pty, os, sys; status = pty.spawn(['./tasks/rc75x-ccpm/build_all.sh']); sys.exit(os.waitstatus_to_exitcode(status) if hasattr(os, 'waitstatus_to_exitcode') else (status >> 8))"
