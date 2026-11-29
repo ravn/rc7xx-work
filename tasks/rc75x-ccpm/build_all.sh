@@ -128,7 +128,12 @@ for item in \
 do
     IFS=":" read -r name modname subdir a86 opt <<< "$item"
     src_file="$SCRIPT_DIR/rc/rc759/rsp/${subdir}/${a86}"
-    cp "$src_file" "$TMP_DIR/${a86}"
+    python3 -c "
+with open('$src_file', 'rb') as fin: data = fin.read()
+text = data.replace(b'\r\n', b'\n').replace(b'\r', b'\n').rstrip(b'\x1a')
+crlf_data = text.replace(b'\n', b'\r\n') + b'\r\n\x1a'
+with open('$TMP_DIR/${a86}', 'wb') as fout: fout.write(crlf_data)
+"
 
     (
         cd "$TMP_DIR"
