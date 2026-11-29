@@ -23,7 +23,7 @@ jobs:
 
       - name: Checkout emu2 submodule
         run: |
-          git submodule update --init --depth 1 emu2-cpm86
+          git -c submodule.emu2-cpm86.url="https://github.com/ravn/emu2-cpm86.git" submodule update --init --depth 1 emu2-cpm86
 
       - name: Install build dependencies
         run: |
