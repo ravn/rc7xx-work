@@ -77,7 +77,10 @@ python3 "$XIOS_DIR/gen_xios.py" "$TMP_DIR/XIOS.A86" 1 > /dev/null
     cd "$TMP_DIR"
     "$EMU2" rasm86.cmd XIOS > /dev/null
     "$EMU2" link86.cmd "XIOS1=XIOS [DATA[ORIGIN[0]]]" > /dev/null
-    for f in [xX][iI][oO][sS]1.[cC][mM][dD]; do [ -f "$f" ] && mv -f "$f" "xios1.cmd"; break; done
+    for f in [xX][iI][oO][sS]1.[cC][mM][dD]; do
+        [ -f "$f" ] && [ "$f" != "xios1.cmd" ] && mv -f "$f" "xios1.cmd"
+        break
+    done
 )
 
 if cmp -s "$TMP_DIR/xios1.cmd" "$DIST_KIT/xios1.con"; then
@@ -94,7 +97,10 @@ python3 "$XIOS_DIR/gen_xios.py" "$TMP_DIR/XIOS.A86" 4 > /dev/null
     cd "$TMP_DIR"
     "$EMU2" rasm86.cmd XIOS > /dev/null
     "$EMU2" link86.cmd "XIOS4=XIOS [DATA[ORIGIN[0]]]" > /dev/null
-    for f in [xX][iI][oO][sS]4.[cC][mM][dD]; do [ -f "$f" ] && mv -f "$f" "xios4.cmd"; break; done
+    for f in [xX][iI][oO][sS]4.[cC][mM][dD]; do
+        [ -f "$f" ] && [ "$f" != "xios4.cmd" ] && mv -f "$f" "xios4.cmd"
+        break
+    done
 )
 
 if cmp -s "$TMP_DIR/xios4.cmd" "$DIST_KIT/xios4.con"; then
@@ -130,7 +136,7 @@ do
         "$EMU2" link86.cmd "${modname}.RSP=${modname} ${opt}" > /dev/null
         for f in [!a-z]*.[rR][sS][pP] [a-z]*.[rR][sS][pP]; do
             if [ -f "$f" ] && [ "$(echo "$f" | tr "[:upper:]" "[:lower:]")" = "${name}.rsp" ]; then
-                mv -f "$f" "${name}.rsp"
+                [ "$f" != "${name}.rsp" ] && mv -f "$f" "${name}.rsp"
                 break
             fi
         done
@@ -189,7 +195,10 @@ EOF
 (
     cd "$GC_DIR"
     "$EMU2" genccpm.cmd < input.txt > /dev/null 2>&1 || true
-    for f in [cC][cC][pP][mM].[sS][yY][sS]; do [ -f "$f" ] && mv -f "$f" "ccpm.sys"; break; done
+    for f in [cC][cC][pP][mM].[sS][yY][sS]; do
+        [ -f "$f" ] && [ "$f" != "ccpm.sys" ] && mv -f "$f" "ccpm.sys"
+        break
+    done
 )
 
 if [ -f "$GC_DIR/ccpm.sys" ]; then
