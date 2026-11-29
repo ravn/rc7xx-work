@@ -1125,4 +1125,21 @@ Samtlige anonyme `sub_...` rutiner i de centrale RSP-moduler er nu fuldt identif
     - **Verifikation**:
       * `./tasks/rc75x-ccpm/build_all.sh` afviklet: Samtlige XIOS-varianter, alle 7 RSP'er og `CCPM1.SYS` opretholder **100% byte-match (0 bytes diff)**.
 
+18. **Milepæl: 100% Kildekode-Generering af DRI-Kernen og Fuld GitHub Actions CI (2026-11-29)**:
+    - **Fuld assemblering og linkning af Digital Research CCP/M-86 v3.1 kernen fra kildekode**:
+      * Samtlige 6 officielle DRI kernemoduler (`SUP.CON`, `RTM.CON`, `MEM.CON`, `CIO.CON`, `BDOS.CON`, `SYSDAT.CON`) assembles og linkes nu fra kildetekster i `tasks/rc75x-ccpm/dri/src/` via ren DRI værktøjskæde (`ASM86 v1.1` og `RASM86 v1.2` + `LINK86 v1.4`).
+      * Kildeteksterne inkorporerer Flemming Kraglunds officielle OEM-kundenummer (`1034-0261-007041`), Kraglunds forfattersignatur i `INIT.SUP` samt CLI-rettelser i `COMMAND.SUP` (password-bypass, udvidet fejltabel og Ctrl-C beskyttelse under fil-lukning).
+      * Samtlige 6 moduler opnår 100% byte-for-byte identisk match mod distributionsoraklerne.
+    - **Komplet End-to-End Systembygning (`CCPM1.SYS`)**:
+      * `GENCCPM.CMD` tager de frisk-byggede DRI moduler, frisk-byggede XIOS moduler (`XIOS1.CON` / `XIOS4.CON`) og samtlige 7 frisk-byggede RSP-processer og genererer `CCPM1.SYS` (77.568 bytes).
+      * `CCPM1.SYS` matcher den officielle distributionskerne med 0 bytes diff (100% byte-perfekthed).
+    - **Selvkørende Byggemiljø og Robusthed**:
+      * `build_all.sh` og `build_dri.sh` bygger automatisk `emu2` fra submodulet via `make`, hvis eksekverbaren ikke er til stede.
+      * Kildetekster og includes normaliseres deterministisk til CP/M CRLF + `^Z` format, og casing håndteres case-insensitivt for at sikre problemfri kørsel på både macOS og Linux.
+    - **Automatiseret GitHub Actions CI (`.github/workflows/rc75x-ccpm.yml`)**:
+      * Etableret path-gated CI, der trigger ved ændringer i `tasks/rc75x-ccpm/**`.
+      * Workflowet bygger `emu2`, afvikler hele `./tasks/rc75x-ccpm/build_all.sh` under en pseudo-terminal (`pty`) og verificerer 100% byte-match på samtlige delkomponenter og `CCPM1.SYS`.
+      * Opgraderet til `actions/checkout@v7` (Node 24) med ren, grøn CI-status.
+
+
 
