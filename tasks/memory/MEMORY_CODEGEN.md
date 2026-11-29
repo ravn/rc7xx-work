@@ -39,11 +39,23 @@ Read this file before ANY llvm-z80 compiler/codegen/ABI change.
 - **[zeroext is ABI, not source-narrow](feedback_zeroext_is_abi_not_source.md) — HARD: use computeKnownBits before narrowing**
 - **[TruncInstCombine: swap before probe](feedback_truncinstcombine_swap_before_probe.md) — HARD: modify IR users BEFORE getBestTruncatedType; rollback on failure**
 
+## Instruction selection / legalizer
+
+- [Memory-fold pseudo template](reference_memory_fold_pseudo_template.md) — four-file recipe for CP(HL)/LOAD8_ABS-style folds (td class + pseudo + AccPseudos entry + selector fold)
+- **[Fixed-stack FI is NEGATIVE](reference_fixed_stack_fi_is_negative.md) — `FI >= 0` filters miss incoming stack args (fi#-1); check G_FRAME_INDEX def, not FI sign**
+- **[Combiner: x−1 → G_ADD(x, 0xFF)](reference_combiner_canonicalizes_sub1_to_add_ff.md) — near-identity-arith folds must key off 8-bit constant VALUE, not G_ADD/G_SUB opcode**
+- **[LSR filter prefers wide stride-match → 3 TTI hooks](reference_lsr_filter_prefers_wide_stride_match.md) — fixed 2026-10-11 (llvm-z80@8d909ab): isHardwareLoopProfitable + getNumberOfRegisters=3 + shouldDropLSRSolutionIfLessProfitable; `-disable-lsr` removed from autoload Makefile**
+
 ## Z80IndexIV / register pressure
 
 - **[Packet-Parser 118B -> 67B Gap-Closing Blueprint](reference_packet_parser_codegen_closing_gap_67b.md) — complete architecture: unreserving IX, StorePhiSink, BReg DJNZ, invariant in A, and preheader reload coalescing**
 - **[IX pointer allocation & in-place RMW](reference_ix_allocatable_pointer_2026_11_15.md) — unreserved when !hasFP; hasSuperClassEq stops GR16 inflation to Any16; RELOAD_ANY16 enables stack pointers in IX; HLI for SET/INC/DEC**
 - **[Z80IndexIV: pressure check, not stride guard](feedback_z80indexiv_pressure_not_stride.md) — HARD: unit-stride skip (79ea93e4) is heuristic; principled fix = skip if 2×N_GEPs > 3 register pairs; stride-2 with 2 pointers ALSO broken**
+
+## Fork features / pass debugging
+
+- [S1–S4 intrinsics](project_z80_intrinsics_static_frames_2026-11-02.md); [LTO module asm](reference_module_asm_null_target_streamer.md)
+- **[Multi-pass marker interactions](feedback_multi_pass_marker_interactions.md) — HARD: -print-after-all when optimization "should fire" but doesn't**
 
 ## Known issues / parked
 

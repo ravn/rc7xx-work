@@ -18,3 +18,4 @@ Read this file before ANY linker script / BSS / address / defsym change.
 - **[Verify HW register is load-bearing](feedback_verify_hw_register_load_bearing.md) — HARD: verify bit is load-bearing before modifying init-time hw reg writes**
 - **[Bundle layout migrations proactively](feedback_bundle_layout_migrations_proactively.md) — HARD: if region headroom <200 B, bundle layout move now**
 - [rcbios 32-bit RTC = diffs only](reference_rcbios_rtc_counter_diffs_only.md) — rtc0/rtc2 is 50Hz boot-relative; never as since-epoch timestamp
+- **[Display address from DMA, never hardcode](feedback_display_addr_from_dma.md) — HARD: read base from Am9517A DMA ch2**
