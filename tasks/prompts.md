@@ -2118,3 +2118,11 @@ Mangelanalyse + ccpm.sys-byg verificado. Fund: (1) RE-dækningen er komplet — 
 > kan du forbedre instruktionerne så de passer bedre til dig?
 
 Resultat: (1) 5/5 standalone .RSP-mastere bygger byte-identiske mod SW1400-orakler (dist/genccpm-kit ekstraheret fra disk2.img); build_and_verify_rsp.sh + pre-commit-gate låser det. (2) DRI-værktøjskorte og -kilder lokaliseret (scratch/ccpm31-src D1-D12 inkl. GENCCPM C-kilde og RSP-kilder; emu2 headless ASM86 bygger CLOCK.A86 0 fejl; DR C RASM86 durker ikke paa `offset uda/10h`). (3) Instruktioner forbedret til Copilot CLI: memory-reglen laeftet til ⛔ TOP-PRIORITY-format (dokumenteret effektivt for de to andre ⛔-regler) + ny `session-start-memory`-skill der goer MEMORY.md-read til en harness-fraengt foerste handling paa genoptagne sessioner. (4) I gang: ccpm-from-annotated (mod4 region-vis).
+
+## 2026-11-30 (Memory-komprimering, BEL-notifikation, projektgennemgang)
+
+> krymp memory.md så du kan læse den, den er vigtig
+> fakta: jeg har brug for du giver en ascii 7 bell når du er klar, så bliver jeg notificeret
+> undersåg projektet, se hvor vi er nået til og vurder hvad der skal ske nu
+
+Resultat: (1) MEMORY.md 25.3 -> 20.1 KB via 5 satellitter, tabsfrist (haandhaevet med script: kun sletted'e linjer der findes verbatim i satellit + link-paritet mod baseline). (2) `feedback_bell_when_ready.md` — e'et BEL (0x07) som sidste handling ved faerdigmelding. (3) Gennemgang maalet, ikke genfortalt: CCP/M-86 100% kilde-byg + green CI er fronten; compiler-spor parkeret (park/2026-11-22 = 8c496ca6d6f4, pushet); autoload 2019 B, cpnos PROM1 2025/2048 (23 B fri, trend nedad 2014->2022->2025); CLAUDE.md's test-runner-sti er dod (z80-test/ er lag 2, 79 pass / 10 fail / 59 unsupported); 10 rode e2e FileCheck-tests og doed check-z80-CI paa park-HEAD. 4 nye memory-noder + rettet reference_z80_tool_paths.md.

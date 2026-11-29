@@ -28,14 +28,22 @@ størrelse. Ergo: **uforandret kilde + ny commit/klokkeslæt = anden PROM-størr
 
 ## Målte tal (2026-11-30, samme toolchain-build)
 
-| Artefakt | Dokumenteret | Målt i dag |
+| Artefakt | Dokumenteret | Målt 2026-11-30 |
 | --- | --- | --- |
-| autoload `clang/prom.clang.bin` | 2018 B (CLAUDE.md, milestone 2026-11-18) | **2019 B** |
-| cpnos PROM1 lineprog | 2014 B (CLAUDE.md, 2026-06-28) / 2022 B (commit `e1bb913`, 2026-11-17) | **2023 B / 2048 (25 B fri)** |
+| autoload `clang/prom.clang.bin` | 2018 B (CLAUDE.md, milestone 2026-11-18) | **2019 B** (29 B fri) |
+| cpnos PROM1 lineprog | 2014 B (CLAUDE.md, 2026-06-28) / 2022 B (commit `e1bb913`, 2026-11-17) | **2025 B / 2048 (23 B fri)** |
+
+cpnos-tallet er Makefilens egen cap-gate-linje ("PROM1 line program: 2025 /
+2048 B (23 B free; hard cap 2048 B)"), stabil over to `make clean`-genbyg.
+Trenden er nedad: 2014 (jun) → 2022 (17/11) → 2025 (30/11) — headroom skrumper.
 
 Byggedeterminisme er OK: `make clean && make prom` × 2 → identisk md5
-(`2b7e4094698ceb808fdffc8b959e36f5`) og 2019 B. Driften er altså stamp-indhold,
-ikke ikke-determinisme.
+(`2b7e4094698ceb808fdffc8b959e36f5`) og 2019 B. Driften er altså stamp-indhold
+(og bagvedliggende codegen), ikke ikke-determinisme.
+
+OBS: målinger SKAL køres mod en toolchain der er current til HEAD — se
+`reference_build_default_target_breaks.md` (de stalde 15/11-binærer gav cpnos
+2023 B, de current 2025 B).
 
 ## Regel
 

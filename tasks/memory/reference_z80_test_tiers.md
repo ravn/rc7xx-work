@@ -20,6 +20,10 @@ build-macos-asserts/bin/llvm-lit -q llvm/test/CodeGen/Z80/
 
 CLAUDE.md's "164 PASS + 6 XFAIL" er STALE — tallet er 192 tests.
 
+Kør først `ninja -C build-macos-asserts bin/clang bin/llc bin/lld bin/z80-run
+bin/FileCheck` — stale binærer giver forkerte tal (se
+`reference_build_default_target_breaks.md`).
+
 ## Tier 2 — runtime/e2e: `z80-test/` (IKKE test-runner)
 
 ```

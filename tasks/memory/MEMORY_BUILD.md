@@ -20,3 +20,4 @@ MEMORY.md §4; this file holds the how-to detail.
 - **[zmac local labels are global](feedback_zmac_local_label_scope.md) — HARD: dotted locals collide across subroutines; prefix with initials**
 - **[Record macOS utility surprises](feedback_record_macos_utility_surprises.md) — HARD: BSD vs GNU; save memory note + workaround**
 - **[PROM-størrelse er build-stamp-afhængig](reference_autoload_prom_stamp_size.md) — autoload-banner embedder dato+tid+git-SHA → samme kilde kan bygge ±1 B; opgiv at reproducere et tal uden build-stamp**
+- **[Bar ninja fejler i z80_rt.lib](reference_build_default_target_breaks.md) — HARD: brug `make toolchain` / eksplicit TOOLS-mål; verificér binærerne er current FØR nogen måling**
