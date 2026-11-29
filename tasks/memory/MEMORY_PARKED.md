@@ -14,6 +14,7 @@
 - [**RC759 INT 28H XIOS API (54 funktioner)**](reference_rc759_int28h_xios_api.md) — dispatcher 0x7831, tabel 0x784C (CS:0CAC), base 0x6BA0, grafik, font, FDC, iSBX, bånd, mus
 - [**RC759 vs RC750 skærm & interrupter**](reference_rc759_screen_architecture_piccoline_vs_partner.md) — Piccoline 0KB sys RAM / 32KB CRT-RAM (82730) vs Partner 24KB sys RAM; auto-config byte 23 'P'
 - [**CCP/M-86 RSP procesmodel**](reference_ccpm86_rsp_process_model.md) — 8080-model uden relokering, GENCCPM Data Group først så Code Group, ccpm.sys grænser
+- [**Intel PL/M-86 compiler & RSP kildetekster**](reference_ccpm86_plm86_compiler_and_rsp_sources.md) — VAX/VMS v1.0 vs v3.30 peephole 7B delta i VOUT; ingen PLM86.CMD; VOUT/PIN rekonstrueret i PL/M
 - [RC759 GSX-86 emu2 verification](../rc700-gensmedet/tasks/memory/reference_rc759_gsx_emu2_verification.md) — current emu2 needs controlling PTY; OBJ/CMD match MAME byte-for-byte
 - [DR C float/8087 ABI](reference_drc_float_8087_abi.md) — no 8087 on RC759; double DX:CX:BX:AX, float BX:AX
 - [wlink vs DR C OMF/.L86](reference_wlink_drc_omf_l86.md) — wlink reads OMF fine; rejects .L86 container (E2012); unpack_l86.py
