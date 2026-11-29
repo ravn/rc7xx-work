@@ -19,3 +19,4 @@ MEMORY.md §4; this file holds the how-to detail.
 - **[Docker shim batch](feedback_docker_shim_batch.md) — HARD: batch multi-step Docker calls into ONE docker run sh -c "..."**
 - **[zmac local labels are global](feedback_zmac_local_label_scope.md) — HARD: dotted locals collide across subroutines; prefix with initials**
 - **[Record macOS utility surprises](feedback_record_macos_utility_surprises.md) — HARD: BSD vs GNU; save memory note + workaround**
+- **[PROM-størrelse er build-stamp-afhængig](reference_autoload_prom_stamp_size.md) — autoload-banner embedder dato+tid+git-SHA → samme kilde kan bygge ±1 B; opgiv at reproducere et tal uden build-stamp**

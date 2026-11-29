@@ -85,6 +85,7 @@
 - **[Fix as close to the source as possible](reference_quad_init_backend_split.md) — HARD: fix in earliest/owning layer; never downstream band-aid**
 - **[Z88DK triple trade-offs](reference_z88dk_triple_tradeoffs.md) — triple-shift ændrer float-bredde, 32-bit math-ABI, memset lowering, DWARF-emission; autoload +77 B regression, IKKE netto-win**
 - **[emitRawText guard with hasRawTextSupport()](reference_emitrawtext_streamer_guard.md) — HARD: guard every AsmPrinter emitRawText site; object streamer (-c path) crashes without it (#410, d081b0d)**
+- **[Test-lagene som de ER i dag](reference_z80_test_tiers.md) — HARD: lag 2 = `z80-test/e2e` via z80-run, ALDRIG `z80-utils/test-runner` (slettet af b1f93c6d); 10 e2e CHECK-tests røde på park-HEAD; check-z80-CI queued siden 11-14**
 
 ## 6. Before any MAME / boot / test run
 

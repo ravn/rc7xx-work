@@ -153,18 +153,24 @@ Run the Z80 suite + a transforms suite together:
 build-macos/bin/llvm-lit llvm/test/CodeGen/Z80/ llvm/test/Transforms/AggressiveInstCombine/
 ```
 
-### z80-utils test-runner
+### Runtime-oracle tier: `z80-test/` (test-runner er fjernet)
 
-Needs `BUILD_DIR` override (default is `../build`, not `../build-macos`) AND `z88dk-ticks` on PATH:
+Se `reference_z80_test_tiers.md` for den målte, nuværende invocation. Kort:
 
 ```
-cd /Users/ravn/z80/llvm-z80/z80-utils/test-runner
-BUILD_DIR=/Users/ravn/z80/llvm-z80/build-macos \
-  PATH="/Users/ravn/z80/z88dk/bin:$PATH" \
-  cargo run --release -- clang
+cd /Users/ravn/z80/llvm-z80
+PATH="/Users/ravn/z80/z88dk/bin:$PATH" \
+  build-macos-asserts/bin/llvm-lit build-macos-asserts/tools/z80-test/e2e/z80-Os-elf
 ```
 
-Subsets: `clang` (C suite), `llc` (LLVM IR suite), `sdcc` (cross-build), `bench` (size benchmark vs SDCC).
+Historisk (OBS: overstreget af upstream `b1f93c6d521c` "[Z80] Migrate the
+test-runner to lit (#121)", 2026-10-19 — cratet findes ikke på disk mere):
+det Rust-baserede test-runner lå i `llvm-z80/z80-utils/test-runner`, brugte
+`BUILD_DIR`-override (default var `../build`, ikke `../build-macos`) +
+`z88dk-ticks` på PATH, og havde subsets `clang` / `llc` / `sdcc` / `bench`.
+`llvm-z80/z80-utils/` indeholder i dag kun `elf2rel/`, `rel2elf/` og
+`scripts/make-release.sh`; `/Users/ravn/z80/z80-utils/test-runner/testcases/`
+står tilbage som ugit-trackede fixtures.
 
 ### AES corpus sweep
 
