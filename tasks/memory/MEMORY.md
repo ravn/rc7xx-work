@@ -24,6 +24,7 @@
 - **[Rebuild ALL Z80 tools after backend edit](feedback_rebuild_all_z80_tools.md) — HARD: `make toolchain` or rebuild all tools (incl llvm-nm, opt, FileCheck)**
 - **[No-op control measurement](feedback_no_op_control_measurement.md) — HARD: baseline/no-op-control/feature-ON three cells; no-op must match baseline**
 - **[Token-efficiency](feedback_token_efficiency.md) — HARD: no raw logs in context; long builds in background; handoff file at boundaries**
+- **[Bell når klar](feedback_bell_when_ready.md) — HARD: printf '\a' (0x07) som SIDSTE handling ved verificeret segmentaflevering**
 - **[Show thinking — TIERED](feedback_show_thinking.md) — HARD: full narration at decisions/forks/surprises; one-liners in mechanical loops**
 - **[State certainty](feedback_state_certainty.md) — HARD: fact only if verified this session; surface ALL doubt**
 - [Style](feedback_style.md) — fakta (klar og koncis), ingen ros/komplimenter, ingen undskyldninger, tænk højt
