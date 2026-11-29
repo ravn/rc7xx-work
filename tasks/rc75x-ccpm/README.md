@@ -2,7 +2,30 @@
 
 Dette katalog (`tasks/rc75x-ccpm/`) indeholder det komplette kildetekst- og byggemiljø til Concurrent CP/M-86 v3.1 for Regnecentralens RC75x-serie (RC759 Piccoline og forberedt for RC750 Partner).
 
-Byggemiljøet bygger samtlige XIOS-kerner, RSP-processer og systemkerner udelukkende med Digital Researchs originale værktøjer (`RASM-86 v1.2` og `LINK-86 v1.4` samt `GENCCPM.CMD`) afviklet via CP/M-86 emulatoren `emu2`. Bygningen opnår **100% byte-perfekthed (0 diffs)** mod de originale distributionsdisketter.
+Byggemiljøet bygger samtlige DRI kerne-moduler, XIOS-kerner, RSP-processer og det samlede system udelukkende med Digital Researchs originale værktøjer (`ASM86 v1.1`, `RASM-86 v1.2`, `LINK-86 v1.4`, `GENCMD.CMD` og `GENCCPM.CMD`) afviklet via CP/M-86 emulatoren `emu2`. Bygningen opnår **100% byte-perfekthed (0 diffs)** mod de originale distributionsdisketter på alle delkomponenter og på den genererede `CCPM1.SYS`.
+
+---
+
+## Systemarkitektur og Byggekæde
+
+```text
+[ tasks/rc75x-ccpm/dri/src/ ]
+  SUP.A86, RTM.A86, MEM.A86, CIO.A86, SYSDAT.A86  -->  ASM86 + GENCMD  -->  .CON moduler
+  BDOS.A86                                         -->  RASM86 + LINK86 -->  BDOS.CON
+                                                                                 |
+[ tasks/rc75x-ccpm/rc/rc759/xios/ ]                                              |
+  xios_code.asm + gen_xios.py                      -->  RASM86 + LINK86 -->  XIOS1/4.CON
+                                                                                 |
+[ tasks/rc75x-ccpm/rc/rc759/rsp/ ]                                               |
+  7x RSP kilder (.A86 / .PLM)                      -->  RASM86 + LINK86 -->  7x .RSP
+                                                                                 |
+                                                                                 v
+                                                                            GENCCPM.CMD
+                                                                                 |
+                                                                                 v
+                                                                            CCPM1.SYS (77.568 B)
+                                                                            (100% byte-match)
+```
 
 ---
 
@@ -73,8 +96,8 @@ For en udtømmende teknisk reference over samtlige styresystems- og hardware-dat
 ## 3. Byggevejledning
 
 ### Forudsætninger
-Byggesystemet er 100% uafhængigt af Docker eller eksterne assemblere. Det benytter udelukkende `emu2` til at afvikle Digital Researchs officielle 16-bit værktøjer (`RASM86.CMD` og `LINK86.CMD`):
-- `emu2-cpm86/emu2` (ligger i workspace-roden).
+Byggesystemet er 100% uafhængigt af eksterne assemblere. Det benytter udelukkende `emu2` til at afvikle Digital Researchs officielle 16-bit værktøjer (`ASM86`, `RASM86`, `LINK86`, `GENCMD`, `GENCCPM`):
+- C-compiler / Make (hvis `emu2` skal bygges automatisk fra submodule).
 - Python 3.
 
 ### Hurtig bygning
@@ -85,18 +108,13 @@ cd tasks/rc75x-ccpm
 ./build_all.sh
 ```
 
-Eller byg og verificér udelukkende RSP-modulerne:
-
-```bash
-./build_and_verify_rsp.sh
-```
-
 Scriptet udfører automatisk:
-1. Genererer `XIOS.A86` for Kerne 1 og Kerne 4 via `gen_xios.py`.
-2. Samler med `RASM-86` og linker med `LINK-86 [DATA[ORIGIN[0]]]`.
-3. Samler og linker samtlige 7 RSP-moduler (`CLOCK`, `SCROLL`, `VOUT`, `PIN`, `TMP759`, `NETDRV`, `NETDRVB`).
-4. Kører `GENCCPM.CMD` for at sammensætte det færdige `CCPM1.SYS`.
-5. Validerer alle moduler mod distributionsoraklerne i `dist/genccpm-kit/`.
+1. Bygger automatisk `emu2-cpm86/emu2`, hvis eksekverbaren ikke allerede findes.
+2. Bygger og verificerer alle 6 Digital Research kerne-moduler (`SUP`, `RTM`, `MEM`, `CIO`, `BDOS`, `SYSDAT`) fra kilder via `ASM86` og `RASM86`.
+3. Genererer og samler `XIOS.A86` for Kerne 1 og Kerne 4 via `gen_xios.py`, `RASM-86` og `LINK-86`.
+4. Samler og linker samtlige 7 RSP-moduler (`CLOCK`, `SCROLL`, `VOUT`, `PIN`, `TMP759`, `NETDRV`, `NETDRVB`).
+5. Kører `GENCCPM.CMD` for at sammensætte det færdige `CCPM1.SYS` (77.568 bytes).
+6. Validerer samtlige moduler og `CCPM1.SYS` mod de officielle distributionsorakler. For detaljer om Flemming Kraglunds tilpasninger i kernen, se [dri/RC_CUSTOMIZATIONS.md](file:///Users/ravn/z80/tasks/rc75x-ccpm/dri/RC_CUSTOMIZATIONS.md).
 
 ---
 

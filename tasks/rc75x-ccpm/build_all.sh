@@ -27,10 +27,17 @@ echo "  RC75x Concurrent CP/M-86 3.1 — Fuld systembygning & verifikation"
 echo "  (Ren DRI værktøjskæde: ASM86 v1.1 + RASM-86 v1.2 + LINK-86 v1.4 + GENCCPM.CMD)"
 echo "=================================================================="
 
-# Kontrollér emu2
+# Kontrollér og byg emu2 automatisk hvis den mangler
 if [ ! -x "$EMU2" ]; then
-    echo "FEJL: emu2 ikke fundet ved $EMU2" >&2
-    exit 1
+    echo "emu2 ikke fundet ved $EMU2 — forsøger at bygge den via make..."
+    if [ -f "$ROOT_DIR/emu2-cpm86/GNUmakefile" ] || [ -f "$ROOT_DIR/emu2-cpm86/Makefile" ]; then
+        make -C "$ROOT_DIR/emu2-cpm86" -j$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2)
+    fi
+    if [ ! -x "$EMU2" ]; then
+        echo "FEJL: emu2 kunne ikke findes eller bygges ved $EMU2" >&2
+        exit 1
+    fi
+    echo "emu2 bygget succesfuldt!"
 fi
 
 RASM86="$SCRIPT_DIR/dri/tools/rasm86.cmd"

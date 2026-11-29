@@ -23,8 +23,14 @@ DRI_CON="$SCRIPT_DIR/con"
 DIST_ORACLE="$SCRIPT_DIR/../dist/genccpm-kit"
 
 if [ ! -x "$EMU2" ]; then
-    echo "FEJL: emu2 ikke fundet eller ikke eksekverbar: $EMU2" >&2
-    exit 1
+    echo "emu2 ikke fundet ved $EMU2 — forsøger at bygge den via make..."
+    if [ -f "$ROOT_DIR/emu2-cpm86/GNUmakefile" ] || [ -f "$ROOT_DIR/emu2-cpm86/Makefile" ]; then
+        make -C "$ROOT_DIR/emu2-cpm86" -j$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2)
+    fi
+    if [ ! -x "$EMU2" ]; then
+        echo "FEJL: emu2 ikke fundet eller ikke eksekverbar: $EMU2" >&2
+        exit 1
+    fi
 fi
 
 BUILD_DIR=$(mktemp -d /tmp/build_dri_kern.XXXXXX)

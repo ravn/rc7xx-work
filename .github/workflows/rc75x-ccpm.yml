@@ -1,0 +1,39 @@
+name: RC75x CCP/M-86 Verification
+
+on:
+  push:
+    paths:
+      - 'tasks/rc75x-ccpm/**'
+      - '.github/workflows/rc75x-ccpm.yml'
+  pull_request:
+    paths:
+      - 'tasks/rc75x-ccpm/**'
+      - '.github/workflows/rc75x-ccpm.yml'
+
+jobs:
+  build-and-verify:
+    name: Build & Verify CCPM-86
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Checkout emu2 submodule
+        run: |
+          git submodule update --init --depth 1 emu2-cpm86
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential python3
+
+      - name: Build emu2
+        run: |
+          make -C emu2-cpm86 -j$(nproc)
+
+      - name: Run full CCP/M-86 build & verification
+        run: |
+          ./tasks/rc75x-ccpm/build_all.sh
