@@ -99,10 +99,12 @@ cp [sS][yY][sS][dD][aA][tT].[cC][mM][dD] "$DRI_CON/sysdat.con"
 echo "  [6/6] Assembling SUP..."
 "$EMU2" "$DRI_TOOLS/asm86.cmd" "SUP.A86 \$SZPZ" >/dev/null
 python3 -c "
-with open('SUP.H86', 'r', errors='ignore') as f:
+import glob
+h86_file = glob.glob('[sS][uU][pP].[hH]86')[0]
+with open(h86_file, 'r', errors='ignore') as f:
     lines = [line.strip() for line in f if line.strip().startswith(':')]
 kept = [l for l in lines if int(l[7:9], 16) != 0x82]
-with open('SUP.H86', 'wb') as f:
+with open(h86_file, 'wb') as f:
     for l in kept:
         f.write((l + '\r\n').encode('ascii'))
     f.write(b'\x1a')
