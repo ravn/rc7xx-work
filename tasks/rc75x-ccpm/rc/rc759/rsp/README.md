@@ -29,13 +29,10 @@ COMPILER INVOKED BY:  PLM86 VOUT.PLM OPTIMIZE(3) DEBUG XREF
 ```
 DRI kørte en **krydskompiler på DEC VAX/VMS** (og Intel MDS Series III under ISIS-II).
 
-### Hvorfor findes `PLM86.CMD` ikke til CP/M-86?
-* **Intel ejerskab:** PL/M-86 var Intels proprietære systemprogrammeringssprog til MCS-86-arkitekturen. Intel udgav aldrig deres compiler til Digital Researchs CP/M-86 styresystem.
-* **DRI sprogudvalg:** Digital Research tilbød sine egne sprog til CP/M-86: **PL/I-86** (`PLI.CMD`), **Pascal/MT+86**, **CBASIC-86** og **DRI C**, men aldrig PL/M-86.
-* **Historiske platforme:** PL/M-86 fandtes udelukkende til:
-  1. **ISIS-II / iMDX** på Intels Intellec-udviklingssystemer.
-  2. **VAX/VMS** og **PDP-11 / RSX-11** (krydskompilere).
-  3. **MS-DOS / PC-DOS** (senere udgaver v2.7 i 1984 og v3.30 i 1987, eksekverbare med Intels DOS-extender som standard `.EXE`).
+### Findes der en `PLM86.CMD` til CP/M-86?
+* **Ikke fundet i arkiverne:** Der er ikke fundet nogen eksekverbar `PLM86.CMD` i de bevarede CP/M-86- eller retro-arkiver (`cpm.z80.de`, Bitsavers, RetroArchive).
+* **Ikke officielt understøttet af Intel:** Intel førte ikke CP/M-86 som officielt værtsmiljø i deres produktmanualer for PL/M-86 (de officielle værter var ISIS-II, iMDX/iRMX, VAX/VMS, PDP-11 og senere MS-DOS).
+* **DRI udbød andre sprog:** Digital Research tilbød sine egne sprog til CP/M-86: **PL/I-86** (`PLI.CMD`), **Pascal/MT+86**, **CBASIC-86** og **DRI C**, men ikke PL/M-86. DRI benyttede selv Intels VAX/VMS-krydskompiler internt.
 
 ---
 
