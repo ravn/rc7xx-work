@@ -769,7 +769,7 @@ def port(kilde, vis=0):
                 # tar (diag_test_jump_table: 2374h mot rette 262Dh).
                 a = blokkadresse(linjer, i, navn)
                 if a is not None:
-                    taeller("label ankra i blokkhovud")
+                    taeller("label ankret i blokhoved")
                     loeb = a
             if a is None:
                 # Labelen staar paa sin egen linje uden adresse-lap. Tag den

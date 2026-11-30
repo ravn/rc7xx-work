@@ -244,7 +244,10 @@ Alt her er målt på ASM86 selv (emu2) og krydstjekket med **capstone 5.0.7**
   `DIV CS:WORD PTR 037Fh[SI]` → `2E F7 B4 7F 03` (DIV = /6, IDIV = /7).
   De eneste sande 80186-instruktioner i PROM er `PUSHA`/`POPA` — Intel 80186
   HRM side 29: *"The 80186 family executes PUSHA, POPA, INS, OUTS, BOUND,
-  ENTER, and LEAVE"*.
+  ENTER, and LEAVE"*. PDF'en ligger i `scratch/tmp/270788-001_..._1990.pdf`
+  (175 sider) og det ekstraherede tekstlag i `scratch/80186_hrm.txt`. HRM har
+  **ingen byte-opcode-tabel** (0 forekomster af `F6`/`F7` som opcode), så den
+  kan ikke bruges som enkoder-orakel — målingen på ASM86 er oraklet.
 * **Tallet SKAL stå FORAN klammerne**: `037Fh[SI]` virker, `[SI+037Fh]` giver
   ERROR NO 8 [V]. Manuallignende `1[bx+si]`-form, altså.
 * **ASM86s FF-gruppe** (målt, capstone er enig): `CALL r/m` = **/2**,
@@ -308,6 +311,6 @@ Relateret: `reference_rc759_bootprom_re`, `reference_rc759_rom_variants_2026_11_
   umulige at få ASM86 til at skrive (fejlgrund i sætningskommentaren).
 * De otte tidligere hop-DB'er er nu rigtige instruktioner (5 × `CALL` og
   3 × `JMPF DWORD PTR`); `hop ->ASM86-form` tæller 8, og
-  `label ankra i blokkhovud` tæller 21.
+  `label ankret i blokhoved` tæller 21.
 * Resten af DB-indholdet er reelle data (tabeller, POST-tekster, fonte,
   IVT-prototype, ALIGN/TIMES-padding).
