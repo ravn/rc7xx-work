@@ -446,12 +446,12 @@ special_glyphs_01_to_1f:
     DB  000h                  ; ........ [01DCh]
 
 ; ----------------------------------------------------------------------------
-; 15 kHz Piccoline skærmfont (DK710, 10 scanlines pr. tegn, ROM 01DDh - 0D3Fh)
+; 15 kHz Piccoline skærmfont (DK710, 10 scanlines pr. tegn, ROM 01DDh - 0B8Ch)
 ; ----------------------------------------------------------------------------
 %include "font_50hz_dk710.inc"
 
 ; ----------------------------------------------------------------------------
-; 22 kHz Partner-skærm font (DK914, 14 scanlines pr. tegn, ROM 0D40h - 2161h)
+; 22 kHz Partner-skærm font (DK914, 14 scanlines pr. tegn, ROM 0B8Dh - 2161h)
 ; ----------------------------------------------------------------------------
 %include "font_60hz_dk914.inc"
 

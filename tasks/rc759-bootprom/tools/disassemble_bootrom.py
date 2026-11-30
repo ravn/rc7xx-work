@@ -1334,12 +1334,12 @@ def main():
 
     # Reference includes in main ASM file
     lines.append("; ----------------------------------------------------------------------------")
-    lines.append("; 15 kHz Piccoline skærmfont (DK710, 10 scanlines pr. tegn, ROM 01DDh - 0D3Fh)")
+    lines.append("; 15 kHz Piccoline skærmfont (DK710, 10 scanlines pr. tegn, ROM 01DDh - 0B8Ch)")
     lines.append("; ----------------------------------------------------------------------------")
     lines.append('%include "font_50hz_dk710.inc"')
     lines.append("")
     lines.append("; ----------------------------------------------------------------------------")
-    lines.append("; 22 kHz Partner-skærm font (DK914, 14 scanlines pr. tegn, ROM 0D40h - 2161h)")
+    lines.append("; 22 kHz Partner-skærm font (DK914, 14 scanlines pr. tegn, ROM 0B8Dh - 2161h)")
     lines.append("; ----------------------------------------------------------------------------")
     lines.append('%include "font_60hz_dk914.inc"')
     lines.append("")
