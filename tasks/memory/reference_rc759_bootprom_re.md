@@ -61,6 +61,12 @@ offsets `3D39h`, `3D88h..3D8Bh`, `406Ch..406Dh`, `44F8h`.
   ubenyttede 60 Hz-post @12C3h–12DFh i stedet for at springe den over).
   Ikon-tabellen 009Eh–01DCh: **stride 11**, rowoff 1, 10 scanlinjer, 29 poster
   koder 00h–1Fh (UDEN BEL/LF/CR) **[V]** — generatoren emitterer per-glyf-blokke.
+  Pascal-strenge i tre regioner: `DB laengde, 'tekst'` med labels (2026-11-30).
+  Scancode-tabel 2162h: par [pos_code, ascii] med MAME-tast-navne annoteret **[V]**
+  (ISR FB84:0428h bekraeftet + rc759_kbd.cpp).  55 par + 00h-terminator, 111 bytes.
+  IVT_COMMENTS: 20 rettede per Piccoline/Partner Prog. Guide Appendix C **[V]**;
+  INT 08H-13H er 80186-interne (IKKE 8259A IRQ), 8259A IRQ0-7 er INT 20H-27H.
+  RAM_0000-segment: 22 nye CCPM runtime-vektorer INT 20H-30H tilfoejt.
 * Vaerktojet laeser fire byte-kilder: instruktions-/data-**byte-annotationer**,
   **offset-annotationer** på DB/DW/DD/TIMES, **loebende** data uden annotation, og de to
   font-.inc. Symbolske DW-indgange (`DW isr_default_trap, CODE_SEGMENT_BASE`) løses via
