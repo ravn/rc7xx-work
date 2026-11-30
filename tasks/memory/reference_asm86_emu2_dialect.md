@@ -95,12 +95,101 @@ og forklarer flere af målingerne:
   `lbl: DB ...` på én linje, ikke en vilkårlig ASM86-lunke.
 * **`.`-operatoren** er den dokumenterede måde at adressere absolut på:
   `MOV BX, ES:.4000H` (§2.6) — stemmer med den målte `DIV CS:WORD PTR .00F86h`.
-* **`DD`** er det dokumenterede far-pointer-direktiv: offset i de to niedre
+* **`DD`** er det dokumenterede far-pointer-direktiv: offset i de to nederste
   byte, segment i de to øverste (§3.10).
 * **`!`** er linjeafslutter og kan adskille flere sætninger på én linje (§2.8).
 * **Hakede udtryk** (§2.7): base BX/BP, index DI/SI, dokumenterede former er
   `variable[bx]`, `[BX+DI]`, `[SI]` — altså ingen dokumenteret form for
   `symbol[SI]`, hvilket er præcis det tilfælde porten sender på `DB`-form.
+
+### Yderligere manualregler (alle citater genfundet med grep i `.txt`'en)
+
+* **Tall er desimal som standard** (§2.4.1, s. 7, ordret: "any numeric constant
+  not terminated with a radix indicator is a decimal constant"); radixtegn
+  `B O Q D H`. Og: "the leading character of a hexadecimal constant must be
+  either a leading `0` or a decimal digit" — **`0F838h` er altså et krav fra
+  manualen**, ikke et workaround vi faldt over.
+* **De fire segmentdirektiver har tre former** (§3.2.1, s. 21): bart `CSEG` =
+  relocerbart, `CSEG <numeric expression>` = absolut ("the code generated is
+  not relocatable"), `CSEG $` = fortsæt efter `DSEG`/`SSEG`/`ESEG` med samme
+  adresse og instruction pointer. **Vor port skriver slet ingen
+  segmentdirektiver** — den oversætter hvert segment til `ORG <flad
+  ROM-offset>` (målt i `scratch/tmp/bp-port/rc759boo.asm`: `ORG 00000h`,
+  `03840h`, `07F80h`/`07F88h`, `07FF0h`), og ASM86 godkender det med 0 fejl.
+  Fejl 23 (MISSING SEGMENT INFORMATION) er altså aldrig udløst i vores tilfælde;
+  CSEG-formene er registreret her fordi en kilde skrevet fra manualen ville
+  bruge dem.
+* **Fjern/nær er mnemonika, ikke operatorer**: `JMPS JMPF CALLF RETF` findes;
+  `FAR PTR`/`NEAR PTR` findes ikke (verificeret: 0 forekomster). `END` har
+  **ingen** operand (forklarer den målte E6 på `END <label>`). `?` optræder
+  aldrig som operand — alle 38 forekomster af tegnet i tekst-laget er OCR-støj
+  midt i ord ("out?ut", "Prol?rietary", "O?eration"); `RESB`/`RESW`/`EXTRN` = 0
+  forekomster — `RS`/`RB`/`RW` med et antal er den dokumenterede vej til
+  uerklæret lagring.
+* **`DW label` giver kun offsetten** (trykte eksempelbytes `63C1 66C1 69C1`),
+  mens **`DD label`** giver offset i de to nederste og segment i de to øverste
+  byte (`DD ROUT1` → `6CC1 3412` under `CSEG 1234h`). Det er hele forklaringen
+  på at IVT-tavlen krævede `DD`.
+* **Den eneste trykte form med numerisk forskydning har tallet FORAN klappen**:
+  §6.5 (s. 69–70) viser ASM-86's egen v1.1-kilde `cmp al, 1[bx+si]` → `3A 40 01`
+  og `xchg al, 1[bx+si]` → `86 40 01`, assembleret med 0 fejl. **Igående:** det
+  kunne være vejen uden om `DB`-faldet for de fire `[SI]+label`-instruktioner
+  (`PUSH [SI]`, `POP [DI]`, `INC [SI]`, `DEC [SI]`) — endnu IKKE probet.
+* **ASM-86 findes i to versioner** (§1.1, s. 1): en kryds-assembler der kører
+  under CP/M på en 8080/Z80 (**ASM86.COM — det er den vi kører under emu2**) og
+  en CP/M-86-version (`ASM86.CMD`). Appendix F's hoved "CP/M ASM86 1.1 SOURCE"
+  bekræfter at manualen dækker **v1.1** — samme version som lavede PROM'et.
+* **Kun den FØRSTE fejl på en linje rapporteres** (App. H, s. 101, ordret "only
+  the first one is reported") — den dokumenterede begrundelse for at kun
+  `NUMBER OF ERRORS` er autoritativ. Tabel H-1 går fra 0 til **24** (20 ILLEGAL
+  EXPRESSION ELEMENT, 21 MISSING TYPE INFORMATION IN OPERAND(S), 22 LABEL OUT OF
+  RANGE, 23 MISSING SEGMENT INFORMATION IN OPERAND, 24 ERROR IN CODE MACRO
+  BUILDING); fire af kodene er selvmarkeret "IGNORED/NEGLECTED/TREATED AS
+  UNDEFINED", så fejlnummeret alene afgør ikke om genereringen blev fortsat.
+
+### Rettelsesbilaget overstyrer §2–§5 (vigtigst for os)
+
+Samme PDF har et dateret DR-bilag, **"Corrections to the First Printing – 1981 /
+Clarification of ASM-86 Changes"** (sider 124–126, egen paginering ss. 1–3,
+"Compiled February 1982"). Det modsigere brødteksten flere steder og er let at
+overse. De punkter der vedrører os (citeret fra bilaget):
+
+1. **Forward-referencer i `EQU` er fejl** — stemmer med at vi altid skal definere
+   label/EQU før brug (fejl 15 SYMBOL ILLEGALLY FORWARD REFERENCED — NEGLECTED).
+2. **`!` i en kommentar ignoreres**; kommentarer løber til linjens fysiske ende —
+   altså: `!`-sætningsskilleren gælder IKKE når der allerede står en kommentar.
+3. `IF` må **nestedes fem niveauer** og de nye direktiver `IFLIST`/`NOIFLIST`
+   findes — fejl 12 (NESTED "IF" ILLEGAL) er derfor overhalet af v1.1.
+4. **Nye mnemonika**: `JC JNC CMPSB CMPSW LODSB LODSW MOVSB MOVSW SCASB SCASW
+   STOSB STOSW`, og `JNBE` er rettet. Det er derfor `JAE` maa omskrives til `JNC`
+   (målt i probe 5) — de gamle `JAE`-former er ikke i v1.1's ordbog.
+5. **Segmentpræfiks er tilladt i strenginstruktioners KILDE-operand** — det er
+   netop den målte `ES:[SI]`-adfærd (probe 14: `PUSH ES:[SI]` → `26 FF 36 ...`).
+6. **Relationale operatorer giver `0FFFFh` ved sand** — bekræfter den målte
+   `LT`/`GE`-værdi (probe 10).
+7. **Ufuldstændig streng (manglende afsluttende anførselstegn) er fejl**; fejl
+   udskrives også under `NOLIST`; `.LST`-formatet har **ingen mellemrum mellem
+   hex-byte** og absolut adressefelt for relokverbare instruktioner (vigtigt for
+   listing-parsere som `asm86_h86_verify.py`/`asm86_stmt_diff.py`).
+8. **`INCLUDE`s standardfiltype er `.AS6`** i bilaget, mens §3.5 siger `.A86` —
+   uafklaret modsigelse. Vi er immune fordi porten skriver den eksplicitte
+   filtype, men proben er ikke kørt.
+
+### OCR-fælder i tekst-laget (hold for øje ved læsning)
+
+`?` for `O` ("Prol?rietary"), `~` for apostrof, `l` for `1`, `EO` for `EQ`,
+`OW`/`DO` for `DD`, `8I` for `SI`, `RP` for `BP`, `I RET` for `IRET`. Trykt side
+= ekstraheret side **minus 11**. Tabel H-1 er trykt som "Table B-1", og
+indholdsfortegnelsens nr. afviger fra brødteksten (§2.9/§2.8) — henvis derfor
+altid til both §-nummer og trykt side.
+
+### Krydstjek af manual mod proberne
+
+Ingen manualudsagn modsiger en måling. Tre målinger er nu **forklaret** af
+manualen (tal som label → E7, `END <label>` → E6, decimal-standard/`0F838h`),
+tre er **styrket** (`DD`, kolon-paa-directive, `?`/`RESB` fravær), og to
+forbliver **manual-stille** og derfor alene målt: hvilken operand der havner i
+modrm'ets reg-felt ved `XCHG`/`TEST`, og den indre forskydning `[SI]+label`.
 
 ## Oraklene (kør alle efter ændringer)
 

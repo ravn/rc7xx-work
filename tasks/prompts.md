@@ -2266,3 +2266,27 @@ IKKE have kolon (derfor E5+E0 på `lbl: DB ...` på én linje), `!` er
 linjeafslutter, `.`-operatoren er den dokumenterede måde at skrive absolutte
 adresser på (`MOV BX, ES:.4000H`), og `DD` er det dokumenterede far-pointer-
 direktiv (offset først, segment øverst).
+
+---
+
+## 2026-11-30 (sen aften): ASM86-manualens indhold skalre i projektet
+
+**Prompts:** `gem din nye viden i projektet'`
+
+Manual-digesten (baggrundsagent) blev krydstjekket mod `CPM-86_Programmers_Guide_Jun81.txt`
+med egne grep — intet citat er ført videre uden at staven er fundet i tekst-laget.
+Nye regulatorske regler lagret i `tasks/memory/reference_asm86_emu2_dialect.md`
+under «Yderligere manualregler», «Rettelsesbilaget overstyrer §2–§5», «OCR-fælder»
+og «Krydstjek af manual mod proberne»: decimal som standard + krav om ledende
+`0`/ciffer i hex-tal, de tre CSEG-forme (bart/relokabelt, numerisk/absolut, `$`),
+at vor port slet ikke skriver segmentdirektiver (kun `ORG <flad>`), `DW label` =
+offset mod `DD label` = offset+segment, `END` uden operand, `JMPS/JMPF/CALLF/RETF`
+som mnemonika (ingen `FAR PTR`/`NEAR PTR`), `?` kun som OCR-støj, tabel H-1
+0–24, og at DR's rettelsesbilag (sider 124–126, feb 1982) overstyrer §2–§5:
+forward-reference i `EQU` er fejl, `!` ignoreres i kommentar, `IF` må nestedes 5,
+nye mnemonika `JC JNC CMPSB..STOSW`, præfiks tilladt i streng-kildeoperand,
+relationale operatorer giver `0FFFFh`, `INCLUDE`'s standardfiltype er `.AS6`
+(modsigelse til §3.5). Ny ledende mulighed: manualens eneste trykte numeriske
+forskydning står FORAN klammerne (`1[bx+si]`, assembleret med 0 fejl) — en mulig
+vej udenom `DB`-faldet for de fire `[SI]+label`-instruktioner; endnu ikke probet.
+Quickreference på 978 linjer ligger nu i `cpm86-crossdev/docs/manuals/ASM86_Quick_Reference.md`.

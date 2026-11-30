@@ -24,3 +24,15 @@ kør, følger, forskellige.
 **Anvendelse:** hver eneste besked i denne workspace. Eksisterende
 kodeidentifikatorer og -kommentarer ændres ikke retroaktivt — reglen gælder
 prosaen.
+
+**Udvidelse 2026-11-30 — reglen gælder også den prosa jeg SKRIVER ned, ikke kun
+svarene.** En egenforfattet minnenode blev committet med norske ord og to
+utilsigtede CJK-tegn midt i brødteksten. Modgift — kør skannen før commit af
+enhver dansk prosa-fil:
+
+```
+python3 -c "import re,sys; s=open(sys.argv[1],encoding='utf-8').read();
+print('ikke-latin:',sorted({c for c in s if ord(c)>0x24F}));
+[print('nynorsk:',w) for w in ['ikkje','frå','difor','kjelde','køyr','fylgjer','ulikt','meir'] if w in s]" \
+  tasks/memory/<noden>.md
+```
