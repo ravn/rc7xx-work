@@ -67,6 +67,9 @@ offsets `3D39h`, `3D88h..3D8Bh`, `406Ch..406Dh`, `44F8h`.
   IVT_COMMENTS: 20 rettede per Piccoline/Partner Prog. Guide Appendix C **[V]**;
   INT 08H-13H er 80186-interne (IKKE 8259A IRQ), 8259A IRQ0-7 er INT 20H-27H.
   RAM_0000-segment: 22 nye CCPM runtime-vektorer INT 20H-30H tilfoejt.
+  Tekststrenge: CRLF-formateret (DB 'tekst', 0Dh, 0Ah), bootfejl-labels
+  (319Ch-31D2h) og boot-pointertabel (31F7h) identificeret, asm86_run-parser
+  tilpasset datalabels uden kolon og maks 80 kolonner.
 * Vaerktojet laeser fire byte-kilder: instruktions-/data-**byte-annotationer**,
   **offset-annotationer** på DB/DW/DD/TIMES, **loebende** data uden annotation, og de to
   font-.inc. Symbolske DW-indgange (`DW isr_default_trap, CODE_SEGMENT_BASE`) løses via

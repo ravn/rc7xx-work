@@ -68,3 +68,4 @@ z88dk-update-*/
 z88dk-vsnprintf-*/
 # MAME stderr-log (floppy-lydsamples, regenereres hver kørsel).
 /error.log
+.aider*

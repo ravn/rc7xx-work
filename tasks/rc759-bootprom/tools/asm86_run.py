@@ -54,9 +54,9 @@ def cpm83(navn: str) -> str:
     return f"{stamme}.{endelse}".lower()
 
 
-RE_DATA = re.compile(r"^(\s*)([A-Za-z_?@][A-Za-z0-9_?@.]*:)?\s*(DB|DW|DD)\s+(.*?)\s*$",
+RE_DATA = re.compile(r"^(\s*)([A-Za-z_?@][A-Za-z0-9_?@.]*:?)?\s+(DB|DW|DD)\s+(.*?)\s*$",
                      re.I)
-STRENG_GRANSE = 60                         # ASSEMBLER_COMPATIBILITY.md §B
+STRENG_GRANSE = 40                         # Sikrer at streng + '    label DB ' holdes under 80 kol.
 
 
 def udenfor_streng(tekst: str, skilletegn: str) -> list[str]:

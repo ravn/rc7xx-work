@@ -147,8 +147,6 @@ KNOWN_DATA_LABELS = {
     0x2379: "str_piccoline_test_banner",
     0x2396: "str_piccoline_selftest_banner",
     0x23CD: "str_error_details_format",
-    0x247A: "str_menu_header",
-    0x2512: "str_hw_config_header",
     0x2609: "diag_test_table",
     0x26E7: "str_ram_refresh_test",
     0x2707: "str_i186_timer_test",
@@ -163,7 +161,10 @@ KNOWN_DATA_LABELS = {
     0x2859: "str_display_test",
     0x2887: "str_flexible_disk_test",
     0x317A: "str_bootloader_banner",
-    0x319A: "str_boot_error_messages",
+    0x319C: "str_error_non_existing_medium",
+    0x31AF: "str_error_insert_diskette",
+    0x31BE: "str_error_diskette_not_formatted",
+    0x31D2: "str_error_loadmedium_select",
     0x320C: "str_load_medium_options",
     0x3348: "str_default_os_filename",
     0x336B: "str_network_boot_errors",
@@ -417,6 +418,86 @@ def format_char_desc(c):
         return "'Ø'"
     else:
         return f"char {c:02X}h"
+
+
+def format_text_crlf_region(rom, start, end, known_labels=None):
+    """Tekst-region formateret saa CR+LF (0Dh, 0Ah) altid staar sidst paa linjen.
+    Hvert logisk linje-indhold faar sin egen DB-saetning.
+    0x27 (') og 0x22 (") emitteres som hex (asm86_port.py-bug).
+    0FFh (RC759 display-formatkode) faar kommentar.
+    Pascal-laengde-heuristik: byte b (1-40, ikke CR/LF/FF) efterfulgt af netop b
+    printbare tegn der slutter med et ikke-printbart tegn eller region-ende ->
+    emitteres som DB laengde, 'tekst'.
+    """
+    out = []
+    known_labels = known_labels or {}
+    p = start
+    while p < end:
+        # Sub-label fra known_labels (undtagen regionens startadresse)
+        if p != start and p in known_labels:
+            lbl = known_labels[p]
+            out.append(f"{lbl}:")
+        b = rom[p]
+        # Pascal-laengde-heuristik: 1-40, ikke styretegn
+        if (1 <= b <= 40 and b not in (0x0D, 0x0A, 0xFF)
+                and p + 1 + b <= end):
+            potential = bytes(rom[p + 1 : p + 1 + b])
+            after = rom[p + 1 + b] if p + 1 + b < end else 0x00
+            # Alle tegn printbare OG ikke ' eller ", og naeste tegn er ikke printbart
+            if (all(32 <= c < 128 and c not in (0x22, 0x27) for c in potential)
+                    and not (32 <= after < 127)):
+                txt = potential.decode('latin-1')
+                out.append(f"    DB  0{b:02X}h , '{txt}'  ; laengde {b}")
+                p += 1 + b
+                continue
+        # Byg en printbar run (uden ' og "); stop ogsaa ved kendte sub-labels.
+        # Foerste tegn (b) er altid med; sub-label check starter fra byte nr. 2.
+        if 32 <= b < 127 and b not in (0x22, 0x27):
+            run = [chr(b)]
+            p += 1
+            while p < end and 32 <= rom[p] < 127 and rom[p] not in (0x22, 0x27):
+                if p in known_labels:
+                    break  # sub-label: afslut run saa labelen emitteres naeste iteration
+                run.append(chr(rom[p]))
+                p += 1
+            text = ''.join(run)
+            # Check for CR/LF suffix
+            suffix = ""
+            if p + 1 < end and rom[p] == 0x0D and rom[p + 1] == 0x0A:
+                suffix = " , 0Dh  , 0Ah"
+                p += 2
+            elif p < end and rom[p] == 0x0A:
+                suffix = " , 0Ah"
+                p += 1
+            elif p < end and rom[p] == 0x0D:
+                suffix = " , 0Dh"
+                p += 1
+
+            # Del i bidder af max 48 tegn saa linjer altid er under ~65 kolonner
+            while len(text) > 48:
+                out.append(f"    DB  '{text[:48]}'")
+                text = text[48:]
+            if text:
+                out.append(f"    DB  '{text}'{suffix}")
+            elif suffix:
+                out.append(f"    DB {suffix.lstrip(' ,')}")
+        elif b == 0x0D and p + 1 < end and rom[p + 1] == 0x0A:
+            out.append("    DB  0Dh  , 0Ah")
+            p += 2
+        elif b == 0x0D:
+            out.append("    DB  0Dh")
+            p += 1
+        elif b == 0x0A:
+            out.append("    DB  0Ah")
+            p += 1
+        elif b == 0xFF:
+            out.append("    DB  0FFh                       ; RC759 display format-/slut-kode")
+            p += 1
+        else:
+            out.append(f"    DB  0{b:02X}h")
+            p += 1
+    return out
+
 
 # RAM scratchpad variables and hardware data allocations (Segment 0000h)
 RAM_SCRATCHPAD_SYMBOLS = {
@@ -1558,17 +1639,25 @@ def main():
         (0x22B8, 0x2379, "str_snooper_commands", "Snooper monitor / memory debugger prompt-tekster"),
         (0x2379, 0x2396, "str_piccoline_test_banner", "Banner: *** PICCOLINE TEST, V.2.1 ***"),
         (0x2396, 0x23CD, "str_piccoline_selftest_banner", "Banner: *** PICCOLINE, PC, Selftest, V.2.1 ***"),
-        (0x23CD, 0x247A, "str_error_formatting", "Register- og adresseudskriftsformater"),
-        (0x247A, 0x2512, "str_selftest_menu", "Selftest menu (<0> proceed, <1> list, <2> snooper, etc.)"),
-        (0x2512, 0x2609, "str_hardware_config", "Hardwarekonfiguration visningstekster"),
+        # 23CDh-24A3h: fast-bred felt-formatskabelon + menu-optioner + 0FFh-separator.
+        # Grænse ved 24A4h (efter 0FFh) er naturlig -- foerst CRLF-menu fra 24A4h.
+        # Tidl. grænser ved 247Ah og 2512h skaer midt i ord ("chec|k", "chang|e");
+        # ingen af disse adresser er refereret fra kode.
+        (0x23CD, 0x24A4, "str_error_formatting", "Register-/fejlformat-skabelon + fast-bred selftest-optioner"),
+        (0x24A4, 0x2609, "str_selftest_menu", "Selftest menu-tekster (CRLF-afgraenset fra 24A4h til 2609h)"),
         (0x2609, 0x262D, "diag_test_menu_config", "Selftest menustyring og konfigurationsparametre"),
         (0x262D, 0x264B, "diag_test_jump_table", "Tabel over de 15 POST selftest-funktioner i FB84-segmentet (CALL [ES:DI+262Dh])"),
         (0x264B, 0x2683, "diag_test_descriptor_table", "Deskriptorer for de 14 selftest-titler (DW text_ptr, DW text_len)"),
         (0x2683, 0x26E7, "diag_error_code_table", "Selftest fejlkodetabel med pointere til fejltekster (DB kode, DW str_ptr)"),
         (0x26E7, 0x28B0, "str_diagnostic_tests", "Tekster for RAM refresh, Timer, DMA, 8259, LAN 82586, FDC"),
         (0x28B0, 0x317A, "data_subsystems_and_messages", "Undersystem-parametre og perifere testblokke"),
-        (0x317A, 0x31B0, "str_bootloader_banner", "Banner: PICCOLINE BOOTLOADER version 2.1"),
-        (0x31B0, 0x320C, "str_bootloader_errors", "Fejlmeddelelser: NON EXISTING MEDIUM, INSERT DISKETTE, etc."),
+        # str_bootloader_banner+fejltekster: 317Ah-31F6h er ét sammenhaengende
+        # tekstblok (banner + 4 fejlmeddelelser back-to-back uden CRLF-afgraensning).
+        # Tidl. graense ved 31B0h skaer midt i ord ("MEDIUM|INSERT").
+        # 319Ch og 31BEh er refereret fra kode (FB84:28D1h, FB84:3868h m.fl.).
+        (0x317A, 0x31F7, "str_bootloader_banner", "Banner + bootloader-fejlmeddelelser (PICCOLINE BOOTLOADER + NON EXISTING MEDIUM + INSERT DISKETTE + ...)"),
+        # Binær pointer-tabel: 0x0B (antal?) + 10 LE-ord med adresser i boot-menu.
+        (0x31F7, 0x320C, "boot_media_ptr_table", "Binær pointer-tabel til boot-menu tekster"),
         (0x320C, 0x3348, "str_boot_media_menu", "Boot-medier (A: DRIVE A, B: DRIVE B, N: NET, M: PROM, etc.)"),
         (0x3348, 0x336B, "str_default_boot_os", "Standard OS filnavn: 'CCPM    SYS'"),
         (0x336B, 0x35E0, "str_network_boot_errors", "Netværks-boot fejlmeddelelser og NDOS protokol"),
@@ -1718,6 +1807,11 @@ def main():
                 rom, start_off, end_off,
                 _pascal_map, _test_map, _plain_map,
                 KNOWN_DATA_LABELS))
+        elif lbl.startswith("str_"):
+            # Tekst-streng-regioner: CRLF-opmaeркsom formattering saa 0Dh+0Ah
+            # altid staar sidst paa den individuelle DB-linje.
+            lines.extend(format_text_crlf_region(
+                rom, start_off, end_off, KNOWN_DATA_LABELS))
         else:
             p = start_off
             while p < end_off:

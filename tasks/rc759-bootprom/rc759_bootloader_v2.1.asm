@@ -647,77 +647,57 @@ prototype_ivt_table:
 
 ; --- str_snooper_commands: Snooper monitor / memory debugger prompt-tekster (22B8h - 2379h) ---
 str_snooper_commands:
-    DB  '>> Snooper' , 0Dh  , 0Ah , '>> E'
-    DB  'nd of snooper' , 0Dh  , 0Ah  , 0Dh 
-    DB  '' , 0Ah , '<O> : output to'
-    DB  ' port' , 0Dh  , 0Ah , '<I> : inp'
-    DB  'ut from port' , 0Dh  , 0Ah , '<N'
-    DB  '> : substitute w'
-    DB  'ord' , 0Dh  , 0Ah , '<M> : displ'
-    DB  'ay memory' , 0Dh  , 0Ah , '<,> :'
-    DB  ' continue select'
-    DB  'ed' , 0Dh  , 0Ah , '<X> : exit f'
-    DB  072h, 06Fh, 06Dh, 020h, 073h, 06Eh, 06Fh, 06Fh, 070h, 065h, 072h, 00Dh, 00Ah, 0FFh, 070h, 06Fh
-    DB  'rt : data :segm.'
-    DB  03Ah
+    DB  '>> Snooper' , 0Dh  , 0Ah
+    DB  '>> End of snooper' , 0Dh  , 0Ah
+    DB  0Dh  , 0Ah
+    DB  '<O> : output to port' , 0Dh  , 0Ah
+    DB  '<I> : input from port' , 0Dh  , 0Ah
+    DB  '<N> : substitute word' , 0Dh  , 0Ah
+    DB  '<M> : display memory' , 0Dh  , 0Ah
+    DB  '<,> : continue selected' , 0Dh  , 0Ah
+    DB  '<X> : exit from snooper' , 0Dh  , 0Ah
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  'port : data :segm.:'
 
 ; --- str_piccoline_test_banner: Banner: *** PICCOLINE TEST, V.2.1 *** (2379h - 2396h) ---
 str_piccoline_test_banner:
-    DB  '*** PICCOLINE TE'
-    DB  'ST, V.2.1 ***'
+    DB  '*** PICCOLINE TEST, V.2.1 ***'
 
 ; --- str_piccoline_selftest_banner: Banner: *** PICCOLINE, PC, Selftest, V.2.1 *** (2396h - 23CDh) ---
 str_piccoline_selftest_banner:
-    DB  '' , 0Dh , '*** PICCOLINE, '
-    DB  'PC, Selftest, V.'
-    DB  '2.1 ***' , 0Dh  , 0Ah , ' error '
-    DB  '' , 0Dh  , 0Ah , 'END' , 0Dh  , 0Ah 
+    DB  0Dh
+    DB  '*** PICCOLINE, PC, Selftest, V.2.1 ***' , 0Dh  , 0Ah
+    DB  ' error ' , 0Dh  , 0Ah
+    DB  'END' , 0Dh  , 0Ah
 
-; --- str_error_formatting: Register- og adresseudskriftsformater (23CDh - 247Ah) ---
+; --- str_error_formatting: Register-/fejlformat-skabelon + fast-bred selftest-optioner (23CDh - 24A4h) ---
 str_error_formatting:
-    DB  ', addr.: , exp.:'
-    DB  ' , rec.: , lev.:'
-    DB  ' , reg.:, segm.:'
-    DB  ', stat :  drive:'
-    DB  ' ? <Y/N>, > Para'
-    DB  'meters <' , 0Dh  , 0Ah , 'halt o'
-    DB  'n error        l'
-    DB  'oop in test     '
-    DB  '    boot after t'
-    DB  'est      suppres'
-    DB  's status chec'
+    DB  ', addr.: , exp.: , rec.: , lev.: , reg.:, segm.:'
+    DB  ', stat :  drive: ? <Y/N>, > Parameters <' , 0Dh  , 0Ah
+    DB  'halt on error        loop in test         boot a'
+    DB  'fter test      suppress status checksuppress dat'
+    DB  'a check  '
+    DB  012h , 'test no.: too big!'  ; laengde 18
+    DB  0FFh                       ; RC759 display format-/slut-kode
 
-; --- str_selftest_menu: Selftest menu (<0> proceed, <1> list, <2> snooper, etc.) (247Ah - 2512h) ---
+; --- str_selftest_menu: Selftest menu-tekster (CRLF-afgraenset fra 24A4h til 2609h) (24A4h - 2609h) ---
 str_selftest_menu:
-    DB  'ksuppress data c'
-    DB  068h, 065h, 063h, 06Bh, 020h, 020h, 012h, 074h, 065h, 073h, 074h, 020h, 06Eh, 06Fh, 02Eh, 03Ah
-    DB  020h, 074h, 06Fh, 06Fh, 020h, 062h, 069h, 067h, 021h, 0FFh, 02Dh, 02Dh, 048h, 041h, 04Ch, 054h
-    DB  'ED--' , 0Dh  , 0Ah , '**** pass '
-    DB  ':' , 0Dh  , 0Ah , '---- MENU ---'
-    DB  '-' , 0Dh  , 0Ah , '<0>: proceed '
-    DB  'test' , 0Dh  , 0Ah , '<1>: list '
-    DB  'of tests' , 0Dh  , 0Ah , '<2>: e'
-    DB  'nter snooper' , 0Dh  , 0Ah , '<3'
-    DB  '>: chang'
-
-; --- str_hardware_config: Hardwarekonfiguration visningstekster (2512h - 2609h) ---
-str_hardware_config:
-    DB  'e parameters' , 0Dh  , 0Ah , '<4'
-    DB  '>: show hardware'
-    DB  ' configuration' , 0Dh  , 0Ah 
-    DB  '<5>: CONFIG PROG'
-    DB  'RAM' , 0Dh  , 0Ah  , 0Dh  , 0Ah , 'SELECT FR'
-    DB  04Fh, 04Dh, 020h, 04Dh, 045h, 04Eh, 055h, 020h, 03Ah, 0FFh, 052h, 041h, 04Dh, 020h, 073h, 069h
-    DB  'ze, NET, DPA ADA'
-    DB  'PTER, iSBX contr'
-    DB  'oller' , 0Dh  , 0Ah , ' KB  YES '
-    DB  '    KB  NO      '
-    DB  ' YES          NO'
-    DB  '        Remote P'
-    DB  'rinter NOT READY'
-    DB  '  No DPA Adapter'
-    DB  '  NO FLOPPY RESE'
-    DB  'RVATION'
+    DB  '--HALTED--' , 0Dh  , 0Ah
+    DB  '**** pass :' , 0Dh  , 0Ah
+    DB  '---- MENU ----' , 0Dh  , 0Ah
+    DB  '<0>: proceed test' , 0Dh  , 0Ah
+    DB  '<1>: list of tests' , 0Dh  , 0Ah
+    DB  '<2>: enter snooper' , 0Dh  , 0Ah
+    DB  '<3>: change parameters' , 0Dh  , 0Ah
+    DB  '<4>: show hardware configuration' , 0Dh  , 0Ah
+    DB  '<5>: CONFIG PROGRAM' , 0Dh  , 0Ah
+    DB  0Dh  , 0Ah
+    DB  'SELECT FROM MENU :'
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  'RAM size, NET, DPA ADAPTER, iSBX controller' , 0Dh  , 0Ah
+    DB  ' KB  YES     KB  NO       YES          NO       '
+    DB  ' Remote Printer NOT READY  No DPA Adapter  NO FL'
+    DB  'OPPY RESERVATION'
 
 ; --- diag_test_menu_config: Selftest menustyring og konfigurationsparametre (2609h - 262Dh) ---
 diag_test_menu_config:
@@ -1082,134 +1062,227 @@ data_subsystems_and_messages:
     DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 005h, 04Eh, 0FFh, 000h, 001h
     DB  001h, 000h, 000h, 000h, 064h, 00Dh, 020h, 018h, 03Ch, 03Ch
 
-; --- str_bootloader_banner: Banner: PICCOLINE BOOTLOADER version 2.1 (317Ah - 31B0h) ---
+; --- str_bootloader_banner: Banner + bootloader-fejlmeddelelser (PICCOLINE BOOTLOADER + NON EXISTING MEDIUM + INSERT DISKETTE + ...) (317Ah - 31F7h) ---
 str_bootloader_banner:
-    DB  'PICCOLINE BOOTLO'
-    DB  'ADER version 2.1'
-    DB  '' , 0Dh  , 0Ah , 'NON EXISTING M'
-    DB  'EDIUMI'
+    DB  'PICCOLINE BOOTLOADER version 2.1' , 0Dh  , 0Ah
+str_error_non_existing_medium:
+    DB  'NON EXISTING MEDIUM'
+str_error_insert_diskette:
+    DB  'INSERT DISKETTE'
+str_error_diskette_not_formatted:
+    DB  'DISKETTE NOT FORMATT'
+str_error_loadmedium_select:
+    DB  'ED  LOADMEDIUM: SELECT LOADMEDIUM: ' , 0Dh  , 0Ah
 
-; --- str_bootloader_errors: Fejlmeddelelser: NON EXISTING MEDIUM, INSERT DISKETTE, etc. (31B0h - 320Ch) ---
-str_bootloader_errors:
-    DB  'NSERT DISKETTEDI'
-    DB  'SKETTE NOT FORMA'
-    DB  'TTED  LOADMEDIUM'
-    DB  ': SELECT LOADMED'
-    DB  049h, 055h, 04Dh, 03Ah, 020h, 00Dh, 00Ah, 00Bh, 032h, 026h, 032h, 041h, 032h, 05Ch, 032h, 077h
-    DB  032h, 092h, 032h, 0ADh, 032h, 0D1h, 032h, 0D1h, 032h, 0F8h, 032h, 041h
+; --- boot_media_ptr_table: Binær pointer-tabel til boot-menu tekster (31F7h - 320Ch) ---
+boot_media_ptr_table:
+    DB  00Bh, 032h, 026h, 032h, 041h, 032h, 05Ch, 032h, 077h, 032h, 092h, 032h, 0ADh, 032h, 0D1h, 032h
+    DB  0D1h, 032h, 0F8h, 032h, 041h
 
 ; --- str_boot_media_menu: Boot-medier (A: DRIVE A, B: DRIVE B, N: NET, M: PROM, etc.) (320Ch - 3348h) ---
 str_boot_media_menu:
-    DB  ': DRIVE A       '
-    DB  '        ' , 0Dh  , 0Ah , 'B: DRI'
-    DB  'VE B            '
-    DB  '   ' , 0Dh  , 0Ah , 'C: DRIVE C '
-    DB  '              ' , 0Dh  , 0Ah 
-    DB  'D: DRIVE D      '
-    DB  '         ' , 0Dh  , 0Ah , 'N: DO'
-    DB  'WNLINE LOAD     '
-    DB  '    ' , 0Dh  , 0Ah , 'M: PROM LO'
-    DB  'AD             ' , 0Dh 
-    DB  '' , 0Ah , 'K: CONFIGURATIO'
-    DB  'N OF NET PARAMET'
-    DB  'ERS' , 0Dh  , 0Ah , 'L: CONFIGUR'
-    DB  'ATION OF SYSTEM '
-    DB  'PARAMETERS' , 0Dh  , 0Ah , 'W: C'
-    DB  'ONFIGURATION OF '
-    DB  'CLOCK/DATE PARAM'
-    DB  045h, 054h, 045h, 052h, 053h, 00Dh, 00Ah, 053h, 045h, 04Ch, 045h, 043h, 054h, 03Ah, 020h, 003h
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 002h, 000h, 0FFh
-    DB  0FFh, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 01Eh, 000h
+    DB  ': DRIVE A               ' , 0Dh  , 0Ah
+    DB  'B: DRIVE B               ' , 0Dh  , 0Ah
+    DB  'C: DRIVE C               ' , 0Dh  , 0Ah
+    DB  'D: DRIVE D               ' , 0Dh  , 0Ah
+    DB  'N: DOWNLINE LOAD         ' , 0Dh  , 0Ah
+    DB  'M: PROM LOAD             ' , 0Dh  , 0Ah
+    DB  'K: CONFIGURATION OF NET PARAMETERS' , 0Dh  , 0Ah
+    DB  'L: CONFIGURATION OF SYSTEM PARAMETERS' , 0Dh  , 0Ah
+    DB  'W: CONFIGURATION OF CLOCK/DATE PARAMETERS' , 0Dh  , 0Ah
+    DB  'SELECT: '
+    DB  003h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  002h
+    DB  000h
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  01Eh
+    DB  000h
 
 ; --- str_default_boot_os: Standard OS filnavn: 'CCPM    SYS' (3348h - 336Bh) ---
 str_default_boot_os:
-    DB  043h, 043h, 050h, 04Dh, 020h, 020h, 020h, 020h, 053h, 059h, 053h, 000h, 000h, 000h, 000h, 000h
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
-    DB  000h, 000h, 000h
+    DB  'CCPM    SYS'
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
 
 ; --- str_network_boot_errors: Netværks-boot fejlmeddelelser og NDOS protokol (336Bh - 35E0h) ---
 str_network_boot_errors:
-    DB  'error: 42    log'
-    DB  'on error   ' , 0Dh  , 0Ah , 'err'
-    DB  'or: 42    NDOS e'
-    DB  'rror (multisecto'
-    DB  'r)  ' , 0Dh  , 0Ah , 'error: 42 '
-    DB  '   openfile erro'
-    DB  'r  ' , 0Dh  , 0Ah , 'error: 42  '
-    DB  '  readfile error'
-    DB  '  ' , 0Dh  , 0Ah , 'error: 42   '
-    DB  ' closefile error'
-    DB  ' ' , 0Dh  , 0Ah , 'error: 41    '
-    DB  'transmission err'
-    DB  'or       ' , 0Dh  , 0Ah , 'error'
-    DB  ': 43    node  co'
-    DB  'nflict error    '
-    DB  '  ' , 0Dh  , 0Ah , 'error: 44   '
-    DB  ' no connection t'
-    DB  'o server  ' , 0Dh  , 0Ah , 'erro'
-    DB  'r: 45    no NDOS'
-    DB  '-answer from ser'
-    DB  'ver ' , 0Dh  , 0Ah , 'error: 42 '
-    DB  '   NDOS error (b'
-    DB  'ufsize)' , 0Dh  , 0Ah , 'error: '
-    DB  '46    Ethernet c'
-    DB  'ontroller initia'
-    DB  'lization error' , 0Dh  , 0Ah 
-    DB  0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 000h, 000h, 047h, 0AAh, 017h, 061h, 060h, 047h, 0AAh
-    DB  017h, 061h, 010h, 0A1h, 005h, 000h, 000h, 000h, 000h, 041h, 002h, 000h, 000h, 000h, 000h, 000h
-    DB  002h, 002h, 050h, 041h, 053h, 053h, 057h, 04Fh, 052h, 044h, 002h, 043h, 043h, 050h, 04Dh, 020h
-    DB  020h, 020h, 020h, 000h, 000h, 0FFh, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
-    DB  01Dh, 0FFh, 03Ch, 031h, 03Eh, 020h, 04Ch, 06Fh, 063h, 061h, 06Ch, 020h, 06Eh, 06Fh, 064h, 065h
-    DB  ' id.            '
-    DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 031h, 01Eh, 0FFh, 03Ch, 032h
-    DB  '> Server node id'
-    DB  '.               '
-    DB  '                '
-    DB  020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 032h, 01Fh, 001h, 03Ch, 033h, 03Eh, 020h, 041h, 075h
-    DB  'tomatic Net-logo'
-    DB  'n con'
+    DB  'error: 42    logon error   ' , 0Dh  , 0Ah
+    DB  'error: 42    NDOS error (multisector)  ' , 0Dh  , 0Ah
+    DB  'error: 42    openfile error  ' , 0Dh  , 0Ah
+    DB  'error: 42    readfile error  ' , 0Dh  , 0Ah
+    DB  'error: 42    closefile error ' , 0Dh  , 0Ah
+    DB  'error: 41    transmission error       ' , 0Dh  , 0Ah
+    DB  'error: 43    node  conflict error      ' , 0Dh  , 0Ah
+    DB  'error: 44    no connection to server  ' , 0Dh  , 0Ah
+    DB  'error: 45    no NDOS-answer from server ' , 0Dh  , 0Ah
+    DB  'error: 42    NDOS error (bufsize)' , 0Dh  , 0Ah
+    DB  'error: 46    Ethernet controller initialization '
+    DB  'error' , 0Dh  , 0Ah
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  000h
+    DB  000h
+    DB  'G'
+    DB  0AAh
+    DB  017h
+    DB  'a`G'
+    DB  0AAh
+    DB  017h
+    DB  'a'
+    DB  010h
+    DB  0A1h
+    DB  005h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  'A'
+    DB  002h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  002h
+    DB  002h
+    DB  'PASSWORD'
+    DB  002h
+    DB  'CCPM    '
+    DB  000h
+    DB  000h
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  000h
+    DB  01Dh
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  '<1> Local node id.                              '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  000h
+    DB  '1'
+    DB  01Eh
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  '<2> Server node id.                             '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  000h
+    DB  '2'
+    DB  01Fh
+    DB  001h
+    DB  '<3> Automatic Net-logon con'
 
 ; --- str_net_params_config: Konfigurationsmenu for netværk og maskin-ID (35E0h - 383Ch) ---
 str_net_params_config:
-    DB  'sole 0, (Y/N) ? '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 001h, 033h, 01Fh
-    DB  002h, 03Ch, 034h, 03Eh, 020h, 041h, 075h, 074h, 06Fh, 06Dh, 061h, 074h, 069h, 063h, 020h, 04Eh
-    DB  'et-logon console'
-    DB  ' 1, (Y/N) ?     '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 001h, 034h, 01Fh, 004h, 03Ch, 035h, 03Eh
-    DB  ' Automatic Net-l'
-    DB  'ogon console 2, '
-    DB  '(Y/N) ?         '
-    DB  020h, 020h, 020h, 00Dh, 00Ah, 001h, 035h, 01Fh, 008h, 03Ch, 036h, 03Eh, 020h, 041h, 075h, 074h
-    DB  'omatic Net-logon'
-    DB  ' console 3, (Y/N'
-    DB  ') ?            ' , 0Dh 
-    DB  00Ah, 001h, 036h, 00Bh, 0FFh, 03Ch, 037h, 03Eh, 020h, 053h, 079h, 073h, 074h, 065h, 06Dh, 020h
-    DB  'file name <exten'
-    DB  't .SYS>         '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 002h, 037h, 001h
-    DB  0FFh, 03Ch, 038h, 03Eh, 020h, 04Dh, 061h, 063h, 068h, 069h, 06Eh, 065h, 020h, 069h, 064h, 065h
-    DB  'ntification     '
-    DB  '                '
-    DB  020h, 020h, 04Bh, 042h, 04Eh, 03Ah, 020h, 00Dh, 00Ah, 003h, 038h, 005h, 0FFh, 03Ch, 039h, 03Eh
-    DB  ' Serial Number  '
-    DB  '                '
-    DB  '                '
-    DB  020h, 020h, 020h, 00Dh, 00Ah, 004h, 039h, 00Fh, 00Fh, 03Ch, 059h, 03Eh, 020h, 075h, 070h, 064h
-    DB  'ate nvm with new'
-    DB  ' parameters, and'
-    DB  ' exit          ' , 0Dh 
-    DB  00Ah, 005h, 059h, 00Fh, 00Fh, 03Ch, 04Eh, 03Eh, 020h, 065h, 078h, 069h, 074h, 020h, 077h, 069h
-    DB  'thout update    '
-    DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 005h, 04Eh, 0FFh
-    DB  'Configuration of'
-    DB  ' Net Parameters:'
-    DB  '' , 0Dh  , 0Ah , 'Y' , 0Dh  , 0Ah , 'N' , 0Dh  , 0Ah , ' CCPM' , 0Dh  , 0Ah , 'S'
-    DB  'elect:  ' , 0Dh  , 0Ah , 'Type n'
-    DB  'ew value or pres'
-    DB  's <RETURN>' , 0Dh  , 0Ah 
+    DB  'sole 0, (Y/N) ?            ' , 0Dh  , 0Ah
+    DB  001h , '3'  ; laengde 1
+    DB  01Fh
+    DB  002h
+    DB  '<4> Automatic Net-logon console 1, (Y/N) ?      '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  001h , '4'  ; laengde 1
+    DB  01Fh
+    DB  004h
+    DB  '<5> Automatic Net-logon console 2, (Y/N) ?      '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  001h , '5'  ; laengde 1
+    DB  01Fh
+    DB  008h
+    DB  '<6> Automatic Net-logon console 3, (Y/N) ?      '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  001h , '6'  ; laengde 1
+    DB  00Bh
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  '<7> System file name <extent .SYS>              '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  002h
+    DB  '7'
+    DB  001h
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  '<8> Machine identification                      '
+    DB  ' KBN: ' , 0Dh  , 0Ah
+    DB  003h
+    DB  '8'
+    DB  005h
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  '<9> Serial Number                               '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  004h
+    DB  '9'
+    DB  00Fh
+    DB  00Fh
+    DB  '<Y> update nvm with new parameters, and exit    '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  005h
+    DB  'Y'
+    DB  00Fh
+    DB  00Fh
+    DB  '<N> exit without update                         '
+    DB  '      ' , 0Dh  , 0Ah
+    DB  005h
+    DB  'N'
+    DB  0FFh                       ; RC759 display format-/slut-kode
+    DB  'Configuration of Net Parameters:' , 0Dh  , 0Ah
+    DB  'Y' , 0Dh  , 0Ah
+    DB  'N' , 0Dh  , 0Ah
+    DB  ' CCPM' , 0Dh  , 0Ah
+    DB  'Select:  ' , 0Dh  , 0Ah
+    DB  'Type new value or press <RETURN>' , 0Dh  , 0Ah
 
 ; ----------------------------------------------------------------------------
 ; Datasektionens afslutning og paragraf-justering (ROM 383Ch - 383Fh, 4 bytes padding)
