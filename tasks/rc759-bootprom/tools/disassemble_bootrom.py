@@ -271,6 +271,125 @@ def replace_io_symbols(mnemonic, args_str):
 def render_bits8(b):
     return "".join("#" if (b & (1 << (7 - i))) else "." for i in range(8))
 
+
+def emit_string_bytes(text_bytes, base_off):
+    """Udskriver bytes som DB 'str'-linjer med [XXXXh]-annotation paa foerste byte.
+    Ikke-printable bytes faar individuelle DB med annotation.  Enkelt-byte
+    printable faar ogsaa individuel DB for overskuelighed."""
+    out = []
+    i = 0
+    while i < len(text_bytes):
+        j = i
+        # 0x27 (enkelt-anfoerselstegn) emittes som hex for at undgaa ASM86-citerings-
+        # problemer med '''' (asm86_port.py tolker det forkert).
+        # 0x27 (') og 0x22 (") undgaas i string-literals: begge foraarsager
+        # citerings-problemer i asm86_port.py (0x22 -> DB ''', 0x27 -> fejl).
+        while j < len(text_bytes) and 32 <= text_bytes[j] < 127 \
+                and text_bytes[j] not in (0x22, 0x27):
+            j += 1
+        run = text_bytes[i:j]
+        if run:
+            ann = f"[{base_off+i:04X}h]"
+            out.append(f"    DB  '{run.decode('latin-1')}'  ; {ann}")
+            i = j
+            continue
+        b = text_bytes[i]
+        note = {0x0D: 'CR', 0x0A: 'LF', 0xFF: 'end-marker',
+                0x27: "enkelt-anfoerselstegn",
+                0x22: "dobbelt-anfoerselstegn"}.get(b, f'0{b:02X}h')
+        out.append(f"    DB  0{b:02X}h                  ; {note} [{base_off+i:04X}h]")
+        i += 1
+    return out
+
+
+def format_pascal_region(rom, start, end, pascal_map, test_map, plain_map,
+                         known_labels):
+    """Formatter til data-regioner med Pascal-strenge og klartekst-strenge.
+
+    pascal_map:  {length_byte_addr: (err_code, text_string)}
+    test_map:    {text_start_addr: (text_len, test_name_comment)}
+    plain_map:   {text_start_addr: (text_len, label_or_None)}
+    known_labels: dict der maappes addr -> label-navn (for label-emission)
+    """
+    out = []
+    p = start
+    while p < end:
+        # Ekstern label fra known_labels (som IKKE er region-etiketten selv)
+        lbl = known_labels.get(p)
+
+        # Kendt Pascal-streng (laengde-byte ved p)
+        if p in pascal_map:
+            err_code, ptext = pascal_map[p]
+            str_len = rom[p]
+            str_start = p + 1
+            out.append(f"; Pascal-streng kode={err_code:02X}h: \"{ptext.strip()}\" ({str_len} tegn)")
+            out.append(f"    DB  0{str_len:02X}h                  ; Laengde: {str_len} tegn [{p:04X}h]")
+            if lbl:
+                out.append(f"{lbl}:")
+            # label paa tekststarten hvis der er en
+            txt_lbl = known_labels.get(str_start)
+            if txt_lbl:
+                out.append(f"{txt_lbl}:")
+            out.extend(emit_string_bytes(bytes(rom[str_start:str_start + str_len]),
+                                         str_start))
+            out.append("")
+            p = str_start + str_len
+            continue
+
+        # Testbeskrivelse (plain string fra diag_test_descriptor_table)
+        if p in test_map:
+            tlen, tname = test_map[p]
+            out.append(f"; Testbeskrivelse: \"{tname}\"")
+            if lbl:
+                out.append(f"{lbl}:")
+            out.extend(emit_string_bytes(bytes(rom[p:p + tlen]), p))
+            out.append("")
+            p += tlen
+            continue
+
+        # Kendt plain-string (fx ':Memory test :')
+        if p in plain_map:
+            plen, plbl = plain_map[p]
+            if lbl:
+                out.append(f"{lbl}:")
+            if plbl and plbl != lbl:
+                out.append(f"{plbl}:")
+            out.extend(emit_string_bytes(bytes(rom[p:p + plen]), p))
+            out.append("")
+            p += plen
+            continue
+
+        # Heuristik: ser ud som Pascal-streng?
+        # Guard: spring over hvis naeste position er en KENDT indgang (undgaar
+        # falske positiver naer testbeskrivelser og Pascal-pointere).
+        b = rom[p]
+        next_p = p + 1
+        if (1 <= b <= 40 and next_p + b <= end
+                and next_p not in pascal_map
+                and next_p not in test_map
+                and next_p not in plain_map):
+            potential = bytes(rom[next_p:next_p + b])
+            if all(32 <= c < 128 for c in potential):
+                hdr_lbl = known_labels.get(next_p)
+                out.append(f"    DB  0{b:02X}h                  ; Laengde: {b} tegn [{p:04X}h]")
+                if lbl:
+                    out.append(f"{lbl}:")
+                if hdr_lbl:
+                    out.append(f"{hdr_lbl}:")
+                out.extend(emit_string_bytes(potential, next_p))
+                out.append("")
+                p += 1 + b
+                continue
+
+        # Enkelt-byte (separatortegn, end-marker osv.)
+        note = {0xFF: 'end-marker', 0x00: 'terminator'}.get(
+            b, f"'{chr(b)}'" if 32 <= b < 127 else 'separatortegn')
+        if lbl:
+            out.append(f"{lbl}:")
+        out.append(f"    DB  0{b:02X}h                  ; {note} [{p:04X}h]")
+        p += 1
+    return out
+
 # Maalt 2026-11-30 (tools/data_shapes.py font): begge chargen-tabeller (DK710
 # 50 Hz og DK914 60 Hz) bruger dansker-national tegnsats (ISO 646-DK) paa de
 # seks koder - glyferne er laesbare som AE/O-streg/A-ring hhv. ae/o-streg/a-ring.
@@ -1377,10 +1496,40 @@ def main():
     lines.append("; ============================================================================")
     lines.append("; SECTION 2: LOOKUP TABLES, SYSTEM STRINGS & IVT PROTOTYPE (2162h - 383Fh)")
     lines.append("; ============================================================================")
-    
+
+    # Byg pascal_map: {laengde-byte-adresse: (fejlkode, tekst)} fra diag_error_code_table
+    _pascal_map = {}
+    _ep = 0x2683 + 3  # spring tabel-header over
+    while _ep < 0x26E7 and rom[_ep] != 0:
+        _ec = rom[_ep]
+        _ptr = rom[_ep+1] | (rom[_ep+2] << 8)
+        _slen = rom[_ptr]
+        _stxt = bytes(rom[_ptr+1:_ptr+1+_slen]).decode('latin-1', errors='replace')
+        _pascal_map[_ptr] = (_ec, _stxt)
+        _ep += 3
+
+    # Byg test_map: {tekst-start-adresse: (laengde, testnavn)} fra diag_test_descriptor_table
+    _test_map = {}
+    _tp = 0x264B
+    while _tp < 0x2683:
+        _tptr = rom[_tp] | (rom[_tp+1] << 8)
+        _tlen = rom[_tp+2] | (rom[_tp+3] << 8)
+        _ttxt = bytes(rom[_tptr:_tptr+_tlen]).decode('latin-1', errors='replace')
+        _test_map[_tptr] = (_tlen, _ttxt)
+        _tp += 4
+
+    # Kendte plain-strenge (ikke Pascal, ikke testbeskrivelse): adresse -> (laengde, label/None)
+    # ':Memory test :' referenceres som:
+    #   21FBh: DB ':' (1 byte prefix, refereret af POST CRT-VRAM fejlsti CX=1)
+    #   21FCh: str_memory_test_header (13 tegn 'Memory test :', refereret af CX=0Dh)
+    _plain_map = {
+        0x21FB: (1,  None),                       # ':' prefix-byte
+        0x21FC: (13, 'str_memory_test_header'),   # 'Memory test :' med label
+    }
+
     data_ranges = [
-        (0x2162, 0x21D2, "table_keyboard_scancodes", "Scancode til ASCII / styretaster konverteringstabel"),
-        (0x21D2, 0x2248, "str_selftest_error_messages", "Selftest og POST fejlmeddelelser (Pascal counted strings)"),
+        (0x2162, 0x21D1, "table_keyboard_scancodes", "Scancode til ASCII / styretaster konverteringstabel"),
+        (0x21D1, 0x2248, "str_selftest_error_messages", "Selftest og POST fejlmeddelelser (Pascal counted strings)"),
         (0x2248, 0x22B8, "prototype_ivt_table", "Initialiseringsvektorer for Interrupt Vector Table (IVT 0000:0000)"),
         (0x22B8, 0x2379, "str_snooper_commands", "Snooper monitor / memory debugger prompt-tekster"),
         (0x2379, 0x2396, "str_piccoline_test_banner", "Banner: *** PICCOLINE TEST, V.2.1 ***"),
@@ -1488,6 +1637,16 @@ def main():
                 p += 3
             if p < end_off:
                 lines.append(f"    DB  000h                           ; Afslutning på fejlkodetabel ({p:04X}h)")
+        elif lbl in ("str_selftest_error_messages",
+                     "str_diagnostic_tests",
+                     "data_subsystems_and_messages"):
+            # Regioner med Pascal-strenge fra diag_error_code_table og testbeskrivelser
+            # fra diag_test_descriptor_table.  Brug format_pascal_region() for korrekt
+            # typning: DB laengde-byte + DB 'tekst' pr. streng.
+            lines.extend(format_pascal_region(
+                rom, start_off, end_off,
+                _pascal_map, _test_map, _plain_map,
+                KNOWN_DATA_LABELS))
         else:
             p = start_off
             while p < end_off:
@@ -1609,11 +1768,17 @@ def main():
                     val_str = all_labels[w] if w in all_labels else f"0{w:04X}h"
                     lines.append(f"    DW  {val_str:<28} ; [{code_ip + w_idx*2:04X}h] {c_text}")
             elif tbl_type == "bytes":
-                for b_idx in range(tbl_len):
-                    b_pos = pos + b_idx
-                    b = rom[b_pos]
-                    c_text = comments[b_idx] if b_idx < len(comments) else ""
-                    lines.append(f"    DB  0{b:02X}h                    ; [{code_ip + b_idx:04X}h] {c_text}")
+                # Check if all bytes are printable ASCII -> emit as single string literal
+                raw = bytes(rom[pos:pos+tbl_len])
+                if all(32 <= c < 127 for c in raw):
+                    s = raw.decode('latin-1').replace("'", "''")
+                    lines.append(f"    DB  '{s}'  ; [{code_ip:04X}h]")
+                else:
+                    for b_idx in range(tbl_len):
+                        b_pos = pos + b_idx
+                        b = rom[b_pos]
+                        c_text = comments[b_idx] if b_idx < len(comments) else ""
+                        lines.append(f"    DB  0{b:02X}h                    ; [{code_ip + b_idx:04X}h] {c_text}")
             
             pos += tbl_len
             continue
