@@ -2870,3 +2870,45 @@ exactly; fresh final matrix is 12/12 PASS:
 `rc700-gensmedet/rc759-gsx/scratch/unified-check-20261101-151824-993069/matrix.json`.
 Current reconstruction has no observed build failure. ASM86 check remains
 skipped; CI integration and full device runtime validation are not claimed.
+
+## Plan: Projektfremdrift 2026-11-30 (udgangspunkt er maalet, ikke dokumenterede tal)
+
+Antagelser: (1) den parkerede compiler roeres IKKE uden dit go; (2) ingen
+postning mod GitHub uden eksplicit "ja post det"; (3) de 9 af 10 rode e2e-tests
+er endnu ikke individuelt verificeret — trin 1.1 goer det foer nogen "fiksering".
+
+### Trin 0 — ret haandoffen (~15 min, kraever ikke go)
+`tasks/handoff/handoff-2026-11-29.md` §3/§7 paastaar stadig 192/192 lit +
+92/92 e2e PASS, autoload 2018 B (30 B fri), cpnos 2014 B (34 B fri), rcbios
+"ingen aabne bugs". Alle fire er modbevist af maalingerne i dag (10 rode e2e,
+2019 B / 29 B, 2025 B / 23 B, rcbios #126/#132/#133 aabne). Session-start
+genindlaeser de stale tal, saa de rettes foerst.
+
+### Trin 1 — C: gor test-lag 2 meningsfuldt igen (~2-3 t, go nodvendigt)
+1.1 Koer de 10 failures individuelt (`llvm-lit -v --filter`) og klassificer hver
+    som (a) tilsigtet fork-divergens eller (b) rigtig regression.
+1.2 For (a): opdater CHECK-linjerne til forkens faktiske sekvens — sammenlign
+    instruktionsantal/bytes foer/efter, saa vi ikke godkender en forringelse.
+1.3 For (b): issue-udkast i ravn/llvm-z80-codedensity (repro + expected/actual).
+1.4 Genkoer lag 1 + lag 2 og skriv de nye tal ind i
+    `reference_z80_test_tiers.md` (ellers bliver de stale igen).
+1.5 CI-diagnose: hvorfor staar 10 "Z80 tests"-runs queued siden 2026-11-14
+    (runner-fravaer/kvote)? Forslag forst, aendring efter OK.
+Port: alle 89 executed e2e tests graenne, lag 1 fortsat 192/EXIT=0.
+
+### Trin 2 — A: RC759 videre (stoerst værdi, ~1 dag per issue)
+2.1 ravn/rc7xx-work#20 symbolisering af faste SYSDAT/UDA/PD RAM-offsets.
+2.2 #21 resterende XIOS module-4 subroutines/buffere.
+2.3 #23 TMP759.RSP-rekonstruktion (PL/M som VOUT/PIN-moenstret), #22
+    PolyPascal-vinduesprobe, #24 NETDRV/NETDRVB (stoerst, sidst).
+Faelles gate: `build_all.sh` skal fortsat give 0 bytes diff mod 1983-oraklerne,
+eller afvigelsen dokumenteres i PROGRESS.md som ny milepael.
+
+### Trin 3 — B: cpnos-margin (23 B og faldende) (~30 min + CI-arbejde)
+3.1 Commit de maelte tal og toej en varsel-taerskel i cap-gaten (advarsel < 32 B).
+3.2 CI-gate for C-firmware via Docker-image med llvm-z80-baseline.
+
+### Trin 4 — D: issue-hygiejne (~1 t, kun udkaster)
+Lukkekomentar-udkast ravn/rc700-gensmedet#130 (altedo loest: 2019 B),
+triag-udkast #126/#132/#133, samt CLAUDE.md-oprydning (stale tal + doed
+test-runner-sti).
