@@ -1551,35 +1551,39 @@ def main():
         (0x35E0, 0x383C, "str_net_params_config", "Konfigurationsmenu for netværk og maskin-ID"),
     ]
 
+    # Kilde: Piccoline Programmer's Guide v2 Appendix C + Partner Programmer's Guide v3 Appendix C.
+    # Type-numre er DECIMALE tal i manualen (Type 8 = INT 08H, Type 18 = INT 12H osv.).
+    # 8259A ekstern IRQ0-7 (INT 20H-27H, adresser 0000:0080H-009CH) er IKKE i prototypen
+    # -- de installeres af CCPM ved boot-tid.  INT 28H=XIOS, 29H=Net, 30H=IMC ligesaa.
     IVT_COMMENTS = [
-        "Int 00h (0000:0000h): Divide Error ISR",
-        "Int 01h (0000:0004h): Single Step / Debug ISR",
-        "Int 02h (0000:0008h): NMI Non-Maskable Interrupt ISR",
-        "Int 03h (0000:000Ch): Breakpoint ISR",
-        "Int 04h (0000:0010h): Overflow (INTO) ISR",
-        "Int 05h (0000:0014h): Print Screen / BOUND ISR",
-        "Int 06h (0000:0018h): Invalid Opcode ISR",
-        "Int 07h (0000:001Ch): Coprocessor Not Available ISR",
-        "Int 08h (0000:0020h): IRQ 0 System Timer ISR",
-        "Int 09h (0000:0024h): IRQ 1 Keyboard ISR",
-        "Int 0Ah (0000:0028h): IRQ 2 Slave PIC / Reserved ISR",
-        "Int 0Bh (0000:002Ch): IRQ 3 Serial COM2 ISR",
-        "Int 0Ch (0000:0030h): IRQ 4 Serial COM1 ISR",
-        "Int 0Dh (0000:0034h): IRQ 5 Floppy Disk Controller (WD2797) ISR",
-        "Int 0Eh (0000:0038h): IRQ 6 Centronics Printer ISR",
-        "Int 0Fh (0000:003Ch): IRQ 7 Real Time Clock (MM58167) ISR",
-        "Int 10h (0000:0040h): 80186 Internal Timer 0 ISR",
-        "Int 11h (0000:0044h): 80186 Internal Timer 1 ISR",
-        "Int 12h (0000:0048h): 80186 Internal Timer 2 ISR",
-        "Int 13h (0000:004Ch): 80186 DMA Channel 0 ISR",
-        "Int 14h (0000:0050h): 80186 DMA Channel 1 ISR",
-        "Int 15h (0000:0054h): 80186 Internal Interrupt ISR",
-        "Int 16h (0000:0058h): Reserveret hardware afbrydelse ISR",
-        "Int 17h (0000:005Ch): Reserveret hardware afbrydelse ISR",
-        "Int 18h (0000:0060h): DMA Channel 0 Handler ISR",
-        "Int 19h (0000:0064h): Reserveret hardware afbrydelse ISR",
-        "Int 1Ah (0000:0068h): Reserveret hardware afbrydelse ISR",
-        "Int 1Bh (0000:006Ch): Reserveret hardware afbrydelse ISR",
+        "Int 00h (0000:0000h): Divisionsfejl exception (CPU)",
+        "Int 01h (0000:0004h): Enkeltskridt / Debug (CPU)",
+        "Int 02h (0000:0008h): NMI ikke-maskerbar afbrydelse (CPU)",
+        "Int 03h (0000:000Ch): Brudpunkt (CPU)",
+        "Int 04h (0000:0010h): Overflow / INTO (CPU)",
+        "Int 05h (0000:0014h): BOUND arraygr\xe6nsefejl exception (CPU)",
+        "Int 06h (0000:0018h): Ugyldig opkode exception (CPU)",
+        "Int 07h (0000:001Ch): ESC opkode exception / 8087 ikke tilstede (CPU)",
+        "Int 08h (0000:0020h): 80186 intern Timer 0 afbrydelse (Appendix C type 8)",
+        "Int 09h (0000:0024h): 80186 reserveret -- ikke defineret i Appendix C; prototype: isr_82730_attention_done",
+        "Int 0Ah (0000:0028h): 80186 intern DMA kanal 0 afbrydelse (Appendix C type 10)",
+        "Int 0Bh (0000:002Ch): 80186 intern DMA kanal 1 afbrydelse (Appendix C type 11)",
+        "Int 0Ch (0000:0030h): 80186 INT0 ekstern pin (Appendix C type 12)",
+        "Int 0Dh (0000:0034h): 80186 INT1 ekstern pin / iSBX INTRO (Appendix C type 13)",
+        "Int 0Eh (0000:0038h): 80186 INT2 ekstern pin (Appendix C type 14)",
+        "Int 0Fh (0000:003Ch): 80186 INT3 ekstern pin / iSBX INTR1 (Appendix C type 15)",
+        "Int 10h (0000:0040h): 80186 reserveret -- ikke defineret i Appendix C",
+        "Int 11h (0000:0044h): 80186 reserveret -- ikke defineret i Appendix C",
+        "Int 12h (0000:0048h): 80186 intern Timer 1 afbrydelse (Appendix C type 18)",
+        "Int 13h (0000:004Ch): 80186 intern Timer 2 afbrydelse (Appendix C type 19)",
+        "Int 14h (0000:0050h): 80186 reserveret -- ikke defineret i Appendix C",
+        "Int 15h (0000:0054h): 80186 reserveret -- ikke defineret i Appendix C; prototype: isr_keyboard_scancode (FB84:0428h)",
+        "Int 16h (0000:0058h): 80186 reserveret -- ikke defineret i Appendix C",
+        "Int 17h (0000:005Ch): 80186 reserveret -- ikke defineret i Appendix C",
+        "Int 18h (0000:0060h): 80186 reserveret -- ikke defineret i Appendix C",
+        "Int 19h (0000:0064h): 80186 reserveret -- ikke defineret i Appendix C",
+        "Int 1Ah (0000:0068h): 80186 reserveret -- ikke defineret i Appendix C",
+        "Int 1Bh (0000:006Ch): 80186 reserveret -- ikke defineret i Appendix C",
     ]
 
     DIAG_TEST_NAMES = [
@@ -1637,9 +1641,52 @@ def main():
                 p += 3
             if p < end_off:
                 lines.append(f"    DB  000h                           ; Afslutning på fejlkodetabel ({p:04X}h)")
+        elif lbl == "table_keyboard_scancodes":
+            # Par-opslag [position_code, ascii_char] soegt lineaert, 00h = terminator.
+            # Kilde: Piccoline Prog. Guide §4.7 + ISR-kode (FB84:0428h) + MAME rc759_kbd.cpp.
+            # Kun POST-taster: cifre, store bogstaver, piltaster og specialfunktioner.
+            # ISR: pos >= E4h -> NVRAM-kommando; pos >= F5h -> key-release (NOT).
+            # Piltaster -> 0x90-0x93 (RC759-specifikke cursor-koder).
+            # pos=55 (Alt) -> 0x1B: boot-PROM kender ikke modifier-state, Alt giver ESC.
+            # pos=14 (Backspace) -> 'X': menuens cancel/exit-tast (pos=45 'x' giver ogsaa 'X').
+            _KBD_NAMES = {
+                 0:'(ubrugt)',   1:'Tab',       2:'1',    3:'2',    4:'3',    5:'4',
+                 6:'5',          7:'6',          8:'7',    9:'8',   10:'9',   11:'0',
+                12:'_/=',       13:'backtick',  14:'Backspace', 15:'Esc',
+                16:'q',  17:'w', 18:'e', 19:'r', 20:'t', 21:'y', 22:'u', 23:'i',
+                24:'o',  25:'p', 26:'ae/AE', 27:'aa/AA', 28:'Enter', 29:'Ctrl',
+                30:'a',  31:'s', 32:'d',  33:'f',  34:'g', 35:'h', 36:'j',
+                37:'k',  38:'l', 39:';/+', 40:'CapsLock', 41:':/*', 42:'LShift',
+                43:'oe/OE', 44:'z', 45:'x', 46:'c', 47:'v',
+                48:'b',  49:'n', 50:'m', 51:',',  52:'.',  53:'/', 54:'RShift',
+                55:'Alt', 56:'ue/UE', 57:'Space', 58:'Print',
+                59:'F1', 60:'F2', 61:'F3', 62:'F4', 63:'F5',
+                64:'F6', 65:'F7', 66:'F8', 67:'F9', 68:'F10', 69:'F11', 70:'F12',
+                71:'Insert', 72:'A1', 73:'A2', 74:'A3', 75:'A4', 76:'Bell',
+                77:'PilVenstre', 78:'PilHoejre', 79:'PilOp', 80:'PilNed',
+                81:'Home', 82:'Delete',
+                83:'Num7', 84:'Num8', 85:'Num9', 86:'Num-', 87:'Num+',
+                88:'Num4', 89:'Num5', 90:'Num6', 91:'Num,', 92:'NumTab',
+                93:'Num1', 94:'Num2', 95:'Num3', 96:'NumEnter', 97:'Num0', 98:'Num.',
+            }
+            p = start_off
+            while p < end_off:
+                pos = rom[p]
+                if pos == 0:
+                    lines.append(f"    DB  000h                  ; terminator [{p:04X}h]")
+                    p += 1
+                    continue
+                if p + 1 >= end_off:
+                    lines.append(f"    DB  0{pos:02X}h                  ; (afkortet) [{p:04X}h]")
+                    p += 1
+                    continue
+                asc = rom[p + 1]
+                kname = _KBD_NAMES.get(pos, f'pos{pos}')
+                asc_s = f"'{chr(asc)}'" if 32 <= asc < 127 else f"0{asc:02X}h"
+                lines.append(f"    DB  0{pos:02X}h, 0{asc:02X}h  ; pos={pos:2d} ({kname}) -> {asc_s} [{p:04X}h]")
+                p += 2
         elif lbl in ("str_selftest_error_messages",
-                     "str_diagnostic_tests",
-                     "data_subsystems_and_messages"):
+                     "str_diagnostic_tests"):
             # Regioner med Pascal-strenge fra diag_error_code_table og testbeskrivelser
             # fra diag_test_descriptor_table.  Brug format_pascal_region() for korrekt
             # typning: DB laengde-byte + DB 'tekst' pr. streng.
