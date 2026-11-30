@@ -2196,3 +2196,19 @@ virkelighedens `ROB614-ROB613`) — tabellen er derfor genereret, ikke skrevet.
 Negativ-kontroller: flippet byte i arkivet -> `AFVIGER 1 byte` + `AFVIGER <sha>` +
 FEJL (1); afvist download (forkert indhold / halveret laengde / rodet halvdel) ->
 AFVIST, ingen fil paa disk; rigtig download fra rc700.dk -> HENTET (verificeret).
+
+## 2026-11-30 (fortsat): hvem ligner den dissekerede PROM mest?
+
+> "godt, hvilke af de øvrige bootprommer minder mest om den vi allerede har disassembleret?"
+
+Svar: **de tre RC759-soeskende (1-5.1, 2-4.0, 2-5.1) er noejagtigt lige naere**;
+`rc750-6.0` er entydigt fjernest. Raa byte-diff duer ikke som maal — den udpeger 2-4.0
+med 19 byte mod de andres 30166, men det er stoej, for de arvede data-regioner ligger
+forskudt -3/-4 B, saa fast offset taeller identisk indhold som forskelligt. Nyt maal:
+`compare_roms.py overlap` (andel af v2.1's 64-byte vinduer der genfindes uanset offset,
+ensartede blokke fratrukket): DATA 163/225 = 72,4% for alle tre, KODE 17/263 = 6,5%;
+rc750 7,1% / 3,8%. Vaerktojet udskriver sin egen positive kontrol (TJEK-50Hz = 38/38 =
+100% for familien, 0% for rc750/rod398). Bivinding: '0/66 chunk'-paastanden praeciseret
+— faelles kode findes ved 64 B (17 vinduer ~1 KB), kun intet ved 256 B. Praktisk
+konklusion: spørgsmålet er galt stillet, familien er ét arbejde (5 byte imellem), men
+v2.1's ASM overfoerer ikke paa den.

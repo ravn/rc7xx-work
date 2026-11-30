@@ -15,6 +15,13 @@ Kør fra workspace-roden:
     python3 tasks/rc759-bootprom/tools/compare_roms.py provenans
     python3 tasks/rc759-bootprom/tools/compare_roms.py hent
     python3 tasks/rc759-bootprom/tools/compare_roms.py manifest
+    python3 tasks/rc759-bootprom/tools/compare_roms.py overlap
+
+'overlap' maaler INDHOLTS-overlap (andel af v2.1's 64-byte vinduer der genfindes
+andra steder i de andre PROM'e) og er det korrekte svar pa 'hvilken PROM ligner den
+dissekerede mest?' — 'matrix' teller nemligt forskudt men identisk indhold som
+forskelligt. Kolumen TJEK-50Hz er en positiv kontrol: den SKAL vaere ~100% for
+5.1/4.0-familien, ellers er maalingen i stykker.
 
 'regions' tager de haendtverificerede v2.1-regioner (reference_piccoline_bootprom.md)
 og genfinder dem pr. indhold i alle andre PROM'e, uanset offset — den hurtigste
@@ -608,6 +615,49 @@ def cmd_regions(ref=V21, chunk=256):
               f"DELVIS {t['DELVIS']:2d}  FRAVAER {t['FRAVAER']:2d}")
 
 
+# Haandverificerede skel i v2.1. TJEK er en region vi VED er genbrugt (50 Hz-fonten,
+# reference_rom_variants.md 3): den SKAL vaere ~100% for 5.1/4.0-familien. Er den
+# ikke det, er maalingen i stykker — positiv kontrol, ikke et spoergsmaal.
+OVERLAP_SPANS = [("DATA", 0x0000, 0x3844), ("KODE", 0x3844, 0x7A2D),
+                 ("TJEK-50Hz", 0x01DD, 0x0B8D)]
+
+
+def sig_windows(data, lo, hi, w):
+    """Vinduer i [lo,hi) med mere end 1 distinkt byte.
+    Ensartede blokke (00/FF-padding) taelles IKKE med: de genfindes i alle ROMs og
+    ville faa overlap-procenten til at bestaa af sig selv — en cirkulaer oracle."""
+    return [data[i:i + w] for i in range(lo, max(hi - w + 1, lo), w)
+            if len(set(data[i:i + w])) > 1]
+
+
+def cmd_overlap(ref=V21, w=64):
+    """Indholds-overlap: hvor mange af ref's vinduer der genfindes i de andre PROM'e,
+    uanset offset. Ra byte-diff duer ikke til spoergsmaalet 'hvilken PROM ligner
+    mest?', for de arvede data-regioner ligger forskudt -3/-4 B, saa fast offset
+    taeller identisk indhold som forskelligt (matrix siger 92% for alle RC759)."""
+    if ref not in ROMS:
+        sys.exit(f"FEJL: ukendt noekkel {ref}")
+    rd = load(ref)[1]
+    print(f"Indholds-overlap mod {ref}: andel af vinduer der genfindes et eller andet "
+          f"sted\n(vinduestoerrelse {w} B, ensartede vinduer fratrukket)")
+    print(f"  {'PROM':14s} " + "".join(f"{n:>18s}" for n, _, _ in OVERLAP_SPANS))
+    for key, e in ROMS.items():
+        if key == ref or not locate(e):
+            continue
+        od = load(key)[1]
+        idx = {od[i:i + w] for i in range(max(len(od) - w + 1, 0))}
+        cell = []
+        for name, lo, hi in OVERLAP_SPANS:
+            if hi > len(od):
+                cell.append("UDENFOR".rjust(18))
+                continue
+            ws = sig_windows(rd, lo, hi, w)
+            hit = sum(1 for x in ws if x in idx)
+            pct = 100.0 * hit / len(ws) if ws else 0.0
+            cell.append(f"{hit}/{len(ws)} {pct:5.1f}%".rjust(18))
+        print(f"  {key:14s} " + "".join(cell))
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -643,6 +693,8 @@ def main():
         if args:
             ref = args[0]
         cmd_regions(ref)
+    elif cmd == "overlap":
+        cmd_overlap(args[0] if args else V21)
     else:
         sys.exit(__doc__)
 

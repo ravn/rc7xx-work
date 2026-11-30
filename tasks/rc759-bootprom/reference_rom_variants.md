@@ -123,6 +123,47 @@ koden. Mellem v2.1 og 5.1-familien er data genbrugt (med -3 byte forskubning),
 mens koden er skrevet om så grundigt, at ikke ét 256-byte-afsnit er genbrugt
 uændret.
 
+### 3.1 "Hvilken PROM ligner v2.1 mest?" — indholds-overlap [V], målt 2026-11-30
+
+Rå byte-diff på samme offset er et **forkert mål** til det spørgsmål: de arvede
+data-regioner ligger forskudt -3 B (og -4 B for snooper-tekster), så ethvert
+fast offset tæller identisk indhold som forskelligt. Det rigtige mål er
+*indholds-overlap*: hvor mange af v2.1's vinduer genfindes i det andet billede,
+uanset offset. Vinduer hvor alle byte er ens (00/FF-padding) er fratrukket, ellers
+består målingen af sig selv.
+
+| PROM | DATA 0000h-3843h | KODE 3844h-7A2Ch |
+|---|---|---|
+| `rc759-1-5.1` | **163/225 (72,4%)** | 17/263 (6,5%) |
+| `rc759-2-4.0` | **163/225 (72,4%)** | 17/263 (6,5%) |
+| `rc759-2-5.1` | **163/225 (72,4%)** | 17/263 (6,5%) |
+| `rc750-6.0` | 16/225 (7,1%) | 10/263 (3,8%) |
+
+Svar: **de tre RC759-søskende er nøjagtig lige nære** — ingen af dem er "den
+mest lignende". Rå-diff'en udpeger `rc759-2-4.0` med 30147 mod 30166 byte (19 byte
+bedre), men den margin er ren støj: ved indholdsmålet er alle tre identiske på
+både data og kode. `rc750-6.0` er entydigt fjernest (7,1% / 3,8%).
+
+Målingen er et værktøj: `compare_roms.py overlap`. Den udskriver selv en positiv
+kontrol — `TJEK-50Hz` er 50 Hz-tegnekortet, som vi VED er genbrugt, og som derfor
+SKAL måles til 100%. Målt: **38/38 vinduer = 100,0%** for alle tre søskende,
+**0/38** for `rc750-6.0` og `rod398-test`. Kontrollens diskrimination er det, der
+gør de to andre kolonner tolkbare; uden den kunne 72,4% være et mål der bare slog
+op i det meste.
+
+Præcisering af "0/66 chunk" ovenfor [V]: målt med **256-byte** vinduer findes intet,
+men med **64-byte** vinduer genfindes 17 kodevinduer (~1 KB, 6,5%). Fællesmængden af
+kode eksisterer altså, kun i striber under 256 B — [G] korte fælles undertrutiner,
+ikke genbrugte moduler.
+
+**Praktisk følge [V]**: spørgsmålet "hvilken søskend-PROM skal dissekeres?" er galt
+stillet — de tre er én familie (`1-5.1` vs `2-5.1` = **5 byte**, mod `2-4.0` = 689
+byte), så ét dissekeringsarbejde dækker næsten alle tre. Familien er desuden
+*ubeværet* af v2.1's omskrivning: kun 6,5% af v2.1's kodevinduer optræder i dem, så
+det eksisterende `rc759_bootloader_v2.1.asm` overfører **ikke** på familien. Valgt
+representant: `rc759-2-5.1` (nyest i det 5-byte-par; `2-4.0`'s 689-byte delta kan
+gennemgås bagefter).
+
 **Hvorfor det er det nyttige fund**: en region der er byte-identisk med en
 håndverificeret v2.1-region, arver navnet gratis. Det er billigere og mere
 pålideligt end statistik, og det er samtidig en konsistens-orakel for
@@ -201,6 +242,7 @@ adskilt uden at kende svaret på forhånd.
 python3 tasks/rc759-bootprom/tools/compare_roms.py ident
 python3 tasks/rc759-bootprom/tools/compare_roms.py matrix
 python3 tasks/rc759-bootprom/tools/compare_roms.py regions          # slægtskab
+python3 tasks/rc759-bootprom/tools/compare_roms.py overlap          # "hvem ligner v2.1 mest?" (§3.1)
 python3 tasks/rc759-bootprom/tools/compare_roms.py diff rc759-1-5.1 rc759-2-5.1
 python3 tasks/rc759-bootprom/tools/disassemble_rom.py --selftest rc759-1-2.1
 for k in rc759-1-2.1 rc759-1-5.1 rc759-2-4.0 rc759-2-5.1 rc750-6.0; do

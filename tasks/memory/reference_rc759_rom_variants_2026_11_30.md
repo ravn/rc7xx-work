@@ -65,6 +65,28 @@ håndskrevne `rc759_bootloader_v2.1.asm`.
 Layout-rettelse: kodeområdet slutter **7A2Ch**, ikke 7F87h — 7A2Dh-7F7Fh er et
 1363 byte 0xFF-hul (ikke-brændt EPROM). Rettet i `reference_piccoline_bootprom.md`.
 
+## Hvem ligner v2.1 mest? [V], maalt 2026-11-30
+
+`compare_roms.py overlap` (indholds-overlap, 64-byte vinduer, ensartede fratrukket,
+positiv kontrol-kolonne TJEK-50Hz = 38/38 = 100% for familien, 0% for rc750/rod398):
+
+| mod v2.1 | DATA 0000h-3843h | KODE 3844h-7A2Ch |
+|---|---|---|
+| 1-5.1 / 2-4.0 / 2-5.1 | **163/225 (72,4%)** | 17/263 (6,5%) |
+| rc750-6.0 | 16/225 (7,1%) | 10/263 (3,8%) |
+
+* De tre RC759-soeskende er **noejagtig lige naere**; raa-diff'ens 19-byte-margin
+  til 2-4.0 (30147 mod 30166) er stoej, ikke slægtskab. `rc750-6.0` er entydigt
+  fjernest. Raa byte-diff paa fast offset er et GALT maal her: de arvede data-regioner
+  ligger forskudt -3/-4 B, saa 'matrix' siger ~92% forskelligt for alle.
+* Praecisering af '0/66 chunk'-paastanden: med 256-byte vinduer findes intet kode, med
+  64-byte vinduer genfindes 17 vinduer (~1 KB). Faelles kode eksisterer altsaa, kun i
+  striber under 256 B.
+* Praktisk foelge: spoergsmaalet 'hvilken soeskend-PROM skal dissekeres?' er galt
+  stillet — de tre er een familie (5 byte imellem 1-5.1/2-5.1, 689 til 2-4.0), saa eet
+  arbejde daekker næsten alle tre. Omvendt overfoerer v2.1's ASM **ikke** paa familien
+  (6,5% kode-overlap). Valgt representant: `rc759-2-5.1`.
+
 ## Kendte begrænsninger
 
 * Indirekte spring (`CALL [CS:BX+table]`) følges ikke -> kun 67 `R`-instruktioner
