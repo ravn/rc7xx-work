@@ -1198,14 +1198,34 @@ def main():
     lines.extend(format_82730_mode_block(0x0068, "i82730_mode_params_60hz", "22 kHz DK914 Partner / 60 Hz"))
 
     lines.append("special_glyphs_01_to_1f:")
-    lines.append("    ; Specialtegn og grafik-ikoner (ROM offset 009Eh - 01DCh)")
+    lines.append("; Specialtegn og grafik-ikoner (ROM 009Eh-01DCh)")
+    lines.append("; MAALT 2026-11-30 (data_shapes.py + manuel trace): stride 11 = tegnkode [0] +")
+    lines.append("; 10 scanlinjer [1-10] (8 pixel pr. linje, MSB = vinstre). 29 poster, koder")
+    lines.append("; 00h-1Fh UDEN 07h (BEL), 0Ah (LF) og 0Dh (CR). Farpointer: [7F80h] = 009Eh:F800h.")
+    lines.append("; Poster laeses via tegnkodebyteen - koder er IKKE i stigende raekkefoelge.")
+    _SG_CTRL = {
+        0x00: 'NUL', 0x01: 'SOH', 0x02: 'STX', 0x03: 'ETX',
+        0x04: 'EOT', 0x05: 'ENQ', 0x06: 'ACK',
+        0x08: 'BS',  0x09: 'HT',  0x0B: 'VT',
+        0x0C: 'FF',  0x0E: 'SO',  0x0F: 'SI',
+        0x10: 'DLE', 0x11: 'DC1', 0x12: 'DC2', 0x13: 'DC3',
+        0x14: 'DC4', 0x15: 'NAK', 0x16: 'SYN', 0x17: 'ETB',
+        0x18: 'CAN', 0x19: 'EM',  0x1A: 'SUB', 0x1B: 'ESC',
+        0x1C: 'FS',  0x1D: 'GS',  0x1E: 'RS',  0x1F: 'US',
+    }
     p = 0x009E
     sg_end = 0x01DD
     while p < sg_end:
-        b = rom[p]
-        lines.append(f"    DB  0{b:02X}h                  ; {render_bits8(b)} [{p:04X}h]")
-        p += 1
-    lines.append("")
+        code = rom[p]
+        name = _SG_CTRL.get(code, f'ctrl_{code:02X}h')
+        lines.append(f"; --- Glyf 0{code:02X}h ({name}) [{p:04X}h] ---")
+        lines.append(f"    DB  0{code:02X}h                  ; Tegnkode {code:02X}h ({name}) [{p:04X}h]")
+        for scan_idx in range(10):
+            q = p + 1 + scan_idx
+            b = rom[q]
+            lines.append(f"    DB  0{b:02X}h                  ; {render_bits8(b)} [{q:04X}h]")
+        lines.append("")
+        p += 11
 
     # File paths for include files
     FONT_50HZ_INC = os.path.join(TASK_DIR, "font_50hz_dk710.inc")
@@ -1295,9 +1315,18 @@ def main():
     if p <= 0x12C2 and rom[p] == 0:
         lines_60hz.append(f"    DB  000h                  ; Slutmarkør for 22 kHz standardfont [{p:04X}h]")
         lines_60hz.append("")
-        # 12C3h-12DFh er en ufyldt post i del 2's format (atribut-par); den springes
-        # over, saa del 2 laeses fra 12E0h hvor kode 80h begynder (stride 29).
-        lines_60hz.append("    ; 12C3h-12DFh: ubenyttet post i del 2's format (springes over)")
+        # 12C3h-12DFh: ubenyttet post i del 2's format (tegnkode 5Fh / underscore).
+        # Alle 14 scanlinjer er blank-attribut (003Fh) naer rad 13 (0FFBFh).
+        # Koden 5Fh er UDELADT fra del 1 (stride 15) -- reference_piccoline_bootprom.md §3.1.
+        lines_60hz.append("; --- Tegn 05Fh ('_' / ubenyttet post) [16-bit bredde] [12C3h] ---")
+        lines_60hz.append(f"    DB  05Fh                  ; Tegnkode 5Fh (ubenyttet post) [12C3h]")
+        p_gap = 0x12C4
+        for rad in range(14):
+            lo = rom[p_gap]
+            hi = rom[p_gap + 1]
+            w = lo | (hi << 8)
+            lines_60hz.append(f"    DW  0{w:04X}h                ; rad {rad+1:2d} (attr: 0{w & 0x3FFF:02X}h) [{p_gap:04X}h]")
+            p_gap += 2
         lines_60hz.append("")
         lines_60hz.append("    ; Del 2: 80h-FFh - stride 29 = tegnkode + 14 16-bit ord. MØNSTRET STÅR I")
         lines_60hz.append("    ; HØJE BYTE (7 pixel, MSB = vinstre); lave byte er ATTRIBUT (3Fh normal,")

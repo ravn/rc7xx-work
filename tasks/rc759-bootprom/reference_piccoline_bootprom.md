@@ -156,14 +156,28 @@ Vigtige detaljer, der ikke kan ses af en hexdump:
 * `diag_test_descriptor_table` @264Bh: `DW ptr, DW laengde` — her peger ptr paa
   **foerste tegn** og laengden staar i et separat felt. Alle **14/14** poster
   godkendt mod det frie printbare loeb (fx `2667h: 2764h/21 = "8259 interrupt test :"`).
-* Uforklaret [V at den er uforklaret]: `":Memory test :"` @21FBh (14 B) er den
-  eneste printbare strenge i POST-området som **ingen** tabel peger paa. Naermeste
-  byte foran er `06h` @21FAh, som ikke kan vaere dens laengde. [G] Den hentes
-  sandsynligvis via en absolut adresse i koden frem for via en tabel; ikke undersogt.
+* `":Memory test :"` @21FBh (14 B) er den eneste printbare streng i POST-området
+  som **ingen** DW-tabel peger paa. Naermeste byte foran er `06h` @21FAh (kan ikke
+  vaere en laengdeyte). **[V]** Referencen sker via to direkte `MOV`-instruktioner:
+  (1) `MOV BX, 21FBh; CALL serial_tx_banner_loop CX=1` (FB84:05F4h) — sender ét
+  byte (`:`) til iSBX-serielkonsol i POST CRT-VRAM-fejlsti; (2) `MOV AX, 21FCh;
+  CALL print_string_es_ax CX=0Dh` (FB84:0CD9h) — viser `Memory test :` (13 tegn)
+  paa skaermen ved selftest-menu-initialisering.
 
-Ikon-tabellen 009Eh–01DCh (tegnkode 01h–1Fh) er **endnu ikke laaset**: stride 14
-med scanlinjer fra +2 giver laesbare glyfer for de foerste tre poster men gaar i
-staal ved post 4, saa postgroendigheden er storre end 14. [G]
+**Ikon-tabellen 009Eh–01DCh** (tegnkoder 00h–1Fh) er laaset **[V]** (maalt
+2026-11-30 via manuel hex-trace + generatorfiks i `disassemble_bootrom.py`):
+
+| Parameter | Vaerdi |
+|---|---|
+| Stride | **11** = 1 kodebyte + 10 scanlinjer |
+| Poster | **29** (koder 00h–1Fh, UDEN 07h BEL, 0Ah LF, 0Dh CR) |
+| Scanlinjer | **10** (8 pixel pr. linje, MSB = vinstre) |
+| Raekkefoelge | Tabellens EGEN — ikke stigende ASCII |
+| Farpointer | `[7F80h] DW 009Eh, F800h` i reset-stubbens data |
+
+Generatoren emitterer per-glyf-blokke med `; --- Glyf 0NNh (CTRL-NAVN) [XXXXh] ---`
+som sektionshovedkommentarer. Alle 319 byte (29 × 11) er daekket af
+`verify_asm_coverage.py`.
 
 **Vaerktoj der holder paastaenderne ærlige** (begge koerer fra enhver cwd):
 

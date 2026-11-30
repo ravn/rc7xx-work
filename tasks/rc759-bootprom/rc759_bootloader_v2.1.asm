@@ -125,8 +125,13 @@ i82730_mode_params_60hz:
     DB  00Dh, 000h            ; +34h: Slutparameter (000Dh)
 
 special_glyphs_01_to_1f:
-    ; Specialtegn og grafik-ikoner (ROM offset 009Eh - 01DCh)
-    DB  000h                  ; ........ [009Eh]
+; Specialtegn og grafik-ikoner (ROM 009Eh-01DCh)
+; MAALT 2026-11-30 (data_shapes.py + manuel trace): stride 11 = tegnkode [0] +
+; 10 scanlinjer [1-10] (8 pixel pr. linje, MSB = vinstre). 29 poster, koder
+; 00h-1Fh UDEN 07h (BEL), 0Ah (LF) og 0Dh (CR). Farpointer: [7F80h] = 009Eh:F800h.
+; Poster laeses via tegnkodebyteen - koder er IKKE i stigende raekkefoelge.
+; --- Glyf 000h (NUL) [009Eh] ---
+    DB  000h                  ; Tegnkode 00h (NUL) [009Eh]
     DB  000h                  ; ........ [009Fh]
     DB  000h                  ; ........ [00A0h]
     DB  000h                  ; ........ [00A1h]
@@ -137,7 +142,9 @@ special_glyphs_01_to_1f:
     DB  000h                  ; ........ [00A6h]
     DB  000h                  ; ........ [00A7h]
     DB  000h                  ; ........ [00A8h]
-    DB  001h                  ; .......# [00A9h]
+
+; --- Glyf 001h (SOH) [00A9h] ---
+    DB  001h                  ; Tegnkode 01h (SOH) [00A9h]
     DB  000h                  ; ........ [00AAh]
     DB  010h                  ; ...#.... [00ABh]
     DB  020h                  ; ..#..... [00ACh]
@@ -148,7 +155,9 @@ special_glyphs_01_to_1f:
     DB  07Ch                  ; .#####.. [00B1h]
     DB  000h                  ; ........ [00B2h]
     DB  000h                  ; ........ [00B3h]
-    DB  002h                  ; ......#. [00B4h]
+
+; --- Glyf 002h (STX) [00B4h] ---
+    DB  002h                  ; Tegnkode 02h (STX) [00B4h]
     DB  000h                  ; ........ [00B5h]
     DB  044h                  ; .#...#.. [00B6h]
     DB  010h                  ; ...#.... [00B7h]
@@ -159,7 +168,9 @@ special_glyphs_01_to_1f:
     DB  044h                  ; .#...#.. [00BCh]
     DB  000h                  ; ........ [00BDh]
     DB  000h                  ; ........ [00BEh]
-    DB  003h                  ; ......## [00BFh]
+
+; --- Glyf 003h (ETX) [00BFh] ---
+    DB  003h                  ; Tegnkode 03h (ETX) [00BFh]
     DB  000h                  ; ........ [00C0h]
     DB  044h                  ; .#...#.. [00C1h]
     DB  010h                  ; ...#.... [00C2h]
@@ -170,7 +181,9 @@ special_glyphs_01_to_1f:
     DB  010h                  ; ...#.... [00C7h]
     DB  000h                  ; ........ [00C8h]
     DB  000h                  ; ........ [00C9h]
-    DB  004h                  ; .....#.. [00CAh]
+
+; --- Glyf 004h (EOT) [00CAh] ---
+    DB  004h                  ; Tegnkode 04h (EOT) [00CAh]
     DB  000h                  ; ........ [00CBh]
     DB  010h                  ; ...#.... [00CCh]
     DB  020h                  ; ..#..... [00CDh]
@@ -181,7 +194,9 @@ special_glyphs_01_to_1f:
     DB  03Ch                  ; ..####.. [00D2h]
     DB  000h                  ; ........ [00D3h]
     DB  000h                  ; ........ [00D4h]
-    DB  005h                  ; .....#.# [00D5h]
+
+; --- Glyf 005h (ENQ) [00D5h] ---
+    DB  005h                  ; Tegnkode 05h (ENQ) [00D5h]
     DB  000h                  ; ........ [00D6h]
     DB  044h                  ; .#...#.. [00D7h]
     DB  000h                  ; ........ [00D8h]
@@ -192,7 +207,9 @@ special_glyphs_01_to_1f:
     DB  07Ch                  ; .#####.. [00DDh]
     DB  000h                  ; ........ [00DEh]
     DB  000h                  ; ........ [00DFh]
-    DB  006h                  ; .....##. [00E0h]
+
+; --- Glyf 006h (ACK) [00E0h] ---
+    DB  006h                  ; Tegnkode 06h (ACK) [00E0h]
     DB  000h                  ; ........ [00E1h]
     DB  044h                  ; .#...#.. [00E2h]
     DB  000h                  ; ........ [00E3h]
@@ -203,7 +220,9 @@ special_glyphs_01_to_1f:
     DB  038h                  ; ..###... [00E8h]
     DB  000h                  ; ........ [00E9h]
     DB  000h                  ; ........ [00EAh]
-    DB  008h                  ; ....#... [00EBh]
+
+; --- Glyf 008h (BS) [00EBh] ---
+    DB  008h                  ; Tegnkode 08h (BS) [00EBh]
     DB  000h                  ; ........ [00ECh]
     DB  078h                  ; .####... [00EDh]
     DB  044h                  ; .#...#.. [00EEh]
@@ -214,7 +233,9 @@ special_glyphs_01_to_1f:
     DB  048h                  ; .#..#... [00F3h]
     DB  000h                  ; ........ [00F4h]
     DB  000h                  ; ........ [00F5h]
-    DB  009h                  ; ....#..# [00F6h]
+
+; --- Glyf 009h (HT) [00F6h] ---
+    DB  009h                  ; Tegnkode 09h (HT) [00F6h]
     DB  000h                  ; ........ [00F7h]
     DB  038h                  ; ..###... [00F8h]
     DB  028h                  ; ..#.#... [00F9h]
@@ -225,7 +246,9 @@ special_glyphs_01_to_1f:
     DB  078h                  ; .####... [00FEh]
     DB  000h                  ; ........ [00FFh]
     DB  000h                  ; ........ [0100h]
-    DB  00Bh                  ; ....#.## [0101h]
+
+; --- Glyf 00Bh (VT) [0101h] ---
+    DB  00Bh                  ; Tegnkode 0Bh (VT) [0101h]
     DB  000h                  ; ........ [0102h]
     DB  07Ch                  ; .#####.. [0103h]
     DB  050h                  ; .#.#.... [0104h]
@@ -236,7 +259,9 @@ special_glyphs_01_to_1f:
     DB  05Ch                  ; .#.###.. [0109h]
     DB  000h                  ; ........ [010Ah]
     DB  000h                  ; ........ [010Bh]
-    DB  00Ch                  ; ....##.. [010Ch]
+
+; --- Glyf 00Ch (FF) [010Ch] ---
+    DB  00Ch                  ; Tegnkode 0Ch (FF) [010Ch]
     DB  000h                  ; ........ [010Dh]
     DB  038h                  ; ..###... [010Eh]
     DB  044h                  ; .#...#.. [010Fh]
@@ -247,7 +272,9 @@ special_glyphs_01_to_1f:
     DB  038h                  ; ..###... [0114h]
     DB  000h                  ; ........ [0115h]
     DB  000h                  ; ........ [0116h]
-    DB  00Eh                  ; ....###. [0117h]
+
+; --- Glyf 00Eh (SO) [0117h] ---
+    DB  00Eh                  ; Tegnkode 0Eh (SO) [0117h]
     DB  000h                  ; ........ [0118h]
     DB  038h                  ; ..###... [0119h]
     DB  028h                  ; ..#.#... [011Ah]
@@ -258,7 +285,9 @@ special_glyphs_01_to_1f:
     DB  044h                  ; .#...#.. [011Fh]
     DB  000h                  ; ........ [0120h]
     DB  000h                  ; ........ [0121h]
-    DB  00Fh                  ; ....#### [0122h]
+
+; --- Glyf 00Fh (SI) [0122h] ---
+    DB  00Fh                  ; Tegnkode 0Fh (SI) [0122h]
     DB  000h                  ; ........ [0123h]
     DB  044h                  ; .#...#.. [0124h]
     DB  000h                  ; ........ [0125h]
@@ -269,7 +298,9 @@ special_glyphs_01_to_1f:
     DB  038h                  ; ..###... [012Ah]
     DB  000h                  ; ........ [012Bh]
     DB  000h                  ; ........ [012Ch]
-    DB  010h                  ; ...#.... [012Dh]
+
+; --- Glyf 010h (DLE) [012Dh] ---
+    DB  010h                  ; Tegnkode 10h (DLE) [012Dh]
     DB  000h                  ; ........ [012Eh]
     DB  038h                  ; ..###... [012Fh]
     DB  040h                  ; .#...... [0130h]
@@ -280,7 +311,9 @@ special_glyphs_01_to_1f:
     DB  004h                  ; .....#.. [0135h]
     DB  038h                  ; ..###... [0136h]
     DB  000h                  ; ........ [0137h]
-    DB  011h                  ; ...#...# [0138h]
+
+; --- Glyf 011h (DC1) [0138h] ---
+    DB  011h                  ; Tegnkode 11h (DC1) [0138h]
     DB  000h                  ; ........ [0139h]
     DB  028h                  ; ..#.#... [013Ah]
     DB  028h                  ; ..#.#... [013Bh]
@@ -291,7 +324,9 @@ special_glyphs_01_to_1f:
     DB  028h                  ; ..#.#... [0140h]
     DB  000h                  ; ........ [0141h]
     DB  000h                  ; ........ [0142h]
-    DB  012h                  ; ...#..#. [0143h]
+
+; --- Glyf 012h (DC2) [0143h] ---
+    DB  012h                  ; Tegnkode 12h (DC2) [0143h]
     DB  000h                  ; ........ [0144h]
     DB  038h                  ; ..###... [0145h]
     DB  020h                  ; ..#..... [0146h]
@@ -302,7 +337,9 @@ special_glyphs_01_to_1f:
     DB  038h                  ; ..###... [014Bh]
     DB  000h                  ; ........ [014Ch]
     DB  000h                  ; ........ [014Dh]
-    DB  013h                  ; ...#..## [014Eh]
+
+; --- Glyf 013h (DC3) [014Eh] ---
+    DB  013h                  ; Tegnkode 13h (DC3) [014Eh]
     DB  000h                  ; ........ [014Fh]
     DB  040h                  ; .#...... [0150h]
     DB  040h                  ; .#...... [0151h]
@@ -313,7 +350,9 @@ special_glyphs_01_to_1f:
     DB  004h                  ; .....#.. [0156h]
     DB  000h                  ; ........ [0157h]
     DB  000h                  ; ........ [0158h]
-    DB  014h                  ; ...#.#.. [0159h]
+
+; --- Glyf 014h (DC4) [0159h] ---
+    DB  014h                  ; Tegnkode 14h (DC4) [0159h]
     DB  000h                  ; ........ [015Ah]
     DB  038h                  ; ..###... [015Bh]
     DB  008h                  ; ....#... [015Ch]
@@ -324,7 +363,9 @@ special_glyphs_01_to_1f:
     DB  038h                  ; ..###... [0161h]
     DB  000h                  ; ........ [0162h]
     DB  000h                  ; ........ [0163h]
-    DB  015h                  ; ...#.#.# [0164h]
+
+; --- Glyf 015h (NAK) [0164h] ---
+    DB  015h                  ; Tegnkode 15h (NAK) [0164h]
     DB  010h                  ; ...#.... [0165h]
     DB  028h                  ; ..#.#... [0166h]
     DB  000h                  ; ........ [0167h]
@@ -335,7 +376,9 @@ special_glyphs_01_to_1f:
     DB  000h                  ; ........ [016Ch]
     DB  000h                  ; ........ [016Dh]
     DB  000h                  ; ........ [016Eh]
-    DB  016h                  ; ...#.##. [016Fh]
+
+; --- Glyf 016h (SYN) [016Fh] ---
+    DB  016h                  ; Tegnkode 16h (SYN) [016Fh]
     DB  000h                  ; ........ [0170h]
     DB  010h                  ; ...#.... [0171h]
     DB  008h                  ; ....#... [0172h]
@@ -346,7 +389,9 @@ special_glyphs_01_to_1f:
     DB  000h                  ; ........ [0177h]
     DB  000h                  ; ........ [0178h]
     DB  000h                  ; ........ [0179h]
-    DB  017h                  ; ...#.### [017Ah]
+
+; --- Glyf 017h (ETB) [017Ah] ---
+    DB  017h                  ; Tegnkode 17h (ETB) [017Ah]
     DB  000h                  ; ........ [017Bh]
     DB  00Ch                  ; ....##.. [017Ch]
     DB  010h                  ; ...#.... [017Dh]
@@ -357,7 +402,9 @@ special_glyphs_01_to_1f:
     DB  00Ch                  ; ....##.. [0182h]
     DB  000h                  ; ........ [0183h]
     DB  000h                  ; ........ [0184h]
-    DB  018h                  ; ...##... [0185h]
+
+; --- Glyf 018h (CAN) [0185h] ---
+    DB  018h                  ; Tegnkode 18h (CAN) [0185h]
     DB  000h                  ; ........ [0186h]
     DB  010h                  ; ...#.... [0187h]
     DB  010h                  ; ...#.... [0188h]
@@ -368,7 +415,9 @@ special_glyphs_01_to_1f:
     DB  010h                  ; ...#.... [018Dh]
     DB  000h                  ; ........ [018Eh]
     DB  000h                  ; ........ [018Fh]
-    DB  019h                  ; ...##..# [0190h]
+
+; --- Glyf 019h (EM) [0190h] ---
+    DB  019h                  ; Tegnkode 19h (EM) [0190h]
     DB  000h                  ; ........ [0191h]
     DB  060h                  ; .##..... [0192h]
     DB  010h                  ; ...#.... [0193h]
@@ -379,7 +428,9 @@ special_glyphs_01_to_1f:
     DB  060h                  ; .##..... [0198h]
     DB  000h                  ; ........ [0199h]
     DB  000h                  ; ........ [019Ah]
-    DB  01Ah                  ; ...##.#. [019Bh]
+
+; --- Glyf 01Ah (SUB) [019Bh] ---
+    DB  01Ah                  ; Tegnkode 1Ah (SUB) [019Bh]
     DB  000h                  ; ........ [019Ch]
     DB  036h                  ; ..##.##. [019Dh]
     DB  05Ch                  ; .#.###.. [019Eh]
@@ -390,7 +441,9 @@ special_glyphs_01_to_1f:
     DB  000h                  ; ........ [01A3h]
     DB  000h                  ; ........ [01A4h]
     DB  000h                  ; ........ [01A5h]
-    DB  01Bh                  ; ...##.## [01A6h]
+
+; --- Glyf 01Bh (ESC) [01A6h] ---
+    DB  01Bh                  ; Tegnkode 1Bh (ESC) [01A6h]
     DB  000h                  ; ........ [01A7h]
     DB  038h                  ; ..###... [01A8h]
     DB  044h                  ; .#...#.. [01A9h]
@@ -401,7 +454,9 @@ special_glyphs_01_to_1f:
     DB  038h                  ; ..###... [01AEh]
     DB  000h                  ; ........ [01AFh]
     DB  000h                  ; ........ [01B0h]
-    DB  01Ch                  ; ...###.. [01B1h]
+
+; --- Glyf 01Ch (FS) [01B1h] ---
+    DB  01Ch                  ; Tegnkode 1Ch (FS) [01B1h]
     DB  000h                  ; ........ [01B2h]
     DB  000h                  ; ........ [01B3h]
     DB  000h                  ; ........ [01B4h]
@@ -412,7 +467,9 @@ special_glyphs_01_to_1f:
     DB  02Ch                  ; ..#.##.. [01B9h]
     DB  000h                  ; ........ [01BAh]
     DB  000h                  ; ........ [01BBh]
-    DB  01Dh                  ; ...###.# [01BCh]
+
+; --- Glyf 01Dh (GS) [01BCh] ---
+    DB  01Dh                  ; Tegnkode 1Dh (GS) [01BCh]
     DB  000h                  ; ........ [01BDh]
     DB  000h                  ; ........ [01BEh]
     DB  000h                  ; ........ [01BFh]
@@ -423,7 +480,9 @@ special_glyphs_01_to_1f:
     DB  038h                  ; ..###... [01C4h]
     DB  000h                  ; ........ [01C5h]
     DB  000h                  ; ........ [01C6h]
-    DB  01Eh                  ; ...####. [01C7h]
+
+; --- Glyf 01Eh (RS) [01C7h] ---
+    DB  01Eh                  ; Tegnkode 1Eh (RS) [01C7h]
     DB  000h                  ; ........ [01C8h]
     DB  018h                  ; ...##... [01C9h]
     DB  018h                  ; ...##... [01CAh]
@@ -434,7 +493,9 @@ special_glyphs_01_to_1f:
     DB  03Ch                  ; ..####.. [01CFh]
     DB  000h                  ; ........ [01D0h]
     DB  000h                  ; ........ [01D1h]
-    DB  01Fh                  ; ...##### [01D2h]
+
+; --- Glyf 01Fh (US) [01D2h] ---
+    DB  01Fh                  ; Tegnkode 1Fh (US) [01D2h]
     DB  000h                  ; ........ [01D3h]
     DB  000h                  ; ........ [01D4h]
     DB  048h                  ; .#..#... [01D5h]

@@ -2109,26 +2109,22 @@ font_table_60hz:
 
     DB  000h                  ; Slutmarkør for 22 kHz standardfont [12C2h]
 
-    ; 12C3h-12DFh: ubenyttet post i del 2's format (tegnkode 5Fh).  Fylt 1:1
-    ; fraa PROM-biletet (RC759-ROM-v1-2.1, CRC32 3a777d56) -- dekodningen har
-    ; hull her.  Same 29 byte finst i alle tre systerkjernene (RC759 v1-5.1,
-    ; v2-4.0, v2-5.1) på 12C0h, så innhalde er ikkje ei eintydig gjetning.
-    DB  05Fh                  ; Tegnkode 5Fh (posten er ikkje i bruk)
-    DW  0003Fh                ; rad  1 (attr: 03Fh)
-    DW  0003Fh                ; rad  2 (attr: 03Fh)
-    DW  0003Fh                ; rad  3 (attr: 03Fh)
-    DW  0003Fh                ; rad  4 (attr: 03Fh)
-    DW  0003Fh                ; rad  5 (attr: 03Fh)
-    DW  0003Fh                ; rad  6 (attr: 03Fh)
-    DW  0003Fh                ; rad  7 (attr: 03Fh)
-    DW  0003Fh                ; rad  8 (attr: 03Fh)
-    DW  0003Fh                ; rad  9 (attr: 03Fh)
-    DW  0003Fh                ; rad 10 (attr: 03Fh)
-    DW  0003Fh                ; rad 11 (attr: 03Fh)
-    DW  0003Fh                ; rad 12 (attr: 03Fh)
-    DW  0FFBFh                ; rad 13 (attr: 0BFh)
-    DW  0003Fh                ; rad 14 (attr: 03Fh)
-
+; --- Tegn 05Fh ('_' / ubenyttet post) [16-bit bredde] [12C3h] ---
+    DB  05Fh                  ; Tegnkode 5Fh (ubenyttet post) [12C3h]
+    DW  0003Fh                ; rad  1 (attr: 03Fh) [12C4h]
+    DW  0003Fh                ; rad  2 (attr: 03Fh) [12C6h]
+    DW  0003Fh                ; rad  3 (attr: 03Fh) [12C8h]
+    DW  0003Fh                ; rad  4 (attr: 03Fh) [12CAh]
+    DW  0003Fh                ; rad  5 (attr: 03Fh) [12CCh]
+    DW  0003Fh                ; rad  6 (attr: 03Fh) [12CEh]
+    DW  0003Fh                ; rad  7 (attr: 03Fh) [12D0h]
+    DW  0003Fh                ; rad  8 (attr: 03Fh) [12D2h]
+    DW  0003Fh                ; rad  9 (attr: 03Fh) [12D4h]
+    DW  0003Fh                ; rad 10 (attr: 03Fh) [12D6h]
+    DW  0003Fh                ; rad 11 (attr: 03Fh) [12D8h]
+    DW  0003Fh                ; rad 12 (attr: 03Fh) [12DAh]
+    DW  0FFBFh                ; rad 13 (attr: 03FBFh) [12DCh]
+    DW  0003Fh                ; rad 14 (attr: 03Fh) [12DEh]
 
     ; Del 2: 80h-FFh - stride 29 = tegnkode + 14 16-bit ord. MØNSTRET STÅR I
     ; HØJE BYTE (7 pixel, MSB = vinstre); lave byte er ATTRIBUT (3Fh normal,
