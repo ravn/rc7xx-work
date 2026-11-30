@@ -196,7 +196,7 @@ tre er **styrket** (`DD`, kolon-paa-directive, `?`/`RESB` fravær), og to
 forbliver **manual-stille** og derfor alene målt: hvilken operand der havner i
 modrm'ets reg-felt ved `XCHG`/`TEST`, og den indre forskydning `[SI]+label`.
 
-## Hvad de 32768 byte faktisk beviser (maalt 2026-11-30)
+## Hvad de 32768 byte faktisk beviser (målt 2026-11-30)
 
 Oraklet er kun så stærkt som sin uafhængighed, så opdelingen er målt:
 
@@ -233,6 +233,61 @@ uden det ser man ikke om en 11 283-bytes afvigelse er een fejl med drift eller
 11 000 uafhængige. Parl kilde og listing via **adresse**, aldrig via tekst:
 ens lautende sætningstekster driver tekstgenkendelsen ud af kurs.
 
+## Hop og gruppe-3/FF: hvad ASM86 faktisk magter (målt 2026-11-30, prober p20–p25)
+
+Alt her er målt på ASM86 selv (emu2) og krydstjekket med **capstone 5.0.7**
+(`CS_ARCH_X86/CS_MODE_16`) som uafhængig dekoder. [V] = verificeret denne session.
+
+* **`F7 /7` er almindelig 8086, ikke 80186.** Spørgsmålet fra @ravn om
+  `2E F7 BC 7F 03`: det er `IDIV WORD PTR CS:[SI+037Fh]`. Målt:
+  `IDIV CS:WORD PTR 037Fh[SI]` → `2E F7 BC 7F 03` [V] og
+  `DIV CS:WORD PTR 037Fh[SI]` → `2E F7 B4 7F 03` (DIV = /6, IDIV = /7).
+  De eneste sande 80186-instruktioner i PROM er `PUSHA`/`POPA` — Intel 80186
+  HRM side 29: *"The 80186 family executes PUSHA, POPA, INS, OUTS, BOUND,
+  ENTER, and LEAVE"*.
+* **Tallet SKAL stå FORAN klammerne**: `037Fh[SI]` virker, `[SI+037Fh]` giver
+  ERROR NO 8 [V]. Manuallignende `1[bx+si]`-form, altså.
+* **ASM86s FF-gruppe** (målt, capstone er enig): `CALL r/m` = **/2**,
+  `JMP r/m` = **/4**, `JMPF` minnedirekte = **/5**. Intels `/3:/5`-navne
+  (JMPF/CALLF) nås **ikke** for registerindirekte operand — alle
+  `DWORD PTR [reg]`-former giver ERROR 7/8/21 [V].
+* Registerindirekte hop som virker (brug dem, ikke DB):
+  `CALL CS:WORD PTR 2935h[BX]` → `2E FF 97 35 29` [V] ·
+  `CALL ES:WORD PTR 262Dh[DI]` → `26 FF 95 2D 26` [V] ·
+  `CALL CS:WORD PTR 0000h[DI]` → `2E FF 95 00 00` [V] ·
+  `JMP WORD PTR [BX]` → `FF 27` [V].
+* Fjern hop/call via minneoperand kræver **`DWORD PTR`** og et punktum-tal:
+  `JMPF DWORD PTR .001Ah` → `FF 2E 1A 00` [V] ·
+  `JMPF ES:DWORD PTR .4B79h` → `26 FF 2E 79 4B` [V] ·
+  `CALLF DWORD PTR .4B79h` → `FF 1E 79 4B` [V]. `WORD PTR`-varianterne giver
+  ERROR 7/8 [V].
+* **Reelt umulige** for ASM86 (forbliver DB fra annotasjonen, målte fejlgrunde):
+  `PUSHA`/`POPA` → ERROR NO 1 [V]; `XLAT` alene → ERROR 7,
+  `XLAT BYTE PTR BX+AL` → ERROR 8 (viser korrekt D7 i listingen, men kan ej
+  bruges — fejlantal skal være 0) [V]; direkte fjernhop `JMPF seg:off` **og**
+  `JMPF seg, off` → ERROR 7 for begge former, så `DB 0EAh` + `DW off,seg` er
+  den eneste vej [V].
+* **16-bit-undtagelse**: mod=00/rm=110 er **disp16 direkte adresse**, ikke
+  `[SI]`. Min egen tese om at `FF 2E` var `[SI]` blev falsificeret af capstone.
+
+## Portens label-ankring i dekodningens blokkhoved (fundet 2026-11-30)
+
+Første-passets label-scanner brugte den **drivende tæller** som udvej, når
+hverken label-linjen eller næste statement havde adresse-lap. DW-tabeller har
+ingen adresse-lapper, så **21 DATA-labelar** (alle 21 blokhoveder) fik et
+driftet tal. Det usynlige holdt fordi DB-fald kopierede PROM-bytene.
+
+Beviset kom da DB-faldet blev erstattet med en rigtig instruktion:
+`diag_test_jump_table` blev oplagt til `2374h` (drift), men dekodningens eget
+hoved (linje 594) siger `(262Dh - 264Bh)` og PROM-bytene
+`[14CB: 26 FF 95 2D 26]` bekræfter `262Dh`. Retningen: `blokkadresse()` læser
+dekodningens hoved `; --- navn: beskrivelse (AAAAh - BBBBh) ---` og ankrer
+både label og tæller.
+
+**Lære:** når et DB-fald erstattes af en rigtig instruktion, eksponeres de
+label-værdier DB-falten skjulte. Kør oraklerne bagefter — det var
+sætningsoraklet der fangede det (`ASM86 ga: 26 FF 95 74 23`).
+
 ## Status 2026-11-30
 
 ASM86 fejl-trajectory: 2205 (rå dekodning) -> 771 -> 211 -> 491 (regression) ->
@@ -243,3 +298,16 @@ samme assembler som lavede originalen.
 
 Relateret: `reference_rc759_bootprom_re`, `reference_rc759_rom_variants_2026_11_30`,
 `feedback_verdict_after_real_pass_output`, `feedback_tal_altid_dansk`.
+
+## Proveniens (målt 2026-11-30, definition: linjer der matcher `^\s+DB\s`)
+
+* DB-sætninger **5425**, DB-byte **9055**.
+* Blindt kopierede PROM-byte for instruktioner ASM86 ikke magter: **31
+  enkeltbyte-sætninger** — 13 × `DB 060h` (PUSHA), 12 × `DB 061h` (POPA),
+  2 × `DB 0D7h` (XLAT), 4 × `DB 0EAh` ( direkte fjernhop). Alle er bevist
+  umulige at få ASM86 til at skrive (fejlgrund i sætningskommentaren).
+* De otte tidligere hop-DB'er er nu rigtige instruktioner (5 × `CALL` og
+  3 × `JMPF DWORD PTR`); `hop ->ASM86-form` tæller 8, og
+  `label ankra i blokkhovud` tæller 21.
+* Resten af DB-indholdet er reelle data (tabeller, POST-tekster, fonte,
+  IVT-prototype, ALIGN/TIMES-padding).

@@ -2290,3 +2290,33 @@ relationale operatorer giver `0FFFFh`, `INCLUDE`'s standardfiltype er `.AS6`
 forskydning står FORAN klammerne (`1[bx+si]`, assembleret med 0 fejl) — en mulig
 vej udenom `DB`-faldet for de fire `[SI]+label`-instruktioner; endnu ikke probet.
 Quickreference på 978 linjer ligger nu i `cpm86-crossdev/docs/manuals/ASM86_Quick_Reference.md`.
+
+## 2026-11-30 (nat): 80186-spørgsmålet, capstone-oraklet og de otte hop
+
+> "der sidder en 80186 i rc759 og rc750"
+
+Svar på opfølgningen om `DB 02Eh, 0F7h, ...`: målt på ASM86 (probet p20) er
+`2E F7 BC 7F 03` = `IDIV CS:WORD PTR 037Fh[SI]`, altså **almindelig 8086**
+(F7 /7 = IDIV), ikke en 80186-instruktion. Intel 80186 HRM side 29 nævner de
+eneste ægte 80186-tilføjelser i PROM: `PUSHA`/`POPA` (ASM86: ERROR NO 1).
+HRM har ingen byte-opcode-tabel (175 sider, 0 forekomster af F6/F7 som opcode),
+så målingen på ASM86 er oraklet.
+
+> "der har tidligere været fundet en god disassembler i python. måske prøv den?"
+
+Fundet var capstone 5.0.7 (allerede installeret) og
+`rc700-gensmedet/rc759-gsx/disasm/disasm.py` (303 linjer). Den sidstnævnte er
+**ikke anvendelig her**: den parser CP/M-86 `.CMD`/`.SYS` med 128-byte header
+og 8 gruppedeskriptorer (GSX-driver), ikke et råt 32 KB PROM-billede. dens
+*motor* er capstone `CS_MODE_16` — præcis den jeg brugte direkte som uafhængig
+dekoder, og den falsificerede min egen `[SI]`-tese om `FF 2E` (16-bit:
+mod=00/rm=110 er disp16 direkte adresse).
+
+> "fortsæt"
+
+Ført ud: de otte tidligere `DB`-hop er nu rigtige instruktioner
+(`CALL CS:WORD PTR 2935h[BX]`, `JMPF ES:DWORD PTR .4B79h`, ...), alle målte
+byte-eksakte; ASM86 0 fejl; `.H86` mod PROM 32768/32768; sætningsorakel 0/0/0;
+dækning byte-eksakt. Bifang: sætningsoraklet afslørede at 21 DATA-labelar blev
+ankret af en drivende tæller (i stedet for dekodningens blokhoved) — rettet i
+`blokkadresse()`. Detaljer i `reference_asm86_emu2_dialect.md`.
