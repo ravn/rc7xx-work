@@ -27,6 +27,15 @@ kopi mod download byte for byte; melder bevidst `KUN ÉN KOPY (ej provenstjek)`
 naar filnavnene er ens, sa 'IDENTISK' aldrig blive cirkulaer). RC750 v6.0 SHA1
 nu maalt: 79bcb71f1ef56fd5b7ee0c89d62665a240d63248.
 
+**ROM-arkiv i git [V]**: de fem rc700.dk-downloadene ligger commitet i
+`tasks/rc759-bootprom/roms/` MED rc700.dk's EGENE FILNAVNE (filnavnet baerer
+EPROM-dækningen); `mame/roms/` er gitignored og kan slettes. `roms/MANIFEST.md` er
+GENERERET (`compare_roms.py manifest --skriv`) — haandskrevne checksum-tabeller driver
+(det gjorde de: `ROB614-613` mod virkelighedens `ROB614-ROB613`). Vaerktoejer falder
+tilbage til arkivet via `locate()` (verificeret med RC7XX_ROOT-falsk rod). `hent`
+downloader manglende filer og skriver kun naar crc32+sha1 stemmer. `rod398-test` er IKKE
+arkiveret (ingen ekstern kilde, dus kan `hent` heller ikke genskabe det).
+
 ## Slægtskab [V]
 
 * 1-5.1 vs 2-5.1: **5 byte** (fil 0x0001 `1e`->`5e`; 0x3D53-0x3D59 fire 16-bit

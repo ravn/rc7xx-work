@@ -40,8 +40,17 @@ ER netop det billede, `rc759_bootloader_v2.1.asm` er dissekteret fra**. Ingen af
 de øvrige PROM'e er identiske med det; alle seks billeder har indbyrdes
 forskellig SHA1. RC750 v6.0's SHA1 er nu også målt:
 `79bcb71f1ef56fd5b7ee0c89d62665a240d63248` (var ukendt i registeret).
-Oraklet er `compare_roms.py provenans`, som sammenligner de to kopier byte for
-byte og bevidst melder `KUN ÉN KOPY (ej provenstjek)` når filnavnene er ens.
+Oraklet er `compare_roms.py provenans`, som sammenligner MAME-kopien med arkiv-kopien
+byte for byte og bevidst melder `KUN ÉN KOPY` frem for `IDENTISK`, når der kun findes
+én fysisk fil (par-tjekket ville være cirkulært) — så checkses den ene kopi mod
+registerets SHA1 i stedet.
+
+**Arkiv [V]**: downloadene er commitet under `roms/` med rc700.dk's egne filnavne
+(5 × 32 KB), så corpus'et følger git og ikke afhænger af det gitignored `mame/roms/`.
+`roms/MANIFEST.md` er genereret fra registret (`compare_roms.py manifest --skriv`), og
+alle værktøjer falder tilbage til arkivet, når MAME-træet mangler (verificeret med en
+falsk workspacerod, `RC7XX_ROOT`). `compare_roms.py hent` downloader manglende filer og
+verificerer crc32+sha1 før skriv.
 
 **Advarsel om `rod398-test`** [V]: billedet er 16 KB, ikke 32 KB. ethvert
 sammenligningsudtryk, der skiver på et interval over 0x4000, får en TOM skive.

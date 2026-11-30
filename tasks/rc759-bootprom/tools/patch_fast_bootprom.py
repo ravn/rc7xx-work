@@ -17,7 +17,8 @@ import os
 import sys
 import zlib
 
-SRC_ROM = "mame/roms/rc759/rc759-1-2.1.rom"
+SRC_ROMS = ["mame/roms/rc759/rc759-1-2.1.rom",                       # MAME's kopi
+            "tasks/rc759-bootprom/roms/RC759-ROM-v1-2.1_ROA956-ROA955.rom"]  # arkiv
 DST_ROM = "mame/roms/rc759/rc759-fast.rom"
 
 PATCHES = [
@@ -29,11 +30,12 @@ PATCHES = [
 ]
 
 def main():
-    if not os.path.exists(SRC_ROM):
-        print(f"ERROR: Source ROM not found: {SRC_ROM}", file=sys.stderr)
+    src = next((p for p in SRC_ROMS if os.path.exists(p)), None)
+    if src is None:
+        print(f"ERROR: Source ROM not found, prøvde: {SRC_ROMS}", file=sys.stderr)
         sys.exit(1)
 
-    with open(SRC_ROM, "rb") as f:
+    with open(src, "rb") as f:
         data = bytearray(f.read())
 
     if len(data) != 32768:

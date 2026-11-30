@@ -2178,3 +2178,21 @@ Konsekvens: nyt underkommando `compare_roms.py provenans` (MAME-kopi mod downloa
 byte for byte; `KUN ÉN KOPY (ej provenstjek)` når filnavnene er ens, sa paastanden
 aldrig bliver cirkulaer — negativ kontrol: oedlagt fil -> "AFVIGER 1 byte", manglende
 download -> "DOWNLOAD MANGLER", exit 1). RC750 v6.0 SHA1 maalt og indsat i registeret.
+
+## 2026-11-30 (fortsat): ROM'erne i projektet
+
+> "gem de hentede prommer i projektet"
+
+De fem rc700.dk-downloadene er commitet i `tasks/rc759-bootprom/roms/` med rc700.dk's
+egne filnavn (5 x 32 KB = 160 KB) — MAME-traenet er gitignored og kan slettes uden at
+corpus'et forsvinder. Nyt: `compare_roms.py hent` (downloader manglende filer, skriver
+kun naar crc32+sha1 stemmer, via `.part` + `os.replace`) og `manifest --skriv`
+(generator for `roms/MANIFEST.md`). `locate()` faelder tilbage til arkivet, sa alle
+underkommandoer virker paa en frisk clone (verificeret med RC7XX_ROOT-falsk rod);
+`provenans` skiller nu paa MAME-kopi og arkiv-kopi og checker SHA1 mod registeret i
+BEGGE tilfaelde (foer blev SHA1 kun tjekt naar der var to kopier). Systemisk rettelse:
+en haandskrevet checksum-tabel i MANIFEST drev med det samme (`ROB614-613` mod
+virkelighedens `ROB614-ROB613`) — tabellen er derfor genereret, ikke skrevet.
+Negativ-kontroller: flippet byte i arkivet -> `AFVIGER 1 byte` + `AFVIGER <sha>` +
+FEJL (1); afvist download (forkert indhold / halveret laengde / rodet halvdel) ->
+AFVIST, ingen fil paa disk; rigtig download fra rc700.dk -> HENTET (verificeret).

@@ -1020,6 +1020,7 @@ def main():
     lines.append("; ============================================================================")
     lines.append("; REGNECENTRALEN RC759 PICCOLINE BOOT PROM VERSION 2.1 (32 KB)")
     lines.append("; Binary: mame/roms/rc759/rc759-1-2.1.rom (CRC32: 3a777d56, SHA1: a8592d61...)")
+    lines.append(";         commitet arkiv-kopi (rc700.dk's filnavn): tasks/rc759-bootprom/roms/")
     lines.append("; EPROM: ROA955 (Low Byte) + ROA956 (High Byte) interleaved")
     lines.append(";")
     lines.append("; MEMORY ARCHITECTURE:")

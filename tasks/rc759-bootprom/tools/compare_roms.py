@@ -13,16 +13,25 @@ Kør fra workspace-roden:
     python3 tasks/rc759-bootprom/tools/compare_roms.py strings rc759-2-4.0 --min 6
     python3 tasks/rc759-bootprom/tools/compare_roms.py regions
     python3 tasks/rc759-bootprom/tools/compare_roms.py provenans
+    python3 tasks/rc759-bootprom/tools/compare_roms.py hent
+    python3 tasks/rc759-bootprom/tools/compare_roms.py manifest
 
 'regions' tager de haendtverificerede v2.1-regioner (reference_piccoline_bootprom.md)
 og genfinder dem pr. indhold i alle andre PROM'e, uanset offset — den hurtigste
 vej til at symbolisere en ukendt PROM, og en konsistens-orakel for klassifikatoren.
 
-'provenans' sammenligner MAME-kopien med den genhentede rc700.dk-download byte for
+'provenans' sammenligner MAME-kopien med den commiterede rc700.dk-arkivkopi byte for
 byte og besvarer dermed 'er den PROM vi dissekerede, ogsa den rc700.dk udgiver?'.
+Naar der kun findes EN fysisk kopi, meldes bevidst 'KUN ÉN KOPY' (par-tjekket ville
+vaere cirkulaert) og filen checkes alene mod registerets SHA1.
 
-ROM-filerne er IKKE i git (mame/roms/ er gitignored); tabellen nedenfor er den
-durable reference: fil, kilde-URL og forventet checksum, sa de kan genskabes.
+'hent' downloader de manglende PROM'e fra rc700.dk ned i roms/arkivet og verificerer
+crc32+sha1 foer filen laegges pa disk. 'manifest' udskriver arkivets indhold; med
+--skriv skriver det roms/MANIFEST.md, saa tabellen er genereret og ikke kan drive.
+
+ROM-filerne ligger i git under tasks/rc759-bootprom/roms/ (arkivet, med rc700.dk's
+egne filnavne); mame/roms/ er gitignored. ROMS-tabellen nedenfor er den ene sande
+kilde for filnavn, kilde-URL og forventet checksum.
 """
 
 import os
@@ -79,7 +88,7 @@ ROMS = {
     },
     "rc750-6.0": {
         "file": "RC750_ROM_v6.0-ROE114-ROE115.rom",
-        "dirs": ["scratch/tmp/romdl", "mame/roms/rc750", "mame/roms/rc759"],
+        "dirs": ["mame/roms/rc750", "mame/roms/rc759"],
         "size": 32768,
         "crc": 0x32D220C0,
         "sha1": "79bcb71f1ef56fd5b7ee0c89d62665a240d63248",
@@ -103,6 +112,14 @@ ROMS = {
 }
 
 
+# Arkivet er den commiterede samling af rc700.dk-downloadene, gemt med DERES
+# oprindelige (anderledes) filnavn. Det holdes adskilt fra entry["dirs"] (MAME's
+# navne), sa 'provenans' kan sammenligne to fysiske kopier i stedet for en fil med
+# sig selv. Checksums styres entydigt af ROMS; 'hent' verifikation tjekker crc+sha1.
+ARCHIVE_DIR = "tasks/rc759-bootprom/roms"
+DOWNLOAD_DIRS = [ARCHIVE_DIR, "scratch/tmp/romdl"]
+
+
 def workspace_root():
     # Workspaceroden er 3 niveau over tools/ (tasks/rc759-bootprom/tools). Den
     # udledes fra filplaceringen, så værktøjerne kan køre fra enhver cwd; RC7XX_ROOT
@@ -117,12 +134,42 @@ def workspace_root():
     return os.getcwd()
 
 
-def locate(entry):
-    for d in entry["dirs"]:
-        p = os.path.join(workspace_root(), d, entry["file"])
+def url_base(entry):
+    """rc700.dk'ens eget filnavn (URL-basenavnet), fx
+    'RC759-ROM-v1-2.1_ROA956-ROA955.rom' — anderledes end MAME-navnet."""
+    src = entry.get("source")
+    return src.rsplit("/", 1)[-1] if src else None
+
+
+def locate_in(dirs, name):
+    for d in dirs:
+        p = os.path.join(workspace_root(), d, name)
         if os.path.isfile(p):
             return p
     return None
+
+
+def locate_mame(entry):
+    """Den kopi MAME bruger (entry['file'] i mame/roms/...)."""
+    return locate_in(entry["dirs"], entry["file"])
+
+
+def locate_download(entry):
+    """Arkiv-kopien: rc700.dk-downloaden med sit oprindelige filnavn.
+
+    Findes i tasks/rc759-bootprom/roms/ (committet); scratch/tmp/romdl/ søges ogsaa
+    af historiske aarsager. Eksempel: rc759-1-2.1 har MAME-navnet 'rc759-1-2.1.rom'
+    og arkiv-navnet 'RC759-ROM-v1-2.1_ROA956-ROA955.rom' — to fysiske filer, derfor
+    kan 'provenans' sammenligne dem som uafhaengige kopier."""
+    base = url_base(entry)
+    return locate_in(DOWNLOAD_DIRS, base) if base else None
+
+
+def locate(entry):
+    # MAME-kopien foretraekkes (det er den, MAME booter med); ellers bruges
+    # arkiv-kopien, sa alle underkommandoer ogsaa virker paa en frisk clone uden
+    # mame/roms/. Indholdet er det samme (crc32+sha1 haandhaeves i load()).
+    return locate_mame(entry) or locate_download(entry)
 
 
 def load(key):
@@ -158,70 +205,177 @@ def cmd_ident():
         print(f"  {'':14s} {e['note']}")
 
 
-# Download-mappen holder de filer der er hentet fra rc700.dk med deres oprindelige
-# (anderledes) filnavn. Den holdes adskilt fra entry["dirs"], sa 'provenans' kan
-# sammenligne to uafhaengige kopier i stedet for en fil med sig selv.
-DOWNLOAD_DIRS = ["scratch/tmp/romdl"]
+def cmd_provenans():
+    """Byte-sammenligning: MAME-kopi mod commiteret rc700.dk-arkivkopi, pr. PROM.
+
+    'IDENTISK' kraever TO fysiske filer; med kun én meldes 'KUN ÉN KOPY' og filen
+    checkes alene mod registerets haendtverificerede SHA1 (cirkularitets-vagt)."""
+    print(f"{'nøgle':14s} {'par-sammenligning':24s} {'SHA1 mod register':20s} kopier")
+    fejl = 0
+    for k, e in ROMS.items():
+        kopier = []
+        for p in (locate_mame(e), locate_download(e) if e.get("source") else None):
+            if p and not any(os.path.samefile(p, q) for q in kopier):
+                kopier.append(p)
+        if not e.get("source"):
+            par = "INGEN EKSTERN KILDE"
+        elif len(kopier) < 2:
+            par = "KUN ÉN KOPY"
+        else:
+            a, b = open(kopier[0], "rb").read(), open(kopier[1], "rb").read()
+            # Laengden tjekkes FOER zip(): to ulange skiver giver 0 diff i det
+            # mindste, hvilket ville vaere en vakuum-sandhed (se memory-klassifikator).
+            if len(a) != len(b):
+                par = f"STOERRELSE {len(a)} vs {len(b)}"
+            else:
+                ndiff = sum(1 for x, y in zip(a, b) if x != y)
+                par = "IDENTISK" if ndiff == 0 else f"AFVIGER {ndiff} byte"
+        # SHA1-traaden er det eneste reelle bevis naar der kun findes én kopi, og
+        # fanger tillige to indbyrdes enige kopier der begge er forkerte.
+        shas = [hashlib.sha1(open(p, "rb").read()).hexdigest() for p in kopier]
+        if not kopier:
+            # 'hent' kan ikke redde en PROM uden ekstern kilde (rod398-test lever
+            # alene i mame/roms/). Manglen skal ses, men den er ingen provenans-fejl.
+            reg = "MANGLER (internt artefakt)" if not e.get("source") else "MANGLER FIL"
+        elif not e.get("sha1"):
+            reg = "IKKE I REGISTERET"
+        elif all(s == e["sha1"] for s in shas):
+            reg = f"OK {shas[0][:12]}"
+        else:
+            reg = "AFVIGER " + ",".join(s[:12] for s in shas if s != e["sha1"])
+        intern_mangler = (not kopier) and (not e.get("source"))
+        if not intern_mangler and not (
+                par in ("IDENTISK", "KUN ÉN KOPY", "INGEN EKSTERN KILDE")
+                and reg.startswith(("OK", "IKKE"))):
+            fejl += 1
+        rel = " + ".join(os.path.relpath(p, workspace_root()) for p in kopier) or "-"
+        print(f"{k:14s} {par:24s} {reg:20s} {rel}")
+    print(f"\nSAMLET: {'OK' if fejl == 0 else f'FEJL ({fejl})'}")
+    return 0 if fejl == 0 else 1
 
 
-def locate_download(entry):
-    """Finder den lokalt gemte rc700.dk-download (opkaldt efter URL-basenavnet).
-
-    Eksempel: rc759-1-2.1 -> entry['file'] = 'rc759-1-2.1.rom' i mame/roms/rc759,
-    mens download'en hedder 'RC759-ROM-v1-2.1_ROA956-ROA955.rom' i scratch/tmp/romdl.
-    De to er forskellige filer paa disken og sammenlignes derfor som sa'danne."""
-    if not entry.get("source"):
-        return None
-    base = entry["source"].rsplit("/", 1)[-1]
-    for d in entry["dirs"] + DOWNLOAD_DIRS:
-        p = os.path.join(workspace_root(), d, base)
-        if os.path.isfile(p):
-            return p
+def verify_entry(data, e):
+    """Returnerer None hvis data matcher registeret, ellers en fejlbesked."""
+    if len(data) != e["size"]:
+        return f"stoerrelse {len(data)} != {e['size']}"
+    crc = zlib.crc32(data) & 0xFFFFFFFF
+    if crc != e["crc"]:
+        return f"crc32 {crc:08x} != {e['crc']:08x}"
+    sha = hashlib.sha1(data).hexdigest()
+    if e.get("sha1") and sha != e["sha1"]:
+        return f"sha1 {sha[:12]} != {e['sha1'][:12]}"
     return None
 
 
-def cmd_provenans():
-    """Byte-sammenligning: MAME-kopi mod rc700.dk-download, pr. PROM med ekstern kilde."""
-    print(f"{'nøgle':14s} {'afgørelse':34s} download")
+def cmd_hent():
+    """Henter manglende PROM'e fra rc700.dk ned i arkivet, crc+sha1-verificeret.
+
+    Der skrives kun paa disk naar checksums stemmer — en beskadiget download
+    efterlader altså ingen fil. Eksisterende arkivfiler gen-tjekkes (ikke gen-hentet)."""
+    import urllib.request
     fejl = 0
     for k, e in ROMS.items():
         if not e.get("source"):
-            print(f"{k:14s} {'INGEN EKSTERN KILDE':34s} -")
+            print(f"{k:14s} {'INGEN EKSTERN KILDE':26s} -")
             continue
-        prim, dl = locate(e), locate_download(e)
-        if prim and dl and os.path.samefile(prim, dl):
-            # entry['file'] er identisk med URL-basenavnet (rc750-6.0): der findes
-            # kun EN kopi paa disken, sa 'IDENTISK' vaere en cirkulaer paastand.
-            print(f"{k:14s} {'KUN ÉN KOPY (ej provenstjek)':34s} "
-                  f"{os.path.relpath(dl, workspace_root())}")
+        target = os.path.join(workspace_root(), ARCHIVE_DIR, url_base(e))
+        if os.path.isfile(target):
+            bad = verify_entry(open(target, "rb").read(), e)
+            print(f"{k:14s} {'ALLEREDE TIL STEDSE' if not bad else 'ARKIV FEJLER':26s} "
+                  f"{os.path.relpath(target, workspace_root())}"
+                  + (f"  {bad}" if bad else ""))
+            fejl += bool(bad)
             continue
-        if not prim:
-            print(f"{k:14s} {'PRIMAR FIL MANGLER':34s} {dl or '-'}")
+        try:
+            with urllib.request.urlopen(e["source"], timeout=60) as r:
+                data = r.read()
+        except Exception as ex:
+            print(f"{k:14s} {'DOWNLOAD FEJLEDE':26s} {e['source']}  {ex}")
             fejl += 1
             continue
-        if not dl:
-            print(f"{k:14s} {'DOWNLOAD MANGLER':34s} hent: {e['source']}")
+        bad = verify_entry(data, e)
+        if bad:
+            print(f"{k:14s} {'DOWNLOAD FORKASTET':26s} {e['source']}  {bad}")
             fejl += 1
             continue
-        a, b = open(prim, "rb").read(), open(dl, "rb").read()
-        # Laengden tjekkes FOERT: zip() over to ulange skiver giver 0 diff i det
-        # mindste og ville dermed vaere en vakuum-sandhed (se memory om klassifikatorer).
-        if len(a) != len(b):
-            dom = f"STOERRELSE {len(a)} vs {len(b)}"
-            fejl += 1
-        else:
-            ndiff = sum(1 for x, y in zip(a, b) if x != y)
-            dom = "IDENTISK" if ndiff == 0 else f"AFVIGER {ndiff} byte"
-            fejl += (ndiff != 0)
-        # SHA1-traaden fanger det tilfaelde at de to kopier er enige med hinanden
-        # men begge afviger fra registerets haendtverificerede vaerdi.
-        sha = hashlib.sha1(b).hexdigest()
-        if e.get("sha1") and sha != e["sha1"]:
-            dom += f" (SHA1 != register: {sha[:12]})"
-            fejl += 1
-        print(f"{k:14s} {dom:34s} {os.path.relpath(dl, workspace_root())}")
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        # Skriver via midlertidig fil: en halvgent fil skal aldrig ligne et arkiv.
+        tmp = target + ".part"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, target)
+        print(f"{k:14s} {'HENTET (verificeret)':26s} {os.path.relpath(target, workspace_root())}")
     print(f"\nSAMLET: {'OK' if fejl == 0 else f'FEJL ({fejl})'}")
     return 0 if fejl == 0 else 1
+
+
+MANIFEST_PROSE = """# ROM-arkiv: rc700.dk's PROM-billeder (commiteret)
+
+De fem PROM-billeder rc700.dk udgiver for RC759/RC750, gemt **med deres oprindelige
+filnavn** — det er navnene, der baerer proveniens (EPROM-stempeldækningen staar i filnavnet).
+`mame/roms/` er gitignored; dette arkiv er derfor den durable kopi, og alle vaerktoejer i
+`../tools/` falder tilbage til det, hvis MAME-traenet ikke findes.
+
+Hentet fra rc700.dk pr. **2026-11-30**. Indholdet er byte-identisk med filerne i
+`mame/roms/rc759/`, dvs. ogsaa med det billede `rc759_bootloader_v2.1.asm` er dissekeret
+fra (`RC759-ROM-v1-2.1_ROA956-ROA955.rom`). Detaljerne staar i `../reference_rom_variants.md`.
+
+## Indhold
+
+Tabellen er genereret fra `ROMS`-registret — den kan ikke drive, fordi filen skrives af:
+
+    python3 ../tools/compare_roms.py manifest --skriv
+
+"""
+
+MANIFEST_EFTER = """
+## Verificér og genskab
+
+    python3 ../tools/compare_roms.py ident        # crc32+sha1 for alle 6 noegler
+    python3 ../tools/compare_roms.py provenans    # MAME-kopi mod arkiv-kopi, byte for byte
+    python3 ../tools/compare_roms.py hent         # downloader manglende filer, verificerer foer skriv
+
+`hent` skriver kun paa disk, naar crc32 og sha1 stemmer med registeret (via midlertidig
+fil + `os.replace`), saa en oedlagt download aldrig efterlader en "arkivfil". `provenans`
+melder bevidst `KUN ÉN KOPY` frem for `IDENTISK`, naar der kun findes én fysisk fil —
+par-sammenligningen ville ellers vaere cirkulaer; i det tilfaelde er det kun SHA1 mod
+registeret, der er et reelt bevis.
+
+## Ikke i arkivet
+
+`rc759-test.rom` (16 KB, noegle `rod398-test`) er **ikke** committet: det har ingen ekstern
+kilde paa rc700.dk, saa dets herkomst er uverificeret, og `hent` kan alligevel ikke genskabe
+det. Det ligger kun i `mame/roms/rc759/`.
+"""
+
+
+def manifest_lines():
+    """Samlet indhold af roms/MANIFEST.md. Genereret — haandskrevne tabeller driver."""
+    out = MANIFEST_PROSE.rstrip("\n").split("\n")
+    out += ["| fil (rc700.dk's navn) | stoerrelse | crc32 | sha1 | EPROM-par |",
+            "|---|---|---|---|---|"]
+    for k, e in ROMS.items():
+        if not e.get("source"):
+            continue
+        mangler = "" if locate_download(e) else " **[MANGLER]**"
+        out.append(f"| `{url_base(e)}` | {e['size']} | {e['crc']:08x} | `{e['sha1']}` | "
+                   f"{e['eprom']} (noegle `{k}`){mangler} |")
+    out += MANIFEST_EFTER.split("\n")
+    return out
+
+
+def cmd_manifest(skriv=False):
+    """Udskriver (eller med --skriv: skriver) roms/MANIFEST.md fra ROMS."""
+    lines = manifest_lines()
+    if not skriv:
+        print("\n".join(lines).rstrip("\n"))
+        return 0
+    target = os.path.join(workspace_root(), ARCHIVE_DIR, "MANIFEST.md")
+    with open(target, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines).rstrip("\n") + "\n")
+    print(f"skrev {os.path.relpath(target, workspace_root())} "
+          f"({sum(1 for l in lines if l.startswith('| `'))} filer)")
+    return 0
 
 
 def cmd_matrix():
@@ -463,6 +617,10 @@ def main():
         cmd_ident()
     elif cmd == "provenans":
         sys.exit(cmd_provenans())
+    elif cmd == "hent":
+        sys.exit(cmd_hent())
+    elif cmd == "manifest":
+        sys.exit(cmd_manifest("--skriv" in args))
     elif cmd == "matrix":
         cmd_matrix()
     elif cmd == "diff" and len(args) >= 2:
