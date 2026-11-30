@@ -70,9 +70,14 @@ Eksempel `c/lsr-djnz.c:7` forventer `ld a,(bc)`; forken emitterer `ex de,hl` +
 **codegen-drift mod upstream-CHECK, ikke en kørselsfejl** — men uventet: de er
 hverken opdateret eller XFAIL'et, så lag 2 er rødt.
 
-CI fanger dem ikke: i `ravn/llvm-z80-codedensity` er sidste *completed* run
-2026-10-06, og 10 "Z80 tests"-runs har stået `queued` siden 2026-11-14
-(ingen tilgængelig runner). `check-z80` er for øjeblikket en død gate.
+CI fanger dem ikke: for workflowen **"Z80 tests"** (`check-z80`) i
+`ravn/llvm-z80-codedensity` er sidste *completed* run **2026-06-06**, og 11 runs
+står `queued` fra 2026-06-07 til 2026-11-14 (ingen tilgængelig runner).
+`check-z80` er altså en død gate har været det siden juni — ikke en ny tilstand.
+Bemærk pagineringfælden: `gh run list --limit 10` viser kun de nyeste queued runs
+og får det til at se ud som om køen startede 11-14; brug `--limit 100` og filtrér
+på `status`. (Sidste *completed* run på tværs af ALLE workflows var 2026-10-06,
+men det var "Copilot"/"Copilot cloud agent", ikke Z80 tests.)
 
 ## Kilder
 
