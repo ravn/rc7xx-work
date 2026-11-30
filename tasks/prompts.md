@@ -2158,3 +2158,23 @@ asm (0 diff-linjer). Regions-graenser i `compare_roms.py`/`disassemble_rom.py` e
 (PAL 01DDh-0B8Ch stride 11, NTSC 0B8Dh-2161h stride 15/29); derefter er 50 Hz-regionen 10/10 chunk
 identisk i familien, og 60 Hz-regionen afviger med kun **9 byte af 5589** ved -3 B forskydning —
 hele afvigelsen er post 6 / kode 07h, tom glyf i v2.1 men hul kasse i 1-5.1/2-4.0/2-5.1.
+
+## 2026-11-30 (fortsat): hvilke filer, hvad var nyt, og proveniens
+
+> "hvilke assembler filer skal jeg kigge på for at se hvad du har lavet?"
+> "var rc759_bootloader_v2.1.asm ikke allerede lavet?"
+> "var der nogen af bootprommerne på rc700.dk der modsvarer den disassemblerede bootprom?"
+
+Svar (verificeret): (1) fire artifikater — `rc759_bootloader_v2.1.asm` (asm-kilde,
+fontene er %include linje 449-456), de to `font_*.inc` (hvor byte-rettelserne sidder),
+og `variants/*.asm` (heks-listinger med klassifikator, IKKE kilde). (2) Brugeren havde
+ret: ASM-filen er fra **2026-11-22** (`dce6691` + 6 commits samme dag), begge .inc'er
+også; dagens eneste aendring der er 2 kommentarlinjer (`749bbaa`). (3) **Ja, præcis een**:
+rc700.dk's `RC759_ROM_v1-2.1_ROA956-ROA955.rom` er **byte-identisk** (SHA1 a8592d61…,
+crc 3a777d56) med `mame/roms/rc759/rc759-1-2.1.rom`, dvs. det billede ASM'er'en er
+dissekret fra. De oevrige RC759-billeder er ligeledes byte-identiske med MAME-kopierne
+(902dc5ce / f50afe5d / 23c4473c); alle seks PROM'e er indbyrdes forskellige.
+Konsekvens: nyt underkommando `compare_roms.py provenans` (MAME-kopi mod download,
+byte for byte; `KUN ÉN KOPY (ej provenstjek)` når filnavnene er ens, sa paastanden
+aldrig bliver cirkulaer — negativ kontrol: oedlagt fil -> "AFVIGER 1 byte", manglende
+download -> "DOWNLOAD MANGLER", exit 1). RC750 v6.0 SHA1 maalt og indsat i registeret.

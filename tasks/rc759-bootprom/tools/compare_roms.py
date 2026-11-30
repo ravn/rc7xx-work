@@ -12,10 +12,14 @@ Kør fra workspace-roden:
     python3 tasks/rc759-bootprom/tools/compare_roms.py diff rc759-1-5.1 rc759-2-5.1
     python3 tasks/rc759-bootprom/tools/compare_roms.py strings rc759-2-4.0 --min 6
     python3 tasks/rc759-bootprom/tools/compare_roms.py regions
+    python3 tasks/rc759-bootprom/tools/compare_roms.py provenans
 
 'regions' tager de haendtverificerede v2.1-regioner (reference_piccoline_bootprom.md)
 og genfinder dem pr. indhold i alle andre PROM'e, uanset offset — den hurtigste
 vej til at symbolisere en ukendt PROM, og en konsistens-orakel for klassifikatoren.
+
+'provenans' sammenligner MAME-kopien med den genhentede rc700.dk-download byte for
+byte og besvarer dermed 'er den PROM vi dissekerede, ogsa den rc700.dk udgiver?'.
 
 ROM-filerne er IKKE i git (mame/roms/ er gitignored); tabellen nedenfor er den
 durable reference: fil, kilde-URL og forventet checksum, sa de kan genskabes.
@@ -78,7 +82,7 @@ ROMS = {
         "dirs": ["scratch/tmp/romdl", "mame/roms/rc750", "mame/roms/rc759"],
         "size": 32768,
         "crc": 0x32D220C0,
-        "sha1": None,
+        "sha1": "79bcb71f1ef56fd5b7ee0c89d62665a240d63248",
         "eprom": "ROE114 + ROE115",
         "source": f"{SITE}/RC750_ROM_v6.0_ROE114-ROE115/files/RC750_ROM_v6.0-ROE114-ROE115.rom",
         "note": "RC750 ( forgænger); ikke i nogen MAME rom-definition",
@@ -152,6 +156,72 @@ def cmd_ident():
         print(f"  {k:14s} {e['eprom']}")
         print(f"  {'':14s} {e['source'] or '(lokalt MAME-artefakt)'}")
         print(f"  {'':14s} {e['note']}")
+
+
+# Download-mappen holder de filer der er hentet fra rc700.dk med deres oprindelige
+# (anderledes) filnavn. Den holdes adskilt fra entry["dirs"], sa 'provenans' kan
+# sammenligne to uafhaengige kopier i stedet for en fil med sig selv.
+DOWNLOAD_DIRS = ["scratch/tmp/romdl"]
+
+
+def locate_download(entry):
+    """Finder den lokalt gemte rc700.dk-download (opkaldt efter URL-basenavnet).
+
+    Eksempel: rc759-1-2.1 -> entry['file'] = 'rc759-1-2.1.rom' i mame/roms/rc759,
+    mens download'en hedder 'RC759-ROM-v1-2.1_ROA956-ROA955.rom' i scratch/tmp/romdl.
+    De to er forskellige filer paa disken og sammenlignes derfor som sa'danne."""
+    if not entry.get("source"):
+        return None
+    base = entry["source"].rsplit("/", 1)[-1]
+    for d in entry["dirs"] + DOWNLOAD_DIRS:
+        p = os.path.join(workspace_root(), d, base)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def cmd_provenans():
+    """Byte-sammenligning: MAME-kopi mod rc700.dk-download, pr. PROM med ekstern kilde."""
+    print(f"{'nøgle':14s} {'afgørelse':34s} download")
+    fejl = 0
+    for k, e in ROMS.items():
+        if not e.get("source"):
+            print(f"{k:14s} {'INGEN EKSTERN KILDE':34s} -")
+            continue
+        prim, dl = locate(e), locate_download(e)
+        if prim and dl and os.path.samefile(prim, dl):
+            # entry['file'] er identisk med URL-basenavnet (rc750-6.0): der findes
+            # kun EN kopi paa disken, sa 'IDENTISK' vaere en cirkulaer paastand.
+            print(f"{k:14s} {'KUN ÉN KOPY (ej provenstjek)':34s} "
+                  f"{os.path.relpath(dl, workspace_root())}")
+            continue
+        if not prim:
+            print(f"{k:14s} {'PRIMAR FIL MANGLER':34s} {dl or '-'}")
+            fejl += 1
+            continue
+        if not dl:
+            print(f"{k:14s} {'DOWNLOAD MANGLER':34s} hent: {e['source']}")
+            fejl += 1
+            continue
+        a, b = open(prim, "rb").read(), open(dl, "rb").read()
+        # Laengden tjekkes FOERT: zip() over to ulange skiver giver 0 diff i det
+        # mindste og ville dermed vaere en vakuum-sandhed (se memory om klassifikatorer).
+        if len(a) != len(b):
+            dom = f"STOERRELSE {len(a)} vs {len(b)}"
+            fejl += 1
+        else:
+            ndiff = sum(1 for x, y in zip(a, b) if x != y)
+            dom = "IDENTISK" if ndiff == 0 else f"AFVIGER {ndiff} byte"
+            fejl += (ndiff != 0)
+        # SHA1-traaden fanger det tilfaelde at de to kopier er enige med hinanden
+        # men begge afviger fra registerets haendtverificerede vaerdi.
+        sha = hashlib.sha1(b).hexdigest()
+        if e.get("sha1") and sha != e["sha1"]:
+            dom += f" (SHA1 != register: {sha[:12]})"
+            fejl += 1
+        print(f"{k:14s} {dom:34s} {os.path.relpath(dl, workspace_root())}")
+    print(f"\nSAMLET: {'OK' if fejl == 0 else f'FEJL ({fejl})'}")
+    return 0 if fejl == 0 else 1
 
 
 def cmd_matrix():
@@ -391,6 +461,8 @@ def main():
     args = sys.argv[2:]
     if cmd == "ident":
         cmd_ident()
+    elif cmd == "provenans":
+        sys.exit(cmd_provenans())
     elif cmd == "matrix":
         cmd_matrix()
     elif cmd == "diff" and len(args) >= 2:

@@ -18,6 +18,15 @@ Alt herunder er MÅLT med `tasks/rc759-bootprom/tools/compare_roms.py` og
 Filerne er i `mame/roms/` som er gitignored — registeret i `compare_roms.py`
 ROMS (inkl. hentestier) er den durable reference.
 
+**Provenans [V], genhentet og tjekt 2026-11-30**: alle fire RC759-billeder er
+**byte-identiske** med rc700.dk's filer (SHA1-par a8592d61 / 902dc5ce / f50afe5d /
+23c4473c). Alene **`RC759_ROM_v1-2.1_ROA956-ROA955`** svarer til den PROM der er
+dissekteret i `rc759_bootloader_v2.1.asm`; de fem oevrige billeder er alle
+indbyrdes forskellige. Orakel: `compare_roms.py provenans` (sammenligner MAME-
+kopi mod download byte for byte; melder bevidst `KUN ÉN KOPY (ej provenstjek)`
+naar filnavnene er ens, sa 'IDENTISK' aldrig blive cirkulaer). RC750 v6.0 SHA1
+nu maalt: 79bcb71f1ef56fd5b7ee0c89d62665a240d63248.
+
 ## Slægtskab [V]
 
 * 1-5.1 vs 2-5.1: **5 byte** (fil 0x0001 `1e`->`5e`; 0x3D53-0x3D59 fire 16-bit

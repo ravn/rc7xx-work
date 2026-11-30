@@ -32,6 +32,17 @@ Hentestier: `https://rc700.dk/software` under `RC759_ROM_v1-2.1_ROA956-ROA955/`,
 `RC759_ROM_v1-5.1_ROB612-ROB611/`, `RC759_ROM_v2-4.0_ROB553-ROB552/`,
 `RC759_ROM_v2-5.1_ROB614-ROB613/`, `RC750_ROM_v6.0_ROE114-ROE115/`.
 
+**Provenans [V], målt 2026-11-30**: alle fire RC759-billeder er genhentet fra
+rc700.dk og er **byte-identiske** med filerne i `mame/roms/rc759/` — parvis
+SHA1-tjek: `a8592d61…` (1-2.1), `902dc5ce…` (1-5.1), `f50afe5d…` (2-4.0),
+`23c4473c…` (2-5.1). Konsekvens: **rc700.dk's `RC759_ROM_v1-2.1_ROA956-ROA955`
+ER netop det billede, `rc759_bootloader_v2.1.asm` er dissekteret fra**. Ingen af
+de øvrige PROM'e er identiske med det; alle seks billeder har indbyrdes
+forskellig SHA1. RC750 v6.0's SHA1 er nu også målt:
+`79bcb71f1ef56fd5b7ee0c89d62665a240d63248` (var ukendt i registeret).
+Oraklet er `compare_roms.py provenans`, som sammenligner de to kopier byte for
+byte og bevidst melder `KUN ÉN KOPY (ej provenstjek)` når filnavnene er ens.
+
 **Advarsel om `rod398-test`** [V]: billedet er 16 KB, ikke 32 KB. ethvert
 sammenligningsudtryk, der skiver på et interval over 0x4000, får en TOM skive.
 Det fik regionværktøjet til at melde "0 byte afviger" for hele det øverste 16 KB
