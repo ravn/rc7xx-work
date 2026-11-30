@@ -53,6 +53,26 @@ følger generatoren og ROM-filen — ikke at disassemblyen er semantisk korrekt.
 Fast-boot-patch verificeret: præcis 8 bytes ændrer sig, ved de 4 dokumenterede
 offsets `3D39h`, `3D88h..3D8Bh`, `406Ch..406Dh`, `44F8h`.
 
+## ASM mod PROM: byte-eksakt, ikke byte-identisk (verificeret 2026-11-30, vaerktoj `tools/verify_asm_coverage.py`)
+
+* Spørgsmålet "er ASM byte-identisk med PROM" er galt stillet — ASM er tekst. Det målte
+  svar: **32739/32768 byte (99,91%) repræsenteret eksplicit, 0 afvigelser** mod den
+  CRC-tjekkede ROM **[V]**. Eneste hul: 29 byte @12C3h–12DFh (den ubenyttede 60 Hz-post,
+  som genereren springer over efter aftale).
+* Vaerktojet laeser fire byte-kilder: instruktions-/data-**byte-annotationer**,
+  **offset-annotationer** på DB/DW/DD/TIMES, **loebende** data uden annotation, og de to
+  font-.inc. Symbolske DW-indgange (`DW isr_default_trap, CODE_SEGMENT_BASE`) løses via
+  85 `EQU`-konstanter + 901 **etiket-adresser** fra dekodningens egne annotationer — det
+  gør IVT-prototypens 112 byte til et reelt enighedstjek, ikke et hul **[V]**.
+* **Faldgruber**: (1) `0B000h` er hex, ikke binær — `0b`-test foerst giver et falsk hul
+  på 2 byte. (2) Annotationer er segment-relative, men to haandskrevne DW-linjer ved
+  7F80h/7F84h bruger **absolut** ROM-offset; kun den in-range fortolkning er mulig.
+  (3) RAM_0000's `DB 0 ; [NNNNh]`-pladsholdere deler notation med ROM-offsets og skal
+  holdes uden for, ellers male RAM-pladsholdere som PROM-byte.
+* Negative kontroller koert (muterede kopier via `RC759_ASM=`): aendret literal -> 1
+  afvigelse @3D05h; flippet annotation-byte -> 1 afvigelse @3846h; slettet linje ->
+  daekning -2 B uden falsk alarm.
+
 ## HUL: MAME's "fast"-BIOSvalg er en no-op (verificeret 2026-11-30)
 
 `rc759.cpp` ROM_START definerer 5 BIOS-serier, men slot 0 er:

@@ -180,6 +180,10 @@ staal ved post 4, saa postgroendigheden er storre end 14. [G]
   12E0h–2161h) og kravler tillige at ingen byte står uden for dem. Seneste kørsel:
   **alle tre segmenter IDENTISK, 0 byte udenfor**. Kommentarer kan lyve; det kan
   denne check ikke.
+* `tools/verify_asm_coverage.py` er den **uafhængige oracle for hele ASM'ens**
+  byte-indhold: den genopbygger PROM-billedet fra ASM'alene og sammenligner med ROM
+  (se §3.2). Kører med `--detalje` for alle huller/symboler og med `RC759_ASM=` til at
+  måle på muterede kopier (negative kontroller).
 
 `tools/disassemble_bootrom.py` (genereren) er rettet efter målingerne: 50 Hz-
 filen stopper nu ved 0B8Dh (den stjaael ikke laengere 60 Hz-tabellen), 60 Hz-filen
@@ -200,6 +204,51 @@ slaegten en hul kasse (`7E 42 42 42 42 42 42 42 7E`). Styrtegnspaefikset (29 pos
 reel **maskinbestemt forskel i chargen**, ikke en anden tabelstruktur, og det er den
 eneste grund til at `compare_roms.py regions` melder "21/22 chunk genfundet" for
 NTSC-regionen. 50 Hz-regionen er 10/10 chunk identisk i PAL-slaegten.
+
+### 3.2 Er `rc759_bootloader_v2.1.asm` byte-eksakt med PROM? (maalt 2026-11-30, vaerktoj: `tools/verify_asm_coverage.py`)
+
+Spørgsmålet "er ASM byte-identisk med PROM" kan ikke besvares som stillet: ASM er en
+**tekstfil** (10102 linjer) og kan aldrig være byte-identisk med et binariae. Den
+meningsfulde påstand er **daækning + troenhed**, og den er målt:
+
+| Målt | Værdi |
+|---|---|
+| ROM-byte repræsenteret af en eksplicit værdi i ASM/.inc | **32739 / 32768 = 99,91%** |
+| Dækkede byte der **ikke** er PROM's byte | **0** |
+| Hul | **29 byte @12C3h–12DFh** — den ubenyttede 60 Hz-post, som genereren springer over efter aftale (dokumenteret i `.inc`-hovedet) |
+
+Byte-kilderne tællers adskilt: 7129 linjer med byte-annotation (`; [IP: BA 76 00]`),
+372 med offset-annotation (`DB ... ; [01DAh]`), 510 uden annotation (placeret løbende),
+1 `ALIGN 16, DB 0FFh`, samt de to font-.inc på deres opmålte intervaller.
+
+**Symbolske indgange er også verificeret.** IVT-prototypen og vektor-tabellerne står som
+`DW isr_default_trap, CODE_SEGMENT_BASE`. Vaerktojet opbygger derfor to tabeller fra
+ASM'alene — 85 `EQU`-konstanter (udtrykket evalueres med en afsnævert AST-mapper, kun
+heltal/navne/`+ - * & | ^ ~ << >>`) og 901 **etiket-adresser** fra dekodningens egne
+byte-annotationer — og kan derpå læse symbolske DW-indgange som byte. Dermed er IVT's
+112 byte (2248h–22B7h) ikke blot "til stede" men **enighedstjekket**: hver peger
+indeholder netop IP for den rutin, dekodningen siger navnet hører til **[V]**.
+
+**To fund i ASM's egen notation** (ikke i PROM):
+* To haandskrevne `DW`-linjer ved 7F80h/7F84h anfører **absolut** ROM-offset
+  (`; [7F80h]`), hvor genererens konvention er segment-relativt (`[IP: ...]`). Begge
+  fortolkninger kan ikke gælde samtidig; kun den der rammer inden for billedet er mulig,
+  og PROM-sammenligningen er den endelige dommer.
+* `0B000h`-klassen: en hex-literal der begynder med `0b` skal laeses som hex **foer**
+  `0b`-binaert, ellers forsvinder 2 byte som et falsk hul. Raekkefoelgen er laast i
+  `num_value()` med kommentar.
+
+**Negative kontroller (koert paa muterede kopier via `RC759_ASM=`):** aendret
+hex-literal `0B000h -> 0B001h` giver `byte-afvigelser mod PROM: 1 (3D05h)`; flippet byte
+i en instruktions-annotation (`BA 76 00 -> BA 76 01`) giver `1 (3846h)`; slettet data-linje
+giver daækning −2 byte **uden** falsk afvigelse. Vaerktojet exit'er 1 kun ved afvigelser,
+sa hulle er synlige men ikke faejl. Positive kontroller indbygget: reset-vektor+SCP
+(7FF0h–7FFFh), 50 Hz-font via .inc, foerste 256 B kode, POST-strenge og IVT-prototypen —
+alle 100% daekket og rigtige.
+
+Bemaerk forskellen til paastanden om **regenerering** laengere oppe (0 diff-linjer mod
+den haandverificerede ASM): den måler generator-overensstemmelse, ikke ROM-troenhed. Denne
+§3.2 er den eneste check der måler ASM mod **PROM-indhold**.
 
 ---
 

@@ -2212,3 +2212,17 @@ rc750 7,1% / 3,8%. Vaerktojet udskriver sin egen positive kontrol (TJEK-50Hz = 3
 — faelles kode findes ved 64 B (17 vinduer ~1 KB), kun intet ved 256 B. Praktisk
 konklusion: spørgsmålet er galt stillet, familien er ét arbejde (5 byte imellem), men
 v2.1's ASM overfoerer ikke paa den.
+
+> "er rc759_bootloader_v2.1.asm byteidentisk med prommen?"
+
+Svar: **nej — og det kan en tekstfil ikke** — men den er **byte-eksakt for alt hvad
+den udtrykker**: nyt vaerktoj `tools/verify_asm_coverage.py` rekonstruerer PROM-billedet
+fra ASM'alene (byte-annotationer, offset-annotationer, loebende data, `ALIGN`, de to
+font-.inc, samt EQU- og etiket-adresser til symbolske DW-indgange) og sammenligner med
+den CRC-tjekkede ROM. **32739/32768 byte = 99,91% daekket, 0 byte-afvigelser.** Eneste
+hul: 29 byte @12C3h-12DFh, den ubenyttede 60 Hz-post som genereren springer over efter
+aftale. Negative kontroller (muterede kopier): aendret hex-literal -> 1 afvigelse
+@3D05h; flippet byte i instruktions-annotation -> 1 afvigelse @3846h; slettet linje ->
+daækning -2 B uden falsk alarm. Faldgruber fundet undervejs: `0B000h` skal laeses som
+hex foer `0b`-binaert (ellers meldes 2 byte som hul), og to haandskrevne DW-linjer ved
+7F80h/7F84h bryder genererens konvention og anfoerer ABSOLUT ROM-offset.
