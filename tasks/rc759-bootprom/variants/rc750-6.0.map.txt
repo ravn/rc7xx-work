@@ -1,0 +1,35 @@
+rc750-6.0: nåede 15832/17941 instruktionsoffset
+
+dom       rækker    bytes
+KODE          62    19360
+DATA          27     6000
+TOM            1     5808
+UKLAR         55     1600
+
+Største UKLAR-rækker (hånd-kandidater):
+  08B0h-092Fh    128 B  fysisk F88B0h  MOV=11% CTRL=0% DB=0% 1B=0% sjelden=0% FF=0% top=17% dist=58% ascii=15% memMOV=50% avgL=2.7 R=0% n=18
+  5CE0h-5D2Fh     80 B  fysisk FDCE0h  MOV=37% CTRL=5% DB=0% 1B=42% sjelden=0% FF=0% top=19% dist=60% ascii=33% memMOV=100% avgL=2.4 R=0% n=19
+  1790h-17CFh     64 B  fysisk F9790h  MOV=41% CTRL=0% DB=0% 1B=18% sjelden=0% FF=2% top=17% dist=75% ascii=10% memMOV=11% avgL=2.3 R=0% n=22
+  1C80h-1CBFh     64 B  fysisk F9C80h  MOV=18% CTRL=0% DB=0% 1B=18% sjelden=0% FF=6% top=12% dist=60% ascii=19% memMOV=0% avgL=2.1 R=0% n=22
+  1E10h-1E4Fh     64 B  fysisk F9E10h  MOV=71% CTRL=0% DB=0% 1B=6% sjelden=0% FF=2% top=17% dist=52% ascii=19% memMOV=25% avgL=2.8 R=0% n=17
+  1E60h-1E9Fh     64 B  fysisk F9E60h  MOV=45% CTRL=0% DB=0% 1B=35% sjelden=0% FF=0% top=17% dist=42% ascii=52% memMOV=78% avgL=2.5 R=0% n=20
+  0580h-05AFh     48 B  fysisk F8580h  MOV=7% CTRL=0% DB=3% 1B=60% sjelden=0% FF=0% top=21% dist=48% ascii=46% memMOV=50% avgL=1.6 R=0% n=30
+  0EF0h-0F1Fh     48 B  fysisk F8EF0h  MOV=3% CTRL=0% DB=0% 1B=76% sjelden=0% FF=0% top=17% dist=50% ascii=71% memMOV=100% avgL=1.4 R=0% n=34
+  29D0h-29FFh     48 B  fysisk FA9D0h  MOV=29% CTRL=7% DB=0% 1B=64% sjelden=0% FF=0% top=17% dist=62% ascii=40% memMOV=62% avgL=1.7 R=0% n=28
+  5080h-50AFh     48 B  fysisk FD080h  MOV=0% CTRL=0% DB=0% 1B=57% sjelden=0% FF=4% top=8% dist=65% ascii=44% memMOV=0% avgL=1.7 R=0% n=28
+  5900h-592Fh     48 B  fysisk FD900h  MOV=33% CTRL=4% DB=0% 1B=41% sjelden=0% FF=0% top=12% dist=52% ascii=15% memMOV=11% avgL=1.9 R=0% n=27
+  1750h-176Fh     32 B  fysisk F9750h  MOV=55% CTRL=0% DB=0% 1B=20% sjelden=0% FF=2% top=21% dist=69% ascii=21% memMOV=18% avgL=2.4 R=0% n=20
+
+Største DATA-rækker (bekræft: tabeller/font, ikke kode):
+  1010h-161Fh   1552 B  fysisk F9010h  MOV=0% CTRL=0% DB=0% 1B=22% sjelden=0% FF=4% top=69% dist=21% ascii=23% memMOV=0% avgL=1.8 R=0% n=27
+  0930h-0EEFh   1472 B  fysisk F8930h  MOV=0% CTRL=0% DB=0% 1B=18% sjelden=0% FF=0% top=21% dist=69% ascii=27% memMOV=0% avgL=2.2 R=0% n=22
+  0020h-038Fh    880 B  fysisk F8020h  MOV=0% CTRL=0% DB=16% 1B=28% sjelden=0% FF=12% top=29% dist=44% ascii=25% memMOV=0% avgL=1.9 R=0% n=25
+  05B0h-08AFh    768 B  fysisk F85B0h  MOV=0% CTRL=0% DB=4% 1B=30% sjelden=0% FF=0% top=17% dist=40% ascii=85% memMOV=0% avgL=2.1 R=0% n=23
+  03C0h-057Fh    448 B  fysisk F83C0h  MOV=0% CTRL=0% DB=18% 1B=23% sjelden=0% FF=4% top=35% dist=27% ascii=21% memMOV=0% avgL=2.0 R=0% n=22
+  0F20h-0FFFh    224 B  fysisk F8F20h  MOV=0% CTRL=0% DB=0% 1B=27% sjelden=0% FF=0% top=69% dist=23% ascii=92% memMOV=0% avgL=1.9 R=0% n=26
+  5010h-507Fh    112 B  fysisk FD010h  MOV=4% CTRL=4% DB=0% 1B=63% sjelden=4% FF=4% top=12% dist=60% ascii=83% memMOV=0% avgL=1.7 R=0% n=27
+  16F0h-174Fh     96 B  fysisk F96F0h  MOV=43% CTRL=0% DB=0% 1B=29% sjelden=0% FF=4% top=15% dist=50% ascii=10% memMOV=0% avgL=2.3 R=0% n=21
+  1680h-16AFh     48 B  fysisk F9680h  MOV=54% CTRL=0% DB=0% 1B=29% sjelden=0% FF=4% top=17% dist=46% ascii=8% memMOV=0% avgL=2.0 R=29% n=24
+  1FD0h-1FFFh     48 B  fysisk F9FD0h  MOV=40% CTRL=0% DB=0% 1B=0% sjelden=0% FF=0% top=21% dist=46% ascii=25% memMOV=0% avgL=2.4 R=0% n=20
+  2050h-207Fh     48 B  fysisk FA050h  MOV=24% CTRL=0% DB=0% 1B=5% sjelden=0% FF=0% top=19% dist=50% ascii=31% memMOV=0% avgL=2.3 R=0% n=21
+  1BA0h-1BBFh     32 B  fysisk F9BA0h  MOV=7% CTRL=7% DB=0% 1B=48% sjelden=0% FF=0% top=27% dist=58% ascii=25% memMOV=0% avgL=1.7 R=0% n=27

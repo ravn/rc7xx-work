@@ -1,0 +1,220 @@
+# RC759/RC750 PROM-varianter — slægtskab, identitet og genotype
+
+Referencedokument for de PROM-billeder, rc700.dk/software.php udgiver, med henblik
+på at gentage det reverse-engineering-arbejde, der allerede er gjort for
+RC759 Boot PROM v2.1 (`reference_piccoline_bootprom.md`).
+
+Kilder til værktøj: `tools/compare_roms.py` (identitet, diff, strenge, regioner)
+og `tools/disassemble_rom.py` (generisk 8086-dekodning med data/code-klassifikator).
+Alle tal nedenfor er **målt** med disse værktøjer 2026-11-30, ikke estimeret.
+
+Mærkning: **[V]** = verificeret ved måling/kørsel i denne omgang.
+**[G]** = gæt/hipotese, endnu ikke efterprøvet.
+
+---
+
+## 1. Inventar og identitet [V]
+
+CRC og størrelser er verificeret ved indlæsning (`compare_roms.py load()` afviser
+ved afvigelse), og filerne er downloadet fra rc700.dk. `mame/roms/` er gitignored,
+så tabellen HER er den durable reference — uden den kan billederne ikke genskabes.
+
+| Nøgle | Fil | B | crc32 | EPROM-par | Bemærkning |
+|---|---|---|---|---|---|
+| `rc759-1-2.1` | `rc759-1-2.1.rom` | 32768 | `3a777d56` | ROA956 (hi) + ROA955 (lo) | Allerede RE (Piccoline I, v2.1) |
+| `rc759-1-5.1` | `rc759-1-5.1.rom` | 32768 | `e1d53845` | ROB612 + ROB611 | Piccoline I, nyeste |
+| `rc759-2-4.0` | `rc759-2-4.0.rom` | 32768 | `d3cb752a` | ROB553 + ROB552 | Piccoline II (8 MHz) |
+| `rc759-2-5.1` | `rc759-2-5.1.rom` | 32768 | `00a31948` | ROB614 + ROB613 | Piccoline II, nyeste |
+| `rc750-6.0` | `RC750_ROM_v6.0-ROE114-ROE115.rom` | 32768 | `32d220c0` | ROE114 + ROE115 | RC750 forgænger; ingen MAME-romdef |
+| `rod398-test` | `rc759-test.rom` | **16384** | `37bb9bf8` | ROD398 | Kun den ene halvdel; ubrugelig alene |
+
+Hentestier: `https://rc700.dk/software` under `RC759_ROM_v1-2.1_ROA956-ROA955/`,
+`RC759_ROM_v1-5.1_ROB612-ROB611/`, `RC759_ROM_v2-4.0_ROB553-ROB552/`,
+`RC759_ROM_v2-5.1_ROB614-ROB613/`, `RC750_ROM_v6.0_ROE114-ROE115/`.
+
+**Advarsel om `rod398-test`** [V]: billedet er 16 KB, ikke 32 KB. ethvert
+sammenligningsudtryk, der skiver på et interval over 0x4000, får en TOM skive.
+Det fik regionværktøjet til at melde "0 byte afviger" for hele det øverste 16 KB
+— en vakuum-sandhed af samme type som en cirkulær oracle. Værktøjet rapporterer
+nu `UDENFOR` i stedet. Påstanden i ROM-registeret om at filen er "identisk med
+RC750 lav-byte EPROM" er **[G]**: den kan ikke reproduseres mod `rc750-6.0`
+(intet af `[:0x4000]`, `[0x4000:]`, `[0::2]`, `[1::2]` matcher).
+
+---
+
+## 2. Parvis byte-diff (32 KB = 0x8000 byte) [V]
+
+| Par | forskellige byte | % |
+|---|---|---|
+| `rc759-1-5.1` vs `rc759-2-5.1` | **5** | 0.02 |
+| `rc759-2-4.0` vs `rc759-2-5.1` | 685 | 2.09 |
+| `rc759-1-5.1` vs `rc759-2-4.0` | 689 | 2.10 |
+| `rc759-1-2.1` vs alle RC759-5.1/4.0 | 30147–30166 | ~92.0 |
+| `rc759-1-2.1` vs `rc750-6.0` | 30705 | 93.70 |
+| 5.1/4.0-familien vs `rc750-6.0` | 32020 | 97.72 |
+
+**Tolking [V]**: der er to slægtslinjer. (1) 5.1/4.0-familien er næsten identisk
+indbyrdes — 1-5.1 og 2-5.1 adskilles af 5 byte. (2) v2.1 står alene: 92% af
+billedet er forskelligt fra resten, på trods af at v2.1 er samme maskinfamilie.
+
+---
+
+## 3. Region-genfinding: hvad der faktisk er arvet [V]
+
+`compare_roms.py regions` tager de 22 håndverificerede v2.1-regioner og søger
+deres indhold i alle andre PROM'e **uanset offset** (256-byte chunk, hele ROMmen
+gennem søges). Rapport gemt i `variants/regions-vs-v2.1.txt`.
+
+Resultat pr. PROM (af 22 regioner; TRIVIEL = tom region, tælles ikke):
+
+| PROM | IDENT | FORSKYD | DELVIS | FRAVAER |
+|---|---|---|---|---|
+| `rc759-1-5.1` | 1 | 3 | 3 | 12 |
+| `rc759-2-4.0` | 1 | 3 | 3 | 12 |
+| `rc759-2-5.1` | 1 | 3 | 3 | 12 |
+| `rc750-6.0` | 0 | 2 | 0 | 17 |
+| `rod398-test` | 0 | 0 | 0 | 16 |
+
+Enkeltresultater der betyder noget:
+
+* **Ikon-defs (009Eh-01DCh)** og **NTSC-tegnekort (0D40h-2161h)**: byte-identiske
+  i hele 5.1/4.0-familien, men **forskydt -3 byte** (-> 009Bh og 0D3Dh). Alle
+  chunk findes altså, de ligger bare 3 byte tidligere.
+* **PAL-tegnekort (01DDh-0D3Fh)**: 11/12 chunk identiske, forskydning -3 B.
+* **KODE (3844h-7A2Ch)**: **0/66 chunk genfindes nogen steder** i nogen PROM.
+  16517 af 16873 byte afviger på samme offset.
+* **82730-initblokke, scancode-tabel, IVT-prototype, bannere, selftest-menu,
+  net-konfig**: intet chunk genfundet i 5.1/4.0 — indholdet er skiftet eller
+  omnummereret, ikke blot flyttet.
+* **RC750 v6.0**: `POST-beskeder` (118 B) og `snooper-tekster` (193 B) findes
+  byte-identiske andre steder i billedet (hhv. 048Fh og 0595h) — de to linjer
+  deler altså tekst-indhold, selv om hele layoutet er forskelligt.
+
+**Konklusion [V]**: brugeren havde ret i at PROM'erne ligner hinanden, men
+ligheden sidder i *data-assets* (fonte, ikoner, POST-/snooper-tekster), ikke i
+koden. Mellem v2.1 og 5.1-familien er data genbrugt (med -3 byte forskubning),
+mens koden er skrevet om så grundigt, at ikke ét 256-byte-afsnit er genbrugt
+uændret.
+
+**Hvorfor det er det nyttige fund**: en region der er byte-identisk med en
+håndverificeret v2.1-region, arver navnet gratis. Det er billigere og mere
+pålideligt end statistik, og det er samtidig en konsistens-orakel for
+klassifikatoren: en v2.1-DATA-region der er identisk et andet sted, må også være
+DATA dér.
+
+---
+
+## 4. Piccoline I vs II [V for deltas, G for betydning]
+
+De 5 byte der adskiller `rc759-1-5.1` (Piccoline I) fra `rc759-2-5.1`
+(Piccoline II):
+
+* fil 0x0001: `1e` -> `5e`
+* fil 0x3D53-0x3D59: `90 00 50 00 b0 00 30` -> `c0 00 90 00 c0 00 70`
+  = fire 16-bit konstanter: 0090/0050/00B0/0030 -> 00C0/0090/00C0/0070
+
+**[G]** De fire konstanter er formodentlig CPU-/CRT-tidsgiverværdier
+(8 MHz vs den langsommere Piccoline I), fordi netop PICCOLINE II ifølge
+rc700.dk er 8 MHz-udgaven. Ikke bekræftet: ingen af konstanterne er endnu
+sporet til den kode, der skriver dem til en port. *Det er den åbnede
+nøste at followe* — find skrive-adressen, og betydningen er aflåst.
+
+---
+
+## 5. RC750 v6.0 [V for struktur, G for indhold]
+
+* Resetvektor i filens sidste 16 byte: `FA EA 00 00 F8 FF 01 FF ...` = CLI,
+  JMPF F800:0000. RC759's v2.1 har `FA EA 08 00 F8 FF` (CLI, JMPF FFF8:0008).
+  Samme skabelon, anden entry — [V].
+* Filen er et lineært 32 KB-billede (ikke byte-interleaved): [V] via
+  resetvektoren, den sammenhængende dekodning og læsbare strenge. MAME's
+  `rc750.cpp` bruger derimod `ROM_LOAD16_BYTE` på EPROM-parret i rom-definitionen
+  — det gælder de to separate 16 KB-EPROMe, ikke denne fil. At filen er
+  deinterleveret fra fabrikken er **[G]** (intet kildedokument er læst).
+* Klassifikatorens profil: KODE 19360 B, DATA 6000 B, TOM 5808 B, UKLAR 1600 B
+  — dvs. RC750-billedet er langt fra fuldt brændt. [V]
+* Indeholder en snooper-monitor og NET/NDOS-fejltekster (41–47 strenge) og
+  unikke tekster som `$BAD FILE HEADER`, `$V24 DOWNLINE LOAD ABORTED`,
+  `LOADMEDIUM: DRIVE BAD FILE HEADER IN FILE: CCPM.SYS`. [V for strengene]
+  **[G]** at de tre nævnte hører til en downline-load-bootloader.
+
+---
+
+## 6. Klassifikatorens målte præcision (v2.1 som oracle) [V]
+
+`disassemble_rom.py --selftest rc759-1-2.1` (krav i `V21_ORACLE`):
+
+| Område | Forventet | Målt | Farlig fejl |
+|---|---|---|---|
+| 0000h-383Fh | DATA | 95.3% | 2.4% som KODE |
+| 3844h-7A2Ch | KODE | 90.7% | 2.4% som DATA |
+| 7A2Dh-7F7Fh | TOM | 99.8% | 0.2% |
+| 7F88h-7FDFh | KODE (reset-stub) | 100.0% | 0.0% |
+
+Delområder: PAL-font 89.6%, NTSC-font 95.0%, IVT-prototype 92.9%,
+periferi-/FDC-tabeller 99.3% DATA.
+
+Reset-stubbens dekodning er linje-for-linje identisk med den håndskrevne
+`rc759_bootloader_v2.1.asm` (samme mnemonics og raw bytes; kun symbolske navne
+som `io_i186_umcs` mangler, fordi det generiske værktøj ingen symboltabel har).
+
+De resterende ~2,4% "farlige" tilfælde pr. vej er bevidst **overladt til
+mennesket**: `map.txt` udskriver dem med alle statistikker, så en læser kan
+afgøre dem. Eksempel: øer midt i koden med `MOV=48-68% CTRL=0%` — det kan være
+hop-tabeller eller straight-line initialisering, og ingen måling skilt dem
+adskilt uden at kende svaret på forhånd.
+
+---
+
+## 7. Målt-metoden (genopskrift)
+
+```sh
+# Kbarer fra enhver cwd (roden udledes fra filplaceringen; RC7XX_ROOT overstyrer).
+# Dekoderen libdis86.dylib ligger i tools/ (DIS86_LIB kan overstyre).
+python3 tasks/rc759-bootprom/tools/compare_roms.py ident
+python3 tasks/rc759-bootprom/tools/compare_roms.py matrix
+python3 tasks/rc759-bootprom/tools/compare_roms.py regions          # slægtskab
+python3 tasks/rc759-bootprom/tools/compare_roms.py diff rc759-1-5.1 rc759-2-5.1
+python3 tasks/rc759-bootprom/tools/disassemble_rom.py --selftest rc759-1-2.1
+for k in rc759-1-2.1 rc759-1-5.1 rc759-2-4.0 rc759-2-5.1 rc750-6.0; do
+  python3 tasks/rc759-bootprom/tools/disassemble_rom.py $k
+done
+```
+
+Output i `variants/*.asm` (fuld dekodning med `R`/`P`-mærkning og hexdump for
+DATA) og `variants/*.map.txt` (domfordeling + kandidatrækker til håndgængelse).
+Kørsel er deterministisk: genkørsel gav byte-identiske filer [V].
+
+---
+
+## 8. Åbne punkter
+
+1. **[G]** Betydningen af de fire Piccoline-konstanter (afsnit 4) — spor
+   skrive-adressen i 5.1's kode.
+2. **[G]** Om de 5.1/4.0's kodeområder overhovedet er "samme program, ny
+   version" eller et andet firmware-træ. Næste skridt: lav `regions`-søgning
+   *mellem* 4.0 og 5.1 (ikke mod v2.1) for at se hvilke regioner der er stabile
+   i familien.
+3. **Indirekte spring** (`CALL [CS:BX+table]`) følges ikke af nåbarhedsscannen.
+   Derfor kun 67 `R`-instruktioner i v2.1 (80 i 5.1). Det er den største
+   enkeltstående mangel i dekoderen: tabelstyrede entry points forbliver `P`.
+4. **ASM86-godkendelse** af den genererede dekodning mangler. Der er målt på en
+   *tilpasset* genoprettelseskilde (`scratch/tmp/bp-probe/RC759BL.A86`, 10102
+   linjer med EQU-baseret segmentsarithmetik), ikke på den rå generator-output:
+   DR ASM86 under emu2 (via `scratch/tmp/run_pty.py`) kører til vejs ende og
+   melder `NUMBER OF ERRORS: 204`; listingens fejlklasser er
+   `ILLEGAL INSTRUCTION OPERANDS` 1029, `OPERAND(S) MISMATCH` 421,
+   `UNDEFINED ELEMENT OF EXPRESSION` 226, `ILLEGAL FIRST ITEM` 182,
+   `UNDEFINED INSTRUCTION` 180, `MISSING PSEUDO INSTRUCTION` 131.
+   De to første klasser er operand-syntaks (bl.a. segment-override i haketheform
+   `[ES:BX+01]`, som ASM86 vil have som `ES:[BX+01]`); `MISSING PSEUDO` er
+   GNU-agtige `TIMES`/`SEGMENT ... AT` som ASM86 ikke har. **At listingens
+   fejl-linjer (2204) ikke matcher ASM86's egen optaelling (204) er uforklaret**
+   og gør tallene vejledende, ikke præcise. Kildens segmentsarithmetik
+   (`ROM_DATA_SIZE_BYTES EQU 0383Ch` -> `CODE_SEGMENT_BASE EQU 0FB84h`) er
+   forenelig med det målte (segmentbase FB84h ved fil-offset 3840h), men dens
+   kommentar "Datasektion (0000h - 383Bh)" er 4 byte for tidlig: datasektionen
+   slutter målt 383Fh, de 4 byte 3840h-3843h er segmenthoved, og selve koden
+   går fra **3844h**.
+5. **MAME BIOS-slot**: se `reference_rc759_bootprom_re.md` — "fast"-slotten ser
+   ud til at være den upatchede i-ROM, ikke den patchede `rc759-fast.rom`.

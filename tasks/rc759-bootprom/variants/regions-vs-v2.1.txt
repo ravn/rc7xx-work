@@ -1,0 +1,148 @@
+Regioner verificeret i rc759-1-2.1 — genfundet i de andre PROM'e pr. indhold
+(IDENT = identisk på samme offset; FORSKYD = identisk men flyttet; DELVIS = nogle chunk genfundet; FRAVAER = intet genfundet; UDENFOR = regionen ligger uden for dette billede; TRIVIEL = tom region)
+
+0000h-009Dh 82730-initblokke  (158 B, 1 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (136 byte af 158 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (136 byte af 158 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (136 byte af 158 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (140 byte af 158 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (132 byte af 158 afviger på samme offset)
+
+009Eh-01DCh ikon-defs  (319 B, 2 chunk)
+    rc759-1-5.1  FORSKYD  2/2 chunk identisk, forskydning -3 B (→ 009Bh)
+    rc759-2-4.0  FORSKYD  2/2 chunk identisk, forskydning -3 B (→ 009Bh)
+    rc759-2-5.1  FORSKYD  2/2 chunk identisk, forskydning -3 B (→ 009Bh)
+    rc750-6.0    FRAVAER  intet chunk genfundet (248 byte af 319 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (268 byte af 319 afviger på samme offset)
+
+01DDh-0D3Fh PAL-tegnekort  (2915 B, 12 chunk)
+    rc759-1-5.1  DELVIS   11/12 chunk genfundet (92%), mest forekommende forskydning -3 B; 2191 byte af 2915 afviger på samme offset
+    rc759-2-4.0  DELVIS   11/12 chunk genfundet (92%), mest forekommende forskydning -3 B; 2191 byte af 2915 afviger på samme offset
+    rc759-2-5.1  DELVIS   11/12 chunk genfundet (92%), mest forekommende forskydning -3 B; 2191 byte af 2915 afviger på samme offset
+    rc750-6.0    FRAVAER  intet chunk genfundet (2787 byte af 2915 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (2835 byte af 2915 afviger på samme offset)
+
+0D40h-2161h NTSC-tegnekort  (5154 B, 21 chunk)
+    rc759-1-5.1  FORSKYD  21/21 chunk identisk, forskydning -3 B (→ 0D3Dh)
+    rc759-2-4.0  FORSKYD  21/21 chunk identisk, forskydning -3 B (→ 0D3Dh)
+    rc759-2-5.1  FORSKYD  21/21 chunk identisk, forskydning -3 B (→ 0D3Dh)
+    rc750-6.0    FRAVAER  intet chunk genfundet (5051 byte af 5154 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (5017 byte af 5154 afviger på samme offset)
+
+2162h-21D1h scancode-tabel  (112 B, 1 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (112 byte af 112 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (112 byte af 112 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (112 byte af 112 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (111 byte af 112 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (112 byte af 112 afviger på samme offset)
+
+21D2h-2247h POST-beskeder  (118 B, 1 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (115 byte af 118 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (115 byte af 118 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (115 byte af 118 afviger på samme offset)
+    rc750-6.0    FORSKYD  1/1 chunk identisk, forskydning -7491 B (→ 048Fh)
+    rod398-test  FRAVAER  intet chunk genfundet (116 byte af 118 afviger på samme offset)
+
+2248h-22B7h IVT-prototype  (112 B, 1 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (57 byte af 112 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (57 byte af 112 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (57 byte af 112 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (112 byte af 112 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (112 byte af 112 afviger på samme offset)
+
+22B8h-2378h snooper-tekster  (193 B, 1 chunk)
+    rc759-1-5.1  FORSKYD  1/1 chunk identisk, forskydning -4 B (→ 22B4h)
+    rc759-2-4.0  FORSKYD  1/1 chunk identisk, forskydning -4 B (→ 22B4h)
+    rc759-2-5.1  FORSKYD  1/1 chunk identisk, forskydning -4 B (→ 22B4h)
+    rc750-6.0    FORSKYD  1/1 chunk identisk, forskydning -7459 B (→ 0595h)
+    rod398-test  FRAVAER  intet chunk genfundet (193 byte af 193 afviger på samme offset)
+
+2379h-2479h bannere  (257 B, 1 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (237 byte af 257 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (237 byte af 257 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (237 byte af 257 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (255 byte af 257 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (257 byte af 257 afviger på samme offset)
+
+247Ah-2608h selftest-menu  (399 B, 2 chunk)
+    rc759-1-5.1  DELVIS   1/2 chunk genfundet (50%), mest forekommende forskydning -4 B; 372 byte af 399 afviger på samme offset
+    rc759-2-4.0  DELVIS   1/2 chunk genfundet (50%), mest forekommende forskydning -4 B; 372 byte af 399 afviger på samme offset
+    rc759-2-5.1  DELVIS   1/2 chunk genfundet (50%), mest forekommende forskydning -4 B; 372 byte af 399 afviger på samme offset
+    rc750-6.0    FRAVAER  intet chunk genfundet (397 byte af 399 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (396 byte af 399 afviger på samme offset)
+
+2609h-26E6h diag-tabeller  (222 B, 1 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (220 byte af 222 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (220 byte af 222 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (220 byte af 222 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (220 byte af 222 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (221 byte af 222 afviger på samme offset)
+
+26E7h-28AFh subsystem-diag  (457 B, 2 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (446 byte af 457 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (446 byte af 457 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (446 byte af 457 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (455 byte af 457 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (451 byte af 457 afviger på samme offset)
+
+28B0h-3179h periferi/FDC-tabeller  (2250 B, 9 chunk)
+    rc759-1-5.1  DELVIS   1/9 chunk genfundet (11%), mest forekommende forskydning +150 B; 1987 byte af 2250 afviger på samme offset
+    rc759-2-4.0  DELVIS   1/9 chunk genfundet (11%), mest forekommende forskydning +150 B; 1987 byte af 2250 afviger på samme offset
+    rc759-2-5.1  DELVIS   1/9 chunk genfundet (11%), mest forekommende forskydning +150 B; 1987 byte af 2250 afviger på samme offset
+    rc750-6.0    FRAVAER  intet chunk genfundet (2226 byte af 2250 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (2234 byte af 2250 afviger på samme offset)
+
+317Ah-3347h bootloader-menu  (462 B, 2 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (359 byte af 462 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (359 byte af 462 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (359 byte af 462 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (459 byte af 462 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (460 byte af 462 afviger på samme offset)
+
+3348h-35DFh 'CCPM SYS' + net-fejl  (664 B, 3 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (549 byte af 664 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (549 byte af 664 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (549 byte af 664 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (655 byte af 664 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (654 byte af 664 afviger på samme offset)
+
+35E0h-383Fh net-konfig  (608 B, 3 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (537 byte af 608 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (537 byte af 608 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (537 byte af 608 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (608 byte af 608 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (600 byte af 608 afviger på samme offset)
+
+3840h-3843h segmenthoved  (4 B) — TRIVIEL, springes over
+
+3844h-7A2Ch KODE  (16873 B, 66 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (16517 byte af 16873 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (16498 byte af 16873 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (16517 byte af 16873 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (16562 byte af 16873 afviger på samme offset)
+    rod398-test  UDENFOR  region uden for billedet (16384 B)
+
+7A2Dh-7F7Fh ikke-brændt EPROM  (1363 B) — TRIVIEL, springes over
+
+7F88h-7FDFh reset-entry stub  (88 B, 1 chunk)
+    rc759-1-5.1  FRAVAER  intet chunk genfundet (43 byte af 88 afviger på samme offset)
+    rc759-2-4.0  FRAVAER  intet chunk genfundet (43 byte af 88 afviger på samme offset)
+    rc759-2-5.1  FRAVAER  intet chunk genfundet (43 byte af 88 afviger på samme offset)
+    rc750-6.0    FRAVAER  intet chunk genfundet (85 byte af 88 afviger på samme offset)
+    rod398-test  UDENFOR  region uden for billedet (16384 B)
+
+7FE0h-7FEFh FF-padding  (16 B) — TRIVIEL, springes over
+
+7FF0h-7FFFh resetvektor  (16 B, 1 chunk)
+    rc759-1-5.1  IDENT    1/1 chunk identisk på samme offset
+    rc759-2-4.0  IDENT    1/1 chunk identisk på samme offset
+    rc759-2-5.1  IDENT    1/1 chunk identisk på samme offset
+    rc750-6.0    FRAVAER  intet chunk genfundet (2 byte af 16 afviger på samme offset)
+    rod398-test  UDENFOR  region uden for billedet (16384 B)
+
+=== summer pr. PROM (22 regioner) ===
+  rc759-1-5.1  IDENT  1  FORSKYD  3  DELVIS  3  FRAVAER 12
+  rc759-2-4.0  IDENT  1  FORSKYD  3  DELVIS  3  FRAVAER 12
+  rc759-2-5.1  IDENT  1  FORSKYD  3  DELVIS  3  FRAVAER 12
+  rc750-6.0    IDENT  0  FORSKYD  2  DELVIS  0  FRAVAER 17
+  rod398-test  IDENT  0  FORSKYD  0  DELVIS  0  FRAVAER 16

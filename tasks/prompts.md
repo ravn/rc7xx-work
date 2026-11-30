@@ -2126,3 +2126,13 @@ Resultat: (1) 5/5 standalone .RSP-mastere bygger byte-identiske mod SW1400-orakl
 > undersåg projektet, se hvor vi er nået til og vurder hvad der skal ske nu
 
 Resultat: (1) MEMORY.md 25.3 -> 20.1 KB via 5 satellitter, tabsfrist (haandhaevet med script: kun sletted'e linjer der findes verbatim i satellit + link-paritet mod baseline). (2) `feedback_bell_when_ready.md` — e'et BEL (0x07) som sidste handling ved faerdigmelding. (3) Gennemgang maalet, ikke genfortalt: CCP/M-86 100% kilde-byg + green CI er fronten; compiler-spor parkeret (park/2026-11-22 = 8c496ca6d6f4, pushet); autoload 2019 B, cpnos PROM1 2025/2048 (23 B fri, trend nedad 2014->2022->2025); CLAUDE.md's test-runner-sti er dod (z80-test/ er lag 2, 79 pass / 10 fail / 59 unsupported); 10 rode e2e FileCheck-tests og doed check-z80-CI paa park-HEAD. 4 nye memory-noder + rettet reference_z80_tool_paths.md.
+
+## 2026-11-30 (RC759/RC750 PROM-varianter fra rc700.dk)
+
+> dokumenter det du har fundet til senere, vi skal kigge på rc579 bootprom
+> der er allerede lavet bootprom arbejde søøg i historik og branches
+> det jeg vil er ikke ccpm arbejdet men bootprom/firmware. vi har kigget på den version der er i mame, og reverse enginneret den. Jeg er interesseret i at lave det tilsvarende for de prommer der er på https://rc700.dk/software.php
+> bemærk at intetsigende kode godt kan være datablokke
+> de forskellige prommer minder formentligt om hinanden
+
+Resultat: (1) To durable vaerktoejer: `tasks/rc759-bootprom/tools/compare_roms.py` (identitet, diff-matrix, strenge, sdiff, NY region-genfinding) og `disassemble_rom.py` (generisk 8086-dekodning med naabarskabsstyret data/code-klassifikator + `--selftest`-orakel). (2) Klassifikatoren bestaar oraklet mod den haendtverificerede v2.1: data 95.3%, kode 90.7%, FF-hul 99.8%, reset-stub 100.0% (2.4% farlige tilfaelde pr. vej er bevidst overladt til mennesket); genereret reset-stub er linje-for-linje identisk med `rc759_bootloader_v2.1.asm`. (3) Alle 5 PROM'e disassembleret deterministisk til `variants/*.asm` + `*.map.txt`. (4) Saegtskab maalt: 1-5.1 vs 2-5.1 = 5 byte; v2.1's ikon-defs og NTSC-font er byte-identiske i 5.1/4.0-familien men forskudt -3 byte, mens KODE 0/66 chunk genfindes (data arvet, kode omskrevet); RC750 v6.0 deler POST-beskeder og snooper-tekster byte-identisk. (5) Layout-rettelse: kode slutter 7A2Ch — 7A2Dh-7F7Fh er 1363 byte ikke-braendt EPROM. (6) `rod398-test` er 16 KB og matcher ingen RC750-hypotese -> register-paastand nedgraderet til [G]. (7) ASM86-loeb af tilpasset genopettelseskilde: 204 fejl (fejlklassefordeling maalt). Ny: `reference_rom_variants.md` + 2 memory-noder.

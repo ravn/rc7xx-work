@@ -1,0 +1,53 @@
+---
+name: reference_rc759_rom_variants_2026_11_30
+description: RC759/RC750 PROM-varianter fra rc700.dk — hashes, slægtskab (5-byte Piccoline-delta, -3 byte data-forskubning), klassifikatorens målte præcision, hvor værktøjerne er.
+metadata:
+  type: reference
+---
+
+2026-11-30, macbook. Fuld detalje: `tasks/rc759-bootprom/reference_rom_variants.md`.
+Alt herunder er MÅLT med `tasks/rc759-bootprom/tools/compare_roms.py` og
+`disassemble_rom.py` — ikke estimeret.
+
+## Inventar (crc32, 32 KB undtagen rod398)
+
+`rc759-1-2.1` 3a777d56 (ROA956/955, RE'et) · `rc759-1-5.1` e1d53845 (ROB612/611)
+· `rc759-2-4.0` d3cb752a (ROB553/552, Piccoline II 8 MHz) · `rc759-2-5.1`
+00a31948 (ROB614/613) · `rc750-6.0` 32d220c0 (ROE114/115, ingen MAME-romdef) ·
+`rod398-test` 37bb9bf8 (**16 KB**, kun den ene halvdel).
+Filerne er i `mame/roms/` som er gitignored — registeret i `compare_roms.py`
+ROMS (inkl. hentestier) er den durable reference.
+
+## Slægtskab [V]
+
+* 1-5.1 vs 2-5.1: **5 byte** (fil 0x0001 `1e`->`5e`; 0x3D53-0x3D59 fire 16-bit
+  konstanter 0090/0050/00B0/0030 -> 00C0/0090/00C0/0070 = Piccoline I vs II).
+  Betydningen er **[G]** — spor skrive-adressen for at låse den.
+* 4.0 vs 5.1: 685–689 byte. Hele 5.1/4.0-familien er én linje.
+* v2.1 vs resten: ~92% forskellige byte. **Data er arvet, koden er skrevet om**:
+  ikon-defs og NTSC-font er byte-identiske i 5.1/4.0 men **forskudt -3 byte**;
+  PAL-font 11/12 chunk identiske; KODE-området **0/66 chunk** genfindes.
+* RC750 v6.0 deler POST-beskeder (118 B) og snooper-tekster (193 B) byte-identisk
+  med RC759 v2.1 — fælles afstamning trods 97.7% forskelligt byte-billede.
+* Resetvektor: RC759 `FA EA 08 00 F8 FF` (JMPF FFF8:0008); RC750 `FA EA 00 00
+  F8 FF` (JMPF F800:0000).
+
+## Klassifikatorens præcision (v2.1 som oracle) [V]
+
+Selftest (krav i `V21_ORACLE`) består: data 0000h-383Fh 95.3% DATA (2.4% farlig
+KODE), kode 3844h-7A2Ch 90.7% KODE (2.4% farlig DATA), FF-hul 99.8% TOM,
+reset-stub 100% KODE. Genereret stub er linje-for-linje identisk med den
+håndskrevne `rc759_bootloader_v2.1.asm`.
+
+Layout-rettelse: kodeområdet slutter **7A2Ch**, ikke 7F87h — 7A2Dh-7F7Fh er et
+1363 byte 0xFF-hul (ikke-brændt EPROM). Rettet i `reference_piccoline_bootprom.md`.
+
+## Kendte begrænsninger
+
+* Indirekte spring (`CALL [CS:BX+table]`) følges ikke -> kun 67 `R`-instruktioner
+  i v2.1. Største enkeltstående mangel.
+* ~2.4% "farlige" tilfælde pr. vej er bevidst overladt til mennesket; `map.txt`
+  printer dem med al statistik.
+* ASM86-godkendelse af den genererede dekodning mangler endnu.
+
+Relateret: `reference_rc759_bootprom_re`, `feedback_statistical_classifiers_and_vacuous_agreement`.

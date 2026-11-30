@@ -94,7 +94,12 @@ I kildeteksten findes der **0** uoversatte rå hex-hop eller funktionskald:
 3348h - 35DFh    (664 B) : Standard OS filnavn ('CCPM    SYS') og netværksfejlmeddelelser
 35E0h - 383Fh    (608 B) : Konfigurationsmenu for netværksparametre og maskin-ID
 3840h - 3843h      (4 B) : Segment-headere ([CS:0000] = F800h, [CS:0002] = 0000h)
-3844h - 7F87h (18.244 B) : KODE: POST, RAM-test, 82730 driver, bootloader
+3844h - 7A2Ch (16.873 B) : KODE: POST, RAM-test, 82730 driver, bootloader
+                          (RETTET 2026-11-30: den oprindelige grænse 7F87h var
+                          1.359 B for vid. Målt 0xFF-run 7A2Dh-7F7Fh = ikke-brændt
+                          EPROM; værktøjet tæller 99.8% FF der, jf. variants/rc759-1-2.1.map.txt)
+7A2Dh - 7F7Fh  (1.363 B) : Ikke-brændt EPROM (0xFF)
+7F80h - 7F87h      (8 B) : Pointer/short data foran reset-stubben
 7F88h - 7FDFh     (88 B) : Reset-entry stub: 80186 PCB Chip-Select registeropsætning
 7FE0h - 7FEFh     (16 B) : Padding (FFh)
 7FF0h - 7FFFh     (16 B) : 80186 Reset-vektor (CLI, JMPF FFF8:0008)
