@@ -178,6 +178,27 @@ Sources use **C23 features that work in both clang and z88dk zsdcc 4.5.0**.
 - **Persistent memory lives in the project, never `~/.claude/`** — confirm the destination is inside this project before recording any durable note.
 - **Whenever you modify the compiler, always add a lit test** (in `llvm/test/CodeGen/Z80/`) pinning the instruction sequence with FileCheck — it is the CI-gated proof. If correctness is only observable at runtime, ALSO add a test-runner fixture (`z80-utils/test-runner/testcases/clang/*.c`, `/* expect 0xNNNN */`) — it complements, never replaces, the lit test.
 
+## Reverse-engineering toolchains (ASM86 / emu2 / PROM-orakler)
+
+Reglerne for dette arbejde ligger i `tasks/memory/feedback_two_error_spaces_and_measured_proxies.md`
+og `tasks/memory/reference_asm86_emu2_dialect.md`. De tre der vejer tungest:
+
+- **Et `DB`-fald (blind PROM-kopi) må ikke bruges uden begrundelse per byte:** enten er
+  indholdet *data*, eller også skal der stå den **målte** fejlgrund (ERROR NO fra ASM86)
+  for at værktøjet ikke kan skrive den. Et fald er ellers **ikke** neutralt — det
+  kopierer PROM-bytene og gør fejl i de *opslåede værdier* (labeler, EQU) fuldstændig
+  usynlige. Det sås da otte hop-DB'er blev til rigtige instruktioner og afslørede 21
+  DATA-labeler med forkerte adresser.
+- **Kør oraklerne efter hvert fjernet fald**, og kør oraklet på den *færdige* kilde (med
+  alle data-arkiver inkluderet), før du fjerner flere fald. Et orakel der kører på en
+  anden kilde end den produktet bygges fra er ikke et orakel.
+- **Den assembler der skal generere produktet er dommeren**; en uafhængig dekoder
+  (capstone `CS_MODE_16`) er et **modtilbud** der skal bruges til at falsificere egne
+  teser — ikke til at overprøve dommeren. At ASM86 giver ERROR 21 på `FF /3` betyder at
+  formen ikke findes i ASM86, ikke at ASM86 er forkert. Mål værktøjets dialekt færdig
+  (tabel over kildens instruktionssynder → hvad værktøjet magter) **før** du ændrer
+  enkoderen.
+
 ## Known Bugs in llvm-z80
 
 - **hasFP=false has a runtime bug** (parked).

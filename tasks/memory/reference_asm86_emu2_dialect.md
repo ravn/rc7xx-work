@@ -277,7 +277,7 @@ Alt her er målt på ASM86 selv (emu2) og krydstjekket med **capstone 5.0.7**
 
 Første-passets label-scanner brugte den **drivende tæller** som udvej, når
 hverken label-linjen eller næste statement havde adresse-lap. DW-tabeller har
-ingen adresse-lapper, så **21 DATA-labelar** (alle 21 blokhoveder) fik et
+ingen adresse-lapper, så **21 DATA-labeler** (alle 21 blokhoveder) fik et
 driftet tal. Det usynlige holdt fordi DB-fald kopierede PROM-bytene.
 
 Beviset kom da DB-faldet blev erstattet med en rigtig instruktion:

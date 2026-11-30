@@ -2317,6 +2317,26 @@ mod=00/rm=110 er disp16 direkte adresse).
 Ført ud: de otte tidligere `DB`-hop er nu rigtige instruktioner
 (`CALL CS:WORD PTR 2935h[BX]`, `JMPF ES:DWORD PTR .4B79h`, ...), alle målte
 byte-eksakte; ASM86 0 fejl; `.H86` mod PROM 32768/32768; sætningsorakel 0/0/0;
-dækning byte-eksakt. Bifang: sætningsoraklet afslørede at 21 DATA-labelar blev
+dækning byte-eksakt. Bifang: sætningsoraklet afslørede at 21 DATA-labeler blev
 ankret af en drivende tæller (i stedet for dekodningens blokhoved) — rettet i
 `blokkadresse()`. Detaljer i `reference_asm86_emu2_dialect.md`.
+
+## 2026-11-30 (aften): "hvorfor var dette svært" + "tilføj din nye indsigt til projektet"
+
+> **Prompt:** "hvorfor var dette svært. hvordan skulle ejg have instrueret dig"
+> **Prompt:** "tilføj din nye indsigt til projektet"
+
+Fire grunde til at det var svært (alle fra denne opgave): (1) kvalitetsmaalet
+"forbedre assembleren" havde ingen maalfunktion, og jeg valgte selv en darlig proxy
+(antal DB-saetninger) — DB er den korrekte laesning for data; (2) to adskilte
+fejlrum hvor det ene skjulte det andet: kan ASM86 skrive formen vs. er de opslaaede
+vaerdier (labeler/EQU) korrekte — et DB-fald gor det sidste fuldstaendigt usynligt,
+derfor kom label-fejlen (2374h mod 262Dh) som et chok; (3) ASM86 har ingen brugbar
+syntaksdokumentation, saa ethvert formspoergsmaal loeses empirisk med prober — det
+havde vaeret billigere at maale dialekten faerdig i én omgang foer enkoder-aendring;
+(4) min egen status i memory var falsk ("kun eet DB-fald tilbage"; det var 11), og
+capstone gik ind som "sandhed" i én omgang men burde altid vaere modtilbud.
+
+Optegnet som `tasks/memory/feedback_two_error_spaces_and_measured_proxies.md` med
+ indekslinje i `MEMORY.md`, og de tre regler der vejer tungest er flyttet ind i
+`CLAUDE.md` under "Reverse-engineering toolchains (ASM86 / emu2 / PROM-orakler)".
