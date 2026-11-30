@@ -80,6 +80,9 @@ RE_TIMES = re.compile(r"^TIMES\s+(\S+)\s+(DB|DW|DD)\s+(.+?)\s*$", re.I)
 RE_ALIGN = re.compile(r"^ALIGN\s+(\S+)(?:\s*,\s*(DB|DW)\s+(\S+))?\s*$", re.I)
 RE_DATA = re.compile(r"^(DB|DW|DD)\b\s*(.*)$", re.I)
 RE_ADRESSE = re.compile(r"\[\s*([0-9A-Fa-f]{2,5})\s*(?::|h\]|\])")
+# Dekoderens blokkhovud over DATA-omraade: "; --- namn: skildring (262Dh - 264Bh) ---"
+RE_BLOKKHODELSE = re.compile(
+    r"^;\s*---\s*([A-Za-z_?@][\w?@]*)\s*:.*?\(\s*([0-9A-Fa-f]{1,5})h\s*-\s*([0-9A-Fa-f]{1,5})h\s*\)")
 RE_TAL_TOKEN = re.compile(r"^[+-]?[0-9][0-9A-Fa-f]*$")
 # Hex-token uden suffiks der ligner et ord ('F838', 'BE'); kendte symboler og
 # registre sluges foer dette tjek.
@@ -268,8 +271,17 @@ def minneoperand(indhold, stoerrelse, ekv, labels, variabler):
         # symbolet stille: `IDIV WORD [CS:SI+decimal_divisor_table]` (annotert
         # 2E F7 BC 7F 03) blev 2E F7 BC 00 00 — gal kode uden varsel. Nu: None,
         # saa sætningen gaar paa DB-form fra annotasjonen i stedet.
-        if fast:
-            return None
+        # Et symbol i klammerne mens basen er et register giver E8 (maalt p14/p16),
+        # saa det slaas op til TAL og skrives FORAN klammerne -- manualens
+        # `1[bx+si]`-form (s.69).  Maalt p20, PROM F3BD3:
+        #   IDIV CS:WORD PTR 037Fh[SI]   ->  2E F7 BC 7F 03  (byte-eksakt)
+        #   IDIV CS:WORD PTR [SI+037Fh]  ->  ERROR NO 8 ILLEGAL INSTRUCTION OPERANDS
+        # Uloseligt symbol (fl=None) gir None -> setninga fell tilbake paa DB.
+        for p in fast:
+            v = tal_token(p, ekv, labels)
+            if not re.match(r"^0[0-9A-Fa-f]+h$", v):
+                return None          # uloest -> setninga fell tilbake paa DB
+            disp += int(v.rstrip("hH"), 16)
         ind = "+".join(reg)
         if disp:
             ind = "%s[%s]" % (hexform(disp), ind)
@@ -479,6 +491,57 @@ def db_linjer(byte, merke):
     return delar
 
 
+def hop_asm86_form(mne, ops, ekv, labels, variabler):
+    """ASM86-vennlig tekst for eit hop med minneoperand, eller None.
+
+    Worked example (PROM FB84:299D, flat 061DD): dekodinga seier
+    `CALL WORD [CS:BX+diag_test_handler_vector_table]`; variablen laugst til
+    2935h og setninga blir `CALL CS:WORD PTR 2935h[BX]` — ASM86 gir
+    2E FF 97 35 29, identisk med PROM (maalt p22).
+
+    Vaer merksam paa at talet MA sta FORAN klammene; `WORD PTR [BX+2935h]`
+    gir ERROR NO 8 (maalt p20).  For fjern-variantane (JMPF/CALLF) ma
+    operanden vaere ein DWORD-pekar; ASM86 har ingen /3:/5-form med register
+    i klammene (ERROR 7), saa da returnerar vi None og setninga fell
+    tilbake paa DB-form.
+    """
+    if not ops:
+        return None
+    op = ops[0]
+    stoerrelse, k = klassificer_stoerrelse(op, ops[1] if len(ops) == 2 else None)
+    mm = re.search(r"\[([^\]]*)\]", k)
+    if not mm:
+        return None
+    indhold = mm.group(1)
+    med_reg = re.search(r"\b(BX|BP|SI|DI)\b", indhold, re.I)
+    if mne in ("JMPF", "CALLF"):
+        if med_reg:
+            return None
+        stoerrelse = "DWORD"
+    else:
+        stoerrelse = stoerrelse or "WORD"
+    return minneoperand(indhold, stoerrelse, ekv, labels, variabler)
+
+
+def db_utan_asm86(kom, fl, ventet, namn, grunn, taeller, telling):
+    """DB-form for ein instruksjon ASM86 ikkje kan skrive.
+
+    PROM-byta fraa annotasjonen styrast — `ventet` er berre ein kontroll, ikkje
+    kjelda.  Worked example (flat 061DD-naering): `POPA` har kodinga 61h; er
+    annotasjonen noko anna kopierer vi annotasjonen og tel avviket, slik at
+    porten aldri kan shyde unna ei endra dekodning.
+    """
+    byte = annotasjon_byte(kom, fl)
+    if byte is None:
+        byte = ventet
+    elif byte != ventet:
+        taeller("%s: annotasjon %s skil fraa Forventet %s"
+                % (namn, " ".join("%02X" % b for b in byte),
+                   " ".join("%02X" % b for b in ventet)))
+    taeller(telling)
+    return db_linjer(byte, "%s: %s" % (namn, grunn))
+
+
 def omskriv_instruktion(mne, operand, praef, ekv, labels, taeller, variabler,
                         kom=None, fl=0):
     """Returnerer liste af output-linjer (flere ved DB-fyld for far-hop)."""
@@ -487,26 +550,40 @@ def omskriv_instruktion(mne, operand, praef, ekv, labels, taeller, variabler,
         m = "JMP"
         taeller("JMPN->JMP")
     if m == "PUSHA":
-        taeller("PUSHA->DB 060h")
-        return ["    DB  060h"]
+        return db_utan_asm86(kom, fl, [0x60], "PUSHA",
+                             "80186-instruksjon; ASM86 (8086) kjenner han ikkje "
+                             "— ERROR NO 1 (maalt p21)", taeller, "PUSHA->DB 060h")
     if m == "POPA":
-        taeller("POPA->DB 061h")
-        return ["    DB  061h"]
+        return db_utan_asm86(kom, fl, [0x61], "POPA",
+                             "80186-instruksjon; ASM86 (8086) kjenner han ikkje "
+                             "— ERROR NO 1 (maalt p21)", taeller, "POPA->DB 061h")
     ops = del_operander(operand)
     if m == "XLAT" and not ops:
-        # Maalt (p17): 'XLAT' utan operand gir ERROR 7, og 'XLAT BYTE PTR BX+AL'
-        # gir ERROR 8 (men korrekt D7).  Slaa opp encodningen direkt.
-        taeller("XLAT->DB 0D7h")
-        return ["    DB  0D7h"]
-    # Maalt (p18): ASM86 mis-encodrer registr-indirekte hop — `CALL WORD [DI]`
-    # gir FF 55 02 (oppfinnt disp8) og `CALL ES:WORD PTR [DI]` gir 26 FF 15
-    # (disp16-form utan disp).  [BX]/[SI] gjekk rett, men same veg for alle
-    # fem: PROM-byta frå annotasjonen er eintydige og gratis.
+        return db_utan_asm86(
+            kom, fl, [0xD7], "XLAT",
+            "`XLAT` aleine gir ERROR NO 7 og `XLAT BYTE PTR BX+AL` ERROR NO 8 "
+            "(maalt p17/p21); ASM86s eiga listing viser likevel korrekt 0D7h for "
+            "den siste formen, men felet taler imot å bruke han",
+            taeller, "XLAT->DB 0D7h")
     if m in BRANCHE_OPS and any("[" in op for op in ops):
+        # Maalt p22/p24/p25: ASM86 magter vel minne-indirekte hop, men berre
+        # i former vi foerast forkasta (FF-gruppen er /2=CALL, /4=JMP, /5=JMPF,
+        # krydstjekka mot capstone 5.0.7 — Intels /3:/5-namngjeving er ikkje
+        # det ASM86 brukar):
+        #     CALL CS:WORD PTR 2935h[BX]  -> 2E FF 97 35 29   (tal FORAN klammer)
+        #     CALL ES:WORD PTR 262Dh[DI]  -> 26 FF 95 2D 26
+        #     JMPF ES:DWORD PTR .4B79h    -> 26 FF 2E 79 4B   (DWORD PTR = fjern)
+        #     JMPF DWORD PTR .001Ah       -> FF 2E 1A 00
+        # `JMPF WORD PTR [BX]`, `JMP DWORD PTR [..]` og `JMPF [SI]` gir ERROR 7/8/21,
+        # saa slike ma framleis i DB-form fraa annotasjonen.
+        ny = hop_asm86_form(m, ops, ekv, labels, variabler)
+        if ny:
+            taeller("hop ->ASM86-form")
+            return ["    %-8s %s" % (m, ny)]
         byte = annotasjon_byte(kom, fl)
         if byte:
             taeller("hop [reg]->DB (PROM)")
-            return db_linjer(byte, "ASM86 mis-encodrer [reg]-hop (p18)")
+            return db_linjer(byte, "ASM86 magter ikke denne hop-formen (p22/p24)")
         taeller("hop [reg] UUDKAET utan annotasjon")
         return ["; [port] UUDKAET hop med klammer: %s %s" % (m, operand)]
     if m in ("JMPF", "CALLF"):
@@ -519,10 +596,19 @@ def omskriv_instruktion(mne, operand, praef, ekv, labels, taeller, variabler,
         seg = tal(mm.group(1), ekv)
         offn = tal_token(mm.group(2), ekv, labels)
         off = int(offn.rstrip("hH"), 16) if offn.lower().endswith("h") else None
-        if off is None:
-            off = 0
-        if seg is None:
-            seg = 0
+        # Aldri stille 0: eit uloyst offset/segment ville gale vidt bort hoppen
+        # utan at nokon såg det.  PROM-byta fraa annotasjonen er entydige;
+        # elles ma setninga meldast som UUDKAET.
+        if off is None or seg is None:
+            byte = annotasjon_byte(kom, fl)
+            if byte:
+                taeller("%s->DB (PROM, uloyst operand)" % m)
+                return db_linjer(byte, "ASM86 magter ikkje direkte fjern-hop "
+                                       "— ERROR NO 7 for både `seg:off` og "
+                                       "`seg, off` (maalt p21)")
+            taeller("%s UUDKAET uloyst operand" % m)
+            return ["; [port] UUDKAET %s %s (offset=%r segment=%r)"
+                    % (m, operand, off, seg)]
         taeller("%s->DB" % m)
         return ["    DB  0%sh" % ("EA" if m == "JMPF" else "9A"),
                 "    DW  %s, %s" % (hexform(off), hexform(seg))]
@@ -587,6 +673,35 @@ def port(kilde, vis=0):
     # Navne der er ERKLAERET med DB/DW.  Kun saadanne kan bruges som minneoperand
     # uden punktum (maalt p16: 'MOV AL, TAB' OK, 'MOV AL, LBL' -> E7).
     variabler = set()
+    # Telet tidleg — førstelet brukar det òg (label-ankring i blokkhovud).
+    taelling = {}
+
+    def taeller(what):
+        taelling[what] = taelling.get(what, 0) + 1
+
+    def blokkadresse(linjer, i, navn):
+        """Adresse fraa dekodningens eige blokkhovud rett over ein DATA-label:
+
+            ; --- diag_test_jump_table: Tabel over ... (262Dh - 264Bh) ---
+
+        Worked example: `diag_test_jump_table` (linje 595) fekk 2374h av den
+        drivende teljaren — DW-linjene i tabellen har inga adresse-lapp, saa
+        verken `adresse()` eller nabo-statementet kunne ankre.  Hovudet seier
+        262Dh, og PROM-byta [14CB: 26 FF 95 2D 26] (CALL ES:[DI+262Dh])
+        stadfestar 262Dh.  Utan dette hoppar porten tilbake til det drivande
+        talet, som oraklet straks tar.
+        """
+        j = i - 1
+        while j >= 0:
+            t = linjer[j].strip()
+            if not t:
+                j -= 1
+                continue
+            m = RE_BLOKKHODELSE.match(t)
+            if m and m.group(1).upper() == navn:
+                return int(m.group(2), 16)
+            return None
+        return None
 
     def naeste_statement(lst, j):
         while j < len(lst):
@@ -647,6 +762,16 @@ def port(kilde, vis=0):
             navn = m.group(1).upper()
             a = adresse(linjer[i])
             if a is None:
+                # DATA-labelar har ingen adresse-lapp paa seg eller paa
+                # naeste statement (DW-ane er utan).  Dekoderens blokkhovud
+                # rett over har den målte startadressen; bruk han før den
+                # drivande teljaren — elles får tabellen eit tal som oraklet
+                # tar (diag_test_jump_table: 2374h mot rette 262Dh).
+                a = blokkadresse(linjer, i, navn)
+                if a is not None:
+                    taeller("label ankra i blokkhovud")
+                    loeb = a
+            if a is None:
                 # Labelen staar paa sin egen linje uden adresse-lap. Tag den
                 # adresse-lap dekodningen saetter paa *næste* statement — den er
                 # maalt eksakt (coverage-oraklet: 0 afvigelser) og undgik den
@@ -688,11 +813,6 @@ def port(kilde, vis=0):
 
     # ---- hovedpass ------------------------------------------------------
     ud = []
-    taelling = {}
-
-    def taeller(what):
-        taelling[what] = taelling.get(what, 0) + 1
-
     rom_backed = True
     fl = 0                              # flat PROM-adresse for noverande segment
     i = 0
