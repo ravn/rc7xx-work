@@ -467,7 +467,31 @@ RAM_SCRATCHPAD_SYMBOLS = {
     0x007A: ("var_floppy_sectors_per_trk", "DW", "Sektorer pr. spor"),
     0x007C: ("var_floppy_gap_length", "DW", "FDC gap length parameter"),
     0x007E: ("var_floppy_data_length", "DW", "FDC data length parameter"),
-    0x0080: ("var_nvram_boot_default", "DW", "Standard boot-enhed læst fra NVRAM"),
+    # Dual-use: boot PROM bruger 0080h som var_nvram_boot_default (DW) under POST.
+    # CCPM installerer INT 20H-27H (8259A IRQ0-7) og INT 28H-30H (XIOS/Net/IMC)
+    # her ved boot-tid -- kilde: Piccoline/Partner Programmers Guide Appendix C.
+    0x0080: ("var_nvram_boot_default", "DW", "Boot PROM: standard boot-enhed fra NVRAM; CCPM: INT 20H IP (IRQ0 Floppy 0000:0080H)"),
+    0x0082: ("ivt_int20_cs", "DW", "CCPM runtime: INT 20H CS (Floppy controller, 8259A IR0, 0000:0082H)"),
+    0x0084: ("ivt_int21_ip", "DW", "CCPM runtime: INT 21H IP (Tastaturinterface, 8259A IR1, 0000:0084H)"),
+    0x0086: ("ivt_int21_cs", "DW", "CCPM runtime: INT 21H CS (Tastaturinterface, 0000:0086H)"),
+    0x0088: ("ivt_int22_ip", "DW", "CCPM runtime: INT 22H IP (DPC interface, 8259A IR2, 0000:0088H)"),
+    0x008A: ("ivt_int22_cs", "DW", "CCPM runtime: INT 22H CS (DPC interface, 0000:008AH)"),
+    0x008C: ("ivt_int23_ip", "DW", "CCPM runtime: INT 23H IP (Realtidsur RTC, 8259A IR3, 0000:008CH)"),
+    0x008E: ("ivt_int23_cs", "DW", "CCPM runtime: INT 23H CS (Realtidsur, 0000:008EH)"),
+    0x0090: ("ivt_int24_ip", "DW", "CCPM runtime: INT 24H IP (CRT 82730, 8259A IR4, 0000:0090H)"),
+    0x0092: ("ivt_int24_cs", "DW", "CCPM runtime: INT 24H CS (CRT 82730, 0000:0092H)"),
+    0x0094: ("ivt_int25_ip", "DW", "CCPM runtime: INT 25H IP (Netvaerkscontroller, 8259A IR5, 0000:0094H)"),
+    0x0096: ("ivt_int25_cs", "DW", "CCPM runtime: INT 25H CS (Netvaerkscontroller, 0000:0096H)"),
+    0x0098: ("ivt_int26_ip", "DW", "CCPM runtime: INT 26H IP (Parallelinterface, 8259A IR6, 0000:0098H)"),
+    0x009A: ("ivt_int26_cs", "DW", "CCPM runtime: INT 26H CS (Parallelinterface, 0000:009AH)"),
+    0x009C: ("ivt_int27_ip", "DW", "CCPM runtime: INT 27H IP (ubrugt, 8259A IR7, 0000:009CH)"),
+    0x009E: ("ivt_int27_cs", "DW", "CCPM runtime: INT 27H CS (ubrugt, 0000:009EH)"),
+    0x00A0: ("ivt_int28_ip", "DW", "CCPM runtime: INT 28H IP (XIOS-funktionskald, 0000:00A0H)"),
+    0x00A2: ("ivt_int28_cs", "DW", "CCPM runtime: INT 28H CS (XIOS-funktionskald, 0000:00A2H)"),
+    0x00A4: ("ivt_int29_ip", "DW", "CCPM runtime: INT 29H IP (Netvaerksdriver, 0000:00A4H)"),
+    0x00A6: ("ivt_int29_cs", "DW", "CCPM runtime: INT 29H CS (Netvaerksdriver, 0000:00A6H)"),
+    0x00A8: ("ivt_int30_ip", "DW", "CCPM runtime: INT 30H IP (IMC, 0000:00A8H)"),
+    0x00AA: ("ivt_int30_cs", "DW", "CCPM runtime: INT 30H CS (IMC, 0000:00AAH)"),
 
     # Screen / 82730 Display parameters (00C7h - 011Fh)
     0x00C7: ("var_screen_tab_stop", "DW", "Tabulatorstop interval"),

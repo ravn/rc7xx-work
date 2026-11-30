@@ -1271,7 +1271,28 @@ var_floppy_bytes_per_sec:    DB   0                           ; [0079h] Bytes pr
 var_floppy_sectors_per_trk:  DW   0                           ; [007Ah] Sektorer pr. spor
 var_floppy_gap_length:       DW   0                           ; [007Ch] FDC gap length parameter
 var_floppy_data_length:      DW   0                           ; [007Eh] FDC data length parameter
-var_nvram_boot_default:      DW   0                           ; [0080h] Standard boot-enhed læst fra NVRAM
+var_nvram_boot_default:      DW   0                           ; [0080h] Boot PROM: standard boot-enhed fra NVRAM; CCPM: INT 20H IP (IRQ0 Floppy 0000:0080H)
+ivt_int20_cs:                DW   0                           ; [0082h] CCPM runtime: INT 20H CS (Floppy controller, 8259A IR0, 0000:0082H)
+ivt_int21_ip:                DW   0                           ; [0084h] CCPM runtime: INT 21H IP (Tastaturinterface, 8259A IR1, 0000:0084H)
+ivt_int21_cs:                DW   0                           ; [0086h] CCPM runtime: INT 21H CS (Tastaturinterface, 0000:0086H)
+ivt_int22_ip:                DW   0                           ; [0088h] CCPM runtime: INT 22H IP (DPC interface, 8259A IR2, 0000:0088H)
+ivt_int22_cs:                DW   0                           ; [008Ah] CCPM runtime: INT 22H CS (DPC interface, 0000:008AH)
+ivt_int23_ip:                DW   0                           ; [008Ch] CCPM runtime: INT 23H IP (Realtidsur RTC, 8259A IR3, 0000:008CH)
+ivt_int23_cs:                DW   0                           ; [008Eh] CCPM runtime: INT 23H CS (Realtidsur, 0000:008EH)
+ivt_int24_ip:                DW   0                           ; [0090h] CCPM runtime: INT 24H IP (CRT 82730, 8259A IR4, 0000:0090H)
+ivt_int24_cs:                DW   0                           ; [0092h] CCPM runtime: INT 24H CS (CRT 82730, 0000:0092H)
+ivt_int25_ip:                DW   0                           ; [0094h] CCPM runtime: INT 25H IP (Netvaerkscontroller, 8259A IR5, 0000:0094H)
+ivt_int25_cs:                DW   0                           ; [0096h] CCPM runtime: INT 25H CS (Netvaerkscontroller, 0000:0096H)
+ivt_int26_ip:                DW   0                           ; [0098h] CCPM runtime: INT 26H IP (Parallelinterface, 8259A IR6, 0000:0098H)
+ivt_int26_cs:                DW   0                           ; [009Ah] CCPM runtime: INT 26H CS (Parallelinterface, 0000:009AH)
+ivt_int27_ip:                DW   0                           ; [009Ch] CCPM runtime: INT 27H IP (ubrugt, 8259A IR7, 0000:009CH)
+ivt_int27_cs:                DW   0                           ; [009Eh] CCPM runtime: INT 27H CS (ubrugt, 0000:009EH)
+ivt_int28_ip:                DW   0                           ; [00A0h] CCPM runtime: INT 28H IP (XIOS-funktionskald, 0000:00A0H)
+ivt_int28_cs:                DW   0                           ; [00A2h] CCPM runtime: INT 28H CS (XIOS-funktionskald, 0000:00A2H)
+ivt_int29_ip:                DW   0                           ; [00A4h] CCPM runtime: INT 29H IP (Netvaerksdriver, 0000:00A4H)
+ivt_int29_cs:                DW   0                           ; [00A6h] CCPM runtime: INT 29H CS (Netvaerksdriver, 0000:00A6H)
+ivt_int30_ip:                DW   0                           ; [00A8h] CCPM runtime: INT 30H IP (IMC, 0000:00A8H)
+ivt_int30_cs:                DW   0                           ; [00AAh] CCPM runtime: INT 30H CS (IMC, 0000:00AAH)
 ORG 00C7h
 var_screen_tab_stop:         DW   0                           ; [00C7h] Tabulatorstop interval
 var_screen_bell_duration:    DB   0                           ; [00C9h] Bip-varighed for skærm-klokke
