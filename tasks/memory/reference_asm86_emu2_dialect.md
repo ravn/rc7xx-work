@@ -132,9 +132,14 @@ og forklarer flere af målingerne:
   på at IVT-tavlen krævede `DD`.
 * **Den eneste trykte form med numerisk forskydning har tallet FORAN klappen**:
   §6.5 (s. 69–70) viser ASM-86's egen v1.1-kilde `cmp al, 1[bx+si]` → `3A 40 01`
-  og `xchg al, 1[bx+si]` → `86 40 01`, assembleret med 0 fejl. **Igående:** det
-  kunne være vejen uden om `DB`-faldet for de fire `[SI]+label`-instruktioner
-  (`PUSH [SI]`, `POP [DI]`, `INC [SI]`, `DEC [SI]`) — endnu IKKE probet.
+  og `xchg al, 1[bx+si]` → `86 40 01`, assembleret med 0 fejl. **Korrigeret
+  2026-11-30:** tidligere stod der her at der fandtes fire `[SI]+label`-fald
+  (`PUSH [SI]`, `POP [DI]`, `INC [SI]`, `DEC [SI]`) — det er FALSKT målt på den
+  nuværende kilde. Der er præcis **ét** `DB`-fald tilbage, 5 byte, PROM `F3BD3`:
+  `DB 02Eh,0F7h,0BCh,07Fh,003h` = `DIV CS:WORD PTR [SI+037Fh]` (modrm `BC` =
+  mod=10, reg=7 DIV, rm=100 → `[SI]+disp16`). Da `SI` kun er **index** (base er
+  BX/BP), dækker manualens `1[bx+si]`-vidne ikke formen; en probe af
+  `037Fh[SI]` ville være uomskrevet og er IKKE kørt.
 * **ASM-86 findes i to versioner** (§1.1, s. 1): en kryds-assembler der kører
   under CP/M på en 8080/Z80 (**ASM86.COM — det er den vi kører under emu2**) og
   en CP/M-86-version (`ASM86.CMD`). Appendix F's hoved "CP/M ASM86 1.1 SOURCE"
@@ -190,6 +195,20 @@ manualen (tal som label → E7, `END <label>` → E6, decimal-standard/`0F838h`)
 tre er **styrket** (`DD`, kolon-paa-directive, `?`/`RESB` fravær), og to
 forbliver **manual-stille** og derfor alene målt: hvilken operand der havner i
 modrm'ets reg-felt ved `XCHG`/`TEST`, og den indre forskydning `[SI]+label`.
+
+## Hvad de 32768 byte faktisk beviser (maalt 2026-11-30)
+
+Oraklet er kun så stærkt som sin uafhængighed, så opdelingen er målt:
+
+* **9336 byte** kommer fra 5434 `DB`-sætninger. Heraf er 9331 ren **data**
+  (i82730-vektorer, tabeller, POST-tekster, font) — for data er `DB`-værdierne
+  læst fra PROM-annotationen, så her er oraklet **daekning** (at hvert PROM-data
+  er forklaret) og ikke genindkodning.
+* **5 byte** er det ene instruktions-`DB`-fald (se ovenfor) — direkte PROM-kopier.
+* **~23400 byte** (32768 minus DB) er instruktions-byte som **ASM86s egen
+  indkoder** har produceret fra mnemonic + operand. Det er denne del der er det
+  uafhaengige bevis: dekoderen (min) og indkoderen (DR's) deler ikke
+  fejltilfaelde, og de 23400 byte stemmer alle.
 
 ## Oraklene (kør alle efter ændringer)
 
