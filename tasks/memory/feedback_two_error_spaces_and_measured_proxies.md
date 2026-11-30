@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-To læring fra RC759-boot-PROM-porten (2026-11-30), da brugeren spurgte "hvorfor var
+To læringer fra RC759-boot-PROM-porten (2026-11-30), da brugeren spurgte "hvorfor var
 dette svært, hvordan skulle jeg have instrueret dig".
 
 **1. Der var to adskilte fejlrum, og det ene skjulte det andet.** (a) kan ASM86 i det
