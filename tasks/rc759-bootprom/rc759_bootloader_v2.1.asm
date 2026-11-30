@@ -707,21 +707,21 @@ diag_test_menu_config:
 
 ; --- diag_test_jump_table: Tabel over de 15 POST selftest-funktioner i FB84-segmentet (CALL [ES:DI+262Dh]) (262Dh - 264Bh) ---
 diag_test_jump_table:
-    DW  sub_0524                     ; Test  0: Selftest initialisering / dummy
-    DW  sub_14d6                     ; Test  1: RAM refresh & hukommelsestest (FB84:14D6h)
-    DW  sub_1a79                     ; Test  2: Intel 8255 PPI interface test (FB84:1A79h)
-    DW  sub_1af6                     ; Test  3: Lokal Centronics printerport test (FB84:1AF6h)
-    DW  sub_1ada                     ; Test  4: Non-volatile memory (NVRAM) test (FB84:1ADAh)
-    DW  sub_1530                     ; Test  5: 80186 Timer 0/1/2 test (FB84:1530h)
-    DW  sub_1693                     ; Test  6: 80186 DMA kanal 0/1 test (FB84:1693h)
-    DW  sub_1752                     ; Test  7: 80186 Interne afbrydelser test (FB84:1752h)
-    DW  sub_170c                     ; Test  8: Intel 8259A PIC afbrydelsestest (FB84:170Ch)
-    DW  sub_17b6                     ; Test  9: Tastatur-interface test (FB84:17B6h)
-    DW  sub_1b89                     ; Test 10: Båndoptager (Cassette) interface test (FB84:1B89h)
-    DW  sub_1d88                     ; Test 11: Ekstern Centronics printerport test (FB84:1D88h)
-    DW  sub_186e                     ; Test 12: Intel 82586 Ethernet LAN controller test (FB84:186Eh)
-    DW  sub_1ee3                     ; Test 13: Diskette-controller (WD2797 FDC) test (FB84:1EE3h)
-    DW  sub_1c59                     ; Test 14: Intel 82730 Display tekstcontroller test (FB84:1C59h)
+    DW  diag_test_init_dummy         ; Test  0: Selftest initialisering / dummy
+    DW  diag_test_ram_refresh        ; Test  1: RAM refresh & hukommelsestest (FB84:14D6h)
+    DW  diag_test_8255_ppi           ; Test  2: Intel 8255 PPI interface test (FB84:1A79h)
+    DW  diag_test_centronics_local   ; Test  3: Lokal Centronics printerport test (FB84:1AF6h)
+    DW  diag_test_nvram              ; Test  4: Non-volatile memory (NVRAM) test (FB84:1ADAh)
+    DW  diag_test_i186_timers        ; Test  5: 80186 Timer 0/1/2 test (FB84:1530h)
+    DW  diag_test_i186_dma           ; Test  6: 80186 DMA kanal 0/1 test (FB84:1693h)
+    DW  diag_test_i186_interrupts    ; Test  7: 80186 Interne afbrydelser test (FB84:1752h)
+    DW  diag_test_8259_pic           ; Test  8: Intel 8259A PIC afbrydelsestest (FB84:170Ch)
+    DW  diag_test_keyboard           ; Test  9: Tastatur-interface test (FB84:17B6h)
+    DW  diag_test_cassette           ; Test 10: Båndoptager (Cassette) interface test (FB84:1B89h)
+    DW  diag_test_centronics_remote  ; Test 11: Ekstern Centronics printerport test (FB84:1D88h)
+    DW  diag_test_82586_lan          ; Test 12: Intel 82586 Ethernet LAN controller test (FB84:186Eh)
+    DW  diag_test_wd2797_fdc         ; Test 13: Diskette-controller (WD2797 FDC) test (FB84:1EE3h)
+    DW  diag_test_82730_crt          ; Test 14: Intel 82730 Display tekstcontroller test (FB84:1C59h)
 
 ; --- diag_test_descriptor_table: Deskriptorer for de 14 selftest-titler (DW text_ptr, DW text_len) (264Bh - 2683h) ---
 diag_test_descriptor_table:
@@ -1427,6 +1427,8 @@ var_kbd_raw_scancode:        DB   0                           ; [0134h] Rå scan
 var_timer0_tick_count:       DW   0                           ; [0135h] Timer 0 interrupt tæller (opdateres hvert 10 ms af timer ISR)
 var_console_cursor_pos:      DW   0                           ; [0137h] Aktiv konsol markørposition (AL=kolonne, AH=række)
 var_boot_countdown_sec:      DB   0                           ; [0139h] Nedtællingssekunder for bootprompt (10 sekunder nedtælling)
+ORG 0400h
+var_dram_refresh_test_buffer: TIMES 8192 DB 0               ; [0400h] DRAM refresh test buffer (0400h - 23FFh, 8 KB)
 ORG 4B00h
 var_lan_rx_base_buf:         TIMES 24 DB 0               ; [4B00h] LAN modtagebuffer startområde (24 bytes, 4B00h-4B17h)
 var_lan_desc_ptr:            DW   0                           ; [4B18h] LAN buffer descriptor pointer
@@ -1526,6 +1528,7 @@ io_ppi_portb               EQU  0072h    ; 8255 PPI Port B (Status: iSBX bit 7, 
 io_ppi_portc               EQU  0074h    ; 8255 PPI Port C (Kbd enable, Gfx mode, NVRAM bank)
 io_ppi_ctrl                EQU  0076h    ; 8255 PPI Control word (Mode setup)
 io_nvram_base              EQU  0080h    ; NVRAM start (128 bytes bank-switched, 80h-FFh)
+io_lan_ca_pulse            EQU  0100h    ; Intel 82586 Ethernet Channel Attention / Trigger pulse
 io_palette_base            EQU  0180h    ; Palette RAM base (180h - 19Fh)
 io_i82730_reset            EQU  0230h    ; Intel 82730 CRT Text Coprocessor Reset (IRST)
 io_i82730_ca_pulse         EQU  0240h    ; Intel 82730 Channel Attention (CA pulse)
@@ -1536,6 +1539,7 @@ io_wd2797_track            EQU  0282h    ; WD2797 FDC Track register
 io_wd2797_sector           EQU  0284h    ; WD2797 FDC Sector register
 io_wd2797_data             EQU  0286h    ; WD2797 FDC Data register
 io_floppy_ctrl             EQU  0288h    ; Floppy Control register (Motor 0/1, Drive sel, DDEN)
+io_floppy_test_ctrl        EQU  028Ah    ; WD2797 Floppy Test / Motor control register
 io_floppy_ext              EQU  028Ch    ; Floppy Extended register
 io_floppy_reserve_ack      EQU  028Eh    ; Floppy Reserve / Acknowledge register
 io_floppy_release          EQU  0290h    ; Floppy Release register
@@ -1547,6 +1551,7 @@ io_isbx1_data              EQU  0314h    ; iSBX Multimodule Slot 1 Data
 io_isbx1_ctrl              EQU  0316h    ; iSBX Multimodule Slot 1 Control / Status
 io_i186_eoi                EQU  0FF22h    ; 80186 INTC End-Of-Interrupt (EOI) register
 io_i186_int_mask           EQU  0FF28h    ; 80186 INTC Interrupt Mask register
+io_i186_int_in_service     EQU  0FF2Ch    ; 80186 INTC In-Service register
 io_i186_timer_int_ctrl     EQU  0FF30h    ; 80186 INTC Timer Interrupt Control register
 io_i186_dma0_int_ctrl      EQU  0FF32h    ; 80186 INTC DMA 0 Interrupt Control register
 io_i186_dma1_int_ctrl      EQU  0FF34h    ; 80186 INTC DMA 1 Interrupt Control register
@@ -2129,7 +2134,10 @@ loc_033e:
     POP     AX                                               ; [0343: 58]
     RETN                                                     ; [0344: C3]
 
-sub_0345:
+; ----------------------------------------------------------------------------
+; conout_hex_word (ROM: 3B85h, FB84:0345h)
+; ----------------------------------------------------------------------------
+conout_hex_word:
     PUSH    AX                                               ; [0345: 50]
     PUSH    BX                                               ; [0346: 53]
     PUSH    CX                                               ; [0347: 51]
@@ -2434,7 +2442,10 @@ post_report_crt_vram_error:
     MOV     DI, init_vram_clear_and_fonts                    ; [051E: BF 77 06]
     JMPN    serial_tx_banner_loop                            ; [0521: E9 F8 FB]
 
-sub_0524:
+; ----------------------------------------------------------------------------
+; diag_test_init_dummy (ROM: 3D64h, FB84:0524h)
+; ----------------------------------------------------------------------------
+diag_test_init_dummy:
     CLI                                                      ; [0524: FA]
     MOV     AX, LAN_BUFFER_ALT_SEGMENT                       ; [0525: B8 00 30]
     MOV     ES, AX                                           ; [0528: 8E C0]
@@ -3285,7 +3296,7 @@ loc_0af0:
     JMPS    loc_0b1f                                         ; [0B05: EB 18]
 
 loc_0b07:
-    MOV     DX, FF2C                                         ; [0B07: BA 2C FF]
+    MOV     DX, io_i186_int_in_service   ; 80186 INTC In-Service register ; [0B07: BA 2C FF]
     IN      AX, DX                                           ; [0B0A: ED]
     MOV     AH, FF                                           ; [0B0B: B4 FF]
 loc_0b0d:
@@ -3606,7 +3617,11 @@ loc_0d43:
 ; ----------------------------------------------------------------------------
 ascii_hex_digits_table:
     DB  '0123456789ABCDEF'  ; [0D51h]
-sub_0d61:
+
+; ----------------------------------------------------------------------------
+; snooper_read_hex_input (ROM: 45A1h, FB84:0D61h)
+; ----------------------------------------------------------------------------
+snooper_read_hex_input:
     PUSH    BX                                               ; [0D61: 53]
     PUSH    CX                                               ; [0D62: 51]
     PUSH    DX                                               ; [0D63: 52]
@@ -3667,7 +3682,10 @@ loc_0dc0:
     POP     BX                                               ; [0DC5: 5B]
     RETN                                                     ; [0DC6: C3]
 
-sub_0dc7:
+; ----------------------------------------------------------------------------
+; snooper_main_loop (ROM: 4607h, FB84:0DC7h)
+; ----------------------------------------------------------------------------
+snooper_main_loop:
     PUSH    DS                                               ; [0DC7: 1E]
     PUSH    AX                                               ; [0DC8: 50]
     PUSH    BX                                               ; [0DC9: 53]
@@ -3711,7 +3729,7 @@ loc_0e07:
     MOV     AX, 2366                                         ; [0E0A: B8 66 23]
     MOV     CX, 0006                                         ; [0E0D: B9 06 00]
     CALL    print_string_es_ax                               ; [0E10: E8 99 F5]
-    CALL    sub_0d61                                         ; [0E13: E8 4B FF]
+    CALL    snooper_read_hex_input                           ; [0E13: E8 4B FF]
     MOV     CX, DI                                           ; [0E16: 8B CF]
     CMP     CH, 04                                           ; [0E18: 80 FD 04]
     JZ      loc_0e4c                                         ; [0E1B: 74 2F]
@@ -3722,7 +3740,7 @@ loc_0e07:
     MOV     AX, SI                                           ; [0E28: 8B C6]
     CMP     AL, 49                                           ; [0E2A: 3C 49]
     JZ      loc_0e3b                                         ; [0E2C: 74 0D]
-    CALL    sub_0d61                                         ; [0E2E: E8 30 FF]
+    CALL    snooper_read_hex_input                           ; [0E2E: E8 30 FF]
     MOV     CX, DI                                           ; [0E31: 8B CF]
     CMP     CH, 04                                           ; [0E33: 80 FD 04]
     JZ      loc_0e4c                                         ; [0E36: 74 14]
@@ -3731,7 +3749,7 @@ loc_0e07:
 
 loc_0e3b:
     IN      AX, DX                                           ; [0E3B: ED]
-    CALL    sub_0345                                         ; [0E3C: E8 06 F5]
+    CALL    conout_hex_word                                  ; [0E3C: E8 06 F5]
 loc_0e3f:
     CALL    read_key_poll                                    ; [0E3F: E8 91 F5]
     CALL    conout_char                                      ; [0E42: E8 53 F4]
@@ -3747,7 +3765,7 @@ loc_0e4f:
     MOV     AX, 2373                                         ; [0E52: B8 73 23]
     MOV     CX, 0006                                         ; [0E55: B9 06 00]
     CALL    print_string_es_ax                               ; [0E58: E8 51 F5]
-    CALL    sub_0d61                                         ; [0E5B: E8 03 FF]
+    CALL    snooper_read_hex_input                           ; [0E5B: E8 03 FF]
     MOV     CX, DI                                           ; [0E5E: 8B CF]
     CMP     CH, 04                                           ; [0E60: 80 FD 04]
     JZ      loc_0e4c                                         ; [0E63: 74 E7]
@@ -3755,7 +3773,7 @@ loc_0e4f:
     MOV     AX, 23CD                                         ; [0E67: B8 CD 23]
     MOV     CX, 0008                                         ; [0E6A: B9 08 00]
     CALL    print_string_es_ax                               ; [0E6D: E8 3C F5]
-    CALL    sub_0d61                                         ; [0E70: E8 EE FE]
+    CALL    snooper_read_hex_input                           ; [0E70: E8 EE FE]
     MOV     CX, DI                                           ; [0E73: 8B CF]
     CMP     CH, 04                                           ; [0E75: 80 FD 04]
     JZ      loc_0e4c                                         ; [0E78: 74 D2]
@@ -3767,11 +3785,11 @@ loc_0e81:
     CALL    wait_key_press                                   ; [0E81: E8 45 F5]
     MOV     BP, 6400                                         ; [0E84: BD 00 64]
     MOV     AX, DS                                           ; [0E87: 8C D8]
-    CALL    sub_0345                                         ; [0E89: E8 B9 F4]
+    CALL    conout_hex_word                                  ; [0E89: E8 B9 F4]
     MOV     AL, 3A                                           ; [0E8C: B0 3A]
     CALL    conout_char                                      ; [0E8E: E8 07 F4]
     MOV     AX, BX                                           ; [0E91: 8B C3]
-    CALL    sub_0345                                         ; [0E93: E8 AF F4]
+    CALL    conout_hex_word                                  ; [0E93: E8 AF F4]
     MOV     AL, 3D                                           ; [0E96: B0 3D]
     CALL    conout_char                                      ; [0E98: E8 FD F3]
     MOV     DL, 05                                           ; [0E9B: B2 05]
@@ -3783,7 +3801,7 @@ loc_0e9d:
     LOCK MOV AH, BYTE [BX+01]                                ; [0EAA: F0 8A 67 01]
     LOCK MOV AH, BYTE [BX+01]                                ; [0EAE: F0 8A 67 01]
     PUSH    AX                                               ; [0EB2: 50]
-    CALL    sub_0345                                         ; [0EB3: E8 8F F4]
+    CALL    conout_hex_word                                  ; [0EB3: E8 8F F4]
     MOV     AL, 2F                                           ; [0EB6: B0 2F]
     CALL    conout_char                                      ; [0EB8: E8 DD F3]
     POP     AX                                               ; [0EBB: 58]
@@ -3821,7 +3839,7 @@ loc_0ef3:
     MOV     AX, SI                                           ; [0EF6: 8B C6]
     CMP     AL, 4E                                           ; [0EF8: 3C 4E]
     JNZ     loc_0f29                                         ; [0EFA: 75 2D]
-    CALL    sub_0d61                                         ; [0EFC: E8 62 FE]
+    CALL    snooper_read_hex_input                           ; [0EFC: E8 62 FE]
     MOV     CX, DI                                           ; [0EFF: 8B CF]
     CMP     CH, 04                                           ; [0F01: 80 FD 04]
     JZ      loc_0f12                                         ; [0F04: 74 0C]
@@ -3922,7 +3940,7 @@ loc_0f9c:
     CMP     AL, 58                                           ; [0FA6: 3C 58]
     JNZ     loc_0fb7                                         ; [0FA8: 75 0D]
     MOV     AX, CX                                           ; [0FAA: 8B C1]
-    DIV     WORD [CS:0F86]                                   ; [0FAC: 2E F7 36 86 0F]
+    DIV     WORD [CS:decimal_base_ten_const]                 ; [0FAC: 2E F7 36 86 0F]
     MOV     CX, AX                                           ; [0FB1: 8B C8]
     MOV     BX, AX                                           ; [0FB3: 8B D8]
     JMPS    loc_0f9c                                         ; [0FB5: EB E5]
@@ -3934,7 +3952,7 @@ loc_0fb7:
     JNC     loc_0f9c                                         ; [0FBD: 73 DD]
     PUSH    AX                                               ; [0FBF: 50]
     MOV     AX, CX                                           ; [0FC0: 8B C1]
-    MUL     WORD [CS:0F86]                                   ; [0FC2: 2E F7 26 86 0F]
+    MUL     WORD [CS:decimal_base_ten_const]                 ; [0FC2: 2E F7 26 86 0F]
     MOV     CX, AX                                           ; [0FC7: 8B C8]
     POP     AX                                               ; [0FC9: 58]
     JC      loc_0fd5                                         ; [0FCA: 72 09]
@@ -4092,7 +4110,7 @@ loc_10e2:
     MOV     SI, WORD [ES:BX]                                 ; [10F4: 26 8B 37]
     LEA     BP, WORD [var_selftest_error_subcode]            ; [10F7: 8D 2E 21 01]
     MOV     AX, WORD [DS:BP+SI]                              ; [10FB: 3E 8B 02]
-    CALL    sub_0345                                         ; [10FE: E8 44 F2]
+    CALL    conout_hex_word                                  ; [10FE: E8 44 F2]
     ADD     BX, +02                                          ; [1101: 83 C3 02]
     MOV     AL, BYTE [ES:BX]                                 ; [1104: 26 8A 07]
     CMP     AL, FF                                           ; [1107: 3C FF]
@@ -4132,7 +4150,7 @@ loc_1138:
 loc_113f:
     CMP     AL, 32                                           ; [113F: 3C 32]
     JNZ     loc_1146                                         ; [1141: 75 03]
-    CALL    sub_0dc7                                         ; [1143: E8 81 FC]
+    CALL    snooper_main_loop                                ; [1143: E8 81 FC]
 loc_1146:
     CMP     AL, 31                                           ; [1146: 3C 31]
     JNZ     loc_114d                                         ; [1148: 75 03]
@@ -4625,8 +4643,11 @@ loc_14cb:
     POP     AX                                               ; [14D4: 58]
     RETN                                                     ; [14D5: C3]
 
-sub_14d6:
-    LEA     AX, WORD [0400]                                  ; [14D6: 8D 06 00 04]
+; ----------------------------------------------------------------------------
+; diag_test_ram_refresh (ROM: 4D16h, FB84:14D6h)
+; ----------------------------------------------------------------------------
+diag_test_ram_refresh:
+    LEA     AX, WORD [var_dram_refresh_test_buffer]          ; [14D6: 8D 06 00 04]
     MOV     CX, 1000                                         ; [14DA: B9 00 10]
     CALL    clear_memory_words                               ; [14DD: E8 7B F6]
     MOV     CX, 0002                                         ; [14E0: B9 02 00]
@@ -4642,7 +4663,7 @@ loc_14ee:
     MOV     CX, 0064                                         ; [14FE: B9 64 00]
 loc_1501:
     PUSH    CX                                               ; [1501: 51]
-    LEA     BX, WORD [0400]                                  ; [1502: 8D 1E 00 04]
+    LEA     BX, WORD [var_dram_refresh_test_buffer]          ; [1502: 8D 1E 00 04]
     MOV     CX, 1000                                         ; [1506: B9 00 10]
     MOV     SI, 0000                                         ; [1509: BE 00 00]
     MOV     AX, 0000                                         ; [150C: B8 00 00]
@@ -4666,7 +4687,10 @@ loc_151d:
     MOV     BYTE [var_selftest_error_flags], 09 ; Selftest error flags buffer ; [152A: C6 06 20 01 09]
     RETN                                                     ; [152F: C3]
 
-sub_1530:
+; ----------------------------------------------------------------------------
+; diag_test_i186_timers (ROM: 4D70h, FB84:1530h)
+; ----------------------------------------------------------------------------
+diag_test_i186_timers:
     MOV     DX, io_i186_timer2_count     ; 80186 Timer 2 Count register (T2CNT) ; [1530: BA 60 FF]
     MOV     AX, 0000                     ; 80186 Timer 2 test: Nulstil tæller T2CNT (0000h) ; [1533: B8 00 00]
     OUT     DX, AX                                           ; [1536: EF]
@@ -4836,7 +4860,10 @@ sub_15f8:
     POP     AX                                               ; [1691: 58]
     RETN                                                     ; [1692: C3]
 
-sub_1693:
+; ----------------------------------------------------------------------------
+; diag_test_i186_dma (ROM: 4ED3h, FB84:1693h)
+; ----------------------------------------------------------------------------
+diag_test_i186_dma:
     MOV     AX, 2400                                         ; [1693: B8 00 24]
     MOV     CX, 1000                                         ; [1696: B9 00 10]
     CALL    sub_0b6f                                         ; [1699: E8 D3 F4]
@@ -4892,7 +4919,10 @@ isr_dma0_selftest:
     POP     AX                                               ; [170A: 58]
     IRET                                                     ; [170B: CF]
 
-sub_170c:
+; ----------------------------------------------------------------------------
+; diag_test_8259_pic (ROM: 4F4Ch, FB84:170Ch)
+; ----------------------------------------------------------------------------
+diag_test_8259_pic:
     STI                                                      ; [170C: FB]
     MOV     AX, C350                                         ; [170D: B8 50 C3]
     CALL    busy_loop_delay_ax                               ; [1710: E8 AB F4]
@@ -4929,7 +4959,10 @@ sub_1738:
     POP     DX                                               ; [1750: 5A]
     RETN                                                     ; [1751: C3]
 
-sub_1752:
+; ----------------------------------------------------------------------------
+; diag_test_i186_interrupts (ROM: 4F92h, FB84:1752h)
+; ----------------------------------------------------------------------------
+diag_test_i186_interrupts:
     PUSH    DS                                               ; [1752: 1E]
     PUSH    ES                                               ; [1753: 06]
     MOV     WORD [var_boot_countdown_sec], FFFF              ; [1754: C7 06 39 01 FF FF]
@@ -4980,7 +5013,10 @@ loc_17a7:
 loc_17b5:
     RETN                                                     ; [17B5: C3]
 
-sub_17b6:
+; ----------------------------------------------------------------------------
+; diag_test_keyboard (ROM: 4FF6h, FB84:17B6h)
+; ----------------------------------------------------------------------------
+diag_test_keyboard:
     TEST    WORD [var_boot_status_flags], 0800 ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [17B6: F7 06 2D 01 00 08]
     JNZ     loc_17dd                                         ; [17BC: 75 1F]
     MOV     AL, [var_nvram_valid_magic]  ; NVRAM Magic byte 0xAA validation ; [17BE: A0 65 00]
@@ -5024,7 +5060,7 @@ loc_1808:
     MOV     CX, WORD [BX+02]                                 ; [1810: 8B 4F 02]
     OR      AX, CX                                           ; [1813: 0B C1]
     MOV     WORD [BX+02], AX                                 ; [1815: 89 47 02]
-    MOV     DX, 0100                                         ; [1818: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [1818: BA 00 01]
     IN      AL, DX                                           ; [181B: EC]
 loc_181c:
     MOV     AX, WORD [BX+02]                                 ; [181C: 8B 47 02]
@@ -5038,7 +5074,7 @@ loc_181c:
 
 sub_182a:
     MOV     BYTE [var_fdc_busy_state], 00                    ; [182A: C6 06 78 64 00]
-    MOV     DX, 0100                                         ; [182F: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [182F: BA 00 01]
     IN      AL, DX                                           ; [1832: EC]
     MOV     CX, FFFF                                         ; [1833: B9 FF FF]
 sub_1836:
@@ -5058,7 +5094,7 @@ loc_1849:
 sub_184c:
     MOV     WORD [BX], 0000                                  ; [184C: C7 07 00 00]
     MOV     WORD [BX+02], 0080                               ; [1850: C7 47 02 80 00]
-    MOV     DX, 0100                                         ; [1855: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [1855: BA 00 01]
     IN      AL, DX                                           ; [1858: EC]
     MOV     CX, 03E8                                         ; [1859: B9 E8 03]
     LOOP    $                            ; Busy-wait delay: 1000 loops (6000 CPU-cykler = 1.0 ms ved 6 MHz) ; [185C: E2 FE]
@@ -5068,7 +5104,10 @@ sub_184c:
     CALL    sub_182a                                         ; [186A: E8 BD FF]
     RETN                                                     ; [186D: C3]
 
-sub_186e:
+; ----------------------------------------------------------------------------
+; diag_test_82586_lan (ROM: 50AEh, FB84:186Eh)
+; ----------------------------------------------------------------------------
+diag_test_82586_lan:
     CMP     BYTE [var_boot_retry_counter], FF                ; [186E: 80 3E 5D 00 FF]
     JZ      loc_187f                                         ; [1873: 74 0A]
     MOV     AX, 2817                                         ; [1875: B8 17 28]
@@ -5133,7 +5172,7 @@ loc_18c6:
     MOV     CX, 0008                                         ; [18F9: B9 08 00]
     CALL    sub_0b6f                                         ; [18FC: E8 70 F2]
     MOV     BYTE [var_fdc_busy_state], 01                    ; [18FF: C6 06 78 64 01]
-    MOV     DX, 0100                                         ; [1904: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [1904: BA 00 01]
     IN      AL, DX                                           ; [1907: EC]
     MOV     CX, FFFF                                         ; [1908: B9 FF FF]
     CALL    sub_1836                                         ; [190B: E8 28 FF]
@@ -5259,7 +5298,7 @@ loc_1a17:
     MOV     BX, 640A                                         ; [1A17: BB 0A 64]
     MOV     WORD [BX], 0000                                  ; [1A1A: C7 07 00 00]
     MOV     WORD [BX+02], 0080                               ; [1A1E: C7 47 02 80 00]
-    MOV     DX, 0100                                         ; [1A23: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [1A23: BA 00 01]
     IN      AL, DX                                           ; [1A26: EC]
     STI                                                      ; [1A27: FB]
     MOV     CX, 0FA0                                         ; [1A28: B9 A0 0F]
@@ -5295,7 +5334,10 @@ loc_1a66:
     MOV     [var_selftest_failing_dev], AX                   ; [1A73: A3 25 01]
     JMPN    loc_1a17                                         ; [1A76: E9 9E FF]
 
-sub_1a79:
+; ----------------------------------------------------------------------------
+; diag_test_8255_ppi (ROM: 52B9h, FB84:1A79h)
+; ----------------------------------------------------------------------------
+diag_test_8255_ppi:
     MOV     DX, io_ppi_portc             ; 8255 PPI Port C (Kbd enable, Gfx mode, NVRAM bank) ; [1A79: BA 74 00]
     IN      AL, DX                                           ; [1A7C: EC]
     PUSH    AX                                               ; [1A7D: 50]
@@ -5345,7 +5387,10 @@ loc_1ac0:
     MOV     [var_selftest_failing_dev], AX                   ; [1AD5: A3 25 01]
     JMPS    loc_1ab9                                         ; [1AD8: EB DF]
 
-sub_1ada:
+; ----------------------------------------------------------------------------
+; diag_test_nvram (ROM: 531Ah, FB84:1ADAh)
+; ----------------------------------------------------------------------------
+diag_test_nvram:
     CALL    sub_3dba                                         ; [1ADA: E8 DD 22]
     CMP     BL, AA                                           ; [1ADD: 80 FB AA]
     JZ      loc_1af5                                         ; [1AE0: 74 13]
@@ -5357,7 +5402,10 @@ sub_1ada:
 loc_1af5:
     RETN                                                     ; [1AF5: C3]
 
-sub_1af6:
+; ----------------------------------------------------------------------------
+; diag_test_centronics_local (ROM: 5336h, FB84:1AF6h)
+; ----------------------------------------------------------------------------
+diag_test_centronics_local:
     TEST    WORD [var_boot_status_flags], 1000 ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [1AF6: F7 06 2D 01 00 10]
     JNZ     loc_1b1d                                         ; [1AFC: 75 1F]
     MOV     DX, io_centronics_ctrl       ; Centronics Printer Control register ; [1AFE: BA 60 02]
@@ -5434,7 +5482,10 @@ loc_1b7c:
     MOV     [var_selftest_failing_dev], AX                   ; [1B84: A3 25 01]
     JMPS    loc_1b54                                         ; [1B87: EB CB]
 
-sub_1b89:
+; ----------------------------------------------------------------------------
+; diag_test_cassette (ROM: 53C9h, FB84:1B89h)
+; ----------------------------------------------------------------------------
+diag_test_cassette:
     MOV     DX, io_ppi_ctrl              ; 8255 PPI Control word (Mode setup) ; [1B89: BA 76 00]
     MOV     AL, 03                       ; 8255 BSR: Sæt Port C bit 1 (Båndoptager motor off) ; [1B8C: B0 03]
     OUT     DX, AL                                           ; [1B8E: EE]
@@ -5543,7 +5594,10 @@ loc_1c47:
     JZ      sub_1c44                                         ; [1C56: 74 EC]
     RETN                                                     ; [1C58: C3]
 
-sub_1c59:
+; ----------------------------------------------------------------------------
+; diag_test_82730_crt (ROM: 5499h, FB84:1C59h)
+; ----------------------------------------------------------------------------
+diag_test_82730_crt:
     MOV     AX, [var_boot_status_flags]  ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [1C59: A1 2D 01]
     PUSH    AX                                               ; [1C5C: 50]
     AND     AX, 7FFF                                         ; [1C5D: 25 FF 7F]
@@ -5695,7 +5749,10 @@ loc_1d77:
     MOV     [var_boot_status_flags], AX  ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [1D84: A3 2D 01]
     RETN                                                     ; [1D87: C3]
 
-sub_1d88:
+; ----------------------------------------------------------------------------
+; diag_test_centronics_remote (ROM: 55C8h, FB84:1D88h)
+; ----------------------------------------------------------------------------
+diag_test_centronics_remote:
     CMP     BYTE [var_boot_head_settle], FF                  ; [1D88: 80 3E 5F 00 FF]
     JZ      loc_1d99                                         ; [1D8D: 74 0A]
     MOV     AX, 25E3                                         ; [1D8F: B8 E3 25]
@@ -5744,7 +5801,7 @@ loc_1dd3:
     INC     BX                                               ; [1DE6: 43]
     LOOP    loc_1dd3                                         ; [1DE7: E2 EA]
 loc_1de9:
-    MOV     DX, 028A                                         ; [1DE9: BA 8A 02]
+    MOV     DX, io_floppy_test_ctrl      ; WD2797 Floppy Test / Motor control register ; [1DE9: BA 8A 02]
     MOV     BL, 00                                           ; [1DEC: B3 00]
 loc_1dee:
     MOV     AL, BL                                           ; [1DEE: 8A C3]
@@ -5884,7 +5941,10 @@ loc_1ed9:
 loc_1ee2:
     RETN                                                     ; [1EE2: C3]
 
-sub_1ee3:
+; ----------------------------------------------------------------------------
+; diag_test_wd2797_fdc (ROM: 5723h, FB84:1EE3h)
+; ----------------------------------------------------------------------------
+diag_test_wd2797_fdc:
     CMP     BYTE [var_boot_head_settle], FF                  ; [1EE3: 80 3E 5F 00 FF]
     JZ      loc_1ef4                                         ; [1EE8: 74 0A]
     MOV     AX, 25E3                                         ; [1EEA: B8 E3 25]
@@ -7067,11 +7127,11 @@ boot_device_vector_table:
     DW  boot_from_floppy_a_or_b      ; [278Eh] Boot Medium 'B': Floppy B (27ACh)
     DW  boot_from_floppy_a_or_b      ; [2790h] Boot Medium 'C': Floppy C (27ACh)
     DW  boot_from_floppy_a_or_b      ; [2792h] Boot Medium 'D': Floppy D (27ACh)
-    DW  sub_28bd                     ; [2794h] Boot Medium 'N': Net (28BDh)
-    DW  sub_27ee                     ; [2796h] Boot Medium 'M': ROM-disk (27EEh)
-    DW  sub_4191                     ; [2798h] Boot Medium 'W': Winchester (4191h)
-    DW  boot_from_network            ; [279Ah] Boot Medium Default/Invalid (27CEh)
-    DW  boot_from_network            ; [279Ch] Boot Medium Default/Invalid (27CEh)
+    DW  boot_from_network            ; [2794h] Boot Medium 'N': Net (28BDh)
+    DW  boot_from_rom_disk           ; [2796h] Boot Medium 'M': ROM-disk (27EEh)
+    DW  boot_from_winchester         ; [2798h] Boot Medium 'W': Winchester (4191h)
+    DW  boot_device_invalid_fallback ; [279Ah] Boot Medium Default/Invalid (27CEh)
+    DW  boot_device_invalid_fallback ; [279Ch] Boot Medium Default/Invalid (27CEh)
     DW  boot_from_winchester_alt     ; [279Eh] Boot Medium Winchester Alt (41CFh)
 loc_27a0:
     CALL    nvram_write_byte_al                              ; [27A0: E8 49 14]
@@ -7101,9 +7161,9 @@ loc_27c7:
     JMPN    fdc_boot_read_sector                             ; [27CB: E9 D5 0F]
 
 ; ----------------------------------------------------------------------------
-; boot_from_network (ROM: 600Eh, FB84:27CEh)
+; boot_device_invalid_fallback (ROM: 600Eh, FB84:27CEh)
 ; ----------------------------------------------------------------------------
-boot_from_network:
+boot_device_invalid_fallback:
     PUSH    DS                                               ; [27CE: 1E]
     PUSH    ES                                               ; [27CF: 06]
     CALL    fdc_release_bus                                  ; [27D0: E8 51 15]
@@ -7119,7 +7179,10 @@ boot_from_network:
     CALL    fdc_release_bus                                  ; [27EA: E8 37 15]
     RETN                                                     ; [27ED: C3]
 
-sub_27ee:
+; ----------------------------------------------------------------------------
+; boot_from_rom_disk (ROM: 602Eh, FB84:27EEh)
+; ----------------------------------------------------------------------------
+boot_from_rom_disk:
     CALL    sub_2813                                         ; [27EE: E8 22 00]
     JC      loc_2812                                         ; [27F1: 72 1F]
     CALL    sub_2876                                         ; [27F3: E8 80 00]
@@ -7223,7 +7286,10 @@ loc_28a9:
     POP     DS                                               ; [28BB: 1F]
     RETN                                                     ; [28BC: C3]
 
-sub_28bd:
+; ----------------------------------------------------------------------------
+; boot_from_network (ROM: 60FDh, FB84:28BDh)
+; ----------------------------------------------------------------------------
+boot_from_network:
     MOV     AX, [CS:ram_segment_base]                        ; [28BD: 2E A1 02 00]
     MOV     ES, AX                                           ; [28C1: 8E C0]
     CMP     BYTE [ES:var_boot_retry_counter], FF             ; [28C3: 26 80 3E 5D 00 FF]
@@ -7253,7 +7319,7 @@ sub_28f3:
     CMP     WORD [var_screen_cursor_row], +00                ; [28F3: 83 3E E2 00 00]
     JNZ     sub_28f3                                         ; [28F8: 75 F9]
     MOV     [var_screen_cursor_row], AX                      ; [28FA: A3 E2 00]
-    MOV     DX, 0100                                         ; [28FD: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [28FD: BA 00 01]
     IN      AL, DX                                           ; [2900: EC]
     RETN                                                     ; [2901: C3]
 
@@ -7727,7 +7793,7 @@ loc_2cc6:
     STI                                                      ; [2D7C: FB]
     MOV     AX, DS                                           ; [2D7D: 8C D8]
     MOV     ES, AX                                           ; [2D7F: 8E C0]
-    MOV     DX, 0100                                         ; [2D81: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [2D81: BA 00 01]
     IN      AL, DX                                           ; [2D84: EC]
     CALL    sub_2eda                                         ; [2D85: E8 52 01]
     MOV     WORD [var_screen_cursor_col], 0000               ; [2D88: C7 06 E0 00 00 00]
@@ -7828,7 +7894,7 @@ loc_2e48:
     AND     AX, F000                                         ; [2E4B: 25 00 F0]
     MOV     [var_screen_cursor_row], AX                      ; [2E4E: A3 E2 00]
     MOV     BYTE [var_lan_frame_error_count], 01             ; [2E51: C6 06 91 4B 01]
-    MOV     DX, 0100                                         ; [2E56: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [2E56: BA 00 01]
     IN      AL, DX                                           ; [2E59: EC]
     MOV     AL, 20                       ; 8259A OCW2: Non-specific EOI til 8259A (20h) ; [2E5A: B0 20]
     OUT     io_pic_icw1, AL              ; 8259A PIC ICW1 (Base port 00h) ; [2E5C: E6 00]
@@ -7875,7 +7941,7 @@ loc_2ebb:
     JMPS    loc_2ec8                                         ; [2EC6: EB 00]
 
 loc_2ec8:
-    MOV     DX, 0100                                         ; [2EC8: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [2EC8: BA 00 01]
     IN      AL, DX                                           ; [2ECB: EC]
     MOV     AL, 20                       ; 8259A OCW2: Non-specific EOI til 8259A (20h) ; [2ECC: B0 20]
     OUT     io_pic_icw1, AL              ; 8259A PIC ICW1 (Base port 00h) ; [2ECE: E6 00]
@@ -8615,7 +8681,7 @@ isr_net_packet_received:
 loc_356d:
     PUSH    CX                                               ; [356D: 51]
     MOV     AX, WORD [BP+00]                                 ; [356E: 8B 46 00]
-    CALL    sub_0345                                         ; [3571: E8 D1 CD]
+    CALL    conout_hex_word                                  ; [3571: E8 D1 CD]
     MOV     AL, 20                                           ; [3574: B0 20]
     CALL    conout_char                                      ; [3576: E8 1F CD]
     ADD     BP, +02                                          ; [3579: 83 C5 02]
@@ -8805,7 +8871,7 @@ loc_3704:
     MOV     BX, 00E0                                         ; [3707: BB E0 00]
     MOV     WORD [BX], 0000                                  ; [370A: C7 07 00 00]
     MOV     WORD [BX+02], 0080                               ; [370E: C7 47 02 80 00]
-    MOV     DX, 0100                                         ; [3713: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [3713: BA 00 01]
     IN      AL, DX                                           ; [3716: EC]
     MOV     CX, 0064                                         ; [3717: B9 64 00]
     LOOP    $                            ; Busy-wait delay: 100 loops (600 CPU-cykler = 100.0 µs ved 6 MHz) ; [371A: E2 FE]
@@ -8837,7 +8903,7 @@ loc_374e:
     MOV     BX, 00E0                                         ; [374E: BB E0 00]
     MOV     WORD [BX], 0000                                  ; [3751: C7 07 00 00]
     MOV     WORD [BX+02], 0080                               ; [3755: C7 47 02 80 00]
-    MOV     DX, 0100                                         ; [375A: BA 00 01]
+    MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [375A: BA 00 01]
     IN      AL, DX                                           ; [375D: EC]
     MOV     CX, 0064                                         ; [375E: B9 64 00]
     LOOP    $                            ; Busy-wait delay: 100 loops (600 CPU-cykler = 100.0 µs ved 6 MHz) ; [3761: E2 FE]
@@ -10298,7 +10364,10 @@ loc_418b:
     CALL    sub_25e9                                         ; [418B: E8 5B E4]
     JMPN    loc_4175                                         ; [418E: E9 E4 FF]
 
-sub_4191:
+; ----------------------------------------------------------------------------
+; boot_from_winchester (ROM: 79D1h, FB84:4191h)
+; ----------------------------------------------------------------------------
+boot_from_winchester:
     PUSH    DS                                               ; [4191: 1E]
     PUSH    ES                                               ; [4192: 06]
     MOV     AX, [CS:rom_segment_base]                        ; [4193: 2E A1 00 00]

@@ -118,14 +118,16 @@ def num_value(tok, env):
     try:
         # Raekkefoelgen vaesentelig: 0B000h er hex (0xB000), IKKEn binær — en
         # 0b-foer-test laeser det som binært og giver None, som males som et hul.
-        if t[-1] in "hH":
+        # Hex-literaler starter med et ciffer (0-9). Symboler der slutter paa 'h'
+        # (fx '..._refresh') er etiketter og skal slaaes op i env.
+        if t[-1] in "hH" and t[0].isdigit():
             return int(t[:-1], 16)
-        if t.lower().startswith("0b"):
+        if t.lower().startswith("0b") and t[2:].isdigit():
             return int(t, 2)
         if t.isdigit():
             return int(t)
     except ValueError:
-        return None
+        pass
     return env.get(t)          # EQU-konstant eller dekodningens etiket-adresse
 
 

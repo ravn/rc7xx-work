@@ -66,12 +66,14 @@ KNOWN_CODE_LABELS = {
     0x01BF: "clear_screen_or_cursor",
     0x0279: "set_cursor_pos",
     0x0298: "conout_char",
+    0x0345: "conout_hex_word",
     0x03AC: "print_string_es_ax",
     0x03C9: "wait_key_press",
     0x03D3: "read_key_poll",
     0x03F6: "check_hotkey_ctrl_alt_del",
     0x0428: "isr_keyboard_int1",
     0x04D1: "test_prom_checksum",
+    0x0524: "diag_test_init_dummy",
     0x0548: "test_crt_vram_start",
     0x056E: "test_crt_vram_verify",
     0x05B2: "error_crt_vram",
@@ -99,6 +101,8 @@ KNOWN_CODE_LABELS = {
     0x0BD7: "init_video_buffers_and_selftest",
     0x0CFF: "selftest_countdown_loop",
     0x0D28: "start_bootloader_sequence",
+    0x0D61: "snooper_read_hex_input",
+    0x0DC7: "snooper_main_loop",
     0x1110: "selftest_check_keyboard",
     0x117C: "menu_list_of_tests",
     0x12DE: "menu_show_hw_config",
@@ -106,11 +110,27 @@ KNOWN_CODE_LABELS = {
     0x1436: "mute_sound_chip",
     0x144F: "selftest_status_display",
     0x1470: "selftest_poll_devices",
+    0x14D6: "diag_test_ram_refresh",
+    0x1530: "diag_test_i186_timers",
+    0x1693: "diag_test_i186_dma",
+    0x170C: "diag_test_8259_pic",
+    0x1752: "diag_test_i186_interrupts",
+    0x17B6: "diag_test_keyboard",
+    0x186E: "diag_test_82586_lan",
+    0x1A79: "diag_test_8255_ppi",
+    0x1ADA: "diag_test_nvram",
+    0x1AF6: "diag_test_centronics_local",
+    0x1B89: "diag_test_cassette",
+    0x1C59: "diag_test_82730_crt",
+    0x1D88: "diag_test_centronics_remote",
+    0x1EE3: "diag_test_wd2797_fdc",
     0x2178: "menu_enter_snooper",
     0x2700: "bootloader_main_entry",
     0x278C: "boot_device_table",
     0x27AC: "boot_from_floppy_a_or_b",
-    0x27CE: "boot_from_network",
+    0x27CE: "boot_device_invalid_fallback",
+    0x27EE: "boot_from_rom_disk",
+    0x28BD: "boot_from_network",
     0x37A3: "fdc_boot_read_sector",
     0x389E: "validate_boot_device_char",
     0x38DE: "init_fdc_hardware",
@@ -125,6 +145,7 @@ KNOWN_CODE_LABELS = {
     0x3D24: "fdc_release_bus",
     0x3D3E: "fdc_reserve_bus",
     0x3E3B: "boot_setup_memory_params",
+    0x4191: "boot_from_winchester",
 }
 
 # Known data labels (ROM offset -> name)
@@ -188,6 +209,7 @@ IO_PORT_SYMBOLS = {
     0x0074: ("io_ppi_portc", "8255 PPI Port C (Kbd enable, Gfx mode, NVRAM bank)"),
     0x0076: ("io_ppi_ctrl", "8255 PPI Control word (Mode setup)"),
     0x0080: ("io_nvram_base", "NVRAM start (128 bytes bank-switched, 80h-FFh)"),
+    0x0100: ("io_lan_ca_pulse", "Intel 82586 Ethernet Channel Attention / Trigger pulse"),
     0x0180: ("io_palette_base", "Palette RAM base (180h - 19Fh)"),
     0x0230: ("io_i82730_reset", "Intel 82730 CRT Text Coprocessor Reset (IRST)"),
     0x0240: ("io_i82730_ca_pulse", "Intel 82730 Channel Attention (CA pulse)"),
@@ -198,6 +220,7 @@ IO_PORT_SYMBOLS = {
     0x0284: ("io_wd2797_sector", "WD2797 FDC Sector register"),
     0x0286: ("io_wd2797_data", "WD2797 FDC Data register"),
     0x0288: ("io_floppy_ctrl", "Floppy Control register (Motor 0/1, Drive sel, DDEN)"),
+    0x028A: ("io_floppy_test_ctrl", "WD2797 Floppy Test / Motor control register"),
     0x028C: ("io_floppy_ext", "Floppy Extended register"),
     0x028E: ("io_floppy_reserve_ack", "Floppy Reserve / Acknowledge register"),
     0x0290: ("io_floppy_release", "Floppy Release register"),
@@ -209,6 +232,7 @@ IO_PORT_SYMBOLS = {
     0x0316: ("io_isbx1_ctrl", "iSBX Multimodule Slot 1 Control / Status"),
     0xFF22: ("io_i186_eoi", "80186 INTC End-Of-Interrupt (EOI) register"),
     0xFF28: ("io_i186_int_mask", "80186 INTC Interrupt Mask register"),
+    0xFF2C: ("io_i186_int_in_service", "80186 INTC In-Service register"),
     0xFF30: ("io_i186_timer_int_ctrl", "80186 INTC Timer Interrupt Control register"),
     0xFF32: ("io_i186_dma0_int_ctrl", "80186 INTC DMA 0 Interrupt Control register"),
     0xFF34: ("io_i186_dma1_int_ctrl", "80186 INTC DMA 1 Interrupt Control register"),
@@ -637,6 +661,7 @@ RAM_SCRATCHPAD_SYMBOLS = {
     0x0135: ("var_timer0_tick_count", "DW", "Timer 0 interrupt tæller (opdateres hvert 10 ms af timer ISR)"),
     0x0137: ("var_console_cursor_pos", "DW", "Aktiv konsol markørposition (AL=kolonne, AH=række)"),
     0x0139: ("var_boot_countdown_sec", "DB", "Nedtællingssekunder for bootprompt (10 sekunder nedtælling)"),
+    0x0400: ("var_dram_refresh_test_buffer", "BYTES 8192", "DRAM refresh test buffer (0400h - 23FFh, 8 KB)"),
 
     # Network / LAN 82586 Subsystem (Segment 0000:4Bxx)
     0x4B00: ("var_lan_rx_base_buf", "BYTES 24", "LAN modtagebuffer startområde (24 bytes, 4B00h-4B17h)"),
@@ -727,18 +752,21 @@ RAM_SCRATCHPAD_SYMBOLS = {
 def replace_ram_symbols(args_str):
     """Replace raw memory addresses with meaningful symbol names."""
     def repl(m):
-        prefix = m.group(1) or ""
-        addr = m.group(2)
+        size = m.group(1) or ""
+        seg = m.group(2) or ""
+        addr = m.group(3)
         try:
             val = int(addr, 16)
             if val in RAM_SCRATCHPAD_SYMBOLS:
                 sym_name = RAM_SCRATCHPAD_SYMBOLS[val][0]
-                return f"[{prefix}{sym_name}]"
+                return f"[{size}{seg}{sym_name}]"
+            elif val == 0x0F86:
+                return f"[{size}{seg}decimal_base_ten_const]"
         except ValueError:
             pass
         return m.group(0)
     
-    return re.sub(r"\[(BYTE |WORD |DWORD |CS:|DS:|ES:)?0*([0-9A-Fa-f]{1,4})[Hh]?\]", repl, args_str)
+    return re.sub(r"\[((?:BYTE|WORD|DWORD)\s+)?((?:CS|DS|ES|SS):\s*)?0*([0-9A-Fa-f]{1,4})[Hh]?\]", repl, args_str)
 
 INSTRUCTION_ANNOTATIONS = {
     # -------------------------------------------------------------------------
