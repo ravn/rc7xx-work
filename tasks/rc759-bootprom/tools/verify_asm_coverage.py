@@ -64,6 +64,9 @@ WIDTH = {"DB": 1, "DW": 2, "DD": 4}
 # kun som PLACERING — den oracle tjekker fortsat at .inc-indhold er PROM's byte.
 FONT_INTERVALS = [("font_50hz_dk710.inc", 0x01DD, 0x0B8D),
                   ("font_60hz_dk914.inc", 0x0B8D, 0x12C3),
+                  # Ubenyttet post (tegnkode 5Fh), fylt 1:1 fra PROM-biletet i .inc
+                  # og stadfestet av alle tre systerkjernene; tidlegare rekna som hol.
+                  ("font_60hz_dk914.inc", 0x12C3, 0x12E0),
                   ("font_60hz_dk914.inc", 0x12E0, 0x2162)]
 
 

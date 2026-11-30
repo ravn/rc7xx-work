@@ -18,6 +18,7 @@
 
 ## 1. Always-on (every response — genuinely frequent triggers only)
 
+- **[Tal ALTID dansk](feedback_tal_altid_dansk.md) — HARD 2026-11-25: al prosa på dansk; aldrig norsk/nynorsk (ikkje/difor/køyr = rødt flagg).**
 - **[Check memory BEFORE coding](feedback_check_memory_before_coding.md) — HARD: scan MEMORY.md, READ linked files, NAME rules in first response, THEN code. `/compact` = new session -> re-read.**
 - **[MEMORY.md size check](feedback_memory_size_check.md) — HARD: if read shows "Truncated … of N total" with N>210, flag to user immediately**
 - **[Revalidate historical compiler claims](feedback_revalidate_historical_compiler_claims.md) — HARD: re-run before acting on any historical size/speed/miscompile claim**

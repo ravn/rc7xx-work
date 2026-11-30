@@ -267,19 +267,27 @@ Kørsel er deterministisk: genkørsel gav byte-identiske filer [V].
 3. **Indirekte spring** (`CALL [CS:BX+table]`) følges ikke af nåbarhedsscannen.
    Derfor kun 67 `R`-instruktioner i v2.1 (80 i 5.1). Det er den største
    enkeltstående mangel i dekoderen: tabelstyrede entry points forbliver `P`.
-4. **ASM86-godkendelse** af den genererede dekodning mangler. Der er målt på en
-   *tilpasset* genoprettelseskilde (`scratch/tmp/bp-probe/RC759BL.A86`, 10102
-   linjer med EQU-baseret segmentsarithmetik), ikke på den rå generator-output:
-   DR ASM86 under emu2 (via `scratch/tmp/run_pty.py`) kører til vejs ende og
-   melder `NUMBER OF ERRORS: 204`; listingens fejlklasser er
-   `ILLEGAL INSTRUCTION OPERANDS` 1029, `OPERAND(S) MISMATCH` 421,
-   `UNDEFINED ELEMENT OF EXPRESSION` 226, `ILLEGAL FIRST ITEM` 182,
-   `UNDEFINED INSTRUCTION` 180, `MISSING PSEUDO INSTRUCTION` 131.
-   De to første klasser er operand-syntaks (bl.a. segment-override i haketheform
-   `[ES:BX+01]`, som ASM86 vil have som `ES:[BX+01]`); `MISSING PSEUDO` er
-   GNU-agtige `TIMES`/`SEGMENT ... AT` som ASM86 ikke har. **At listingens
-   fejl-linjer (2204) ikke matcher ASM86's egen optaelling (204) er uforklaret**
-   og gør tallene vejledende, ikke præcise. Kildens segmentsarithmetik
+4. **ASM86-godkendelse: OPNÅET — byte-eksakt.** `tools/asm86_port.py` skriver
+   dekodningen om til DR ASM86s dialekt, og DR ASM86 v1.1 under emu2 (via
+   `tools/asm86_run.py`) assemblerer den uden fejl: `NUMBER OF ERRORS: 0`.
+   Den `.H86`-fil ASM86 selv producerer, er **identisk med PROM-billedet i alle
+   32768 byte** (32768/32768, 0 afvigelser, 1214 dataposter dækket) målt med
+   `tools/asm86_h86_verify.py` mod `roms/RC759-ROM-v1-2.1_ROA956-ROA955.rom`
+   (CRC32 3a777d56). Derved er kilden godkendt af *samme assembler* som lavede
+   originalen, og ASM86s egen enkoder er den uafhængige oracle for hele
+   dekodingen. Målte dialektlove og de fire fixe der skulle til:
+   `tasks/memory/reference_asm86_emu2_dialect.md`; manualen
+   (CP/M-86 Programmer's Guide, jun 1981) ligger i
+   `cpm86-crossdev/docs/manuals/CPM-86_Programmers_Guide_Jun81.{pdf,txt}`.
+   Fejl-traektoriet undervejs var 2205 -> 771 -> 211 -> 491 -> 38 -> 1 -> 0.
+   *Fortolkning af de gamle tal:* den tidligere måling (204 fejl på den
+   tilpassede kilde `scratch/tmp/bp-probe/RC759BL.A86`) og listingens 2204
+   fejl-linjer modsiges ikke — ASM86 melder kun **første** fejl pr. linje og
+   tæller ikke alt, hvad listingens markeringer registrerer: ved 491 fejl viste
+   listingén 1491 markeringer, og ved 0 fejl viste den stadig 47 markeringer
+   (advarsler/kædede meldinger). ASM86s egen `NUMBER OF ERRORS` er den
+   autoritative tæller, og naiv tælling af markeringer blåser tallene op.
+   Kildens segmentsarithmetik
    (`ROM_DATA_SIZE_BYTES EQU 0383Ch` -> `CODE_SEGMENT_BASE EQU 0FB84h`) er
    forenelig med det målte (segmentbase FB84h ved fil-offset 3840h), men dens
    kommentar "Datasektion (0000h - 383Bh)" er 4 byte for tidlig: datasektionen

@@ -2226,3 +2226,43 @@ aftale. Negative kontroller (muterede kopier): aendret hex-literal -> 1 afvigels
 daækning -2 B uden falsk alarm. Faldgruber fundet undervejs: `0B000h` skal laeses som
 hex foer `0b`-binaert (ellers meldes 2 byte som hul), og to haandskrevne DW-linjer ved
 7F80h/7F84h bryder genererens konvention og anfoerer ABSOLUT ROM-offset.
+
+## 2026-11-30 (fortsat): assembleren er ASM86 under emu2
+
+> "det er asm86 under emu2 du skal bruge"
+
+> "det er meget vigtigt at linjeskift er CR+LF under CP/M ellers opfattes det bare som en lang linje"
+
+> "fortsæt"
+
+> "det ser ud som om det tool der skal oprette filer har en lidt anden parametre end du tror, kan du ændre din opførsel?"
+
+> "det kan være du skal sætte punktum foran.  Læs eventuelt ASM86 manualen (sig til hvis du har brug for hjælp med at finde den)"
+
+> "skift til dansk"
+
+> 'Viewing file view file "view_range": Expected array, received string' (tool-fejl i
+> visning af asm86_port.py — formatfejl i mine view_range-argumenter)
+
+## 2026-11-30 (fortsat): sproget er dansk
+
+> "fakta:  Altid tale dansk"
+
+Optegnet fordi svarene var gledet over i nynorsk (ikkje/difor/køyr/kjelde) mens
+asm86-arbejdet stod på. Regel: tasks/memory/feedback_tal_altid_dansk.md.
+
+## 2026-11-30 (fortsat): ASM86-manualen oplyst
+
+> "asm86 dokumentation findes i http://bitsavers.informatik.uni-stuttgart.de/pdf/digitalResearch/cpm-86/CPM-86_Programmers_Guide_Jun81.pdf"
+
+Hentet (5,7 MB, 131 sider) til den kanoniske manual-mappe
+`cpm86-crossdev/docs/manuals/` — først søgt efter filnavn i hele workspacen, jf.
+regeln om at søge før download. Tekst ekstraheret med PyMuPDF til `.txt`
+(samme konvention som `DRI_C_Programming_86`). Manualen bekræfter de målte
+E-koder (tabel H-1) og forklarer flere målte opførelser: instruks-sætninger
+skal ligge i CSEG (ASM86 har ikke `SEGMENT`/`ASSUME`/`ENDS`), `DB`/`DW` kender
+ikke `?` (uerklæret lagring er `RB`/`RW`/`RS` med antal), directive-navnet må
+IKKE have kolon (derfor E5+E0 på `lbl: DB ...` på én linje), `!` er
+linjeafslutter, `.`-operatoren er den dokumenterede måde at skrive absolutte
+adresser på (`MOV BX, ES:.4000H`), og `DD` er det dokumenterede far-pointer-
+direktiv (offset først, segment øverst).

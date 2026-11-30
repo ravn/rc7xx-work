@@ -65,6 +65,10 @@ all_ok &= check("font_50hz_dk710.inc", 0x01DD, 0x0B8D, "tabel + padding")
 # 60 Hz: to segmenter. Den ubenyttede post 12C3h-12DFh springes bevidst over i
 # genereren (dokumenteret i .inc-hovedet) og holdes derfor uden for oracle'en.
 all_ok &= check("font_60hz_dk914.inc", 0x0B8D, 0x12C3, "del 1, koder 01h-7Eh")
+# Den ubenyttede posten 12C3h-12DFh (tegnkode 5Fh, 29 byte) er no fylt 1:1 fraa
+# PROM-biletet i .inc — med stadfesting fraa alle tre systerkjernene (same byte
+# på 12C0h).  Han blir difor teken med i orakelet.
+all_ok &= check("font_60hz_dk914.inc", 0x12C3, 0x12E0, "ubenyttet post (fylt)")
 all_ok &= check("font_60hz_dk914.inc", 0x12E0, 0x2162, "del 2, koder 80h-FFh")
 
 # Ingen rester: .inc maas ikke indeholde byte uden for de dækkede intervaller.

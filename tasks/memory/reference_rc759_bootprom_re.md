@@ -96,14 +96,22 @@ brug scripts/Makefile med `-window -seconds_to_run N -sound none`.)
    assembler-vej tilbage til `rc759-1-2.1.rom`. Værktøjskandidat: DR ASM86/RASM-86
    via emu2 (`reference_rc759_ccpm_kernel_and_ci_architecture`), evt.
    `cpm86-assembler-plus-november-1983/`.
-   **Status 2026-11-30**: testen er KOERT paa en tilpasset kilde
-   (`scratch/tmp/bp-probe/RC759BL.A86`, 10102 linjer, EQU-segmentsarithmetik) via
-   emu2 + `scratch/tmp/run_pty.py`: `NUMBER OF ERRORS: 204`. De stoerste klasser er
-   operand-SYNTAKS (`ILLEGAL INSTRUCTION OPERANDS` 1029, `OPERAND(S) MISMATCH` 421 —
-   bl.a. `[ES:BX+01]`, som ASM86 vil have som `ES:[BX+01]`) og GNU-agtige pseudos
-   (`MISSING PSEUDO INSTRUCTION` 131 for `TIMES`/`SEGMENT ... AT`). Altsaa: vejen
-   frem er syntaktisk normalisering, ikke en omskrivning. Listingens 2204 fejl-linjer
-   matcher ikke ASM86's egen optaelling (204) — uforklaret, tallene er vejledende.
+   **Status 2026-11-30: MAAL OPNAET — byte-eksakt.** `tools/asm86_port.py` skriver
+   dekodningen om til ASM86-dialekt; DR ASM86 v1.1 under emu2 (`tools/asm86_run.py`)
+   melder `NUMBER OF ERRORS: 0`, og den `.H86` ASM86 selv laver er **identisk med
+   PROM-billedet i alle 32768 byte** (`tools/asm86_h86_verify.py`, 0 afvigelser,
+   1214 dataposter). Sætningsorakelet `tools/asm86_stmt_diff.py`: 0/0/0. Reglerne
+   og de fire fixe: `reference_asm86_emu2_dialect`.
+   *Korrigeret tidligere paastand*: jeg skrev at `[ES:BX+01]` skulle være
+   `ES:[BX+01]` — det var **gæt**, og manualen (§2.7) dokumenterer hakede
+   udtryk som `variable[bx]`, `[BX+DI]`, `[SI]` (base BX/BP, index DI/SI) med
+   `BYTE/WORD PTR`, og segment-overrridering på formen `ES:.4000H`. Den reelle
+   årsag til de gamle `ILLEGAL INSTRUCTION OPERANDS` var at ASM86 ikke tåler
+   et symbol i klammer sammen med registerbase (displacementen tabes) — porten
+   sender så sætningen på `DB`-form fra annotationen i stedet.
+   *Fejl-tallene*: 204 (ASM86) vs 2204 (listingens linjer) er ingen modsigelse —
+   ASM86 melder kun første fejl pr. linje, og naiv tælling af listingens
+   markeringer blaser op (1491 markeringer ved 491 fejl, 47 ved 0 fejl).
 2. Fast-boot-DRAM-veje: verifikationskrav = `feedback_screenshot_to_verify` +
    rc759 boot er LANGSUM (`reference_rc759_mame_c_verification`: `-seconds_to_run 400`,
    læs SEN snapshot).
