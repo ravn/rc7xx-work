@@ -25,8 +25,13 @@ ROMS (inkl. hentestier) er den durable reference.
   Betydningen er **[G]** — spor skrive-adressen for at låse den.
 * 4.0 vs 5.1: 685–689 byte. Hele 5.1/4.0-familien er én linje.
 * v2.1 vs resten: ~92% forskellige byte. **Data er arvet, koden er skrevet om**:
-  ikon-defs og NTSC-font er byte-identiske i 5.1/4.0 men **forskudt -3 byte**;
-  PAL-font 11/12 chunk identiske; KODE-området **0/66 chunk** genfindes.
+  ikon-defs, 50 Hz- og 60 Hz-font er byte-identiske i 5.1/4.0 men **forskudt -3 byte**;
+  KODE-området **0/66 chunk** genfindes. 60 Hz-regionen (0B8Dh-2161h) afviger ved -3 B
+  med **9 byte ud af 5589** — hele afvigelsen er POST 6 / KODE 07h, som er en TOM glyf i
+  v2.1 men en HUL KASSE (`7E 42 42 42 42 42 42 42 7E`) i familien. Styrtegnspaefikset
+  (29 poster, 01h-1Fh) findes i alle fire. "DELVIS 21/22 chunk" var altsaa een glyf +
+  for korts vedkommende en forkert regionsgraense i `V21_REGIONS` (den skar midt i en
+  tabel); graenser er nu maalt til 01DDh-0B8Ch (stride 11) og 0B8Dh-2161h (stride 15/29).
 * RC750 v6.0 deler POST-beskeder (118 B) og snooper-tekster (193 B) byte-identisk
   med RC759 v2.1 — fælles afstamning trods 97.7% forskelligt byte-billede.
 * Resetvektor: RC759 `FA EA 08 00 F8 FF` (JMPF FFF8:0008); RC750 `FA EA 00 00

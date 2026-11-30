@@ -77,10 +77,17 @@ Resultat pr. PROM (af 22 regioner; TRIVIEL = tom region, tælles ikke):
 
 Enkeltresultater der betyder noget:
 
-* **Ikon-defs (009Eh-01DCh)** og **NTSC-tegnekort (0D40h-2161h)**: byte-identiske
-  i hele 5.1/4.0-familien, men **forskydt -3 byte** (-> 009Bh og 0D3Dh). Alle
+* **Ikon-defs (009Eh-01DCh)** og **60 Hz-tegnekort (0B8Dh-2161h)**: byte-identiske
+  i hele 5.1/4.0-familien, men **forskydt -3 byte** (-> 009Bh og 0B8Ah). Alle
   chunk findes altså, de ligger bare 3 byte tidligere.
-* **PAL-tegnekort (01DDh-0D3Fh)**: 11/12 chunk identiske, forskydning -3 B.
+* **50 Hz-tegnekort (01DDh-0B8Ch)**: **10/10 chunk identisk**, forskydning -3 B
+  (-> 01DAh). Omraadet faaettes kun til 21/22 chunk for 60 Hz-delen, og de manglende
+  chunk er IKKE strukturelle: byte-for-byte maaling viser at hele regionen 0B8Dh-2161h
+  afviger med **ialt 9 byte** ved -3 B forskydning. Alle ni sidder i **post 6, kode 07h**,
+  hvor v2.1 har en tom glyf og familien en hul kasse (`7E 42 42 42 42 42 42 42 7E`).
+  Styrtegnspaefikset (01h-1Fh) er til stede i alle fire PROM'e. De to tidligere "DELVIS"-
+  meldinger (11/12 og 21/22) var altsaa en folge af de *forkerte* regionsgraenser i
+  `V21_REGIONS` plus een enkelt glyf, ikke af at fonte er udskiftet.
 * **KODE (3844h-7A2Ch)**: **0/66 chunk genfindes nogen steder** i nogen PROM.
   16517 af 16873 byte afviger på samme offset.
 * **82730-initblokke, scancode-tabel, IVT-prototype, bannere, selftest-menu,

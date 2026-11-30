@@ -15,19 +15,19 @@ Regioner verificeret i rc759-1-2.1 — genfundet i de andre PROM'e pr. indhold
     rc750-6.0    FRAVAER  intet chunk genfundet (248 byte af 319 afviger på samme offset)
     rod398-test  FRAVAER  intet chunk genfundet (268 byte af 319 afviger på samme offset)
 
-01DDh-0D3Fh PAL-tegnekort  (2915 B, 12 chunk)
-    rc759-1-5.1  DELVIS   11/12 chunk genfundet (92%), mest forekommende forskydning -3 B; 2191 byte af 2915 afviger på samme offset
-    rc759-2-4.0  DELVIS   11/12 chunk genfundet (92%), mest forekommende forskydning -3 B; 2191 byte af 2915 afviger på samme offset
-    rc759-2-5.1  DELVIS   11/12 chunk genfundet (92%), mest forekommende forskydning -3 B; 2191 byte af 2915 afviger på samme offset
-    rc750-6.0    FRAVAER  intet chunk genfundet (2787 byte af 2915 afviger på samme offset)
-    rod398-test  FRAVAER  intet chunk genfundet (2835 byte af 2915 afviger på samme offset)
+01DDh-0B8Ch PAL-tegnekort  (2480 B, 10 chunk)
+    rc759-1-5.1  FORSKYD  10/10 chunk identisk, forskydning -3 B (→ 01DAh)
+    rc759-2-4.0  FORSKYD  10/10 chunk identisk, forskydning -3 B (→ 01DAh)
+    rc759-2-5.1  FORSKYD  10/10 chunk identisk, forskydning -3 B (→ 01DAh)
+    rc750-6.0    FRAVAER  intet chunk genfundet (2376 byte af 2480 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (2412 byte af 2480 afviger på samme offset)
 
-0D40h-2161h NTSC-tegnekort  (5154 B, 21 chunk)
-    rc759-1-5.1  FORSKYD  21/21 chunk identisk, forskydning -3 B (→ 0D3Dh)
-    rc759-2-4.0  FORSKYD  21/21 chunk identisk, forskydning -3 B (→ 0D3Dh)
-    rc759-2-5.1  FORSKYD  21/21 chunk identisk, forskydning -3 B (→ 0D3Dh)
-    rc750-6.0    FRAVAER  intet chunk genfundet (5051 byte af 5154 afviger på samme offset)
-    rod398-test  FRAVAER  intet chunk genfundet (5017 byte af 5154 afviger på samme offset)
+0B8Dh-2161h NTSC-tegnekort  (5589 B, 22 chunk)
+    rc759-1-5.1  DELVIS   21/22 chunk genfundet (95%), mest forekommende forskydning -3 B; 4904 byte af 5589 afviger på samme offset
+    rc759-2-4.0  DELVIS   21/22 chunk genfundet (95%), mest forekommende forskydning -3 B; 4904 byte af 5589 afviger på samme offset
+    rc759-2-5.1  DELVIS   21/22 chunk genfundet (95%), mest forekommende forskydning -3 B; 4904 byte af 5589 afviger på samme offset
+    rc750-6.0    FRAVAER  intet chunk genfundet (5462 byte af 5589 afviger på samme offset)
+    rod398-test  FRAVAER  intet chunk genfundet (5440 byte af 5589 afviger på samme offset)
 
 2162h-21D1h scancode-tabel  (112 B, 1 chunk)
     rc759-1-5.1  FRAVAER  intet chunk genfundet (112 byte af 112 afviger på samme offset)

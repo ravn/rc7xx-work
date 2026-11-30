@@ -79,10 +79,17 @@ I kildeteksten findes der **0** uoversatte rå hex-hop eller funktionskald:
                             - 0032h: 50 Hz PAL timing & formatparametre (54 bytes -> D000:2026)
                             - 0068h: 60 Hz NTSC timing & formatparametre (54 bytes -> D000:2026)
 009Eh - 01DCh    (319 B) : Specialtegn og grafik-ikoner (tegnkode 01h - 1Fh)
-01DDh - 0D3Fh  (2.915 B) : Standard 50 Hz PAL skærmfont (10 scanlines/tegn, 20h - FFh)
-0D40h - 2161h  (5.154 B) : Standard 60 Hz NTSC skærmfont (14 scanlines/tegn, 20h - FFh)
+01DDh - 0B8Ch  (2.480 B) : 50 Hz PAL skærmfont, DK710 (10 scanlines/tegn, 20h - FFh)
+                          stride 11 @01DDh, 224 poster, terminator 00h @0B7Dh,
+                          00h-padding 0B7Dh-0B8Ch (se §3.1)
+0B8Dh - 2161h  (5.560 B) : 60 Hz NTSC skærmfont, DK914 (14 scanlines/tegn)
+                          DEL 1 stride 15 @0B8Dh, 123 poster koder 01h-7Eh (uden
+                          0Ah/0Dh/5Fh; styrtegn forer, printbar del fra 0D40h),
+                          terminator @12C2h; DEL 2 stride 29 @12E0h, 128 poster
+                          80h-FFh (se §3.1)
 2162h - 21D1h    (112 B) : Tastatur-scancode til ASCII opslagstabel
-21D2h - 2247h    (118 B) : Fejlmeddelelser for POST (Prom checksum, RAM error, etc.)
+21D2h - 2247h    (118 B) : Fejlmeddelelser for POST som PASCAL-STRENGE
+                          ([laengde][tegn]); tabel = diag_error_code_table @2686h
 2248h - 22B7h    (112 B) : Prototype for Interrupt Vector Table (IVT 0000:0000)
 22B8h - 2378h    (193 B) : Snooper monitor / debugger kommando- og prompt-tekster
 2379h - 2479h    (257 B) : Skærmbannere og register-udskriftsformater
@@ -104,6 +111,95 @@ I kildeteksten findes der **0** uoversatte rå hex-hop eller funktionskald:
 7FE0h - 7FEFh     (16 B) : Padding (FFh)
 7FF0h - 7FFFh     (16 B) : 80186 Reset-vektor (CLI, JMPF FFF8:0008)
 ```
+
+### 3.1 Dataformer i data-sektionen (maalt 2026-11-30, vaerktoej: `tools/data_shapes.py`)
+
+De tidligere "DATA"-regionerne er nu laaset som konkrete poster. Alt nedenfor er
+**[V]** = maalt paa byte og verificeret med en uafhaengig egenskab (pointer,
+terminator eller laesbar glyf), medmindre andet er taaget.
+
+**Skriftsnit er posttabeller, ikke raster.** Hver post er `[kodebyte][scanlinjer]`
+med fast stride. Tabellen SKES laeses via sine KODEBYTE — ellers forlaeber
+positionen en: raekkefoelgen er ikke stigende, og koder mangler.
+
+| Region | Struktur | Indhold |
+|---|---|---|
+| 01DDh–0B7Ch | stride **11** = kode + 10 scanlinjer | 224 poster, koder 20h–FFh, terminator 00h @0B7Dh. 7 px, MSB = vinstre (DK710 7x10 pr. Datasheet AFSnit 3.3.1) |
+| 0B7Dh–0B8Ch | 00h-padding | 16 B; adskiller de to fonte |
+| 0B8Dh–12C1h | stride **15** = kode + 14 scanlinjer | **EN** tabel, 123 poster, koder 01h–7Eh **uden** 0Ah, 0Dh, 5Fh: de 29 forste poster er styrtegn 01h–1Fh, de 94 sidste er de printbare tegn (forste printbare post @0D40h). 8 px, MSB = vinstre. Terminator 00h @12C2h (DK914 7x14 pr. Datasheet AFSnit 4.3.1) |
+| 12C2h–12DFh | terminator + ubenyttet post | 12C2h = 00h; de naeste 29 B er en ufyldt post i del 2's format (kun atribut-par) |
+| 12E0h–215Fh | stride **29** = kode + 14 **ord** | 128 poster, koder 80h–FFh, terminator 00h @2160h. **Moenster staar i hoeje byte** (7 px, MSB = vinstre); **lave byte = ATTRIBUT** (3Fh normal, BFh/FFh blok/hoj intensitet) |
+
+Vigtige detaljer, der ikke kan ses af en hexdump:
+
+* **Raekkefoelgen er skriftsnittets egen**: i 60 Hz-del 1 goer 2Ah -> **2Dh -> 2Bh
+  -> 2Ch** -> 2Eh, dvs. minus foer plus og komma. En laeser der antager stigende
+  ASCII rammer forkert glyf fra position 11 og frem.
+* **De danske nationaltegn** (ISO 646-DK) staar i 60 Hz-del 1 paa de internationale
+  koder: 5Bh = **AE**, 5Ch = **OSTREG**, 5Dh = **AA**, 7Bh = **ae**, 7Ch = **ostreg**,
+  7Dh = **aa**. Glyferne er laesbare som henholdsvis AE, O-med-streg, A-med-ring
+  (maalt som ASCII-art). Dermed er paastaanden "Standard ASCII (20h-7Eh)" og
+  etiketter som `('\')` i `font_60hz_dk914.inc` / `font_50hz_dk710.inc` **forkerte**
+  for disse seks koder — filerne var genereret uden tegnsats-kendskab.
+* Kode 5Fh (understregning) findes slet ikke i 60 Hz-del 1.
+
+**To forskellige strengformater forekommer, og de skal ikke forveksles:**
+
+* `diag_error_code_table` @2686h: `DB fejlkode, DW ptr` — pointeren rammer
+  **laengdebyteen**, ikke foerste tegn. Alle **32/32** poster er gyldige
+  **Pascal-strenge** (`[laengde][laengde printbare tegn]`). Eksempel:
+  `2686h kode 01h -> 21D1h`, hvor `d[21D1h] = 15h = 21` og teksten er
+  `" Prom checksum error "`. Sidste gyldige post slutter 26E6h, hvor naeste felt
+  (`kode=00, ptr=4152h`) afvaeger — tabellens ending er altsaa maalt, ikke gattet.
+  Skelnen er verificeret negativt: `21D2h` (foerste tegn) er **IKKE** pointeret til
+  nogen steder fra.
+* `diag_test_descriptor_table` @264Bh: `DW ptr, DW laengde` — her peger ptr paa
+  **foerste tegn** og laengden staar i et separat felt. Alle **14/14** poster
+  godkendt mod det frie printbare loeb (fx `2667h: 2764h/21 = "8259 interrupt test :"`).
+* Uforklaret [V at den er uforklaret]: `":Memory test :"` @21FBh (14 B) er den
+  eneste printbare strenge i POST-området som **ingen** tabel peger paa. Naermeste
+  byte foran er `06h` @21FAh, som ikke kan vaere dens laengde. [G] Den hentes
+  sandsynligvis via en absolut adresse i koden frem for via en tabel; ikke undersogt.
+
+Ikon-tabellen 009Eh–01DCh (tegnkode 01h–1Fh) er **endnu ikke laaset**: stride 14
+med scanlinjer fra +2 giver laesbare glyfer for de foerste tre poster men gaar i
+staal ved post 4, saa postgroendigheden er storre end 14. [G]
+
+**Vaerktoj der holder paastaenderne ærlige** (begge koerer fra enhver cwd):
+
+* `tools/data_shapes.py font KEY --base --stride [--rowoff] [--wide] [--codes]`
+  gaar tabellen via **kodebyteene** og rapporterer antal poster, kodeomraade,
+  **udeladte** koder, afvigelser fra stigende raekkefoelge og terminator — plus
+  ASCII-art for valgte koder. Uden denne fremgangsmade bliver en tabel med egen
+  raekkefoelje (som 60 Hz-del 1) staahende i halvdelen.
+* `tools/data_shapes.py strings KEY` verificerer de to strengformater mod det frie
+  printbare loeb og lister strenge ingen tabel peger paa.
+* `tools/verify_font_incs.py` er den **uafhængige oracle** for de to genererede
+  .inc-filer: den trækker DB/DW-værdierne i rækkefølge og sammenligner byte for
+  byte med ROM-indholdet på de påståede intervaller (01DDh–0B8Ch, 0B8Dh–12C2h,
+  12E0h–2161h) og kravler tillige at ingen byte står uden for dem. Seneste kørsel:
+  **alle tre segmenter IDENTISK, 0 byte udenfor**. Kommentarer kan lyve; det kan
+  denne check ikke.
+
+`tools/disassemble_bootrom.py` (genereren) er rettet efter målingerne: 50 Hz-
+filen stopper nu ved 0B8Dh (den stjaael ikke laengere 60 Hz-tabellen), 60 Hz-filen
+begynder ved 0B8Dh saaledes at styrtegnene 01h–1Fh er med, de to postformater er
+adskilt eksplicit (stride 11 / 15 / 29), og de seks nationaltegn faar korrekte
+etiketter. Efter regenerering er `rc759_bootloader_v2.1.asm` **byte-identisk** med
+den haandverificerede version (0 diff-linjer), saaledes er alene kommentarer og
+udvidelse af .inc-filerne aendret.
+
+**Kryds-PROM: 60 Hz-tabellen er den samme i hele familien med een undtagelse.**
+De tre rc700.dk-slaegte-PROM'e (1-5.1, 2-4.0, 2-5.1) indeholder **begge** 60 Hz-dele
+byte-identisk med v2.1, blot **forskudt -3 B** - hele data-sektionen bærer samme
+forskydning (ikon-defs FORSKYD -3 B, 82730-initblokke FRAVAER). Byte-for-byte-sammenligning
+af hele regionen 0B8Dh–2161h mod den forskudte kopi giver **9 afvigende byte ud af 5589**
+i alle tre. De ni byte er **post 6, kode 07h**: v2.1 har tom glyf (alle 14 scanlinjer 00h),
+slaegten en hul kasse (`7E 42 42 42 42 42 42 42 7E`). Styrtegnspaefikset (29 poster,
+01h–1Fh) er til stede i alle fire - v2.1 @0B8Dh, slaegten @0B8Ah **[V]**. Det er altsaa en
+reel **maskinbestemt forskel i chargen**, ikke en anden tabelstruktur, og det er den
+eneste grund til at `compare_roms.py regions` melder "21/22 chunk genfundet" for
+NTSC-regionen. 50 Hz-regionen er 10/10 chunk identisk i PAL-slaegten.
 
 ---
 

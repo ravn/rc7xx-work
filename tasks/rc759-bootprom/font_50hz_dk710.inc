@@ -1,7 +1,11 @@
 ; ============================================================================
 ; REGNECENTRALEN RC759 PICCOLINE - 15 kHz SKÆRMFONT (DK710, 7x10 MATRIX)
-; ROM offset: 01DDh - 0D3Fh (2,915 bytes)
-; Format pr. post: Tegnkode (1 byte) + 10 scanlines (10 bytes)
+; MÅLT 2026-11-30 (tools/data_shapes.py font):
+;   Del 1  01DDh-0B7Ch: stride 11 = tegnkode + 10 scanlines; 224 poster,
+;          koder 20h-FFh, terminator 00h @0B7Dh. 7 pixel, MSB = vinstre.
+;   (0B8Dh og frem tilhoerer DERIMOD 60 Hz-tabellen - se font_60hz_dk914.inc)
+; Tegn 5Bh/5Ch/5Dh og 7Bh/7Ch/7Dh er AE/OE-streg/AA og ae/oe-streg/aa
+; (DK-national tegnsats, ISO 646-DK) - se format_char_desc().
 ; ============================================================================
 
 font_table_50hz:
@@ -772,8 +776,8 @@ font_table_50hz:
     DB  000h                  ; ........
     DB  000h                  ; ........
 
-; --- Tegn 05Bh ('[') ---
-    DB  05Bh                  ; Tegnkode 5Bh ('[')
+; --- Tegn 05Bh ([ / 'AE' (DK-national)) ---
+    DB  05Bh                  ; Tegnkode 5Bh ([ / 'AE' (DK-national))
     DB  000h                  ; ........
     DB  03Ch                  ; ..####..
     DB  050h                  ; .#.#....
@@ -785,8 +789,8 @@ font_table_50hz:
     DB  000h                  ; ........
     DB  000h                  ; ........
 
-; --- Tegn 05Ch ('\') ---
-    DB  05Ch                  ; Tegnkode 5Ch ('\')
+; --- Tegn 05Ch (\ / 'OE' (O med streg) (DK-national)) ---
+    DB  05Ch                  ; Tegnkode 5Ch (\ / 'OE' (O med streg) (DK-national))
     DB  000h                  ; ........
     DB  038h                  ; ..###...
     DB  044h                  ; .#...#..
@@ -798,8 +802,8 @@ font_table_50hz:
     DB  000h                  ; ........
     DB  000h                  ; ........
 
-; --- Tegn 05Dh (']') ---
-    DB  05Dh                  ; Tegnkode 5Dh (']')
+; --- Tegn 05Dh (] / 'AA' (A med ring) (DK-national)) ---
+    DB  05Dh                  ; Tegnkode 5Dh (] / 'AA' (A med ring) (DK-national))
     DB  000h                  ; ........
     DB  038h                  ; ..###...
     DB  028h                  ; ..#.#...
@@ -1188,8 +1192,8 @@ font_table_50hz:
     DB  000h                  ; ........
     DB  000h                  ; ........
 
-; --- Tegn 07Bh ('{') ---
-    DB  07Bh                  ; Tegnkode 7Bh ('{')
+; --- Tegn 07Bh ({ / 'ae' (DK-national)) ---
+    DB  07Bh                  ; Tegnkode 7Bh ({ / 'ae' (DK-national))
     DB  000h                  ; ........
     DB  000h                  ; ........
     DB  000h                  ; ........
@@ -1201,8 +1205,8 @@ font_table_50hz:
     DB  000h                  ; ........
     DB  000h                  ; ........
 
-; --- Tegn 07Ch ('|') ---
-    DB  07Ch                  ; Tegnkode 7Ch ('|')
+; --- Tegn 07Ch (| / 'oe' (o med streg) (DK-national)) ---
+    DB  07Ch                  ; Tegnkode 7Ch (| / 'oe' (o med streg) (DK-national))
     DB  000h                  ; ........
     DB  000h                  ; ........
     DB  000h                  ; ........
@@ -1214,8 +1218,8 @@ font_table_50hz:
     DB  000h                  ; ........
     DB  000h                  ; ........
 
-; --- Tegn 07Dh ('}') ---
-    DB  07Dh                  ; Tegnkode 7Dh ('}')
+; --- Tegn 07Dh (} / 'aa' (a med ring) (DK-national)) ---
+    DB  07Dh                  ; Tegnkode 7Dh (} / 'aa' (a med ring) (DK-national))
     DB  000h                  ; ........
     DB  018h                  ; ...##...
     DB  018h                  ; ...##...
@@ -2918,6 +2922,7 @@ font_table_50hz:
     DB  000h                  ; ........
 
     DB  000h                  ; Slutmarkør for 15 kHz fonttabel [0B7Dh]
+    ; Padding (00h) frem til 60 Hz-tabellen, der starter 0B8Dh
     DB  000h
     DB  000h
     DB  000h
@@ -2930,441 +2935,6 @@ font_table_50hz:
     DB  000h
     DB  000h
     DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  001h
-    DB  00Ch
-    DB  018h
-    DB  030h
-    DB  000h
-    DB  07Fh
-    DB  033h
-    DB  030h
-    DB  03Eh
-    DB  030h
-    DB  033h
-    DB  07Fh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  002h
-    DB  000h
-    DB  063h
-    DB  063h
-    DB  008h
-    DB  01Ch
-    DB  036h
-    DB  063h
-    DB  063h
-    DB  07Fh
-    DB  063h
-    DB  063h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  003h
-    DB  000h
-    DB  063h
-    DB  063h
-    DB  01Ch
-    DB  036h
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  036h
-    DB  01Ch
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  004h
-    DB  000h
-    DB  006h
-    DB  00Ch
-    DB  018h
-    DB  000h
-    DB  03Eh
-    DB  063h
-    DB  07Fh
-    DB  060h
-    DB  063h
-    DB  03Eh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  005h
-    DB  000h
-    DB  000h
-    DB  066h
-    DB  066h
-    DB  000h
-    DB  03Ch
-    DB  006h
-    DB  03Eh
-    DB  066h
-    DB  066h
-    DB  03Bh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  006h
-    DB  000h
-    DB  000h
-    DB  063h
-    DB  063h
-    DB  000h
-    DB  03Eh
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  03Eh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  007h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  008h
-    DB  000h
-    DB  000h
-    DB  03Eh
-    DB  063h
-    DB  063h
-    DB  066h
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  066h
-    DB  060h
-    DB  020h
-    DB  000h
-    DB  000h
-    DB  009h
-    DB  000h
-    DB  01Ch
-    DB  036h
-    DB  032h
-    DB  030h
-    DB  078h
-    DB  030h
-    DB  030h
-    DB  030h
-    DB  073h
-    DB  07Eh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  00Bh
-    DB  000h
-    DB  000h
-    DB  01Fh
-    DB  03Ch
-    DB  06Ch
-    DB  0CCh
-    DB  0FFh
-    DB  0CCh
-    DB  0CCh
-    DB  0CCh
-    DB  0CFh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  00Ch
-    DB  000h
-    DB  000h
-    DB  03Eh
-    DB  063h
-    DB  063h
-    DB  067h
-    DB  06Fh
-    DB  07Bh
-    DB  073h
-    DB  063h
-    DB  03Eh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  00Eh
-    DB  01Ch
-    DB  036h
-    DB  01Ch
-    DB  000h
-    DB  01Ch
-    DB  036h
-    DB  063h
-    DB  063h
-    DB  07Fh
-    DB  063h
-    DB  063h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  00Fh
-    DB  000h
-    DB  063h
-    DB  063h
-    DB  000h
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  063h
-    DB  03Eh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  010h
-    DB  000h
-    DB  03Eh
-    DB  063h
-    DB  031h
-    DB  01Ch
-    DB  036h
-    DB  063h
-    DB  063h
-    DB  036h
-    DB  01Ch
-    DB  006h
-    DB  063h
-    DB  03Eh
-    DB  000h
-    DB  011h
-    DB  000h
-    DB  000h
-    DB  036h
-    DB  036h
-    DB  07Fh
-    DB  036h
-    DB  036h
-    DB  036h
-    DB  07Fh
-    DB  036h
-    DB  036h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  012h
-    DB  000h
-    DB  000h
-    DB  03Ch
-    DB  030h
-    DB  030h
-    DB  030h
-    DB  030h
-    DB  030h
-    DB  030h
-    DB  030h
-    DB  03Ch
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  013h
-    DB  000h
-    DB  000h
-    DB  080h
-    DB  0C0h
-    DB  060h
-    DB  030h
-    DB  018h
-    DB  00Ch
-    DB  006h
-    DB  003h
-    DB  001h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  014h
-    DB  000h
-    DB  000h
-    DB  03Ch
-    DB  00Ch
-    DB  00Ch
-    DB  00Ch
-    DB  00Ch
-    DB  00Ch
-    DB  00Ch
-    DB  00Ch
-    DB  03Ch
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  015h
-    DB  008h
-    DB  01Ch
-    DB  036h
-    DB  063h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  016h
-    DB  000h
-    DB  018h
-    DB  018h
-    DB  00Ch
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  017h
-    DB  000h
-    DB  000h
-    DB  00Eh
-    DB  018h
-    DB  018h
-    DB  018h
-    DB  070h
-    DB  018h
-    DB  018h
-    DB  018h
-    DB  00Eh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  018h
-    DB  000h
-    DB  000h
-    DB  018h
-    DB  018h
-    DB  018h
-    DB  018h
-    DB  000h
-    DB  018h
-    DB  018h
-    DB  018h
-    DB  018h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  019h
-    DB  000h
-    DB  000h
-    DB  070h
-    DB  018h
-    DB  018h
-    DB  018h
-    DB  00Eh
-    DB  018h
-    DB  018h
-    DB  018h
-    DB  070h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  01Ah
-    DB  000h
-    DB  000h
-    DB  03Bh
-    DB  06Eh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  01Bh
-    DB  000h
-    DB  000h
-    DB  07Eh
-    DB  081h
-    DB  081h
-    DB  081h
-    DB  09Dh
-    DB  0B3h
-    DB  0B3h
-    DB  0B3h
-    DB  09Eh
-    DB  0C0h
-    DB  07Fh
-    DB  000h
-    DB  01Ch
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  06Eh
-    DB  01Bh
-    DB  07Fh
-    DB  0D8h
-    DB  0DBh
-    DB  076h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  01Dh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  03Eh
-    DB  067h
-    DB  06Fh
-    DB  07Bh
-    DB  073h
-    DB  03Eh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  01Eh
-    DB  000h
-    DB  01Ch
-    DB  036h
-    DB  01Ch
-    DB  000h
-    DB  03Ch
-    DB  006h
-    DB  03Eh
-    DB  066h
-    DB  066h
-    DB  03Bh
-    DB  000h
-    DB  000h
-    DB  000h
-    DB  01Fh
-    DB  000h
-    DB  000h
-    DB  066h
-    DB  066h
-    DB  000h
-    DB  066h
-    DB  066h
-    DB  066h
-    DB  066h
-    DB  066h
-    DB  03Bh
     DB  000h
     DB  000h
     DB  000h

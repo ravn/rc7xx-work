@@ -271,8 +271,8 @@ V21 = "rc759-1-2.1"
 V21_REGIONS = [
     (0x0000, 0x009D, "82730-initblokke"),
     (0x009E, 0x01DC, "ikon-defs"),
-    (0x01DD, 0x0D3F, "PAL-tegnekort"),
-    (0x0D40, 0x2161, "NTSC-tegnekort"),
+    (0x01DD, 0x0B8C, "PAL-tegnekort"),
+    (0x0B8D, 0x2161, "NTSC-tegnekort"),
     (0x2162, 0x21D1, "scancode-tabel"),
     (0x21D2, 0x2247, "POST-beskeder"),
     (0x2248, 0x22B7, "IVT-prototype"),

@@ -19,6 +19,11 @@ i `MEMORY.md`, så grep efter det):
 | `font_50hz_dk710.inc`, `font_60hz_dk914.inc` | Genudledte fonte (3.371 / 3.805 linjer) |
 | `tools/disassemble_bootrom.py` | 1.717 linjer generator — SKAL køres fra workspace-rod (relative stier) |
 | `tools/patch_fast_bootprom.py` | Producerer `mame/roms/rc759/rc759-fast.rom` (4 patches) |
+| `reference_rom_variants.md` | De 5 rc700.dk-PROM'e: identitet, diff-matrix, region-lineage, [V]/[G]-mærkning, åbne punkter |
+| `tools/compare_roms.py` | ROM-register (filer/EPROM/crc/sha1/hentesti) + `ident`/`matrix`/`diff`/`strings`/`sdiff`/`regions`; cwd-uafhængig (`RC7XX_ROOT` overstyrer) |
+| `tools/disassemble_rom.py` | Generisk 8086-dekodning + nabo-styret data/code-klassifikator + `--selftest`-orakel (PASS) |
+| `tools/libdis86.dylib` | Dekoder-eksemplar (Mach-O arm64); **kilden er ikke i workspacet** — `DIS86_LIB` kan overstyre |
+| `variants/` | 5 x (`.asm` + `.map.txt`) + `regions-vs-v2.1.txt`; deterministisk (genkørsel gav identiske byte) |
 
 ## Verificerede hashes (2026-11-30)
 
@@ -26,6 +31,11 @@ i `MEMORY.md`, så grep efter det):
 mame/roms/rc759/rc759-1-2.1.rom  32768 B  crc32 3a777d56  sha1 a8592d61d5e1f92651a6f5e41c4ba14c9b6cc39b
 mame/roms/rc759/rc759-fast.rom    (genereret) crc32 c9c43212 sha1 383c2aa25504d8fb36f40554f608c5216b1dbb8d
 ```
+Variant-familien (alle 32 KB undtagen rod398, crc32 — detaljer i
+`reference_rc759_rom_variants_2026_11_30`): `rc759-1-5.1` e1d53845,
+`rc759-2-4.0` d3cb752a, `rc759-2-5.1` 00a31948, `rc750-6.0` 32d220c0 (RC750,
+ingen MAME-romdef), `rod398-test` 37bb9bf8 (**16 KB**, halvdel; matcher ikke
+RC750 under nogen prøvet skive/interleave).
 crc32/sha1 på den oprindelige ROM matcher både reference-dokumentet OG
 `mame/src/mame/regnecentralen/rc759.cpp:500` (`ROMX_LOAD ... CRC(3a777d56)`).
 EPROM-modstykker: ROA955 (low) + ROA956 (high), 2x 27128, interlevet.
@@ -66,12 +76,41 @@ brug scripts/Makefile med `-window -seconds_to_run N -sound none`.)
    assembler-vej tilbage til `rc759-1-2.1.rom`. Værktøjskandidat: DR ASM86/RASM-86
    via emu2 (`reference_rc759_ccpm_kernel_and_ci_architecture`), evt.
    `cpm86-assembler-plus-november-1983/`.
+   **Status 2026-11-30**: testen er KOERT paa en tilpasset kilde
+   (`scratch/tmp/bp-probe/RC759BL.A86`, 10102 linjer, EQU-segmentsarithmetik) via
+   emu2 + `scratch/tmp/run_pty.py`: `NUMBER OF ERRORS: 204`. De stoerste klasser er
+   operand-SYNTAKS (`ILLEGAL INSTRUCTION OPERANDS` 1029, `OPERAND(S) MISMATCH` 421 —
+   bl.a. `[ES:BX+01]`, som ASM86 vil have som `ES:[BX+01]`) og GNU-agtige pseudos
+   (`MISSING PSEUDO INSTRUCTION` 131 for `TIMES`/`SEGMENT ... AT`). Altsaa: vejen
+   frem er syntaktisk normalisering, ikke en omskrivning. Listingens 2204 fejl-linjer
+   matcher ikke ASM86's egen optaelling (204) — uforklaret, tallene er vejledende.
 2. Fast-boot-DRAM-veje: verifikationskrav = `feedback_screenshot_to_verify` +
    rc759 boot er LANGSUM (`reference_rc759_mame_c_verification`: `-seconds_to_run 400`,
    læs SEN snapshot).
 3. Ingen åbne issues i ravn/rc7xx-work dækker boot-PROM (åbne er #20-#24 RC759
    XIOS/RSP/NETDRV + older CP/M-86 toolchain-sager).
 
+## Dataformer i data-sektionen (maalt 2026-11-30, vaerktoj `tools/data_shapes.py`)
+
+* **Fonte er posttabeller `[kodebyte][scanlinjer]`, ikke raster.** 50 Hz @01DDh stride 11
+  (224 poster 20h-FFh, 8 px, terminator 00h @0B7Dh); 60 Hz @0B8Dh stride **15** som EN
+  tabel med 123 poster (29 styrtegn 01h-1Fh forrest, 94 printbare bagest, **5Fh udeladt**);
+  14 px/7 px-del @12E0h stride 29 (14 LE-ord: hoj byte = moenster, lav byte = atribut
+  3Fh/BFh/FFh). De gamle .inc-filer holdt 1482 byte (bl.a. halvdelen af 60 Hz-tabellen)
+  ude — genereren er rettet og `tools/verify_font_incs.py` begraenner byte for byte.
+* **Den farlige faldgrube**: 60 Hz-tabellen er IKKE i stigende raekkefoelge
+  (2Ah -> **2Dh** -> 2Bh -> 2Ch -> 2Eh). Enhver vandring der antager `d[base+i*stride] == 0x20+i`
+  stopper tavst efter 13 poster. Vand altid via kodebyteene og rapporter udeladelser.
+* **Skriftsnittet er det danske nationaltegnspaesatte (ISO 646-DK)**, ikke "Standard ASCII":
+  5Bh=Æ 5Ch=Ø 5Dh=Å 7Bh=æ 7Ch=ø 7Dh=å, verificado med laesbar ASCII-art. De gamle
+  .inc-kommentarer paastod "Standard ASCII" og labellede 5Bh/7Bh som `\`.
+* **To strengeformater, ikke een**: `diag_error_code_table` @2683h = `DB kode, DW ptr` hvor
+  ptr peger paa en **Pascal-laengdebyte** (32/32 gyldige, slutter 26E6h);
+  `diag_test_descriptor_table` @264Bh = 14 x `(DW ptr, DW len)` hvor ptr peger paa **foerste
+  tegn**. Negative kontroller: `":Memory test :"` @21FBh og 21D2h-posten peges der ingen
+  tabel fra.
+
 Relateret: `reference_rc759_xios_re_2026-11-20`, `reference_rc759_nvram_map`,
 `reference_rc7xx_mame_boot_disks` (rc759 = sw1400 Piccoline, ALDRIG Partner-disk),
-`reference_rc759_i82730_display`.
+`reference_rc759_i82730_display`, `reference_rc759_rom_variants_2026_11_30`,
+`feedback_statistical_classifiers_and_vacuous_agreement`.

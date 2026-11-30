@@ -2136,3 +2136,25 @@ Resultat: (1) MEMORY.md 25.3 -> 20.1 KB via 5 satellitter, tabsfrist (haandhaeve
 > de forskellige prommer minder formentligt om hinanden
 
 Resultat: (1) To durable vaerktoejer: `tasks/rc759-bootprom/tools/compare_roms.py` (identitet, diff-matrix, strenge, sdiff, NY region-genfinding) og `disassemble_rom.py` (generisk 8086-dekodning med naabarskabsstyret data/code-klassifikator + `--selftest`-orakel). (2) Klassifikatoren bestaar oraklet mod den haendtverificerede v2.1: data 95.3%, kode 90.7%, FF-hul 99.8%, reset-stub 100.0% (2.4% farlige tilfaelde pr. vej er bevidst overladt til mennesket); genereret reset-stub er linje-for-linje identisk med `rc759_bootloader_v2.1.asm`. (3) Alle 5 PROM'e disassembleret deterministisk til `variants/*.asm` + `*.map.txt`. (4) Saegtskab maalt: 1-5.1 vs 2-5.1 = 5 byte; v2.1's ikon-defs og NTSC-font er byte-identiske i 5.1/4.0-familien men forskudt -3 byte, mens KODE 0/66 chunk genfindes (data arvet, kode omskrevet); RC750 v6.0 deler POST-beskeder og snooper-tekster byte-identisk. (5) Layout-rettelse: kode slutter 7A2Ch — 7A2Dh-7F7Fh er 1363 byte ikke-braendt EPROM. (6) `rod398-test` er 16 KB og matcher ingen RC750-hypotese -> register-paastand nedgraderet til [G]. (7) ASM86-loeb af tilpasset genopettelseskilde: 204 fejl (fejlklassefordeling maalt). Ny: `reference_rom_variants.md` + 2 memory-noder.
+> mit bud er at dette er et skriftsnit: ; --- [DATA] 10B0h-15EFh ... (IDE-selektion af .inc-udsnit)
+> mit bud er at dette er pascalstrenge: 21D0h 00 15 20 50 72 6F 6D ... "Prom checksum error" (IDE-selektion)
+> tilføj din nye viden til projektet, commit
+
+Resultat af de to hypoteser (begge BEKRÆFET, og begge mere præcise end udgangspunktet):
+(1) "Skriftsnit" — ja, men posttabeller [kodebyte][scanlinjer], ikke raster, og 60 Hz-delen er
+stride **15** (14 scanlinjer) med **egen raekkefoelge** (2Ah->2Dh->2Bh->2Ch, 5Fh udeladt); ved at
+gaa tabellen via kodebyteene blev den fuldte (123 poster, styrtegn 01h-1Fh forrest). Rendering
+afslørede **dansk nationaltegnspaesat (ISO 646-DK)**: 5Bh=Æ 5Ch=Ø 5Dh=Å 7Bh=æ 7Ch=ø 7Dh=aa — de
+gamle .inc-kommentater paastod "Standard ASCII" og labellede 5Bh/7Bh som `\`. (2) "Pascal-strenge"
+— ja for `diag_error_code_table` @2683h (`DB kode, DW ptr` -> **laengdebyte**, 32/32 gyldige,
+slutter 26E6h); den anden tabel @264Bh er derimod 14 x `(DW ptr, DW len)` med ptr paa FOERSTE
+tegn. `":Memory test :"` @21FBh peges der ingensteds fra.
+Konsekvenser: `tools/data_shapes.py` (strings/font-detektor, vaendring via kodebyte +
+udeladelsesrapport) og `tools/verify_font_incs.py` (uafhaengig byte-orakel for .inc-filerne) er
+nye durable vaerktoejer; `disassemble_bootrom.py` er rettet (korrekt stride, 60 Hz-tabellen var
+klippet halvt vaek, DK-etiketter, cwd-uafhaengige stier); .inc-filerne er regenereret og begraenset
+byte for byte mod ROM (alle tre segmenter IDENTISK, 0 byte udenfor) uden at roere den haandverificerede
+asm (0 diff-linjer). Regions-graenser i `compare_roms.py`/`disassemble_rom.py` er maalt og rettet
+(PAL 01DDh-0B8Ch stride 11, NTSC 0B8Dh-2161h stride 15/29); derefter er 50 Hz-regionen 10/10 chunk
+identisk i familien, og 60 Hz-regionen afviger med kun **9 byte af 5589** ved -3 B forskydning —
+hele afvigelsen er post 6 / kode 07h, tom glyf i v2.1 men hul kasse i 1-5.1/2-4.0/2-5.1.

@@ -23,10 +23,31 @@ class DisOp(ctypes.Structure):
         ("arg2", ctypes.c_char * 64),
     ]
 
-ROM_PATH = "mame/roms/rc759/rc759-1-2.1.rom"
-LIB_PATH = "scratch/rc759-bootprom/libdis86.dylib"
-OUT_ASM  = "tasks/rc759-bootprom/rc759_bootloader_v2.1.asm"
-OUT_MAP  = "tasks/rc759-bootprom/bootprom_map.txt"
+def workspace_root():
+    # Samme konvention som compare_roms.py: roden ligger 3 niveau over tools/
+    # (tasks/rc759-bootprom/tools), så værktøjet kan køre fra enhver cwd.
+    # RC7XX_ROOT overstyrer.
+    env = os.environ.get("RC7XX_ROOT")
+    if env:
+        return env
+    guess = os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.dirname(os.path.abspath(__file__)))))
+    if os.path.isdir(os.path.join(guess, "mame", "roms")):
+        return guess
+    return os.getcwd()
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = workspace_root()
+ROM_PATH = os.path.join(ROOT, "mame/roms/rc759/rc759-1-2.1.rom")
+# e86-dekoderen findes både her (den verificerede kopi) og i scratch/. DIS86_LIB
+# overstyrer; kilden er ikke i workspacet [UVERIFICT].
+LIB_PATH = next((p for p in (os.environ.get("DIS86_LIB"),
+                             os.path.join(HERE, "libdis86.dylib"),
+                             os.path.join(ROOT, "scratch/rc759-bootprom/libdis86.dylib"))
+                if p and os.path.exists(p)), os.path.join(HERE, "libdis86.dylib"))
+OUT_ASM  = os.path.join(ROOT, "tasks/rc759-bootprom/rc759_bootloader_v2.1.asm")
+OUT_MAP  = os.path.join(ROOT, "tasks/rc759-bootprom/bootprom_map.txt")
 TASK_DIR = os.path.dirname(OUT_ASM)
 
 # Known labels (code offset in segment FB84 -> name)
@@ -250,7 +271,17 @@ def replace_io_symbols(mnemonic, args_str):
 def render_bits8(b):
     return "".join("#" if (b & (1 << (7 - i))) else "." for i in range(8))
 
+# Maalt 2026-11-30 (tools/data_shapes.py font): begge chargen-tabeller (DK710
+# 50 Hz og DK914 60 Hz) bruger dansker-national tegnsats (ISO 646-DK) paa de
+# seks koder - glyferne er laesbare som AE/O-streg/A-ring hhv. ae/o-streg/a-ring.
+# ASCII-punktegningen alene er derfor forkert her. 80h-FFh-gaetterne nedenfor er
+# derimod IKKE verifikerede (vaeret aendringer i post-formatet, ej tegnsats).
+DK_NATIONAL = {0x5B: "'AE'", 0x5C: "'OE' (O med streg)", 0x5D: "'AA' (A med ring)",
+               0x7B: "'ae'", 0x7C: "'oe' (o med streg)", 0x7D: "'aa' (a med ring)"}
+
 def format_char_desc(c):
+    if c in DK_NATIONAL:
+        return f"{chr(c)} / {DK_NATIONAL[c]} (DK-national)"
     if 32 <= c <= 126:
         return f"'{chr(c)}'"
     elif c == 0x86:
@@ -1183,13 +1214,20 @@ def main():
     lines_50hz = []
     lines_50hz.append("; ============================================================================")
     lines_50hz.append("; REGNECENTRALEN RC759 PICCOLINE - 15 kHz SKÆRMFONT (DK710, 7x10 MATRIX)")
-    lines_50hz.append("; ROM offset: 01DDh - 0D3Fh (2,915 bytes)")
-    lines_50hz.append("; Format pr. post: Tegnkode (1 byte) + 10 scanlines (10 bytes)")
+    lines_50hz.append("; MÅLT 2026-11-30 (tools/data_shapes.py font):")
+    lines_50hz.append(";   Del 1  01DDh-0B7Ch: stride 11 = tegnkode + 10 scanlines; 224 poster,")
+    lines_50hz.append(";          koder 20h-FFh, terminator 00h @0B7Dh. 7 pixel, MSB = vinstre.")
+    lines_50hz.append(";   (0B8Dh og frem tilhoerer DERIMOD 60 Hz-tabellen - se font_60hz_dk914.inc)")
+    lines_50hz.append("; Tegn 5Bh/5Ch/5Dh og 7Bh/7Ch/7Dh er AE/OE-streg/AA og ae/oe-streg/aa")
+    lines_50hz.append("; (DK-national tegnsats, ISO 646-DK) - se format_char_desc().")
     lines_50hz.append("; ============================================================================")
     lines_50hz.append("")
     lines_50hz.append("font_table_50hz:")
+    # Maalt 2026-11-30: tabellen er stride 11 (tegnkode + 10 scanlines) og gaar
+    # 01DDh-0B7Ch; terminator 00h @0B7Dh, de naeste 16 byte (til 0B8Dh) er 00h-
+    # padding. 0B8Dh og fremtil er 60 Hz-tabellen og hoerer IKKE til her.
     p = 0x01DD
-    while p < 0x0D40 and rom[p] != 0:
+    while p < 0x0B7D and rom[p] != 0:
         c = rom[p]
         desc = format_char_desc(c)
         lines_50hz.append(f"; --- Tegn 0{c:02X}h ({desc}) ---")
@@ -1201,10 +1239,11 @@ def main():
             p += 1
         lines_50hz.append("")
 
-    if p < 0x0D40 and rom[p] == 0:
+    if p <= 0x0B7D and rom[p] == 0:
         lines_50hz.append(f"    DB  000h                  ; Slutmarkør for 15 kHz fonttabel [{p:04X}h]")
         p += 1
-        while p < 0x0D40:
+        lines_50hz.append("    ; Padding (00h) frem til 60 Hz-tabellen, der starter 0B8Dh")
+        while p < 0x0B8D:
             b = rom[p]
             lines_50hz.append(f"    DB  0{b:02X}h")
             p += 1
@@ -1218,14 +1257,29 @@ def main():
     lines_60hz = []
     lines_60hz.append("; ============================================================================")
     lines_60hz.append("; REGNECENTRALEN RC750 PARTNER - 22 kHz SKÆRMFONT (DK914, 9x14 MATRIX)")
-    lines_60hz.append("; ROM offset: 0D40h - 2161h (5,154 bytes)")
-    lines_60hz.append("; Del 1: Standard ASCII (20h - 7Eh): 1 byte tegnkode + 14 bytes scanlines")
-    lines_60hz.append("; Del 2: Udvidet tegnsæt (80h - FFh): 1 byte tegnkode + 14 16-bit ord (DW)")
+    lines_60hz.append("; MÅLT 2026-11-30 (tools/data_shapes.py font):")
+    lines_60hz.append(";   Del 1  0B8Dh-12C1h: stride 15 = tegnkode + 14 scanlines (8 pixel, MSB")
+    lines_60hz.append(";          = vinstre); 123 poster, koder 01h-7Eh UDEN 0Ah, 0Dh og 5Fh. Den")
+    lines_60hz.append(";          BEGYNDER på styrtegnene 01h-1Fh (29 poster) og dobringer 20h-7Eh")
+    lines_60hz.append(";          (94 poster, altså 0D40h som første printbare poster). Terminator")
+    lines_60hz.append(";          00h @12C2h. Rækkefølgen er tabellens EGEN: 2Ah -> 2Dh -> 2Bh ->")
+    lines_60hz.append(";          2Ch -> 2Eh, så position og tegnkode må ikke læses som ASCII.")
+    lines_60hz.append(";   Del 2  12E0h-215Fh: stride 29 = tegnkode + 14 16-bit ord; 128 poster,")
+    lines_60hz.append(";          koder 80h-FFh, terminator 00h @2160h. MØNSTRET STÅR I HØJE BYTE")
+    lines_60hz.append(";          (7 pixel, MSB = vinstre); lave byte er ATTRIBUT (3Fh normal,")
+    lines_60hz.append(";          BFh/FFh blok/høj intensitet). 12C3h-12DFh er en ubenyttet post.")
+    lines_60hz.append(";   5Bh/5Ch/5Dh og 7Bh/7Ch/7Dh er AE/OE-streg/AA og ae/oe-streg/aa")
+    lines_60hz.append(";   (DK-national tegnsats, ISO 646-DK) - IKKE []\\{}| som ASCII ellers antyder.")
     lines_60hz.append("; ============================================================================")
     lines_60hz.append("")
     lines_60hz.append("font_table_60hz:")
-    p = 0x0D40
-    while p < 0x2162 and rom[p] != 0:
+    # Maalt 2026-11-30 (tools/data_shapes.py font): del 1 er EN tabel med stride 15
+    # = tegnkode + 14 scanlines (8 pixel, MSB = vinstre). Den STARTER paa styrtegnene
+    # 01h-1Fh og dobringer saa 20h-7Eh: 123 poster, koder 0Ah/0Dh/5Fh mangler,
+    # terminator 00h @12C2h. Raekkefoelgen er tabellens egen (2Ah -> 2Dh -> 2Bh ->
+    # 2Ch -> 2Eh), saa indeks og tegnkode maales ikke som ASCII-stigning.
+    p = 0x0B8D
+    while p < 0x12C2 and rom[p] != 0:
         c = rom[p]
         desc = format_char_desc(c)
         lines_60hz.append(f"; --- Tegn 0{c:02X}h ({desc}) ---")
@@ -1237,12 +1291,18 @@ def main():
             p += 1
         lines_60hz.append("")
 
-    if p < 0x2162 and rom[p] == 0:
+    if p <= 0x12C2 and rom[p] == 0:
         lines_60hz.append(f"    DB  000h                  ; Slutmarkør for 22 kHz standardfont [{p:04X}h]")
-        p += 1
         lines_60hz.append("")
-        lines_60hz.append("    ; Del 2: Udvidet tegnsæt (80h - FFh) - 14 16-bit ord (DW) pr. tegn")
-        while p < 0x2162 and rom[p] != 0:
+        # 12C3h-12DFh er en ufyldt post i del 2's format (atribut-par); den springes
+        # over, saa del 2 laeses fra 12E0h hvor kode 80h begynder (stride 29).
+        lines_60hz.append("    ; 12C3h-12DFh: ubenyttet post i del 2's format (springes over)")
+        lines_60hz.append("")
+        lines_60hz.append("    ; Del 2: 80h-FFh - stride 29 = tegnkode + 14 16-bit ord. MØNSTRET STÅR I")
+        lines_60hz.append("    ; HØJE BYTE (7 pixel, MSB = vinstre); lave byte er ATTRIBUT (3Fh normal,")
+        lines_60hz.append("    ; BFh/FFh blok/høj intensitet). 128 poster, terminator 00h @2160h.")
+        p = 0x12E0
+        while p < 0x2160 and rom[p] != 0:
             c = rom[p]
             desc = format_char_desc(c)
             lines_60hz.append(f"; --- Tegn 0{c:02X}h ({desc}) [16-bit bredde] ---")
@@ -1259,11 +1319,13 @@ def main():
                     break
             lines_60hz.append("")
 
-    if p < 0x2162:
-        while p < 0x2162:
-            b = rom[p]
-            lines_60hz.append(f"    DB  0{b:02X}h")
-            p += 1
+    if p < 0x2162 and rom[p] == 0:
+        lines_60hz.append(f"    DB  000h                  ; Slutmarkør for udvidet tegnsæt [{p:04X}h]")
+        p += 1
+    while p < 0x2162:
+        b = rom[p]
+        lines_60hz.append(f"    DB  0{b:02X}h                  ; padding [{p:04X}h]")
+        p += 1
     lines_60hz.append("")
 
     with open(FONT_60HZ_INC, "w", encoding="utf-8") as f:

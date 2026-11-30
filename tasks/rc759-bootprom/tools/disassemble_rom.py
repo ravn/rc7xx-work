@@ -252,7 +252,9 @@ def analyze(lib, rom, scan=True):
 # Klasserne er IKKE valgt ud fra "ser meningsløs ud". De er målt på RC759 v2.1,
 # hvor det rene kildegrundlag (reference_piccoline_bootprom.md) fastslår:
 #   data 0x0000-0x383B (ROM_DATA_SIZE_BYTES), kode fra 0x3840 (ALIGN 16),
-#   PAL-font 01DDh-0D3Fh, NTSC-font 0D40h-2161h, perifertabeller 28B0h-3179h.
+#   PAL-font 01DDh-0B8Ch, NTSC-font 0B8Dh-2161h (maalt 2026-11-30: stride 11
+#   haevaeder tabellen; 0B8Dh-tabellen er 60 Hz-fontens STYRTEGNS-praefiks, ikke
+#   en tredje font), perifertabeller 28B0h-3179h.
 # Målte andele pr. dekodet instruktion (se tasks/rc759-bootprom/README.md):
 #   PAL-font   : MOV  0.0%, CALL/RET 0.0%, DB 11.3%, 1-byte 37%
 #   NTSC-font  : MOV  7.7%, CALL/RET 0.0%, DB  8.1%, 1-byte 29%
@@ -654,7 +656,7 @@ V21_ORACLE = [
     (0x7F88, 0x7FDF, "KODE", "reset-entry stub", 85.0),
 ]
 # Underområder af datasektionen, printes som ekstra information (krav ikke)
-V21_SUB = [(0x01DD, 0x0D3F, "PAL-font"), (0x0D40, 0x2161, "NTSC-font"),
+V21_SUB = [(0x01DD, 0x0B8C, "PAL-font"), (0x0B8D, 0x2161, "NTSC-font"),
            (0x2248, 0x22B7, "IVT-proto"), (0x28B0, 0x3179, "perif.tab.")]
 
 
