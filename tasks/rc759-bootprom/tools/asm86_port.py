@@ -729,10 +729,21 @@ def port(kilde, vis=0):
                 return n * (1 if mt.group(2).upper() == "DB" else 2)
             return None
         typ = md.group(1).upper()
-        dele = [d for d in del_operander(md.group(2))]
+        dele = [d.strip() for d in del_operander(md.group(2))]
         if typ == "DD":
             return 4 * max(1, len(dele))
-        return (1 if typ == "DB" else 2) * max(1, len(dele))
+        if typ == "DB":
+            # Strengliteraler i DB bidrager med deres tegnlaengde (ikke 1 byte).
+            # Uden dette driver `loeb` med 1 pr. streng, saa efterfoelgende labels
+            # i fx str_boot_media_menu (320Bh..) faar forkerte DW-adresser.
+            total = 0
+            for d in dele:
+                if len(d) >= 2 and d[0] == "'" and d[-1] == "'":
+                    total += len(d[1:-1].replace("''", "'"))
+                else:
+                    total += 1
+            return max(1, total)
+        return 2 * max(1, len(dele))
 
     seg = PROM_SEG
     loeb = 0
