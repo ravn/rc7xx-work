@@ -16,7 +16,8 @@
 ; refererer til er absolut indkodet i den kodende kilde.
 ;=============================================================================
 
-        DSEG
+        DSEG    0009Eh
+        ORG     0009Eh
 
 ; ============ Special-glyffer 009Eh-01DCh ============
 special_glyphs:
