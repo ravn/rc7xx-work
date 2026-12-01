@@ -725,20 +725,20 @@ diag_test_jump_table:
 
 ; --- diag_test_descriptor_table: Deskriptorer for de 14 selftest-titler (DW text_ptr, DW text_len) (264Bh - 2683h) ---
 diag_test_descriptor_table:
-    DW  026E7h, 00012h            ; Test  1: "RAM refresh test :"
-    DW  028F5h, 0000Ah            ; Test  2: "PPI 8255 :"
-    DW  02939h, 0001Bh            ; Test  3: "Local Centronic Interface :"
-    DW  02910h, 00015h            ; Test  4: "Non volatile memory :"
-    DW  02708h, 00014h            ; Test  5: "iAPX186 Timer test :"
-    DW  0272Ch, 00012h            ; Test  6: "iAPX186 DMA test :"
-    DW  02779h, 00018h            ; Test  7: "iAPX186 interrupt test :"
-    DW  02764h, 00015h            ; Test  8: "8259 interrupt test :"
-    DW  027E1h, 0000Ah            ; Test  9: "Keyboard :"
-    DW  0297Bh, 0000Eh            ; Test 10: "CASSETTE TEST:"
-    DW  029CCh, 0001Ch            ; Test 11: "Remote Centronic Interface :"
-    DW  0280Ch, 0000Bh            ; Test 12: "LAN 82586 :"
-    DW  02A0Fh, 0000Fh            ; Test 13: "Flexible disk :"
-    DW  029A2h, 0000Eh            ; Test 14: "Display test :"
+    DW  str_test_ram_refresh        , 00012h ; Test  1: "RAM refresh test :"
+    DW  str_test_ppi_8255           , 0000Ah ; Test  2: "PPI 8255 :"
+    DW  str_test_centronics_local   , 0001Bh ; Test  3: "Local Centronic Interface :"
+    DW  str_test_nvram              , 00015h ; Test  4: "Non volatile memory :"
+    DW  str_test_i186_timers        , 00014h ; Test  5: "iAPX186 Timer test :"
+    DW  str_test_i186_dma           , 00012h ; Test  6: "iAPX186 DMA test :"
+    DW  str_test_i186_interrupts    , 00018h ; Test  7: "iAPX186 interrupt test :"
+    DW  str_test_8259_pic           , 00015h ; Test  8: "8259 interrupt test :"
+    DW  str_test_keyboard           , 0000Ah ; Test  9: "Keyboard :"
+    DW  str_test_cassette           , 0000Eh ; Test 10: "CASSETTE TEST:"
+    DW  str_test_centronics_remote  , 0001Ch ; Test 11: "Remote Centronic Interface :"
+    DW  str_test_82586_lan          , 0000Bh ; Test 12: "LAN 82586 :"
+    DW  str_test_flexible_disk      , 0000Fh ; Test 13: "Flexible disk :"
+    DW  str_test_display_crt        , 0000Eh ; Test 14: "Display test :"
 
 ; --- diag_error_code_table: Selftest fejlkodetabel med pointere til fejltekster (DB kode, DW str_ptr) (2683h - 26E7h) ---
 diag_error_code_table:
@@ -777,19 +777,19 @@ diag_error_code_table:
     DB  028h, 085h, 028h      ; Fejlkode 28h: "Receive Status error" (2885h)
     DB  000h                           ; Afslutning på fejlkodetabel (26E6h)
 
-; --- str_diagnostic_tests: Tekster for RAM refresh, Timer, DMA, 8259, LAN 82586, FDC (26E7h - 28B0h) ---
+; --- str_diagnostic_tests: Tekster for RAM refresh, Timer, DMA, 8259, Keyboard og LAN 82586 (26E7h - 289Bh) ---
 str_diagnostic_tests:
 ; Testbeskrivelse: "RAM refresh test :"
-str_ram_refresh_test:
+str_test_ram_refresh:
     DB  'RAM refresh test :'  ; [26E7h]
 
 ; Pascal-streng kode=09h: "not refreshed" (13 tegn)
     DB  00Dh                  ; Laengde: 13 tegn [26F9h]
     DB  'not refreshed'  ; [26FAh]
 
-str_i186_timer_test:
     DB  001h                  ; separatortegn [2707h]
 ; Testbeskrivelse: "iAPX186 Timer test :"
+str_test_i186_timers:
     DB  'iAPX186 Timer test :'  ; [2708h]
 
 ; Pascal-streng kode=0Ah: "counting error" (14 tegn)
@@ -798,6 +798,7 @@ str_i186_timer_test:
 
     DB  005h                  ; separatortegn [272Bh]
 ; Testbeskrivelse: "iAPX186 DMA test :"
+str_test_i186_dma:
     DB  'iAPX186 DMA test :'  ; [272Ch]
 
 ; Pascal-streng kode=03h: "data error" (10 tegn)
@@ -815,9 +816,11 @@ str_i186_timer_test:
     DB  084h                  ; separatortegn [2762h]
     DB  0FBh                  ; separatortegn [2763h]
 ; Testbeskrivelse: "8259 interrupt test :"
+str_test_8259_pic:
     DB  '8259 interrupt test :'  ; [2764h]
 
 ; Testbeskrivelse: "iAPX186 interrupt test :"
+str_test_i186_interrupts:
     DB  'iAPX186 interrupt test :'  ; [2779h]
 
 ; Pascal-streng kode=06h: "interrupt timeout" (17 tegn)
@@ -841,36 +844,24 @@ str_i186_timer_test:
 
     DB  004h                  ; separatortegn [27E0h]
 ; Testbeskrivelse: "Keyboard :"
+str_test_keyboard:
     DB  'Keyboard :'  ; [27E1h]
 
 ; Pascal-streng kode=11h: "Test result" (11 tegn)
     DB  00Bh                  ; Laengde: 11 tegn [27EBh]
     DB  'Test result'  ; [27ECh]
 
-    DB  003h                  ; Laengde: 3 tegn [27F7h]
-    DB  'no '  ; [27F8h]
+    DB  003h                  ; separatortegn [27F7h]
+    DB  'no result received, '  ; [27F8h]
 
-    DB  072h                  ; 'r' [27FBh]
-    DB  065h                  ; 'e' [27FCh]
-    DB  073h                  ; 's' [27FDh]
-    DB  075h                  ; 'u' [27FEh]
-    DB  06Ch                  ; 'l' [27FFh]
-    DB  074h                  ; 't' [2800h]
-    DB  020h                  ; Laengde: 32 tegn [2801h]
-    DB  'received, LAN 82586 :No Network '  ; [2802h]
+; Testbeskrivelse: "LAN 82586 :"
+str_test_82586_lan:
+    DB  'LAN 82586 :'  ; [280Ch]
 
-    DB  043h                  ; 'C' [2822h]
-    DB  06Fh                  ; 'o' [2823h]
-    DB  06Eh                  ; 'n' [2824h]
-    DB  074h                  ; 't' [2825h]
-    DB  072h                  ; 'r' [2826h]
-    DB  06Fh                  ; 'o' [2827h]
-    DB  06Ch                  ; 'l' [2828h]
-    DB  06Ch                  ; 'l' [2829h]
-    DB  065h                  ; 'e' [282Ah]
-    DB  072h                  ; 'r' [282Bh]
-    DB  00Dh                  ; separatortegn [282Ch]
-    DB  00Ah                  ; separatortegn [282Dh]
+    DB  'No Network Controller'  ; [2817h]
+    DB  00Dh                  ; CR [282Ch]
+    DB  00Ah                  ; LF [282Dh]
+
 ; Pascal-streng kode=24h: "Self Diagnostic error" (21 tegn)
     DB  015h                  ; Laengde: 21 tegn [282Eh]
     DB  'Self Diagnostic error'  ; [282Fh]
@@ -896,171 +887,248 @@ str_i186_timer_test:
     DB  'Receive Status error'  ; [2886h]
 
     DB  007h                  ; separatortegn [289Ah]
-    DB  000h                  ; terminator [289Bh]
-    DB  000h                  ; terminator [289Ch]
-    DB  000h                  ; terminator [289Dh]
-    DB  000h                  ; terminator [289Eh]
-    DB  01Ah                  ; separatortegn [289Fh]
-    DB  064h                  ; 'd' [28A0h]
-    DB  04Ch                  ; 'L' [28A1h]
-    DB  064h                  ; 'd' [28A2h]
-    DB  000h                  ; terminator [28A3h]
-    DB  000h                  ; terminator [28A4h]
-    DB  000h                  ; terminator [28A5h]
-    DB  000h                  ; terminator [28A6h]
-    DB  000h                  ; terminator [28A7h]
-    DB  000h                  ; terminator [28A8h]
-    DB  000h                  ; terminator [28A9h]
-    DB  000h                  ; terminator [28AAh]
-    DB  000h                  ; terminator [28ABh]
-    DB  000h                  ; terminator [28ACh]
-    DB  002h                  ; separatortegn [28ADh]
-    DB  0E0h                  ; separatortegn [28AEh]
-    DB  000h                  ; terminator [28AFh]
 
-; --- data_subsystems_and_messages: Undersystem-parametre og perifere testblokke (28B0h - 317Ah) ---
+; --- data_lan_82586_descriptors: Intel 82586 LAN selftest kontrolblokke og deskriptorer (289Bh - 28F5h) ---
+data_lan_82586_descriptors:
+    DB  000h, 000h, 000h, 000h, 01Ah, 064h, 04Ch, 064h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 002h, 0E0h, 000h, 000h, 00Ch, 008h, 000h, 066h, 000h, 060h, 000h, 0F2h, 001h, 000h
+    DB  010h, 000h, 000h, 000h, 004h, 0E0h, 000h, 000h, 038h, 064h, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh
+    DB  000h, 000h, 010h, 080h, 038h, 064h, 000h, 004h, 000h, 000h, 000h, 000h, 000h, 0C0h, 000h, 000h
+    DB  062h, 064h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 062h, 064h, 000h, 024h, 000h, 000h, 010h, 080h
+
+; --- str_diagnostic_tests_peripherals: Tekster for PPI 8255, NVRAM, Centronics, Cassette, Display og FDC (28F5h - 2A62h) ---
+str_diagnostic_tests_peripherals:
+; Testbeskrivelse: "PPI 8255 :"
+str_test_ppi_8255:
+    DB  'PPI 8255 :'  ; [28F5h]
+
+; Pascal-streng kode=12h: "port, bit error" (15 tegn)
+    DB  00Fh                  ; Laengde: 15 tegn [28FFh]
+    DB  'port, bit error'  ; [2900h]
+
+    DB  002h                  ; separatortegn [290Fh]
+; Testbeskrivelse: "Non volatile memory :"
+str_test_nvram:
+    DB  'Non volatile memory :'  ; [2910h]
+
+; Pascal-streng kode=13h: "Incorrect checksum" (18 tegn)
+    DB  012h                  ; Laengde: 18 tegn [2925h]
+    DB  'Incorrect checksum'  ; [2926h]
+
+    DB  003h                  ; separatortegn [2938h]
+; Testbeskrivelse: "Local Centronic Interface :"
+str_test_centronics_local:
+    DB  'Local Centronic Interface :'  ; [2939h]
+
+; Pascal-streng kode=18h: "control signals" (15 tegn)
+    DB  00Fh                  ; Laengde: 15 tegn [2954h]
+    DB  'control signals'  ; [2955h]
+
+    DB  002h                  ; separatortegn [2964h]
+; Pascal-streng kode=19h: "data signals" (12 tegn)
+    DB  00Ch                  ; Laengde: 12 tegn [2965h]
+    DB  'data signals'  ; [2966h]
+
+    DB  002h                  ; separatortegn [2972h]
+    DB  000h                  ; terminator [2973h]
+    DB  000h                  ; terminator [2974h]
+    DB  001h                  ; Laengde: 1 tegn [2975h]
+    DB  ' '  ; [2976h]
+
+    DB  005h                  ; separatortegn [2977h]
+    DB  060h                  ; '`' [2978h]
+    DB  000h                  ; terminator [2979h]
+    DB  000h                  ; terminator [297Ah]
+; Testbeskrivelse: "CASSETTE TEST:"
+str_test_cassette:
+    DB  'CASSETTE TEST:'  ; [297Bh]
+
+; Pascal-streng kode=20h: "data error" (10 tegn)
+    DB  00Ah                  ; Laengde: 10 tegn [2989h]
+    DB  'data error'  ; [298Ah]
+
+    DB  002h                  ; separatortegn [2994h]
+; Pascal-streng kode=21h: "shift error" (11 tegn)
+    DB  00Bh                  ; Laengde: 11 tegn [2995h]
+    DB  'shift error'  ; [2996h]
+
+    DB  002h                  ; separatortegn [29A1h]
+; Testbeskrivelse: "Display test :"
+str_test_display_crt:
+    DB  'Display test :'  ; [29A2h]
+
+    DB  'type <1> : to freeze picture'  ; [29B0h]
+
+; Testbeskrivelse: "Remote Centronic Interface :"
+str_test_centronics_remote:
+    DB  'Remote Centronic Interface :'  ; [29CCh]
+
+; Pascal-streng kode=22h: "control signals" (15 tegn)
+    DB  00Fh                  ; Laengde: 15 tegn [29E8h]
+    DB  'control signals'  ; [29E9h]
+
+    DB  002h                  ; separatortegn [29F8h]
+; Pascal-streng kode=23h: "data signals" (12 tegn)
+    DB  00Ch                  ; Laengde: 12 tegn [29F9h]
+    DB  'data signals'  ; [29FAh]
+
+    DB  002h                  ; separatortegn [2A06h]
+    DB  000h                  ; terminator [2A07h]
+    DB  000h                  ; terminator [2A08h]
+    DB  001h                  ; Laengde: 1 tegn [2A09h]
+    DB  ' '  ; [2A0Ah]
+
+    DB  005h                  ; separatortegn [2A0Bh]
+    DB  060h                  ; '`' [2A0Ch]
+    DB  000h                  ; terminator [2A0Dh]
+    DB  000h                  ; terminator [2A0Eh]
+; Testbeskrivelse: "Flexible disk :"
+str_test_flexible_disk:
+    DB  'Flexible disk :'  ; [2A0Fh]
+
+; Pascal-streng kode=1Ah: "Data lost" (10 tegn)
+    DB  00Ah                  ; Laengde: 10 tegn [2A1Eh]
+    DB  'Data lost '  ; [2A1Fh]
+
+    DB  007h                  ; separatortegn [2A29h]
+; Pascal-streng kode=1Bh: "CRC error" (10 tegn)
+    DB  00Ah                  ; Laengde: 10 tegn [2A2Ah]
+    DB  'CRC error '  ; [2A2Bh]
+
+    DB  007h                  ; separatortegn [2A35h]
+; Pascal-streng kode=1Ch: "Record not found" (17 tegn)
+    DB  011h                  ; Laengde: 17 tegn [2A36h]
+    DB  'Record not found '  ; [2A37h]
+
+    DB  007h                  ; separatortegn [2A48h]
+; Pascal-streng kode=1Dh: "Seek error" (11 tegn)
+    DB  00Bh                  ; Laengde: 11 tegn [2A49h]
+    DB  'Seek error '  ; [2A4Ah]
+
+    DB  007h                  ; separatortegn [2A55h]
+; Pascal-streng kode=1Eh: "NOT READY" (10 tegn)
+    DB  00Ah                  ; Laengde: 10 tegn [2A56h]
+    DB  'NOT READY '  ; [2A57h]
+
+    DB  007h                  ; separatortegn [2A61h]
+
+; --- data_subsystems_and_messages: Undersystem-parametre, FDC-tabeller og perifere konfigurationsblokke (2A62h - 317Ah) ---
 data_subsystems_and_messages:
-    DB  000h, 00Ch, 008h, 000h, 066h, 000h, 060h, 000h, 0F2h, 001h, 000h, 010h, 000h, 000h, 000h, 004h
-    DB  0E0h, 000h, 000h, 038h, 064h, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 000h, 000h, 010h, 080h, 038h
-    DB  064h, 000h, 004h, 000h, 000h, 000h, 000h, 000h, 0C0h, 000h, 000h, 062h, 064h, 000h, 000h, 000h
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 062h, 064h, 000h
-    DB  024h, 000h, 000h, 010h, 080h, 050h, 050h, 049h, 020h, 038h, 032h, 035h, 035h, 020h, 03Ah, 00Fh
-    DB  070h, 06Fh, 072h, 074h, 02Ch, 020h, 062h, 069h, 074h, 020h, 065h, 072h, 072h, 06Fh, 072h, 002h
-    DB  'Non volatile mem'
-    DB  06Fh, 072h, 079h, 020h, 03Ah, 012h, 049h, 06Eh, 063h, 06Fh, 072h, 072h, 065h, 063h, 074h, 020h
-    DB  063h, 068h, 065h, 063h, 06Bh, 073h, 075h, 06Dh, 003h, 04Ch, 06Fh, 063h, 061h, 06Ch, 020h, 043h
-    DB  'entronic Interfa'
-    DB  063h, 065h, 020h, 03Ah, 00Fh, 063h, 06Fh, 06Eh, 074h, 072h, 06Fh, 06Ch, 020h, 073h, 069h, 067h
-    DB  06Eh, 061h, 06Ch, 073h, 002h, 00Ch, 064h, 061h, 074h, 061h, 020h, 073h, 069h, 067h, 06Eh, 061h
-    DB  06Ch, 073h, 002h, 000h, 000h, 001h, 020h, 005h, 060h, 000h, 000h, 043h, 041h, 053h, 053h, 045h
-    DB  'TTE TEST:' , 0Ah , 'data e'
-    DB  072h, 072h, 06Fh, 072h, 002h, 00Bh, 073h, 068h, 069h, 066h, 074h, 020h, 065h, 072h, 072h, 06Fh
-    DB  072h, 002h, 044h, 069h, 073h, 070h, 06Ch, 061h, 079h, 020h, 074h, 065h, 073h, 074h, 020h, 03Ah
-    DB  'type <1> : to fr'
-    DB  'eeze pictureRemo'
-    DB  'te Centronic Int'
-    DB  065h, 072h, 066h, 061h, 063h, 065h, 020h, 03Ah, 00Fh, 063h, 06Fh, 06Eh, 074h, 072h, 06Fh, 06Ch
-    DB  020h, 073h, 069h, 067h, 06Eh, 061h, 06Ch, 073h, 002h, 00Ch, 064h, 061h, 074h, 061h, 020h, 073h
-    DB  069h, 067h, 06Eh, 061h, 06Ch, 073h, 002h, 000h, 000h, 001h, 020h, 005h, 060h, 000h, 000h, 046h
-    DB  'lexible disk :' , 0Ah , 'D'
-    DB  061h, 074h, 061h, 020h, 06Ch, 06Fh, 073h, 074h, 020h, 007h, 00Ah, 043h, 052h, 043h, 020h, 065h
-    DB  072h, 072h, 06Fh, 072h, 020h, 007h, 011h, 052h, 065h, 063h, 06Fh, 072h, 064h, 020h, 06Eh, 06Fh
-    DB  074h, 020h, 066h, 06Fh, 075h, 06Eh, 064h, 020h, 007h, 00Bh, 053h, 065h, 065h, 06Bh, 020h, 065h
-    DB  072h, 072h, 06Fh, 072h, 020h, 007h, 00Ah, 04Eh, 04Fh, 054h, 020h, 052h, 045h, 041h, 044h, 059h
-    DB  020h, 007h, 000h, 001h, 000h, 046h, 007h, 001h, 022h, 003h, 000h, 04Bh, 006h, 001h, 04Ch, 005h
-    DB  000h, 014h, 002h, 001h, 023h, 004h, 000h, 000h, 002h, 001h, 04Ch, 001h, 001h, 0FFh, 000h, 000h
-    DB  000h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Fh, 001h
-    DB  02Dh, 042h, 041h, 055h, 044h, 020h, 052h, 041h, 054h, 045h, 020h, 020h, 020h, 00Eh, 0F3h, 065h
-    DB  02Dh, 053h, 054h, 04Fh, 050h, 020h, 042h, 049h, 054h, 053h, 020h, 020h, 020h, 00Eh, 0FCh, 0C9h
-    DB  02Dh, 050h, 041h, 052h, 049h, 054h, 059h, 020h, 020h, 020h, 020h, 020h, 020h, 011h, 03Fh, 037h
-    DB  02Eh, 042h, 049h, 054h, 053h, 02Fh, 054h, 045h, 047h, 04Eh, 020h, 020h, 020h, 019h, 000h, 069h
-    DB  02Eh, 044h, 045h, 046h, 041h, 055h, 04Ch, 054h, 020h, 04Ch, 04Fh, 041h, 044h, 033h, 0FCh, 00Fh
-    DB  02Eh, 049h, 053h, 042h, 058h, 05Fh, 054h, 059h, 050h, 045h, 020h, 020h, 020h, 00Dh, 0F0h, 0F1h
-    DB  02Dh, 04Dh, 04Fh, 044h, 045h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 01Bh, 000h, 08Dh
-    DB  02Dh, 04Dh, 02Dh, 044h, 049h, 053h, 04Bh, 020h, 020h, 020h, 020h, 020h, 020h, 014h, 000h, 007h
-    DB  02Ch, 044h, 049h, 053h, 04Bh, 020h, 053h, 054h, 04Fh, 050h, 054h, 049h, 044h, 034h, 000h, 057h
-    DB  02Ch, 053h, 059h, 053h, 054h, 045h, 04Dh, 020h, 044h, 049h, 053h, 04Bh, 020h, 016h, 000h, 099h
-    DB  02Bh, 043h, 04Fh, 04Ch, 04Fh, 055h, 052h, 020h, 020h, 020h, 020h, 020h, 020h, 00Fh, 0FDh, 0E9h
-    DB  02Bh, 052h, 054h, 053h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 007h, 000h, 067h
-    DB  02Bh, 04Eh, 04Fh, 02Eh, 04Fh, 046h, 02Eh, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 0FFh, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 043h, 04Fh, 04Eh, 046h, 049h, 047h, 020h, 020h
-    DB  020h, 080h, 030h, 020h, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 020h, 081h, 031h, 020h, 046h, 04Ch
-    DB  04Fh, 050h, 050h, 059h, 020h, 082h, 032h, 020h, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 020h, 0FFh
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 001h, 042h, 04Ch, 055h, 045h, 020h, 020h
-    DB  020h, 020h, 020h, 002h, 047h, 052h, 045h, 045h, 04Eh, 020h, 020h, 020h, 020h, 003h, 043h, 059h
-    DB  041h, 04Eh, 020h, 020h, 020h, 020h, 020h, 004h, 052h, 045h, 044h, 020h, 020h, 020h, 020h, 020h
-    DB  020h, 005h, 04Dh, 041h, 047h, 045h, 04Eh, 054h, 041h, 020h, 020h, 006h, 059h, 045h, 04Ch, 04Ch
-    DB  04Fh, 057h, 020h, 020h, 020h, 007h, 057h, 048h, 049h, 054h, 045h, 020h, 020h, 020h, 020h, 0FFh
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 04Fh, 046h, 046h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 002h, 04Fh, 04Eh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 005h, 020h, 020h, 035h, 020h, 053h, 045h, 043h, 020h
-    DB  020h, 00Ah, 020h, 031h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 014h, 020h, 032h, 030h, 020h
-    DB  053h, 045h, 043h, 020h, 020h, 01Eh, 020h, 033h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 028h
-    DB  ' 40 SEC  2 50 SE'
-    DB  043h, 020h, 020h, 03Ch, 020h, 036h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 0FFh, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 044h, 049h, 053h, 04Bh, 020h, 041h, 020h, 020h
-    DB  020h, 001h, 044h, 049h, 053h, 04Bh, 020h, 042h, 020h, 020h, 020h, 002h, 044h, 049h, 053h, 04Bh
-    DB  020h, 043h, 020h, 020h, 020h, 003h, 044h, 049h, 053h, 04Bh, 020h, 044h, 020h, 020h, 020h, 004h
-    DB  044h, 049h, 053h, 04Bh, 020h, 045h, 020h, 020h, 020h, 005h, 044h, 049h, 053h, 04Bh, 020h, 046h
-    DB  020h, 020h, 020h, 006h, 044h, 049h, 053h, 04Bh, 020h, 047h, 020h, 020h, 020h, 007h, 044h, 049h
-    DB  053h, 04Bh, 020h, 048h, 020h, 020h, 020h, 008h, 044h, 049h, 053h, 04Bh, 020h, 049h, 020h, 020h
-    DB  020h, 009h, 044h, 049h, 053h, 04Bh, 020h, 04Ah, 020h, 020h, 020h, 00Ah, 044h, 049h, 053h, 04Bh
-    DB  020h, 04Bh, 020h, 020h, 020h, 00Bh, 044h, 049h, 053h, 04Bh, 020h, 04Ch, 020h, 020h, 020h, 00Ch
-    DB  'DISK M   ' , 0Dh , 'DISK N'
-    DB  020h, 020h, 020h, 00Eh, 044h, 049h, 053h, 04Bh, 020h, 04Fh, 020h, 020h, 020h, 00Fh, 044h, 049h
-    DB  053h, 04Bh, 020h, 050h, 020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h
-    DB  020h, 010h, 020h, 020h, 020h, 020h, 037h, 035h, 042h, 050h, 053h, 020h, 020h, 020h, 020h, 031h
-    DB  '10BPS0   150BPS@'
-    DB  '   300BPSP   600'
-    DB  'BPS`  1200BPSp  '
-    DB  032h, 034h, 030h, 030h, 042h, 050h, 053h, 080h, 020h, 020h, 034h, 038h, 030h, 030h, 042h, 050h
-    DB  053h, 090h, 020h, 020h, 039h, 036h, 030h, 030h, 042h, 050h, 053h, 0FFh, 020h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 004h, 020h, 031h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 008h
-    DB  020h, 031h, 020h, 031h, 02Fh, 032h, 020h, 020h, 020h, 00Ch, 020h, 032h, 020h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 030h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 001h, 020h, 036h, 034h, 04Bh, 042h, 059h, 054h, 045h
-    DB  053h, 002h, 031h, 032h, 038h, 04Bh, 042h, 059h, 054h, 045h, 053h, 003h, 031h, 039h, 032h, 04Bh
-    DB  042h, 059h, 054h, 045h, 053h, 004h, 032h, 035h, 036h, 04Bh, 042h, 059h, 054h, 045h, 053h, 0FFh
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 001h, 020h, 04Fh, 044h, 044h, 020h, 020h
-    DB  020h, 020h, 020h, 003h, 020h, 045h, 056h, 045h, 04Eh, 020h, 020h, 020h, 020h, 000h, 020h, 04Eh
-    DB  04Fh, 020h, 020h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h
-    DB  020h, 000h, 063h, 06Fh, 06Eh, 073h, 06Fh, 06Ch, 065h, 035h, 020h, 001h, 050h, 052h, 049h, 04Eh
-    DB  054h, 045h, 052h, 031h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h
-    DB  04Eh, 04Fh, 020h, 049h, 053h, 042h, 058h, 020h, 020h, 001h, 049h, 053h, 042h, 058h, 020h, 033h
-    DB  035h, 031h, 020h, 002h, 049h, 053h, 042h, 058h, 020h, 034h, 038h, 038h, 020h, 0FFh, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 020h, 035h, 020h, 020h, 020h, 020h, 020h, 020h
-    DB  020h, 080h, 020h, 036h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 040h, 020h, 037h, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 0C0h, 020h, 038h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 0FFh
-    DB  '         N NET  '
-    DB  '   A DRIVE: AB D'
-    DB  'RIVE: BM PROM   '
-    DB  020h, 0FFh, 00Dh, 00Ah, 043h, 04Fh, 04Eh, 046h, 049h, 047h, 055h, 052h, 041h, 054h, 049h, 04Fh
-    DB  'N OF SYSTEM PARA'
-    DB  04Dh, 045h, 054h, 045h, 052h, 053h, 03Ah, 00Dh, 00Ah, 00Dh, 00Ah, 03Ch, 020h, 092h, 020h, 03Eh
-    DB  02Ch, 03Ch, 020h, 093h, 020h, 03Eh, 03Ah, 053h, 048h, 049h, 046h, 054h, 020h, 050h, 041h, 052h
-    DB  041h, 04Dh, 045h, 054h, 045h, 052h, 020h, 054h, 059h, 050h, 045h, 00Dh, 00Ah, 03Ch, 020h, 090h
-    DB  020h, 03Eh, 02Ch, 03Ch, 020h, 091h, 020h, 03Eh, 03Ah, 053h, 048h, 049h, 046h, 054h, 020h, 050h
-    DB  'ARAMETER VALUE' , 0Dh  , 0Ah 
-    DB  '<Y>:EXIT WITH   '
-    DB  ' UPDATE' , 0Dh  , 0Ah , '<N>:EXI'
-    DB  'T WITHOUT UPDATE'
-    DB  00Dh, 00Ah, 00Dh, 00Ah, 0FFh, 055h, 04Eh, 044h, 045h, 046h, 049h, 04Eh, 045h, 044h, 000h, 04Bh
-    DB  'DEF    SYSREADIN'
-    DB  'G CONFIGURATION '
-    DB  'FILE = KDEF.SYS' , 0Dh 
-    DB  00Ah, 042h, 00Dh, 00Fh, 053h, 00Eh, 0F3h, 050h, 00Eh, 0FCh, 046h, 014h, 000h, 04Dh, 01Bh, 000h
-    DB  049h, 033h, 0FCh, 044h, 011h, 03Fh, 043h, 016h, 000h, 052h, 00Fh, 0FDh, 0FFh, 000h, 000h, 03Ch
-    DB  '1> YEAR         '
+    DB  000h, 001h, 000h, 046h, 007h, 001h, 022h, 003h, 000h, 04Bh, 006h, 001h, 04Ch, 005h, 000h, 014h
+    DB  002h, 001h, 023h, 004h, 000h, 000h, 002h, 001h, 04Ch, 001h, 001h, 0FFh, 000h, 000h, 000h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Fh, 001h, 02Dh, 042h
+    DB  041h, 055h, 044h, 020h, 052h, 041h, 054h, 045h, 020h, 020h, 020h, 00Eh, 0F3h, 065h, 02Dh, 053h
+    DB  054h, 04Fh, 050h, 020h, 042h, 049h, 054h, 053h, 020h, 020h, 020h, 00Eh, 0FCh, 0C9h, 02Dh, 050h
+    DB  041h, 052h, 049h, 054h, 059h, 020h, 020h, 020h, 020h, 020h, 020h, 011h, 03Fh, 037h, 02Eh, 042h
+    DB  049h, 054h, 053h, 02Fh, 054h, 045h, 047h, 04Eh, 020h, 020h, 020h, 019h, 000h, 069h, 02Eh, 044h
+    DB  045h, 046h, 041h, 055h, 04Ch, 054h, 020h, 04Ch, 04Fh, 041h, 044h, 033h, 0FCh, 00Fh, 02Eh, 049h
+    DB  053h, 042h, 058h, 05Fh, 054h, 059h, 050h, 045h, 020h, 020h, 020h, 00Dh, 0F0h, 0F1h, 02Dh, 04Dh
+    DB  04Fh, 044h, 045h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 01Bh, 000h, 08Dh, 02Dh, 04Dh
+    DB  02Dh, 044h, 049h, 053h, 04Bh, 020h, 020h, 020h, 020h, 020h, 020h, 014h, 000h, 007h, 02Ch, 044h
+    DB  049h, 053h, 04Bh, 020h, 053h, 054h, 04Fh, 050h, 054h, 049h, 044h, 034h, 000h, 057h, 02Ch, 053h
+    DB  059h, 053h, 054h, 045h, 04Dh, 020h, 044h, 049h, 053h, 04Bh, 020h, 016h, 000h, 099h, 02Bh, 043h
+    DB  04Fh, 04Ch, 04Fh, 055h, 052h, 020h, 020h, 020h, 020h, 020h, 020h, 00Fh, 0FDh, 0E9h, 02Bh, 052h
+    DB  054h, 053h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 007h, 000h, 067h, 02Bh, 04Eh
+    DB  04Fh, 02Eh, 04Fh, 046h, 02Eh, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 0FFh, 020h, 020h, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 000h, 043h, 04Fh, 04Eh, 046h, 049h, 047h, 020h, 020h, 020h, 080h
+    DB  030h, 020h, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 020h, 081h, 031h, 020h, 046h, 04Ch, 04Fh, 050h
+    DB  050h, 059h, 020h, 082h, 032h, 020h, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 020h, 0FFh, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 001h, 042h, 04Ch, 055h, 045h, 020h, 020h, 020h, 020h
+    DB  020h, 002h, 047h, 052h, 045h, 045h, 04Eh, 020h, 020h, 020h, 020h, 003h, 043h, 059h, 041h, 04Eh
+    DB  020h, 020h, 020h, 020h, 020h, 004h, 052h, 045h, 044h, 020h, 020h, 020h, 020h, 020h, 020h, 005h
+    DB  04Dh, 041h, 047h, 045h, 04Eh, 054h, 041h, 020h, 020h, 006h, 059h, 045h, 04Ch, 04Ch, 04Fh, 057h
+    DB  020h, 020h, 020h, 007h, 057h, 048h, 049h, 054h, 045h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 04Fh, 046h, 046h, 020h, 020h, 020h, 020h, 020h
+    DB  020h, 002h, 04Fh, 04Eh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 005h, 020h, 020h, 035h, 020h, 053h, 045h, 043h, 020h, 020h, 00Ah
+    DB  020h, 031h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 014h, 020h, 032h, 030h, 020h, 053h, 045h
+    DB  043h, 020h, 020h, 01Eh, 020h, 033h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 028h, 020h, 034h
+    DB  '0 SEC  2 50 SEC '
+    DB  020h, 03Ch, 020h, 036h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 000h, 044h, 049h, 053h, 04Bh, 020h, 041h, 020h, 020h, 020h, 001h
+    DB  044h, 049h, 053h, 04Bh, 020h, 042h, 020h, 020h, 020h, 002h, 044h, 049h, 053h, 04Bh, 020h, 043h
+    DB  020h, 020h, 020h, 003h, 044h, 049h, 053h, 04Bh, 020h, 044h, 020h, 020h, 020h, 004h, 044h, 049h
+    DB  053h, 04Bh, 020h, 045h, 020h, 020h, 020h, 005h, 044h, 049h, 053h, 04Bh, 020h, 046h, 020h, 020h
+    DB  020h, 006h, 044h, 049h, 053h, 04Bh, 020h, 047h, 020h, 020h, 020h, 007h, 044h, 049h, 053h, 04Bh
+    DB  020h, 048h, 020h, 020h, 020h, 008h, 044h, 049h, 053h, 04Bh, 020h, 049h, 020h, 020h, 020h, 009h
+    DB  'DISK J   ' , 0Ah , 'DISK K'
+    DB  020h, 020h, 020h, 00Bh, 044h, 049h, 053h, 04Bh, 020h, 04Ch, 020h, 020h, 020h, 00Ch, 044h, 049h
+    DB  'SK M   ' , 0Dh , 'DISK N  '
+    DB  020h, 00Eh, 044h, 049h, 053h, 04Bh, 020h, 04Fh, 020h, 020h, 020h, 00Fh, 044h, 049h, 053h, 04Bh
+    DB  020h, 050h, 020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 010h
+    DB  '    75BPS    110'
+    DB  'BPS0   150BPS@  '
+    DB  ' 300BPSP   600BP'
+    DB  'S`  1200BPSp  24'
+    DB  030h, 030h, 042h, 050h, 053h, 080h, 020h, 020h, 034h, 038h, 030h, 030h, 042h, 050h, 053h, 090h
+    DB  020h, 020h, 039h, 036h, 030h, 030h, 042h, 050h, 053h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h
+    DB  020h, 020h, 020h, 004h, 020h, 031h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 008h, 020h, 031h
+    DB  020h, 031h, 02Fh, 032h, 020h, 020h, 020h, 00Ch, 020h, 032h, 020h, 020h, 020h, 020h, 020h, 020h
+    DB  020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 030h, 020h, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 001h, 020h, 036h, 034h, 04Bh, 042h, 059h, 054h, 045h, 053h, 002h
+    DB  031h, 032h, 038h, 04Bh, 042h, 059h, 054h, 045h, 053h, 003h, 031h, 039h, 032h, 04Bh, 042h, 059h
+    DB  054h, 045h, 053h, 004h, 032h, 035h, 036h, 04Bh, 042h, 059h, 054h, 045h, 053h, 0FFh, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 001h, 020h, 04Fh, 044h, 044h, 020h, 020h, 020h, 020h
+    DB  020h, 003h, 020h, 045h, 056h, 045h, 04Eh, 020h, 020h, 020h, 020h, 000h, 020h, 04Eh, 04Fh, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h
+    DB  063h, 06Fh, 06Eh, 073h, 06Fh, 06Ch, 065h, 035h, 020h, 001h, 050h, 052h, 049h, 04Eh, 054h, 045h
+    DB  052h, 031h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 04Eh, 04Fh
+    DB  020h, 049h, 053h, 042h, 058h, 020h, 020h, 001h, 049h, 053h, 042h, 058h, 020h, 033h, 035h, 031h
+    DB  020h, 002h, 049h, 053h, 042h, 058h, 020h, 034h, 038h, 038h, 020h, 0FFh, 020h, 020h, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 000h, 020h, 035h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 080h
+    DB  ' 6       @ 7    '
+    DB  020h, 020h, 020h, 0C0h, 020h, 038h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h
+    DB  '       N NET    '
+    DB  ' A DRIVE: AB DRI'
+    DB  056h, 045h, 03Ah, 020h, 042h, 04Dh, 020h, 050h, 052h, 04Fh, 04Dh, 020h, 020h, 020h, 020h, 0FFh
+    DB  '' , 0Dh  , 0Ah , 'CONFIGURATION '
+    DB  'OF SYSTEM PARAME'
+    DB  054h, 045h, 052h, 053h, 03Ah, 00Dh, 00Ah, 00Dh, 00Ah, 03Ch, 020h, 092h, 020h, 03Eh, 02Ch, 03Ch
+    DB  020h, 093h, 020h, 03Eh, 03Ah, 053h, 048h, 049h, 046h, 054h, 020h, 050h, 041h, 052h, 041h, 04Dh
+    DB  045h, 054h, 045h, 052h, 020h, 054h, 059h, 050h, 045h, 00Dh, 00Ah, 03Ch, 020h, 090h, 020h, 03Eh
+    DB  02Ch, 03Ch, 020h, 091h, 020h, 03Eh, 03Ah, 053h, 048h, 049h, 046h, 054h, 020h, 050h, 041h, 052h
+    DB  'AMETER VALUE' , 0Dh  , 0Ah , '<Y'
+    DB  '>:EXIT WITH    U'
+    DB  'PDATE' , 0Dh  , 0Ah , '<N>:EXIT '
+    DB  'WITHOUT UPDATE' , 0Dh  , 0Ah 
+    DB  00Dh, 00Ah, 0FFh, 055h, 04Eh, 044h, 045h, 046h, 049h, 04Eh, 045h, 044h, 000h, 04Bh, 044h, 045h
+    DB  'F    SYSREADING '
+    DB  'CONFIGURATION FI'
+    DB  'LE = KDEF.SYS' , 0Dh  , 0Ah , 'B'
+    DB  00Dh, 00Fh, 053h, 00Eh, 0F3h, 050h, 00Eh, 0FCh, 046h, 014h, 000h, 04Dh, 01Bh, 000h, 049h, 033h
+    DB  0FCh, 044h, 011h, 03Fh, 043h, 016h, 000h, 052h, 00Fh, 0FDh, 0FFh, 000h, 000h, 03Ch, 031h, 03Eh
+    DB  ' YEAR           '
     DB  '                '
     DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 031h, 001h, 000h, 03Ch, 032h, 03Eh, 020h, 04Dh
-    DB  'ONTH            '
+    DB  020h, 020h, 020h, 00Dh, 00Ah, 000h, 031h, 001h, 000h, 03Ch, 032h, 03Eh, 020h, 04Dh, 04Fh, 04Eh
+    DB  'TH              '
+    DB  '                '
+    DB  '               ' , 0Dh 
+    DB  00Ah, 000h, 032h, 002h, 000h, 03Ch, 033h, 03Eh, 020h, 044h, 041h, 059h, 020h, 020h, 020h, 020h
     DB  '                '
     DB  '                '
-    DB  020h, 00Dh, 00Ah, 000h, 032h, 002h, 000h, 03Ch, 033h, 03Eh, 020h, 044h, 041h, 059h, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 033h, 003h
+    DB  000h, 03Ch, 034h, 03Eh, 020h, 048h, 04Fh, 055h, 052h, 020h, 020h, 020h, 020h, 020h, 020h, 020h
     DB  '                '
     DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h
-    DB  033h, 003h, 000h, 03Ch, 034h, 03Eh, 020h, 048h, 04Fh, 055h, 052h, 020h, 020h, 020h, 020h, 020h
+    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 034h, 004h, 000h, 03Ch, 035h, 03Eh
+    DB  ' MINUT          '
     DB  '                '
     DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 034h, 004h, 000h, 03Ch
-    DB  '5> MINUT        '
+    DB  020h, 020h, 020h, 00Dh, 00Ah, 000h, 035h, 005h, 000h, 03Ch, 036h, 03Eh, 020h, 053h, 045h, 043h
+    DB  'OND             '
     DB  '                '
+    DB  '               ' , 0Dh 
+    DB  00Ah, 000h, 036h, 00Fh, 00Fh, 03Ch, 059h, 03Eh, 020h, 055h, 050h, 044h, 041h, 054h, 045h, 020h
+    DB  'CLOCK/DATE WITH '
+    DB  'NEW PARAMETERS A'
+    DB  04Eh, 044h, 020h, 045h, 058h, 049h, 054h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 005h, 059h, 00Fh
+    DB  00Fh, 03Ch, 04Eh, 03Eh, 020h, 045h, 058h, 049h, 054h, 020h, 057h, 049h, 054h, 048h, 04Fh, 055h
+    DB  'T UPDATE        '
     DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 035h, 005h, 000h, 03Ch, 036h, 03Eh, 020h, 053h
-    DB  'ECOND           '
-    DB  '                '
-    DB  '                '
-    DB  020h, 00Dh, 00Ah, 000h, 036h, 00Fh, 00Fh, 03Ch, 059h, 03Eh, 020h, 055h, 050h, 044h, 041h, 054h
-    DB  'E CLOCK/DATE WIT'
-    DB  'H NEW PARAMETERS'
-    DB  020h, 041h, 04Eh, 044h, 020h, 045h, 058h, 049h, 054h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 005h
-    DB  059h, 00Fh, 00Fh, 03Ch, 04Eh, 03Eh, 020h, 045h, 058h, 049h, 054h, 020h, 057h, 049h, 054h, 048h
-    DB  'OUT UPDATE      '
-    DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 005h, 04Eh, 0FFh, 000h, 001h
-    DB  001h, 000h, 000h, 000h, 064h, 00Dh, 020h, 018h, 03Ch, 03Ch
+    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 005h, 04Eh, 0FFh, 000h, 001h, 001h, 000h
+    DB  000h, 000h, 064h, 00Dh, 020h, 018h, 03Ch, 03Ch
 
 ; --- str_bootloader_banner: Banner + bootloader-fejlmeddelelser (PICCOLINE BOOTLOADER + NON EXISTING MEDIUM + INSERT DISKETTE + ...) (317Ah - 31F7h) ---
 str_bootloader_banner:

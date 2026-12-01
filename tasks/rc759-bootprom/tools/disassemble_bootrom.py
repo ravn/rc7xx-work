@@ -169,18 +169,21 @@ KNOWN_DATA_LABELS = {
     0x2396: "str_piccoline_selftest_banner",
     0x23CD: "str_error_details_format",
     0x2609: "diag_test_table",
-    0x26E7: "str_ram_refresh_test",
-    0x2707: "str_i186_timer_test",
-    0x2724: "str_i186_dma_test",
-    0x2743: "str_8259_interrupt_test",
-    0x277E: "str_keyboard_test",
-    0x27A7: "str_lan_82586_test",
-    0x27D5: "str_ppi_8255_test",
-    0x27EF: "str_nvram_test",
-    0x280D: "str_centronics_test",
-    0x283B: "str_cassette_test",
-    0x2859: "str_display_test",
-    0x2887: "str_flexible_disk_test",
+    # De 14 selftest-titler (adresser fra diag_test_descriptor_table @ 264Bh)
+    0x26E7: "str_test_ram_refresh",
+    0x2708: "str_test_i186_timers",
+    0x272C: "str_test_i186_dma",
+    0x2764: "str_test_8259_pic",
+    0x2779: "str_test_i186_interrupts",
+    0x27E1: "str_test_keyboard",
+    0x280C: "str_test_82586_lan",
+    0x28F5: "str_test_ppi_8255",
+    0x2910: "str_test_nvram",
+    0x2939: "str_test_centronics_local",
+    0x297B: "str_test_cassette",
+    0x29A2: "str_test_display_crt",
+    0x29CC: "str_test_centronics_remote",
+    0x2A0F: "str_test_flexible_disk",
     0x317A: "str_bootloader_banner",
     0x319C: "str_error_non_existing_medium",
     0x31AF: "str_error_insert_diskette",
@@ -385,14 +388,16 @@ def format_pascal_region(rom, start, end, pascal_map, test_map, plain_map,
             continue
 
         # Heuristik: ser ud som Pascal-streng?
-        # Guard: spring over hvis naeste position er en KENDT indgang (undgaar
-        # falske positiver naer testbeskrivelser og Pascal-pointere).
+        # Guard: spring over hvis spændet [next_p, next_p+b) overlapper en KENDT
+        # indgang (ellers kan mellemrum 20h sluge fx str_test_82586_lan @ 280Ch).
         b = rom[p]
         next_p = p + 1
         if (1 <= b <= 40 and next_p + b <= end
-                and next_p not in pascal_map
-                and next_p not in test_map
-                and next_p not in plain_map):
+                and not any(
+                    q in pascal_map or q in test_map
+                    or q in plain_map or q in known_labels
+                    for q in range(next_p, next_p + b)
+                )):
             potential = bytes(rom[next_p:next_p + b])
             if all(32 <= c < 128 for c in potential):
                 hdr_lbl = known_labels.get(next_p)
@@ -1658,6 +1663,9 @@ def main():
     _plain_map = {
         0x21FB: (1,  None),                       # ':' prefix-byte
         0x21FC: (13, 'str_memory_test_header'),   # 'Memory test :' med label
+        0x27F8: (20, None),                       # 'no result received, ' (ref FB84:17C5, CX=14h)
+        0x2817: (23, None),                       # 'No Network Controller\r\n' (ref FB84:1875, CX=FFFFh)
+        0x29B0: (28, None),                       # 'type <1> : to freeze picture' (ref FB84:1C71, CX=1Ch)
     }
 
     data_ranges = [
@@ -1677,8 +1685,10 @@ def main():
         (0x262D, 0x264B, "diag_test_jump_table", "Tabel over de 15 POST selftest-funktioner i FB84-segmentet (CALL [ES:DI+262Dh])"),
         (0x264B, 0x2683, "diag_test_descriptor_table", "Deskriptorer for de 14 selftest-titler (DW text_ptr, DW text_len)"),
         (0x2683, 0x26E7, "diag_error_code_table", "Selftest fejlkodetabel med pointere til fejltekster (DB kode, DW str_ptr)"),
-        (0x26E7, 0x28B0, "str_diagnostic_tests", "Tekster for RAM refresh, Timer, DMA, 8259, LAN 82586, FDC"),
-        (0x28B0, 0x317A, "data_subsystems_and_messages", "Undersystem-parametre og perifere testblokke"),
+        (0x26E7, 0x289B, "str_diagnostic_tests", "Tekster for RAM refresh, Timer, DMA, 8259, Keyboard og LAN 82586"),
+        (0x289B, 0x28F5, "data_lan_82586_descriptors", "Intel 82586 LAN selftest kontrolblokke og deskriptorer"),
+        (0x28F5, 0x2A62, "str_diagnostic_tests_peripherals", "Tekster for PPI 8255, NVRAM, Centronics, Cassette, Display og FDC"),
+        (0x2A62, 0x317A, "data_subsystems_and_messages", "Undersystem-parametre, FDC-tabeller og perifere konfigurationsblokke"),
         # str_bootloader_banner+fejltekster: 317Ah-31F6h er ét sammenhaengende
         # tekstblok (banner + 4 fejlmeddelelser back-to-back uden CRLF-afgraensning).
         # Tidl. graense ved 31B0h skaer midt i ord ("MEDIUM|INSERT").
@@ -1768,7 +1778,8 @@ def main():
                 w1 = rom[i] | (rom[i+1] << 8)
                 w2 = rom[i+2] | (rom[i+3] << 8)
                 txt = "".join(chr(rom[w1+k]) if 32 <= rom[w1+k] < 127 else "." for k in range(w2))
-                lines.append(f"    DW  0{w1:04X}h, 0{w2:04X}h            ; Test {idx+1:2d}: \"{txt}\"")
+                ptr_str = KNOWN_DATA_LABELS.get(w1, f"0{w1:04X}h")
+                lines.append(f"    DW  {ptr_str:<28}, 0{w2:04X}h ; Test {idx+1:2d}: \"{txt}\"")
         elif lbl == "diag_error_code_table":
             p = start_off
             lines.append(f"    DB  0{rom[p]:02X}h, 0{rom[p+1]:02X}h, 0{rom[p+2]:02X}h            ; Tabel-header ({rom[p+1]|(rom[p+2]<<8):04X}h)")
@@ -1827,7 +1838,8 @@ def main():
                 lines.append(f"    DB  0{pos:02X}h, 0{asc:02X}h  ; pos={pos:2d} ({kname}) -> {asc_s} [{p:04X}h]")
                 p += 2
         elif lbl in ("str_selftest_error_messages",
-                     "str_diagnostic_tests"):
+                     "str_diagnostic_tests",
+                     "str_diagnostic_tests_peripherals"):
             # Regioner med Pascal-strenge fra diag_error_code_table og testbeskrivelser
             # fra diag_test_descriptor_table.  Brug format_pascal_region() for korrekt
             # typning: DB laengde-byte + DB 'tekst' pr. streng.
