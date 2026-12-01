@@ -1005,7 +1005,14 @@ def port(kilde, vis=0):
                 continue
             ind = normaliser_tal(ind, ekv, labels, True)
             ind = ind.replace('"', "'")
-            ud.append("%s %s  %s" % (fornavn.ljust(4) if fornavn else "   ", typ, ind))
+            linje = "%s %s  %s" % (fornavn.ljust(4) if fornavn else "   ", typ, ind)
+            # Bevar inline bitmap-kommentar (.; #.-moenster eller adresse-lap)
+            if kom:
+                kom_s = kom.strip()
+                # Bevar kun korte, ufarlige kommentarer (bitmap / adresse)
+                if len(kom_s) <= 60 and not any(c in kom_s for c in ('"',)):
+                    linje = linje.rstrip() + "  " + kom_s
+            ud.append(linje)
             i += 1
             continue
         mp = re.match(r"^(LOCK|REP|REPE|REPNE|REPZ|NEPZ)\s+(\S+)\s*(.*)$", ks, re.I)
