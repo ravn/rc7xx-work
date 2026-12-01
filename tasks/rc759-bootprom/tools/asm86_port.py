@@ -1006,11 +1006,14 @@ def port(kilde, vis=0):
             ind = normaliser_tal(ind, ekv, labels, True)
             ind = ind.replace('"', "'")
             linje = "%s %s  %s" % (fornavn.ljust(4) if fornavn else "   ", typ, ind)
-            # Bevar inline kommentar (bitmap-moenster, feltbeskrivelse, adresse)
-            # ASM86 under emu2 accepterer linjer over 220 tegn - ingen haerd graense.
+            # Bevar inline kommentar (feltbeskrivelse, adresse) — men IKKE rene
+            # scanline-bitmap-moenstre (.; #. 8 chars): de fremgaar allerede af
+            # den samlede bitmap-blok over glyph/tegn-headeren.
             if kom:
                 kom_s = kom.strip()
-                if kom_s and not any(c in kom_s for c in ('"',)):
+                import re as _re
+                er_bitmap = bool(_re.match(r'^;\s*[.#]{6,8}\s*$', kom_s))
+                if kom_s and not er_bitmap and not any(c in kom_s for c in ('"',)):
                     linje = linje.rstrip() + "  " + kom_s
             ud.append(linje)
             i += 1
