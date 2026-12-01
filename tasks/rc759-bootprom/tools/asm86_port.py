@@ -791,6 +791,8 @@ def port(kilde, vis=0):
                 ns, ni = naeste_statement(linjer, i + 1)
                 if ns is not None:
                     a = adresse(linjer[ni])
+                    if a is not None:
+                        loeb = a   # hold tæller i sync med maalt adresse
             labels.setdefault(navn, (a if a is not None else loeb, seg))
             # Foelger en DB/DW-erklaering paa naeste statement-linje, bliver labellet
             # en variabel-erklaering i output (R13) og skal kjennes som sådan.
@@ -813,7 +815,10 @@ def port(kilde, vis=0):
             continue
         a = adresse(linjer[i])
         if a is not None:
-            loeb = a + (stoerrelse_paalinerie(linjer[i]) or 0)
+            # Baade instruktions- og DATA-stoerrelse maales; en DATA-linje med
+            # offset-annotation maa stadig framrykkje loeb med DB-bytelengden.
+            s = stoerrelse_paalinerie(linjer[i]) or db_dal_stoerrelse(k) or 0
+            loeb = a + s
         else:
             s = db_dal_stoerrelse(k)
             if s:

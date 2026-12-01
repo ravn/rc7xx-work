@@ -1,0 +1,2 @@
+# ASM86 kildetekst til DR ASM86 under emu2 -- skal have CRLF (DOS)
+rc759_bootloader_v2.1.a86  text eol=crlf
