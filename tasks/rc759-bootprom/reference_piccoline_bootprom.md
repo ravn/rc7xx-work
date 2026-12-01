@@ -56,20 +56,25 @@ LAN_BUFFER_ALT_SEGMENT  EQU 03000h                       ; Intel 82586 LAN buffe
 
 ## 2. Fuld Symbolsk Opløsning af Hop, Kald og Tabeller
 
-I kildeteksten findes der **0** uoversatte rå hex-hop eller funktionskald:
-1. **1.396 interne hop og funktionskald** er opløst til symbolske labels (alle 622 `CALL` og 774 `JMP / Jcc / LOOP`).
-2. **Alle 4 hop-tabeller** (`diag_test_jump_table`, `boot_device_vector_table`, `diag_test_handler_vector_table` og `menu_format_vector_table`) indeholder meningsfulde, symbolske funktionspointere:
+I kildeteksten findes der **0** uoversatte rå hex-hop eller funktionskald og **0** anonyme `sub_XXXX`-funktioner:
+1. **1.396 interne hop og funktionskald** er opløst til symbolske labels (alle 622 `CALL` og 774 `JMP / Jcc / LOOP`), og samtlige funktioner i hele 32 KB PROM'en er navngivet med funktions-blokkommentarer.
+2. **Alle 4 hop-tabeller** (`diag_test_jump_table`, `boot_device_vector_table`, `diag_test_handler_vector_table` og `menu_format_vector_table`) samt datapekertabellerne (`diag_test_descriptor_table`, `diag_test_menu_config`, `diag_error_code_table`, `nvram_param_descriptor_table`, `boot_media_ptr_table`) bruger meningsfulde symbolske labels:
    - **`diag_test_jump_table` (15 POST tests)**: `diag_test_init_dummy` (Test 0), `diag_test_ram_refresh` (Test 1), `diag_test_8255_ppi` (Test 2), `diag_test_centronics_local` (Test 3), `diag_test_nvram` (Test 4), `diag_test_i186_timers` (Test 5), `diag_test_i186_dma` (Test 6), `diag_test_i186_interrupts` (Test 7), `diag_test_8259_pic` (Test 8), `diag_test_keyboard` (Test 9), `diag_test_cassette` (Test 10), `diag_test_centronics_remote` (Test 11), `diag_test_82586_lan` (Test 12), `diag_test_wd2797_fdc` (Test 13), `diag_test_82730_crt` (Test 14).
-   - **`boot_device_vector_table`**: `boot_from_floppy_a_or_b` (A/B/C/D), `boot_from_network` (N: Net, 28BDh), `boot_from_rom_disk` (M: ROM, 27EEh), `boot_from_winchester` (W: Winchester, 4191h), `boot_device_invalid_fallback` (Default/Invalid, 27CEh) samt `boot_from_winchester_alt` (41CFh).
+   - **`boot_device_vector_table` (10 indgange, matcher `boot_media_ptr_table` @ `31F7h`)**: `boot_from_floppy_a_or_b` (A/B/C/D), `boot_from_network` (N: Downline Load, 28BDh), `boot_from_rom_disk` (M: PROM Load, 27EEh), `config_net_parameters` (K: Netværksparametre, 4191h), `config_system_parameters` (Q/L: Systemparametre/NVRAM, 27CEh) samt `config_clock_date_parameters` (W: Ur/dato-parametre/RTC, 41CFh).
+   - **`diag_test_handler_vector_table` (LAN IEEE 802.2 LLC-dispatch)**: `lan_llc_handler_nop`, `lan_llc_handle_connect_ack`, `lan_llc_handle_ack`, `lan_llc_handle_data_frame`.
+   - **`menu_format_vector_table` (Net/RTC-konfigurationsmenu)**: `cfg_field_byte_dec`, `cfg_field_yes_no_bit`, `cfg_field_filename_str`, `cfg_field_station_id`, `cfg_field_word_dec`, `cfg_menu_exit_or_save`.
    - **Snooper monitor**: `snooper_main_loop` (0DC7h), `snooper_read_hex_input` (0D61h), `conout_hex_word` (0345h).
-3. **Indirekte dispatch-kald** (`CALL WORD [ES:DI+diag_test_jump_table]`, `CALL WORD [CS:BX+diag_test_handler_vector_table]`, `CALL WORD [CS:BX+menu_format_vector_table]`) refererer tabellerne ved navn.
+   - **KDEF.SYS & CP/NET NDOS**: Fuld CP/M-directory-søgning og `KDEF.SYS`-parser (`kdef_*`, `cpm_*`) samt CP/NET 1.2 NDOS-klient over 82586 Ethernet (`lan_*`, `ndos_*`, funktionerne `4Dh` discover, `40h` logon, `41h` logoff, `2Ch` multisector, `4Bh` bufsize, `0Fh` open, `14h` read, `10h` close).
+3. **Indirekte dispatch-kald** (`CALL WORD [ES:DI+diag_test_jump_table]`, `CALL WORD [CS:BX+diag_test_handler_vector_table]`, `CALL WORD [CS:BX+menu_format_vector_table]`) refererer tabellerne ved navn, og 76 `MOV reg, imm16` kode-/data-pointere er opløst symbolsk.
 4. **Hardware I/O-porte**: Fuld dækning af RC759 specifikke porte inklusive `io_lan_ca_pulse` (0100h - Intel 82586 Channel Attention), `io_floppy_test_ctrl` (028Ah - WD2797 Floppy Test/Motor) og `io_i186_int_in_service` (FF2Ch - 80186 INTC In-Service).
 5. **Coroutine og returadresse-mønster (DI som retur-register):** Under tidlig koldstart (inden `SS:SP` er konfigureret) kaldes hjælperutiner via `MOV DI, retur_label; JMPS rutine`, hvorefter hjælperen afslutter med `JMP DI`. Alle sådanne rutiner og returadresser er navngivet sigende:
-   - SN76494 lyd-dæmpning: [`mute_sn76494_channel`](file:///Users/ravn/z80/tasks/rc759-bootprom/rc759_bootloader_v2.1.asm#L1294) med trin-labels `mute_sound_channel_1`, `mute_sound_channel_2`, `mute_sound_channel_3` og afslutning i `init_interrupt_controllers`.
-   - Seriel hex-udskrift: [`serial_tx_hex_word`](file:///Users/ravn/z80/tasks/rc759-bootprom/rc759_bootloader_v2.1.asm#L1455) (konverterer `CX` til 4 ASCII hex-cifre til iSBX) med trin-labels for CRT VRAM fejlrapportering (`post_report_crt_vram_error` m.fl.) og on-screen register-dump (`post_screen_dump_subcode` m.fl.).
-5. **Prototype Interrupt Vector Table (`prototype_ivt_table`):** Alle 28 interrupt-vektorer peger direkte på symbolske ISR-labels (`isr_default_trap`, `isr_nmi`, `isr_keyboard_raw`, `isr_fdc_wd2797`, `isr_82730_command_done`, etc.).
-6. **Formatering af programflow:** Hvert eneste ubetingede hop og returnering (`JMP`, `JMPS`, `JMPN`, `JMPF`, `RET`, `RETN`, `RETF`, `IRET`) efterfølges af en tom linje, og efterfølgende kode har altid en veldefineret label, så basisblokke og kontrolflow fremstår helt adskilt.
-7. **Segment 0000h Scratchpad**: Ombygget fra flade `EQU`s til strukturerede `DB`/`DW`/`TIMES <n> DB 0` datablokke under `SEGMENT RAM_0000 AT 0000h` med alle registrerede controllere og buffere (LAN 82586, FDC WD2797, tastatur, konsol og warm-boot flag).
+   - SN76494 lyd-dæmpning: `mute_sn76494_channel` med trin-labels `mute_sound_channel_1`, `mute_sound_channel_2`, `mute_sound_channel_3` og afslutning i `init_interrupt_controllers`.
+   - Seriel hex-udskrift: `serial_tx_hex_word` (konverterer `CX` til 4 ASCII hex-cifre til iSBX) med trin-labels for CRT VRAM fejlrapportering (`post_report_crt_vram_error` m.fl.) og on-screen register-dump (`post_screen_dump_subcode` m.fl.).
+6. **Prototype Interrupt Vector Table (`prototype_ivt_table`):** Alle 28 interrupt-vektorer peger direkte på symbolske ISR-labels (`isr_default_trap`, `isr_nmi`, `isr_keyboard_scancode`, `isr_fdc_wd2797`, `isr_82730_command_done`, etc.).
+7. **Arbejdssegmenter (`RAM_0000` og `WORK_3600`):** Opdelt i to adskilte ikke-ROM segmenter uden urefererede udfyldningshuller (124/124 variabler aktivt refereret):
+   - **`SEGMENT RAM_0000 AT 0000h`**: Hardware-detektionsflags (`005Dh` NET, `005Eh` iSBX, `005Fh` DPA), tastatur selftest (`0065h-0066h`), beregnede DPB-parametre (`006Ah-0080h`), POST/selftest/tastatur/timer (`0120h-0139h`), DRAM refresh-buffer (`0400h`), LAN-selftest (`6476h-6478h`) og konfigurationsmenu-tilstand (`6488h-648Ch`).
+   - **`SEGMENT WORK_3600 AT LAN_BUFFER_SEGMENT` (`3600h`)**: Sat i `DS` af `bootloader_main_entry` og FDC-selftest. Indeholder FDC CHS-request (`0000h-0002h`), DMA0-cache (`0003h-0012h`), bootsektor DPB + OS-header (`00C7h-00DEh`), Intel 82586 SCB/ISCP/CB (`00E0h-0103h`) og NDOS/LAN-boot tilstand (`4B1Eh-4BB6h`).
+8. **Paragraf-alignment fra `LINK86`/`LOC86`:** På tværs af alle 5 32 KB RC75x ROM-varianter placeres `CODE`-segmentet på første 16-byte paragrafgrænse efter `DATA` (med 1, 3 eller 4 bytes `FFh`-padding før 4-byte segmenthovedet `00 F8 00 00`), mens moduler *inde i* `CODE`-segmentet kombineres tæt uden paragrafhuller.
 
 ---
 
@@ -97,10 +102,20 @@ I kildeteksten findes der **0** uoversatte rå hex-hop eller funktionskald:
 22B8h - 2378h    (193 B) : Snooper monitor / debugger kommando- og prompt-tekster
 2379h - 2479h    (257 B) : Skærmbannere og register-udskriftsformater
 247Ah - 2608h    (399 B) : Selftest-menu og hardware-konfigurationsparametre
-2609h - 26E6h    (222 B) : Diagnostiske test-funktionstabeller
-26E7h - 28AFh    (457 B) : Tekster for delsystem-diagnostik (Timer, DMA, 8259, LAN, FDC)
-28B0h - 3179h  (2.250 B) : Perifere datastrukturer, FDC kontrolblokke og hjælpetabeller
-317Ah - 3347h    (462 B) : Bootloader banner, bootmedie-menu og prompttekster
+260Ah - 26E6h    (221 B) : Diagnostiske tabeller (fejlformat 260Ah, jump-table 262Dh,
+                           14 test-deskriptorer 264Bh, 33 fejlkoder 2683h)
+26E7h - 289Ah    (436 B) : Tekster for kerne-diagnostik (RAM, Timer, DMA, 8259, Kbd, LAN)
+289Bh - 28F4h     (90 B) : Intel 82586 LAN loopback-selftest blokke (SCB, CFG, TX, TBD, RFD/RBD)
+28F5h - 2A61h    (365 B) : Tekster for perifer diagnostik (PPI, NVRAM, LPT, Cassette, CRT, FDC)
+2A62h - 2A80h     (31 B) : FDC selftest CHS track/sector/head sekvens (9x3 B + FFh)
+2A81h - 2B5Dh    (221 B) : NVRAM systemparameter-deskriptortabel (13 x 16 B + FFh)
+2B5Eh - 2E91h    (820 B) : NVRAM parameter-vaerditabeller (13 opslagstabeller)
+2E92h - 2F3Eh    (173 B) : Systemkonfigurationsmenu hovedtekst + 'UNDEFINED'
+2F3Fh - 2F8Ch     (78 B) : KDEF.SYS filnavn, besked og 9x3 B NVRAM-noegletabel
+2F8Dh - 3179h    (493 B) : RTC ur/dato-konfigurationsmenu (8x60 B + min/max-graenser)
+317Ah - 31F6h    (125 B) : Bootloader banner, fejlmeddelelser og loadmedium-prompt
+31F7h - 320Ah     (20 B) : boot_media_ptr_table (10 DW-pointere til boot-menupunkter)
+320Bh - 3347h    (317 B) : Boot- og konfigurationsmenu (A..D, N, M, K, L, W)
 3348h - 35DFh    (664 B) : Standard OS filnavn ('CCPM    SYS') og netværksfejlmeddelelser
 35E0h - 383Fh    (608 B) : Konfigurationsmenu for netværksparametre og maskin-ID
 3840h - 3843h      (4 B) : Segment-headere ([CS:0000] = F800h, [CS:0002] = 0000h)
