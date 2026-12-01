@@ -320,6 +320,34 @@ referencer skal bruge absolutte adresser (EQU-konstanter). `fontdata.asm` er et
 korrekt linkbart DSEG-modul (bare `DSEG`, ingen NAME/PUBLIC) — byte-eksakt mod
 PROM 009Eh-2161h (8388 bytes) [V 2026-12-01].
 
+## ASM86 vs RASM-86 + LINK86 (målt 2026-12-01)
+
+**ASM86 v1.1 er en ABSOLUT assembler** — output er ASCII hex `.H86` klar til
+eksekvering. Der er INGEN linking-trin. Multi-modul sker via `INCLUDE`-direktivet
+(én master-fil inkluderer de andre kildefiler). `bootprom.asm` er eksemplet:
+```
+INCLUDE displayi.asm
+INCLUDE fontdata.asm
+...
+        END
+```
+ASM86 assemblerer det hele som én sammenhængende kilde → 0 fejl, 32768/32768
+byte-eksakt [V 2026-12-01].
+
+**LINK86 (version 1.2 + 1.4, begge verificerede) forstår KUN RASM-86's binære
+`.OBJ`** — ASM86's `.H86` giver `OBJECT FILE ERROR 09` (record #0001):
+- LINK86 v1.2: "LINK-86 Linkage Editor 1982,1983" (cpm86-assembler-plus-november-1983)
+- LINK86 v1.4: "LINK-86 Linkage Editor 1982-1984" (tasks/rc75x-ccpm/dri/tools/)
+- Begge forventer enten `OUTPUT = INPUT [opts]`-syntaks (RASM-86-stil) ELLER
+  `.H86`-fil-indgange der starter med type `0x03` CS:IP — men afviser ASM86's
+  type `0x86`/`0x82` records med ERROR 09.
+- RASM-86's `.OBJ` er BINÆR Intel OMF-86 (starter med `0x80` THEADR-record,
+  IKKE ASCII hex). LINK86 linker `.OBJ` → `.CMD`.
+
+**Konklusion**: ASM86 `.H86` ≠ RASM-86 `.OBJ`. De er uafhængige toolchains:
+- **ASM86-vej**: absolutte adresser, INCLUDE, ingen linker, output = `.H86`
+- **RASM-86-vej**: relocerbare segmenter, PUBLIC/EXTRN, LINK86, output = `.CMD`
+
 ## Status 2026-11-30 → 2026-12-01
 
 ASM86 fejl-trajectory: 2205 (rå dekodning) -> 771 -> 211 -> 491 (regression) ->

@@ -63,6 +63,15 @@ cpm86 link86 prog=srcfile[,mod]            ; LINK -> prog.cmd  (links runtime .L
   model; externals are FAR-called (see putchar-far.asm requirement).
 - small/8080 model -> `CLEARS.L86`.
 
+## ASM86 vs RASM-86: LINK86 virker KUN til RASM-86 (målt 2026-12-01)
+
+LINK86 (v1.2 og v1.4) linker UDELUKKENDE RASM-86's binære Intel OMF-86 `.OBJ`
+filer. DR **ASM86 v1.1** er en SEPARAT absolut assembler hvis ASCII hex `.H86`
+output ALDRIG kan linkes med LINK86 — begge versioner giver `OBJECT FILE ERROR
+09` på ASM86's records (type 0x82 DSEG / 0x86 seg-def kendes ikke).
+ASM86 multi-modul sker via `INCLUDE`-direktiv, ikke via linker.
+Se `reference_asm86_emu2_dialect` → afsnit "ASM86 vs RASM-86 + LINK86".
+
 ## Cross-refs
 - reference_wlink_drc_omf_l86.md — wlink reads DR OMF; .L86 -> wlib repackage.
 - reference_watcom_drc_abi_bridge.md — -ecc + aux pragma Watcom<->DR C bridge.
