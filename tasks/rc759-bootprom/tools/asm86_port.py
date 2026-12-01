@@ -852,8 +852,10 @@ def port(kilde, vis=0):
             rom_backed = 0 <= fl < PROM_STOERRELSE
             taeller("SEGMENT fjernet")
             if rom_backed:
-                ud.append("; [port] SEGMENT %s AT %s -> flad %04Xh" % (m.group(2), m.group(3), fl))
-                ud.append("    ORG %s" % hexform(fl))
+                seg_type = "DSEG" if "DATA" in m.group(2).upper() else "CSEG"
+                ud.append("; [port] SEGMENT %s AT %s -> flad %04Xh (%s)" % (m.group(2), m.group(3), fl, seg_type))
+                ud.append("    %s %s" % (seg_type, hexform(fl)))
+                ud.append("    ORG  %s" % hexform(fl))
             else:
                 ud.append("; [port] SEGMENT %s AT %s er ikke ROM (flad %d) -> springes over" %
                           (m.group(2), m.group(3), fl))

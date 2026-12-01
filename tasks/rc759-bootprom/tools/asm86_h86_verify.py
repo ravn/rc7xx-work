@@ -82,13 +82,17 @@ def les_h86(sti):
         if typ == 0x03:
             start = "CS=%04X IP=%04X" % (
                 (bytes_[3] << 8) | bytes_[2], (bytes_[1] << 8) | bytes_[0])
-        elif typ == 0x81:
+        elif typ in (0x81, 0x82):
+            # 0x81 = CSEG data, 0x82 = DSEG data — begge giver absolutte ROM-offsets
+            # naar kilden bruger CSEG/DSEG med absolutte adresser + ORG
             for i, b in enumerate(bytes_):
                 adresse_ = (adresse + i) & 0xFFFF
                 if adresse_ in bilde and bilde[adresse_] != b:
                     advarslar.append("MOTSEIENDE BYTE ved %04X: %02X vs %02X"
                                      % (adresse_, bilde[adresse_], b))
                 bilde[adresse_] = b
+        elif typ in (0x03, 0x85, 0x86):
+            pass  # CS:IP, seg-switch, seg-def: metadata, ikke PROM-bytes
         else:
             advarslar.append("UKJEND POSTTYPE %02X ved %04X" % (typ, adresse))
     return bilde, poster, start, advarslar

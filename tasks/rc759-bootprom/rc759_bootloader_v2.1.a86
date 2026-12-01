@@ -44,9 +44,9 @@ LAN_BUFFER_ALT_SEGMENT EQU 03000h
 ; ; ============================================================================
 ; ; SECTION 1: INTEL 82730 DISPLAY BLOCKS & FONT TABLES (ROM 0000h - 2161h)
 ; ; ============================================================================
-; [port] SEGMENT DATA_F800 AT ROM_DATA_SEGMENT -> flad 0000h
-    ORG 00000h
-    ORG 00000h
+; [port] SEGMENT DATA_F800 AT ROM_DATA_SEGMENT -> flad 0000h (DSEG)
+    DSEG 00000h
+    ORG  00000h
 
 rom_header_signature DB  059h, 0F4h  ; ROM signatur ('Y', F4h) + 16-bit checksum-justering
 isbx_uart_init_stream:
@@ -13225,9 +13225,9 @@ var_lan_buf_pointer EQU 04BB5h
 ; ; Skaermplade-cursorpositioner (set_cursor_pos AX: AH=raekke, AL=kolonne)
 ; ; VRAM-offsets inden for segment LAN_BUFFER_ALT_SEGMENT (3000h)
 ; ; Hardwarekonst.
-; [port] SEGMENT CODE_FB84 AT CODE_SEGMENT_BASE -> flad 3840h
-    ORG 03840h
-    ORG 03840h
+; [port] SEGMENT CODE_FB84 AT CODE_SEGMENT_BASE -> flad 3840h (CSEG)
+    CSEG 03840h
+    ORG  03840h
 
 rom_segment_base DW  0F800h  ; [CS:0000] = Base segment for ROM data (F800h)
 ram_segment_base DW  0000h  ; [CS:0002] = Base segment for RAM (0000h)
@@ -22745,9 +22745,9 @@ config_clock_date_parameters:
 ; ; Target for initial far jump from reset vector (FFFF:0000h)
 ; ; Konfigurerer 80186 integrerede Peripheral Control Block (PCB) chip-selects
 ; ; ============================================================================
-; [port] SEGMENT RESET_FFF8 AT RESET_STUB_SEGMENT -> flad 7F80h
-    ORG 07F80h
-    ORG 07F88h
+; [port] SEGMENT RESET_FFF8 AT RESET_STUB_SEGMENT -> flad 7F80h (CSEG)
+    CSEG 07F80h
+    ORG  07F88h
 
 reset_entry_fff8_0008:
     CLI  ; [F7F88: FA]
@@ -22798,9 +22798,9 @@ reset_config_pcb_chips:
 ; ; SECTION 5: 80186 RESET VECTOR & INTEL 82730 SCP (ROM offset 7FF0h - 7FFFh)
 ; ; Fysisk adresse 0xFFFF0 (CPU opstartsadresse efter hardware RESET)
 ; ; ============================================================================
-; [port] SEGMENT RESET_FFFF AT RESET_VECTOR_SEGMENT -> flad 7FF0h
-    ORG 07FF0h
-    ORG 07FF0h
+; [port] SEGMENT RESET_FFFF AT RESET_VECTOR_SEGMENT -> flad 7FF0h (CSEG)
+    CSEG 07FF0h
+    ORG  07FF0h
 
 reset_vector_ffff_0000:
     CLI  ; [F7FF0: FA]
