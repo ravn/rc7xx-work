@@ -2225,7 +2225,11 @@ loc_01a5:
     POP     AX                                               ; [01A6: 58]
     RETN                                                     ; [01A7: C3]
 
-sub_01a8:
+; ----------------------------------------------------------------------------
+; isbx_uart_read_char_upper (ROM: 39E8h, FB84:01A8h)
+; Laeser 7-bit tegn fra iSBX Slot 0 UART og konverterer a-z til A-Z
+; ----------------------------------------------------------------------------
+isbx_uart_read_char_upper:
     PUSH    DX                                               ; [01A8: 52]
     MOV     DX, io_isbx0_ctrl            ; iSBX Multimodule Slot 0 Control / Status ; [01A9: BA 02 03]
 loc_01ac:
@@ -2275,7 +2279,11 @@ loc_01e7:
     POP     AX                                               ; [01F1: 58]
     RETN                                                     ; [01F2: C3]
 
-sub_01f3:
+; ----------------------------------------------------------------------------
+; console_scroll_up_one_row (ROM: 3A33h, FB84:01F3h)
+; Scroller skaermbufferen 1 linje op naar markoeren naar bundlinjen
+; ----------------------------------------------------------------------------
+console_scroll_up_one_row:
     PUSH    AX                                               ; [01F3: 50]
     PUSH    CX                                               ; [01F4: 51]
     PUSH    SI                                               ; [01F5: 56]
@@ -2338,7 +2346,11 @@ loc_025f:
     POP     AX                                               ; [0265: 58]
     RETN                                                     ; [0266: C3]
 
-sub_0267:
+; ----------------------------------------------------------------------------
+; get_cursor_pos (ROM: 3AA7h, FB84:0267h)
+; Returnerer aktuel markoerposition fra 0000:0137h i AX (AH=raekke, AL=kolonne)
+; ----------------------------------------------------------------------------
+get_cursor_pos:
     PUSH    DS                                               ; [0267: 1E]
     PUSH    BP                                               ; [0268: 55]
     MOV     AX, [CS:ram_segment_base]                        ; [0269: 2E A1 02 00]
@@ -2413,7 +2425,7 @@ loc_02e2:
 loc_02e5:
     CMP     AL, 0A                                           ; [02E5: 3C 0A]
     JNZ     loc_02f5                                         ; [02E7: 75 0C]
-    CALL    sub_0267                                         ; [02E9: E8 7B FF]
+    CALL    get_cursor_pos                                         ; [02E9: E8 7B FF]
     XOR     AL, AL                                           ; [02EC: 32 C0]
     INC     AH                                               ; [02EE: FE C4]
     CALL    set_cursor_pos                                   ; [02F0: E8 86 FF]
@@ -2446,10 +2458,10 @@ loc_02f9:
     MOV     AL, AH                                           ; [032E: 8A C4]
 loc_0330:
     MOV     BYTE [ES:BX+04], AL                              ; [0330: 26 88 47 04]
-    CALL    sub_0267                                         ; [0334: E8 30 FF]
+    CALL    get_cursor_pos                                         ; [0334: E8 30 FF]
     INC     AX                                               ; [0337: 40]
     CALL    set_cursor_pos                                   ; [0338: E8 3E FF]
-    CALL    sub_01f3                                         ; [033B: E8 B5 FE]
+    CALL    console_scroll_up_one_row                                         ; [033B: E8 B5 FE]
 loc_033e:
     POP     BP                                               ; [033E: 5D]
     POP     ES                                               ; [033F: 07]
@@ -2512,7 +2524,11 @@ decimal_divisor_table:
     DW  0000Ah                       ; [0385h] 10 decimal
     DW  00001h                       ; [0387h] 1 decimal
     ADD     BYTE [BX+SI], AL                                 ; [0389: 00 00]
-sub_038b:
+; ----------------------------------------------------------------------------
+; conout_dec_word (ROM: 3BCBh, FB84:038Bh)
+; Udskriver 16-bit heltal i AX som 5-cifret decimaltal via decimal_divisor_table
+; ----------------------------------------------------------------------------
+conout_dec_word:
     PUSH    BX                                               ; [038B: 53]
     PUSH    DX                                               ; [038C: 52]
     PUSH    SI                                               ; [038D: 56]
@@ -2680,7 +2696,7 @@ isr_fdc_wd2797:
     IN      AL, io_ppi_portb             ; 8255 Port B bit 7: Modtag seriel data fra iSBX modul som tastaturtegn; 8255 PPI Port B (Status: iSBX bit 7, 50/60Hz bit 6, RTC bit 1) ; [0484: E4 72]
     TEST    AL, 80                                           ; [0486: A8 80]
     JNZ     loc_0495                                         ; [0488: 75 0B]
-    CALL    sub_01a8                                         ; [048A: E8 1B FD]
+    CALL    isbx_uart_read_char_upper                                         ; [048A: E8 1B FD]
     MOV     BYTE [var_kbd_key_ready], FF ; Keyboard event flag (FFh = key pressed) ; [048D: C6 06 32 01 FF]
     MOV     [var_kbd_ascii_char], AL     ; Keyboard ASCII char buffer ; [0492: A2 33 01]
 loc_0495:
@@ -2688,7 +2704,11 @@ loc_0495:
     POP     AX                                               ; [0498: 58]
     IRET                                                     ; [0499: CF]
 
-sub_049a:
+; ----------------------------------------------------------------------------
+; beep_speaker_tone_ax (ROM: 3CDAh, FB84:049Ah)
+; Genererer lydtone via 80186 Timer 1 med periode i AX
+; ----------------------------------------------------------------------------
+beep_speaker_tone_ax:
     PUSH    AX                                               ; [049A: 50]
     PUSH    DX                                               ; [049B: 52]
     PUSH    AX                                               ; [049C: 50]
@@ -3580,7 +3600,7 @@ isr_nmi:
     MOV     CX, 0002                                         ; [0AC3: B9 02 00]
 loc_0ac6:
     MOV     AX, 03E8                                         ; [0AC6: B8 E8 03]
-    CALL    sub_049a                                         ; [0AC9: E8 CE F9]
+    CALL    beep_speaker_tone_ax                                         ; [0AC9: E8 CE F9]
     MOV     AX, C350                                         ; [0ACC: B8 50 C3]
     CALL    busy_loop_delay_ax                               ; [0ACF: E8 EC 00]
     LOOP    loc_0ac6                                         ; [0AD2: E2 F2]
@@ -3698,7 +3718,11 @@ loc_0b68:
     POP     ES                                               ; [0B6D: 07]
     RETN                                                     ; [0B6E: C3]
 
-sub_0b6f:
+; ----------------------------------------------------------------------------
+; zero_memory_words (ROM: 43AFh, FB84:0B6Fh)
+; Nulstiller CX ord i segment 0000h fra offset AX (REP STOSW)
+; ----------------------------------------------------------------------------
+zero_memory_words:
     PUSH    ES                                               ; [0B6F: 06]
     PUSH    DI                                               ; [0B70: 57]
     CLD                                                      ; [0B71: FC]
@@ -3711,7 +3735,11 @@ sub_0b6f:
     POP     ES                                               ; [0B7F: 07]
     RETN                                                     ; [0B80: C3]
 
-sub_0b81:
+; ----------------------------------------------------------------------------
+; compare_memory_words (ROM: 43C1h, FB84:0B81h)
+; Sammenligner CX ord mellem 0000:AX og 0000:BX; logger fejl ved uoverensstemmelse
+; ----------------------------------------------------------------------------
+compare_memory_words:
     PUSH    DI                                               ; [0B81: 57]
     PUSH    SI                                               ; [0B82: 56]
     MOV     SI, AX                                           ; [0B83: 8B F0]
@@ -3864,7 +3892,7 @@ loc_0c8d:
     MOV     AX, [CS:rom_segment_base]                        ; [0CA6: 2E A1 00 00]
     MOV     ES, AX                                           ; [0CAA: 8E C0]
     CALL    setup_interrupt_vectors                          ; [0CAC: E8 7C FE]
-    CALL    sub_11dd                                         ; [0CAF: E8 2B 05]
+    CALL    detect_hardware_config                                         ; [0CAF: E8 2B 05]
     TEST    WORD [var_boot_status_flags], 0200 ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [0CB2: F7 06 2D 01 00 02]
     JNZ     start_bootloader_sequence                        ; [0CB8: 75 6E]
     MOV     BYTE [var_kbd_ctrl_alt_state], 00 ; Keyboard modifier counter (Ctrl + Alt) ; [0CBA: C6 06 2F 01 00]
@@ -4247,12 +4275,16 @@ loc_0f71:
 ; ----------------------------------------------------------------------------
 decimal_base_ten_const:
     DW  0000Ah                       ; [0F86h] 10 decimal (div/mul base)
-sub_0f88:
+; ----------------------------------------------------------------------------
+; prompt_decimal_input (ROM: 47C8h, FB84:0F88h)
+; Udskriver prompt (ES:AX) + standardvaerdi BX og indlaeser decimaltal til CR
+; ----------------------------------------------------------------------------
+prompt_decimal_input:
     PUSH    DX                                               ; [0F88: 52]
     PUSH    BX                                               ; [0F89: 53]
     CALL    print_string_es_ax                               ; [0F8A: E8 1F F4]
     MOV     AX, BX                                           ; [0F8D: 8B C3]
-    CALL    sub_038b                                         ; [0F8F: E8 F9 F3]
+    CALL    conout_dec_word                                         ; [0F8F: E8 F9 F3]
     MOV     AL, 2F                                           ; [0F92: B0 2F]
     CALL    conout_char                                      ; [0F94: E8 01 F3]
     MOV     DX, 0000                                         ; [0F97: BA 00 00]
@@ -4297,7 +4329,11 @@ loc_0fdd:
     POP     DX                                               ; [0FE3: 5A]
     RETN                                                     ; [0FE4: C3]
 
-sub_0fe5:
+; ----------------------------------------------------------------------------
+; prompt_yes_no_flag (ROM: 4825h, FB84:0FE5h)
+; Udskriver parametertekst + <Y/N> og opdaterer bit BX i var_boot_status_flags
+; ----------------------------------------------------------------------------
+prompt_yes_no_flag:
     CALL    print_string_es_ax                               ; [0FE5: E8 C4 F3]
     MOV     AX, 240D                                         ; [0FE8: B8 0D 24]
     MOV     CX, 000A                                         ; [0FEB: B9 0A 00]
@@ -4330,7 +4366,11 @@ loc_1022:
     CALL    wait_key_press                                   ; [1022: E8 A4 F3]
     RETN                                                     ; [1025: C3]
 
-sub_1026:
+; ----------------------------------------------------------------------------
+; menu_change_parameters (ROM: 4866h, FB84:1026h)
+; Selftest menupunkt <3>: aendr fejlstyrings- og testparametre
+; ----------------------------------------------------------------------------
+menu_change_parameters:
     PUSH    AX                                               ; [1026: 50]
     PUSH    BX                                               ; [1027: 53]
     PUSH    CX                                               ; [1028: 51]
@@ -4340,35 +4380,35 @@ sub_1026:
     MOV     AX, 2427                                         ; [1032: B8 27 24]
     MOV     CX, 0015                                         ; [1035: B9 15 00]
     MOV     BX, 8000                                         ; [1038: BB 00 80]
-    CALL    sub_0fe5                                         ; [103B: E8 A7 FF]
+    CALL    prompt_yes_no_flag                                         ; [103B: E8 A7 FF]
     MOV     AX, 243C                                         ; [103E: B8 3C 24]
     MOV     CX, 0015                                         ; [1041: B9 15 00]
     MOV     BX, 4000                                         ; [1044: BB 00 40]
-    CALL    sub_0fe5                                         ; [1047: E8 9B FF]
+    CALL    prompt_yes_no_flag                                         ; [1047: E8 9B FF]
     MOV     AX, 2451                                         ; [104A: B8 51 24]
     MOV     CX, 0015                                         ; [104D: B9 15 00]
     MOV     BX, 1000                                         ; [1050: BB 00 10]
-    CALL    sub_0fe5                                         ; [1053: E8 8F FF]
+    CALL    prompt_yes_no_flag                                         ; [1053: E8 8F FF]
     MOV     AX, 2466                                         ; [1056: B8 66 24]
     MOV     CX, 0015                                         ; [1059: B9 15 00]
     MOV     BX, 0800                                         ; [105C: BB 00 08]
-    CALL    sub_0fe5                                         ; [105F: E8 83 FF]
+    CALL    prompt_yes_no_flag                                         ; [105F: E8 83 FF]
     MOV     AX, 247B                                         ; [1062: B8 7B 24]
     MOV     CX, 0015                                         ; [1065: B9 15 00]
     MOV     BX, 0400                                         ; [1068: BB 00 04]
-    CALL    sub_0fe5                                         ; [106B: E8 77 FF]
+    CALL    prompt_yes_no_flag                                         ; [106B: E8 77 FF]
 loc_106e:
     MOV     BX, WORD [var_boot_status_flags] ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [106E: 8B 1E 2D 01]
     PUSH    BX                                               ; [1072: 53]
     AND     BX, 00FF                                         ; [1073: 81 E3 FF 00]
     MOV     AX, 2491                                         ; [1077: B8 91 24]
     MOV     CX, 000A                                         ; [107A: B9 0A 00]
-    CALL    sub_0f88                                         ; [107D: E8 08 FF]
+    CALL    prompt_decimal_input                                         ; [107D: E8 08 FF]
     POP     BX                                               ; [1080: 5B]
     CMP     AX, 000F                                         ; [1081: 3D 0F 00]
     JC      loc_108d                                         ; [1084: 72 07]
     MOV     AL, 07                                           ; [1086: B0 07]
-    CALL    sub_109d                                         ; [1088: E8 12 00]
+    CALL    print_selftest_error_msg                                         ; [1088: E8 12 00]
     JMPS    loc_106e                                         ; [108B: EB E1]
 
 loc_108d:
@@ -4380,7 +4420,11 @@ loc_108d:
     POP     AX                                               ; [109B: 58]
     RETN                                                     ; [109C: C3]
 
-sub_109d:
+; ----------------------------------------------------------------------------
+; print_selftest_error_msg (ROM: 48DDh, FB84:109Dh)
+; Slaar fejlkode AL op i diag_error_code_table og udskriver fejltekst + detaljer
+; ----------------------------------------------------------------------------
+print_selftest_error_msg:
     PUSH    BX                                               ; [109D: 53]
     PUSH    CX                                               ; [109E: 51]
     PUSH    BP                                               ; [109F: 55]
@@ -4405,7 +4449,7 @@ loc_10b0:
     MOV     AL, BYTE [ES:BP+SI]                              ; [10C2: 26 8A 02]
     CMP     AL, FF                                           ; [10C5: 3C FF]
     JZ      loc_10cc                                         ; [10C7: 74 03]
-    CALL    sub_10d4                                         ; [10C9: E8 08 00]
+    CALL    print_error_detail_field                                         ; [10C9: E8 08 00]
 loc_10cc:
     POP     SI                                               ; [10CC: 5E]
     CALL    wait_key_press                                   ; [10CD: E8 F9 F2]
@@ -4414,7 +4458,11 @@ loc_10cc:
     POP     BX                                               ; [10D2: 5B]
     RETN                                                     ; [10D3: C3]
 
-sub_10d4:
+; ----------------------------------------------------------------------------
+; print_error_detail_field (ROM: 4914h, FB84:10D4h)
+; Slaar feltindeks AL op i diag_test_menu_config (260Ah) og udskriver feltnavn + hex
+; ----------------------------------------------------------------------------
+print_error_detail_field:
     PUSH    BP                                               ; [10D4: 55]
     PUSH    BX                                               ; [10D5: 53]
     PUSH    CX                                               ; [10D6: 51]
@@ -4471,7 +4519,7 @@ loc_1131:
 loc_1138:
     CMP     AL, 33                                           ; [1138: 3C 33]
     JNZ     loc_113f                                         ; [113A: 75 03]
-    CALL    sub_1026                                         ; [113C: E8 E7 FE]
+    CALL    menu_change_parameters                                         ; [113C: E8 E7 FE]
 loc_113f:
     CMP     AL, 32                                           ; [113F: 3C 32]
     JNZ     loc_1146                                         ; [1141: 75 03]
@@ -4524,7 +4572,7 @@ menu_list_of_tests:
     MOV     CX, 000E                                         ; [118B: B9 0E 00]
 loc_118e:
     MOV     AX, CX                                           ; [118E: 8B C1]
-    CALL    sub_038b                                         ; [1190: E8 F8 F1]
+    CALL    conout_dec_word                                         ; [1190: E8 F8 F1]
     MOV     AL, 3D                                           ; [1193: B0 3D]
     CALL    conout_char                                      ; [1195: E8 00 F1]
     CMP     CX, +00                                          ; [1198: 83 F9 00]
@@ -4548,7 +4596,7 @@ loc_11a4:
     JMPS    loc_11c8                                         ; [11BE: EB 08]
 
 loc_11c0:
-    CALL    sub_0267                                         ; [11C0: E8 A4 F0]
+    CALL    get_cursor_pos                                         ; [11C0: E8 A4 F0]
     MOV     AL, 28                                           ; [11C3: B0 28]
     CALL    set_cursor_pos                                   ; [11C5: E8 B1 F0]
 loc_11c8:
@@ -4568,7 +4616,11 @@ loc_11cd:
     POP     AX                                               ; [11DB: 58]
     RETN                                                     ; [11DC: C3]
 
-sub_11dd:
+; ----------------------------------------------------------------------------
+; detect_hardware_config (ROM: 4A1Dh, FB84:11DDh)
+; Detekterer RAM-stoerrelse, NET, DPA-adapter og iSBX-controller til 0050h..0064h
+; ----------------------------------------------------------------------------
+detect_hardware_config:
     PUSH    AX                                               ; [11DD: 50]
     PUSH    BX                                               ; [11DE: 53]
     PUSH    CX                                               ; [11DF: 51]
@@ -4735,7 +4787,7 @@ loc_12ed:
     MOV     CL, 0A                                           ; [1309: B1 0A]
     SHR     DX, CL                                           ; [130B: D3 EA]
     ADD     AX, DX                                           ; [130D: 03 C2]
-    CALL    sub_038b                                         ; [130F: E8 79 F0]
+    CALL    conout_dec_word                                         ; [130F: E8 79 F0]
     MOV     AX, 2599                                         ; [1312: B8 99 25]
     MOV     CX, 000C                                         ; [1315: B9 0C 00]
     CMP     BYTE [var_hw_net_present], FF                ; [1318: 80 3E 5D 00 FF]
@@ -4782,8 +4834,8 @@ cursor_blink_handler:
     JMPN    loc_13fc                                         ; [136A: E9 8F 00]
 
 loc_136d:
-    CALL    sub_109d                                         ; [136D: E8 2D FD]
-    CALL    sub_0267                                         ; [1370: E8 F4 EE]
+    CALL    print_selftest_error_msg                                         ; [136D: E8 2D FD]
+    CALL    get_cursor_pos                                         ; [1370: E8 F4 EE]
     PUSH    AX                                               ; [1373: 50]
     PUSH    ES                                               ; [1374: 06]
     PUSH    BX                                               ; [1375: 53]
@@ -4802,7 +4854,7 @@ loc_136d:
     CALL    print_string_es_ax                               ; [1398: E8 11 F0]
     MOV     AH, 00                                           ; [139B: B4 00]
     MOV     AL, [var_selftest_error_flags] ; Selftest error flags buffer ; [139D: A0 20 01]
-    CALL    sub_038b                                         ; [13A0: E8 E8 EF]
+    CALL    conout_dec_word                                         ; [13A0: E8 E8 EF]
     MOV     AL, 0D                                           ; [13A3: B0 0D]
     CALL    conout_char                                      ; [13A5: E8 F0 EE]
     MOV     AL, 0A                                           ; [13A8: B0 0A]
@@ -4817,7 +4869,7 @@ loc_136d:
     CALL    print_string_es_ax                               ; [13BF: E8 EA EF]
 loc_13c2:
     STI                                                      ; [13C2: FB]
-    CALL    sub_1405                                         ; [13C3: E8 3F 00]
+    CALL    beep_error_code_pattern                                         ; [13C3: E8 3F 00]
     CLI                                                      ; [13C6: FA]
     MOV     WORD [var_timer0_tick_count], 0000 ; Timer 0 tick counter (incremented by timer ISR) ; [13C7: C7 06 35 01 00 00]
 loc_13cd:
@@ -4845,7 +4897,11 @@ loc_13fc:
     POP     AX                                               ; [1403: 58]
     RETN                                                     ; [1404: C3]
 
-sub_1405:
+; ----------------------------------------------------------------------------
+; beep_error_code_pattern (ROM: 4C45h, FB84:1405h)
+; Afspiller bip-sekvens svarende til selftest-fejlkoden i var_selftest_error_flags
+; ----------------------------------------------------------------------------
+beep_error_code_pattern:
     PUSH    AX                                               ; [1405: 50]
     PUSH    BX                                               ; [1406: 53]
     PUSH    CX                                               ; [1407: 51]
@@ -4862,7 +4918,7 @@ loc_1410:
 loc_1422:
     PUSHF                                                    ; [1422: 9C]
     CLI                                                      ; [1423: FA]
-    CALL    sub_049a                                         ; [1424: E8 73 F0]
+    CALL    beep_speaker_tone_ax                                         ; [1424: E8 73 F0]
     POPF                                                     ; [1427: 9D]
     INC     BL                                               ; [1428: FE C3]
     MOV     AX, C350                                         ; [142A: B8 50 C3]
@@ -4907,7 +4963,7 @@ selftest_status_display:
     MOV     CX, 000B                                         ; [145C: B9 0B 00]
     CALL    print_string_es_ax                               ; [145F: E8 4A EF]
     MOV     AX, [var_kbd_shift_state]                        ; [1462: A1 30 01]
-    CALL    sub_038b                                         ; [1465: E8 23 EF]
+    CALL    conout_dec_word                                         ; [1465: E8 23 EF]
     CALL    wait_key_press                                   ; [1468: E8 5E EF]
     POP     AX                                               ; [146B: 58]
     MOV     [var_boot_status_flags], AX  ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [146C: A3 2D 01]
@@ -4923,7 +4979,7 @@ selftest_poll_devices:
     PUSH    DI                                               ; [1473: 57]
     PUSH    SI                                               ; [1474: 56]
     MOV     CX, WORD [var_boot_status_flags] ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [1475: 8B 0E 2D 01]
-    CALL    sub_0267                                         ; [1479: E8 EB ED]
+    CALL    get_cursor_pos                                         ; [1479: E8 EB ED]
     PUSH    AX                                               ; [147C: 50]
     MOV     AL, CL                                           ; [147D: 8A C1]
     DEC     AL                                               ; [147F: FE C8]
@@ -5110,7 +5166,11 @@ loc_15c3:
     CALL    busy_loop_delay_ax                               ; [15F4: E8 C7 F5]
     RETN                                                     ; [15F7: C3]
 
-sub_15f8:
+; ----------------------------------------------------------------------------
+; dma0_test_transfer_setup (ROM: 4E38h, FB84:15F8h)
+; Konfigurerer 80186 DMA kanal 0 til RAM-til-RAM testoverfoersel
+; ----------------------------------------------------------------------------
+dma0_test_transfer_setup:
     PUSH    AX                                               ; [15F8: 50]
     PUSH    BX                                               ; [15F9: 53]
     PUSH    CX                                               ; [15FA: 51]
@@ -5191,11 +5251,11 @@ sub_15f8:
 diag_test_i186_dma:
     MOV     AX, 2400                                         ; [1693: B8 00 24]
     MOV     CX, 1000                                         ; [1696: B9 00 10]
-    CALL    sub_0b6f                                         ; [1699: E8 D3 F4]
+    CALL    zero_memory_words                                         ; [1699: E8 D3 F4]
     MOV     AX, 4400                                         ; [169C: B8 00 44]
     MOV     CX, 1000                                         ; [169F: B9 00 10]
-    CALL    sub_0b6f                                         ; [16A2: E8 CA F4]
-    CALL    sub_15f8                                         ; [16A5: E8 50 FF]
+    CALL    zero_memory_words                                         ; [16A2: E8 CA F4]
+    CALL    dma0_test_transfer_setup                                         ; [16A5: E8 50 FF]
     MOV     AX, 07D0                                         ; [16A8: B8 D0 07]
     CALL    busy_loop_delay_ax                               ; [16AB: E8 10 F5]
     MOV     DX, io_i186_dma0_count       ; 80186 DMA 0 Transfer Count ; [16AE: BA C8 FF]
@@ -5220,7 +5280,7 @@ loc_16db:
     MOV     AX, 0400                                         ; [16DB: B8 00 04]
     MOV     BX, 2400                                         ; [16DE: BB 00 24]
     MOV     CX, 1000                                         ; [16E1: B9 00 10]
-    CALL    sub_0b81                                         ; [16E4: E8 9A F4]
+    CALL    compare_memory_words                                         ; [16E4: E8 9A F4]
     CMP     AL, 00                                           ; [16E7: 3C 00]
     JZ      loc_16f1                                         ; [16E9: 74 06]
 loc_16eb:
@@ -5232,7 +5292,7 @@ loc_16f1:
     MOV     AX, 0400                                         ; [16F1: B8 00 04]
     MOV     BX, 4400                                         ; [16F4: BB 00 44]
     MOV     CX, 1000                                         ; [16F7: B9 00 10]
-    CALL    sub_0b81                                         ; [16FA: E8 84 F4]
+    CALL    compare_memory_words                                         ; [16FA: E8 84 F4]
     CMP     AL, 00                                           ; [16FD: 3C 00]
     JZ      loc_16f0                                         ; [16FF: 74 EF]
     JMPS    loc_16eb                                         ; [1701: EB E8]
@@ -5268,7 +5328,11 @@ loc_172a:
 loc_1737:
     RETN                                                     ; [1737: C3]
 
-sub_1738:
+; ----------------------------------------------------------------------------
+; trigger_i186_timer2_irq (ROM: 4F78h, FB84:1738h)
+; Starter 80186 Timer 2 med max=1 for at udloese intern timer-afbrydelse
+; ----------------------------------------------------------------------------
+trigger_i186_timer2_irq:
     PUSH    DX                                               ; [1738: 52]
     PUSH    AX                                               ; [1739: 50]
     MOV     DX, io_i186_timer2_count     ; 80186 Timer 2 Count register (T2CNT) ; [173A: BA 60 FF]
@@ -5310,7 +5374,7 @@ loc_1771:
     PUSH    AX                                               ; [1779: 50]
     MOV     AX, 00FC                     ; 80186 INTC test: Maskér alle undtagen Timer 0/1 (00FCh) ; [177A: B8 FC 00]
     OUT     DX, AX                                           ; [177D: EF]
-    CALL    sub_1738                                         ; [177E: E8 B7 FF]
+    CALL    trigger_i186_timer2_irq                                         ; [177E: E8 B7 FF]
     STI                                                      ; [1781: FB]
     MOV     AX, 0FA0                                         ; [1782: B8 A0 0F]
     CALL    busy_loop_delay_ax                               ; [1785: E8 36 F4]
@@ -5397,17 +5461,25 @@ loc_181c:
     POP     AX                                               ; [1828: 58]
     IRET                                                     ; [1829: CF]
 
-sub_182a:
+; ----------------------------------------------------------------------------
+; lan_selftest_issue_ca_and_wait (ROM: 506Ah, FB84:182Ah)
+; Sender 82586 Channel Attention puls (port 0100h) og venter paa selftest-IRQ
+; ----------------------------------------------------------------------------
+lan_selftest_issue_ca_and_wait:
     MOV     BYTE [var_lan_test_irq_flag], 00                    ; [182A: C6 06 78 64 00]
     MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [182F: BA 00 01]
     IN      AL, DX                                           ; [1832: EC]
     MOV     CX, FFFF                                         ; [1833: B9 FF FF]
-sub_1836:
+; ----------------------------------------------------------------------------
+; lan_selftest_wait_irq (ROM: 5076h, FB84:1836h)
+; Poller var_lan_test_irq_flag med timeout; saetter fejlkode 27h (Missing interrupt)
+; ----------------------------------------------------------------------------
+lan_selftest_wait_irq:
     STI                                                      ; [1836: FB]
     CMP     BYTE [var_lan_test_irq_flag], FF                    ; [1837: 80 3E 78 64 FF]
     CLI                                                      ; [183C: FA]
     JZ      loc_1849                                         ; [183D: 74 0A]
-    LOOP    sub_1836                                         ; [183F: E2 F5]
+    LOOP    lan_selftest_wait_irq                                         ; [183F: E2 F5]
     MOV     BYTE [var_selftest_error_flags], 27 ; Selftest error flags buffer ; [1841: C6 06 20 01 27]
     MOV     AL, FF                                           ; [1846: B0 FF]
     RETN                                                     ; [1848: C3]
@@ -5416,7 +5488,11 @@ loc_1849:
     MOV     AL, 00                                           ; [1849: B0 00]
     RETN                                                     ; [184B: C3]
 
-sub_184c:
+; ----------------------------------------------------------------------------
+; lan_selftest_reset_and_ca (ROM: 508Ch, FB84:184Ch)
+; Sender 82586 reset-kommando (0080h) + CA og geninitialiserer SCB
+; ----------------------------------------------------------------------------
+lan_selftest_reset_and_ca:
     MOV     WORD [BX], 0000                                  ; [184C: C7 07 00 00]
     MOV     WORD [BX+02], 0080                               ; [1850: C7 47 02 80 00]
     MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [1855: BA 00 01]
@@ -5426,7 +5502,7 @@ sub_184c:
     MOV     BX, 640A                                         ; [185E: BB 0A 64]
     MOV     WORD [BX], 0000                                  ; [1861: C7 07 00 00]
     MOV     WORD [BX+02], 0000                               ; [1865: C7 47 02 00 00]
-    CALL    sub_182a                                         ; [186A: E8 BD FF]
+    CALL    lan_selftest_issue_ca_and_wait                                         ; [186A: E8 BD FF]
     RETN                                                     ; [186D: C3]
 
 ; ----------------------------------------------------------------------------
@@ -5495,12 +5571,12 @@ loc_18c6:
     OUT     DX, AL                                           ; [18F5: EE]
     MOV     AX, 2400                                         ; [18F6: B8 00 24]
     MOV     CX, 0008                                         ; [18F9: B9 08 00]
-    CALL    sub_0b6f                                         ; [18FC: E8 70 F2]
+    CALL    zero_memory_words                                         ; [18FC: E8 70 F2]
     MOV     BYTE [var_lan_test_irq_flag], 01                    ; [18FF: C6 06 78 64 01]
     MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [1904: BA 00 01]
     IN      AL, DX                                           ; [1907: EC]
     MOV     CX, FFFF                                         ; [1908: B9 FF FF]
-    CALL    sub_1836                                         ; [190B: E8 28 FF]
+    CALL    lan_selftest_wait_irq                                         ; [190B: E8 28 FF]
     CMP     AL, FF                                           ; [190E: 3C FF]
     JNZ     loc_1915                                         ; [1910: 75 03]
     JMPN    loc_1a17                                         ; [1912: E9 02 01]
@@ -5521,7 +5597,7 @@ loc_1915:
     MOV     BX, 640A                                         ; [1928: BB 0A 64]
     MOV     WORD [BX], 0000                                  ; [192B: C7 07 00 00]
     MOV     WORD [BX+02], 0100                               ; [192F: C7 47 02 00 01]
-    CALL    sub_182a                                         ; [1934: E8 F3 FE]
+    CALL    lan_selftest_issue_ca_and_wait                                         ; [1934: E8 F3 FE]
     CMP     AL, FF                                           ; [1937: 3C FF]
     JNZ     loc_193e                                         ; [1939: 75 03]
     JMPN    loc_1a17                                         ; [193B: E9 D9 00]
@@ -5534,7 +5610,7 @@ loc_193e:
     MOV     BX, 640A                                         ; [194F: BB 0A 64]
     MOV     WORD [BX], 0000                                  ; [1952: C7 07 00 00]
     MOV     WORD [BX+02], 0100                               ; [1956: C7 47 02 00 01]
-    CALL    sub_182a                                         ; [195B: E8 CC FE]
+    CALL    lan_selftest_issue_ca_and_wait                                         ; [195B: E8 CC FE]
     CMP     AL, FF                                           ; [195E: 3C FF]
     JNZ     loc_1965                                         ; [1960: 75 03]
     JMPN    loc_1a17                                         ; [1962: E9 B2 00]
@@ -5548,7 +5624,7 @@ loc_1965:
 
 loc_1972:
     MOV     BX, 640A                                         ; [1972: BB 0A 64]
-    CALL    sub_184c                                         ; [1975: E8 D4 FE]
+    CALL    lan_selftest_reset_and_ca                                         ; [1975: E8 D4 FE]
     CMP     AL, FF                                           ; [1978: 3C FF]
     JNZ     loc_197f                                         ; [197A: 75 03]
     JMPN    loc_1a17                                         ; [197C: E9 98 00]
@@ -5575,7 +5651,7 @@ loc_199f:
     MOV     BX, 640A                                         ; [199F: BB 0A 64]
     MOV     WORD [BX], 0000                                  ; [19A2: C7 07 00 00]
     MOV     WORD [BX+02], 0100                               ; [19A6: C7 47 02 00 01]
-    CALL    sub_182a                                         ; [19AB: E8 7C FE]
+    CALL    lan_selftest_issue_ca_and_wait                                         ; [19AB: E8 7C FE]
     CMP     AL, FF                                           ; [19AE: 3C FF]
     JZ      loc_1a17                                         ; [19B0: 74 65]
     PUSH    DS                                               ; [19B2: 1E]
@@ -5601,7 +5677,7 @@ loc_199f:
     MOV     BX, 640A                                         ; [19DB: BB 0A 64]
     MOV     WORD [BX], 0000                                  ; [19DE: C7 07 00 00]
     MOV     WORD [BX+02], 0110                               ; [19E2: C7 47 02 10 01]
-    CALL    sub_182a                                         ; [19E7: E8 40 FE]
+    CALL    lan_selftest_issue_ca_and_wait                                         ; [19E7: E8 40 FE]
     CMP     AL, FF                                           ; [19EA: 3C FF]
     JZ      loc_1a17                                         ; [19EC: 74 29]
     MOV     BX, 641A                                         ; [19EE: BB 1A 64]
@@ -5615,7 +5691,7 @@ loc_199f:
     MOV     AX, 0400                                         ; [1A02: B8 00 04]
     MOV     BX, 2400                                         ; [1A05: BB 00 24]
     MOV     CX, 0008                                         ; [1A08: B9 08 00]
-    CALL    sub_0b81                                         ; [1A0B: E8 73 F1]
+    CALL    compare_memory_words                                         ; [1A0B: E8 73 F1]
     CMP     AL, 00                                           ; [1A0E: 3C 00]
     JZ      loc_1a17                                         ; [1A10: 74 05]
     MOV     BYTE [var_selftest_error_flags], 26 ; Selftest error flags buffer ; [1A12: C6 06 20 01 26]
@@ -5907,7 +5983,11 @@ loc_1c34:
     MOV     BYTE [var_selftest_error_flags], 21 ; Selftest error flags buffer ; [1C3C: C6 06 20 01 21]
     JMPN    loc_1c0b                                         ; [1C41: E9 C7 FF]
 
-sub_1c44:
+; ----------------------------------------------------------------------------
+; crt_test_wait_or_freeze (ROM: 5484h, FB84:1C44h)
+; Venter i display-testbillede og fryser saa laenge tast 1 holdes nede
+; ----------------------------------------------------------------------------
+crt_test_wait_or_freeze:
     MOV     CX, 000A                                         ; [1C44: B9 0A 00]
 loc_1c47:
     STI                                                      ; [1C47: FB]
@@ -5916,7 +5996,7 @@ loc_1c47:
     CLI                                                      ; [1C4E: FA]
     LOOP    loc_1c47                                         ; [1C4F: E2 F6]
     CMP     BYTE [var_kbd_ascii_char], 31 ; Keyboard ASCII char buffer ; [1C51: 80 3E 33 01 31]
-    JZ      sub_1c44                                         ; [1C56: 74 EC]
+    JZ      crt_test_wait_or_freeze                                         ; [1C56: 74 EC]
     RETN                                                     ; [1C58: C3]
 
 ; ----------------------------------------------------------------------------
@@ -5928,7 +6008,7 @@ diag_test_82730_crt:
     AND     AX, 7FFF                                         ; [1C5D: 25 FF 7F]
     MOV     [var_boot_status_flags], AX  ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [1C60: A3 2D 01]
     CALL    mute_sound_chip                                  ; [1C63: E8 D0 F7]
-    CALL    sub_0267                                         ; [1C66: E8 FE E5]
+    CALL    get_cursor_pos                                         ; [1C66: E8 FE E5]
     PUSH    AX                                               ; [1C69: 50]
     MOV     AL, 00                                           ; [1C6A: B0 00]
     MOV     AH, 30                                           ; [1C6C: B4 30]
@@ -5970,13 +6050,13 @@ loc_1ca7:
 
 loc_1cb9:
     LOOP    loc_1c81                                         ; [1CB9: E2 C6]
-    CALL    sub_1c44                                         ; [1CBB: E8 86 FF]
+    CALL    crt_test_wait_or_freeze                                         ; [1CBB: E8 86 FF]
     MOV     CX, 0812                                         ; [1CBE: B9 12 08]
     MOV     AL, 48                                           ; [1CC1: B0 48]
 loc_1cc3:
     CALL    conout_char                                      ; [1CC3: E8 D2 E5]
     LOOP    loc_1cc3                                         ; [1CC6: E2 FB]
-    CALL    sub_1c44                                         ; [1CC8: E8 79 FF]
+    CALL    crt_test_wait_or_freeze                                         ; [1CC8: E8 79 FF]
     MOV     BX, 0000                                         ; [1CCB: BB 00 00]
     MOV     CX, 0020                                         ; [1CCE: B9 20 00]
     MOV     AL, F0                       ; Intel 82730 Display test: Palet-testmønster (F0h) ; [1CD1: B0 F0]
@@ -6021,7 +6101,7 @@ loc_1d07:
     POP     CX                                               ; [1D17: 59]
     LOOP    loc_1cfd                                         ; [1D18: E2 E3]
     POP     ES                                               ; [1D1A: 07]
-    CALL    sub_1c44                                         ; [1D1B: E8 26 FF]
+    CALL    crt_test_wait_or_freeze                                         ; [1D1B: E8 26 FF]
     PUSH    ES                                               ; [1D1E: 06]
     MOV     AX, LAN_BUFFER_ALT_SEGMENT                       ; [1D1F: B8 00 30]
     MOV     ES, AX                                           ; [1D22: 8E C0]
@@ -6043,18 +6123,18 @@ loc_1d37:
     MOV     AL, 39                                           ; [1D46: B0 39]
     CALL    conout_char                                      ; [1D48: E8 4D E5]
     LOOP    loc_1d37                                         ; [1D4B: E2 EA]
-    CALL    sub_1c44                                         ; [1D4D: E8 F4 FE]
+    CALL    crt_test_wait_or_freeze                                         ; [1D4D: E8 F4 FE]
     MOV     DX, io_ppi_ctrl              ; 8255 PPI Control word (Mode setup) ; [1D50: BA 76 00]
     MOV     AL, 0C                       ; 8255 BSR: Nulstil Port C bit 6 (Skærm timing test) ; [1D53: B0 0C]
     OUT     DX, AL                                           ; [1D55: EE]
-    CALL    sub_1c44                                         ; [1D56: E8 EB FE]
+    CALL    crt_test_wait_or_freeze                                         ; [1D56: E8 EB FE]
     MOV     CX, 001A                                         ; [1D59: B9 1A 00]
 loc_1d5c:
     PUSH    CX                                               ; [1D5C: 51]
     CALL    wait_key_press                                   ; [1D5D: E8 69 E6]
     POP     CX                                               ; [1D60: 59]
     LOOP    loc_1d5c                                         ; [1D61: E2 F9]
-    CALL    sub_1c44                                         ; [1D63: E8 DE FE]
+    CALL    crt_test_wait_or_freeze                                         ; [1D63: E8 DE FE]
     MOV     DX, io_ppi_ctrl              ; 8255 PPI Control word (Mode setup) ; [1D66: BA 76 00]
     MOV     AL, 0D                       ; 8255 BSR: Sæt Port C bit 6 (Skærm timing test) ; [1D69: B0 0D]
     OUT     DX, AL                                           ; [1D6B: EE]
@@ -6186,7 +6266,11 @@ loc_1e4c:
     MOV     [var_selftest_failing_dev], AX                   ; [1E54: A3 25 01]
     JMPS    loc_1e20                                         ; [1E57: EB C7]
 
-sub_1e59:
+; ----------------------------------------------------------------------------
+; fdc_selftest_probe_drives (ROM: 5699h, FB84:1E59h)
+; Prober diskettedrev 0 og 1 via WD2797 ready-status til 0000:647Ah..647Bh
+; ----------------------------------------------------------------------------
+fdc_selftest_probe_drives:
     PUSH    AX                                               ; [1E59: 50]
     PUSH    BX                                               ; [1E5A: 53]
     PUSH    CX                                               ; [1E5B: 51]
@@ -6218,7 +6302,11 @@ loc_1e7b:
     POP     AX                                               ; [1E88: 58]
     RETN                                                     ; [1E89: C3]
 
-sub_1e8a:
+; ----------------------------------------------------------------------------
+; fdc_selftest_seek_and_read (ROM: 56CAh, FB84:1E8Ah)
+; Vaelger drev, udfoerer WD2797 seek (1Ch) og laeser testsektor via DMA
+; ----------------------------------------------------------------------------
+fdc_selftest_seek_and_read:
     PUSH    BX                                               ; [1E8A: 53]
     PUSH    CX                                               ; [1E8B: 51]
     PUSH    DX                                               ; [1E8C: 52]
@@ -6311,11 +6399,11 @@ loc_1f26:
     LOOP    $                            ; Busy-wait delay: 10 loops (60 CPU-cykler = 10.0 µs ved 6 MHz) ; [1F2A: E2 FE]
     POP     CX                                               ; [1F2C: 59]
     LOOP    loc_1f26                                         ; [1F2D: E2 F7]
-    CALL    sub_1e59                                         ; [1F2F: E8 27 FF]
+    CALL    fdc_selftest_probe_drives                                         ; [1F2F: E8 27 FF]
     MOV     BP, 647A                                         ; [1F32: BD 7A 64]
     MOV     AX, 2400                                         ; [1F35: B8 00 24]
     MOV     CX, 1000                                         ; [1F38: B9 00 10]
-    CALL    sub_0b6f                                         ; [1F3B: E8 31 EC]
+    CALL    zero_memory_words                                         ; [1F3B: E8 31 EC]
     CMP     WORD [DS:BP+00], +00                             ; [1F3E: 3E 83 7E 00 00]
     JZ      loc_1ed9                                         ; [1F43: 74 94]
     MOV     CX, 0002                                         ; [1F45: B9 02 00]
@@ -6347,7 +6435,7 @@ loc_1f48:
     PUSH    ES                                               ; [1F7B: 06]
     MOV     DX, 0000                                         ; [1F7C: BA 00 00]
     MOV     ES, DX                                           ; [1F7F: 8E C2]
-    CALL    sub_0267                                         ; [1F81: E8 E3 E2]
+    CALL    get_cursor_pos                                         ; [1F81: E8 E3 E2]
     PUSH    AX                                               ; [1F84: 50]
     CALL    fdc_recalibrate_track0                           ; [1F85: E8 7E 19]
     XCHG    AX, CX                                           ; [1F88: 91]
@@ -6359,7 +6447,7 @@ loc_1f48:
     POP     ES                                               ; [1F90: 07]
     POP     CX                                               ; [1F91: 59]
     POP     DS                                               ; [1F92: 1F]
-    JC      sub_1fdd                                         ; [1F93: 72 48]
+    JC      fdc_decode_status_error                                         ; [1F93: 72 48]
 loc_1f95:
     MOV     BX, 2A62                                         ; [1F95: BB 62 2A]
 loc_1f98:
@@ -6386,8 +6474,8 @@ loc_1f98:
     MOV     DS, DX                                           ; [1FC3: 8E DA]
     MOV     [var_boot_device_char], AL   ; NVRAM Byte 25 (0x19): Boot device parameter ('A'=Floppy, 'N'=Net) ; [1FC5: A2 19 00]
     POP     DS                                               ; [1FC8: 1F]
-    CALL    sub_1e8a                                         ; [1FC9: E8 BE FE]
-    JC      sub_1fdd                                         ; [1FCC: 72 0F]
+    CALL    fdc_selftest_seek_and_read                                         ; [1FC9: E8 BE FE]
+    JC      fdc_decode_status_error                                         ; [1FCC: 72 0F]
 loc_1fce:
     CMP     BX, 2A7D                                         ; [1FCE: 81 FB 7D 2A]
     JC      loc_1f98                                         ; [1FD2: 72 C4]
@@ -6399,7 +6487,11 @@ loc_1fd6:
 loc_1fda:
     JMPN    loc_1f48                                         ; [1FDA: E9 6B FF]
 
-sub_1fdd:
+; ----------------------------------------------------------------------------
+; fdc_decode_status_error (ROM: 581Dh, FB84:1FDDh)
+; Oversatter WD2797-statusbits i AL til selftest-fejlkoder 1Ah..1Eh
+; ----------------------------------------------------------------------------
+fdc_decode_status_error:
     XOR     AH, AH                                           ; [1FDD: 32 E4]
     MOV     [var_selftest_failing_dev], AX                   ; [1FDF: A3 25 01]
     TEST    WORD [var_boot_status_flags], 0800 ; Selftest status / warm-boot flag word (bit 9 = skip memtest) ; [1FE2: F7 06 2D 01 00 08]
@@ -6433,7 +6525,11 @@ loc_2020:
     MOV     BYTE [var_selftest_error_flags], 1E ; Selftest error flags buffer ; [2020: C6 06 20 01 1E]
     JMPS    loc_1fd6                                         ; [2025: EB AF]
 
-sub_2027:
+; ----------------------------------------------------------------------------
+; cfg_get_param_desc_ptr (ROM: 5867h, FB84:2027h)
+; Henter aktuel NVRAM-parameter deskriptorpointer fra 0000:647Ch til BX
+; ----------------------------------------------------------------------------
+cfg_get_param_desc_ptr:
     PUSH    DX                                               ; [2027: 52]
     MOV     BX, 647C                                         ; [2028: BB 7C 64]
     MOV     DX, WORD [BX]                                    ; [202B: 8B 17]
@@ -6441,7 +6537,11 @@ sub_2027:
     POP     DX                                               ; [202F: 5A]
     RETN                                                     ; [2030: C3]
 
-sub_2031:
+; ----------------------------------------------------------------------------
+; cfg_set_param_desc_ptr (ROM: 5871h, FB84:2031h)
+; Gemmer aktuel NVRAM-parameter deskriptorpointer BX til 0000:647Ch
+; ----------------------------------------------------------------------------
+cfg_set_param_desc_ptr:
     PUSH    DX                                               ; [2031: 52]
     MOV     DX, BX                                           ; [2032: 8B D3]
     MOV     BX, 647C                                         ; [2034: BB 7C 64]
@@ -6450,7 +6550,11 @@ sub_2031:
     POP     DX                                               ; [203B: 5A]
     RETN                                                     ; [203C: C3]
 
-sub_203d:
+; ----------------------------------------------------------------------------
+; cfg_get_val_entry_ptr (ROM: 587Dh, FB84:203Dh)
+; Henter aktuel NVRAM-vaerditabel-pointer fra 0000:647Eh til BX
+; ----------------------------------------------------------------------------
+cfg_get_val_entry_ptr:
     PUSH    DX                                               ; [203D: 52]
     MOV     BX, 647E                                         ; [203E: BB 7E 64]
     MOV     DX, WORD [BX]                                    ; [2041: 8B 17]
@@ -6458,7 +6562,11 @@ sub_203d:
     POP     DX                                               ; [2045: 5A]
     RETN                                                     ; [2046: C3]
 
-sub_2047:
+; ----------------------------------------------------------------------------
+; cfg_set_val_entry_ptr (ROM: 5887h, FB84:2047h)
+; Gemmer aktuel NVRAM-vaerditabel-pointer BX til 0000:647Eh
+; ----------------------------------------------------------------------------
+cfg_set_val_entry_ptr:
     PUSH    DX                                               ; [2047: 52]
     MOV     DX, BX                                           ; [2048: 8B D3]
     MOV     BX, 647E                                         ; [204A: BB 7E 64]
@@ -6467,27 +6575,39 @@ sub_2047:
     POP     DX                                               ; [2051: 5A]
     RETN                                                     ; [2052: C3]
 
-sub_2053:
+; ----------------------------------------------------------------------------
+; cfg_print_param_name (ROM: 5893h, FB84:2053h)
+; Udskriver 12-tegns NVRAM-parameternavn paa markoerposition 3002h
+; ----------------------------------------------------------------------------
+cfg_print_param_name:
     MOV     AX, 3002                                         ; [2053: B8 02 30]
     CALL    set_cursor_pos                                   ; [2056: E8 20 E2]
-    CALL    sub_2027                                         ; [2059: E8 CB FF]
+    CALL    cfg_get_param_desc_ptr                                         ; [2059: E8 CB FF]
     ADD     BX, +04                                          ; [205C: 83 C3 04]
     MOV     AX, BX                                           ; [205F: 8B C3]
     MOV     CX, 000C                                         ; [2061: B9 0C 00]
     CALL    print_string_es_ax                               ; [2064: E8 45 E3]
-sub_2067:
+; ----------------------------------------------------------------------------
+; cfg_print_param_value (ROM: 58A7h, FB84:2067h)
+; Udskriver 9-tegns NVRAM-parametervaerdi paa markoerposition 3039h
+; ----------------------------------------------------------------------------
+cfg_print_param_value:
     MOV     AX, 3039                                         ; [2067: B8 39 30]
     CALL    set_cursor_pos                                   ; [206A: E8 0C E2]
-    CALL    sub_203d                                         ; [206D: E8 CD FF]
+    CALL    cfg_get_val_entry_ptr                                         ; [206D: E8 CD FF]
     MOV     AX, BX                                           ; [2070: 8B C3]
     ADD     AX, 0001                                         ; [2072: 05 01 00]
     MOV     CX, 0009                                         ; [2075: B9 09 00]
     CALL    print_string_es_ax                               ; [2078: E8 31 E3]
     RETN                                                     ; [207B: C3]
 
-sub_207c:
+; ----------------------------------------------------------------------------
+; cfg_next_param_value (ROM: 58BCh, FB84:207Ch)
+; Skifter til naeste vaerdi (+10 B) i aktiv NVRAM-vaerditabel med wrap-around
+; ----------------------------------------------------------------------------
+cfg_next_param_value:
     PUSH    AX                                               ; [207C: 50]
-    CALL    sub_203d                                         ; [207D: E8 BD FF]
+    CALL    cfg_get_val_entry_ptr                                         ; [207D: E8 BD FF]
     ADD     BX, +0A                                          ; [2080: 83 C3 0A]
     MOV     AL, BYTE [ES:BX]                                 ; [2083: 26 8A 07]
     CMP     AL, FF                                           ; [2086: 3C FF]
@@ -6499,14 +6619,18 @@ loc_208a:
     JNZ     loc_208a                                         ; [2092: 75 F6]
     ADD     BX, +0A                                          ; [2094: 83 C3 0A]
 loc_2097:
-    CALL    sub_2047                                         ; [2097: E8 AD FF]
-    CALL    sub_2067                                         ; [209A: E8 CA FF]
+    CALL    cfg_set_val_entry_ptr                                         ; [2097: E8 AD FF]
+    CALL    cfg_print_param_value                                         ; [209A: E8 CA FF]
     POP     AX                                               ; [209D: 58]
     RETN                                                     ; [209E: C3]
 
-sub_209f:
+; ----------------------------------------------------------------------------
+; cfg_prev_param_value (ROM: 58DFh, FB84:209Fh)
+; Skifter til forrige vaerdi (-10 B) i aktiv NVRAM-vaerditabel med wrap-around
+; ----------------------------------------------------------------------------
+cfg_prev_param_value:
     PUSH    AX                                               ; [209F: 50]
-    CALL    sub_203d                                         ; [20A0: E8 9A FF]
+    CALL    cfg_get_val_entry_ptr                                         ; [20A0: E8 9A FF]
     SUB     BX, +0A                                          ; [20A3: 83 EB 0A]
     MOV     AL, BYTE [ES:BX]                                 ; [20A6: 26 8A 07]
     CMP     AL, FF                                           ; [20A9: 3C FF]
@@ -6518,36 +6642,44 @@ loc_20ad:
     JNZ     loc_20ad                                         ; [20B5: 75 F6]
     SUB     BX, +0A                                          ; [20B7: 83 EB 0A]
 loc_20ba:
-    CALL    sub_2047                                         ; [20BA: E8 8A FF]
-    CALL    sub_2067                                         ; [20BD: E8 A7 FF]
+    CALL    cfg_set_val_entry_ptr                                         ; [20BA: E8 8A FF]
+    CALL    cfg_print_param_value                                         ; [20BD: E8 A7 FF]
     POP     AX                                               ; [20C0: 58]
     RETN                                                     ; [20C1: C3]
 
-sub_20c2:
-    CALL    sub_2027                                         ; [20C2: E8 62 FF]
+; ----------------------------------------------------------------------------
+; cfg_store_selected_value (ROM: 5902h, FB84:20C2h)
+; Maskerer og gemmer valgt parametervaerdi i NVRAM-skyggelager (648Dh + nv_addr)
+; ----------------------------------------------------------------------------
+cfg_store_selected_value:
+    CALL    cfg_get_param_desc_ptr                                         ; [20C2: E8 62 FF]
     MOV     AL, BYTE [ES:BX]                                 ; [20C5: 26 8A 07]
     XOR     AH, AH                                           ; [20C8: 32 E4]
     MOV     BX, 648D                                         ; [20CA: BB 8D 64]
     ADD     BX, AX                                           ; [20CD: 03 D8]
     PUSH    BX                                               ; [20CF: 53]
     MOV     AL, BYTE [BX]                                    ; [20D0: 8A 07]
-    CALL    sub_2027                                         ; [20D2: E8 52 FF]
+    CALL    cfg_get_param_desc_ptr                                         ; [20D2: E8 52 FF]
     INC     BX                                               ; [20D5: 43]
     AND     AL, BYTE [ES:BX]                                 ; [20D6: 26 22 07]
-    CALL    sub_203d                                         ; [20D9: E8 61 FF]
+    CALL    cfg_get_val_entry_ptr                                         ; [20D9: E8 61 FF]
     ADD     AL, BYTE [ES:BX]                                 ; [20DC: 26 02 07]
     POP     BX                                               ; [20DF: 5B]
     MOV     BYTE [BX], AL                                    ; [20E0: 88 07]
     RETN                                                     ; [20E2: C3]
 
-sub_20e3:
-    CALL    sub_2027                                         ; [20E3: E8 41 FF]
+; ----------------------------------------------------------------------------
+; cfg_load_and_show_param (ROM: 5923h, FB84:20E3h)
+; Indlaeser aktuel vaerdi for valgt NVRAM-parameter og viser navn + vaerdi
+; ----------------------------------------------------------------------------
+cfg_load_and_show_param:
+    CALL    cfg_get_param_desc_ptr                                         ; [20E3: E8 41 FF]
     MOV     AL, BYTE [ES:BX]                                 ; [20E6: 26 8A 07]
     XOR     AH, AH                                           ; [20E9: 32 E4]
     MOV     BX, 648D                                         ; [20EB: BB 8D 64]
     ADD     BX, AX                                           ; [20EE: 03 D8]
     MOV     AL, BYTE [BX]                                    ; [20F0: 8A 07]
-    CALL    sub_2027                                         ; [20F2: E8 32 FF]
+    CALL    cfg_get_param_desc_ptr                                         ; [20F2: E8 32 FF]
     INC     BX                                               ; [20F5: 43]
     MOV     AH, BYTE [ES:BX]                                 ; [20F6: 26 8A 27]
     NOT     AH                                               ; [20F9: F6 D4]
@@ -6562,8 +6694,8 @@ loc_2103:
     CMP     BYTE [ES:BX], FF                                 ; [210B: 26 80 3F FF]
     JNZ     loc_2103                                         ; [210F: 75 F2]
     MOV     BX, CX                                           ; [2111: 8B D9]
-    CALL    sub_2047                                         ; [2113: E8 31 FF]
-    CALL    sub_2053                                         ; [2116: E8 3A FF]
+    CALL    cfg_set_val_entry_ptr                                         ; [2113: E8 31 FF]
+    CALL    cfg_print_param_name                                         ; [2116: E8 3A FF]
     MOV     AX, 3039                                         ; [2119: B8 39 30]
     CALL    set_cursor_pos                                   ; [211C: E8 5A E1]
     MOV     AX, 2F35                                         ; [211F: B8 35 2F]
@@ -6572,14 +6704,18 @@ loc_2103:
     RETN                                                     ; [2128: C3]
 
 loc_2129:
-    CALL    sub_2047                                         ; [2129: E8 1B FF]
-    CALL    sub_2053                                         ; [212C: E8 24 FF]
+    CALL    cfg_set_val_entry_ptr                                         ; [2129: E8 1B FF]
+    CALL    cfg_print_param_name                                         ; [212C: E8 24 FF]
     RETN                                                     ; [212F: C3]
 
-sub_2130:
+; ----------------------------------------------------------------------------
+; cfg_next_param_type (ROM: 5970h, FB84:2130h)
+; Gemmer aktuel vaerdi og skifter til naeste parameter (+16 B) i nvram_param_descriptor_table
+; ----------------------------------------------------------------------------
+cfg_next_param_type:
     PUSH    AX                                               ; [2130: 50]
-    CALL    sub_20c2                                         ; [2131: E8 8E FF]
-    CALL    sub_2027                                         ; [2134: E8 F0 FE]
+    CALL    cfg_store_selected_value                                         ; [2131: E8 8E FF]
+    CALL    cfg_get_param_desc_ptr                                         ; [2134: E8 F0 FE]
     ADD     BX, +10                                          ; [2137: 83 C3 10]
     CMP     BYTE [ES:BX], FF                                 ; [213A: 26 80 3F FF]
     JNZ     loc_214c                                         ; [213E: 75 0C]
@@ -6589,15 +6725,19 @@ loc_2140:
     JNZ     loc_2140                                         ; [2147: 75 F7]
     ADD     BX, +10                                          ; [2149: 83 C3 10]
 loc_214c:
-    CALL    sub_2031                                         ; [214C: E8 E2 FE]
-    CALL    sub_20e3                                         ; [214F: E8 91 FF]
+    CALL    cfg_set_param_desc_ptr                                         ; [214C: E8 E2 FE]
+    CALL    cfg_load_and_show_param                                         ; [214F: E8 91 FF]
     POP     AX                                               ; [2152: 58]
     RETN                                                     ; [2153: C3]
 
-sub_2154:
+; ----------------------------------------------------------------------------
+; cfg_prev_param_type (ROM: 5994h, FB84:2154h)
+; Gemmer aktuel vaerdi og skifter til forrige parameter (-16 B) i nvram_param_descriptor_table
+; ----------------------------------------------------------------------------
+cfg_prev_param_type:
     PUSH    AX                                               ; [2154: 50]
-    CALL    sub_20c2                                         ; [2155: E8 6A FF]
-    CALL    sub_2027                                         ; [2158: E8 CC FE]
+    CALL    cfg_store_selected_value                                         ; [2155: E8 6A FF]
+    CALL    cfg_get_param_desc_ptr                                         ; [2158: E8 CC FE]
     SUB     BX, +10                                          ; [215B: 83 EB 10]
     CMP     BYTE [ES:BX], FF                                 ; [215E: 26 80 3F FF]
     JNZ     loc_2170                                         ; [2162: 75 0C]
@@ -6607,8 +6747,8 @@ loc_2164:
     JNZ     loc_2164                                         ; [216B: 75 F7]
     SUB     BX, +10                                          ; [216D: 83 EB 10]
 loc_2170:
-    CALL    sub_2031                                         ; [2170: E8 BE FE]
-    CALL    sub_20e3                                         ; [2173: E8 6D FF]
+    CALL    cfg_set_param_desc_ptr                                         ; [2170: E8 BE FE]
+    CALL    cfg_load_and_show_param                                         ; [2173: E8 6D FF]
     POP     AX                                               ; [2176: 58]
     RETN                                                     ; [2177: C3]
 
@@ -6637,7 +6777,7 @@ loc_218e:
     CALL    sub_3d9a                                         ; [2199: E8 FE 1B]
 loc_219c:
     CALL    sub_3d7d                                         ; [219C: E8 DE 1B]
-    CALL    sub_0267                                         ; [219F: E8 C5 E0]
+    CALL    get_cursor_pos                                         ; [219F: E8 C5 E0]
     PUSH    AX                                               ; [21A2: 50]
     PUSH    ES                                               ; [21A3: 06]
     PUSH    BX                                               ; [21A4: 53]
@@ -6649,34 +6789,34 @@ loc_219c:
     POP     BX                                               ; [21B8: 5B]
     POP     ES                                               ; [21B9: 07]
     MOV     BX, 2A8D                                         ; [21BA: BB 8D 2A]
-    CALL    sub_2031                                         ; [21BD: E8 71 FE]
-    CALL    sub_20e3                                         ; [21C0: E8 20 FF]
+    CALL    cfg_set_param_desc_ptr                                         ; [21BD: E8 71 FE]
+    CALL    cfg_load_and_show_param                                         ; [21C0: E8 20 FF]
     MOV     AX, 03E8                                         ; [21C3: B8 E8 03]
-    CALL    sub_049a                                         ; [21C6: E8 D1 E2]
+    CALL    beep_speaker_tone_ax                                         ; [21C6: E8 D1 E2]
 loc_21c9:
     MOV     BYTE [var_kbd_key_ready], 00 ; Keyboard event flag (FFh = key pressed) ; [21C9: C6 06 32 01 00]
     CALL    read_key_poll                                    ; [21CE: E8 02 E2]
     CMP     AL, 92                                           ; [21D1: 3C 92]
     JNZ     loc_21d8                                         ; [21D3: 75 03]
-    CALL    sub_2154                                         ; [21D5: E8 7C FF]
+    CALL    cfg_prev_param_type                                         ; [21D5: E8 7C FF]
 loc_21d8:
     CMP     AL, 93                                           ; [21D8: 3C 93]
     JNZ     loc_21df                                         ; [21DA: 75 03]
-    CALL    sub_2130                                         ; [21DC: E8 51 FF]
+    CALL    cfg_next_param_type                                         ; [21DC: E8 51 FF]
 loc_21df:
     CMP     AL, 91                                           ; [21DF: 3C 91]
     JNZ     loc_21e6                                         ; [21E1: 75 03]
-    CALL    sub_207c                                         ; [21E3: E8 96 FE]
+    CALL    cfg_next_param_value                                         ; [21E3: E8 96 FE]
 loc_21e6:
     CMP     AL, 90                                           ; [21E6: 3C 90]
     JNZ     loc_21ed                                         ; [21E8: 75 03]
-    CALL    sub_209f                                         ; [21EA: E8 B2 FE]
+    CALL    cfg_prev_param_value                                         ; [21EA: E8 B2 FE]
 loc_21ed:
     CMP     AL, 4E                                           ; [21ED: 3C 4E]
     JZ      loc_21fb                                         ; [21EF: 74 0A]
     CMP     AL, 59                                           ; [21F1: 3C 59]
     JNZ     loc_21c9                                         ; [21F3: 75 D4]
-    CALL    sub_20c2                                         ; [21F5: E8 CA FE]
+    CALL    cfg_store_selected_value                                         ; [21F5: E8 CA FE]
     CALL    sub_3d9a                                         ; [21F8: E8 9F 1B]
 loc_21fb:
     CALL    mute_sound_chip                                  ; [21FB: E8 38 F2]
@@ -6687,38 +6827,54 @@ loc_21fb:
     POP     AX                                               ; [2204: 58]
     RETN                                                     ; [2205: C3]
 
-sub_2206:
-    CALL    sub_2355                                         ; [2206: E8 4C 01]
-    JC      sub_220c                                         ; [2209: 72 01]
+; ----------------------------------------------------------------------------
+; kdef_load_and_apply_from_fdc (ROM: 5A46h, FB84:2206h)
+; Indlaeser KDEF.SYS fra diskette; hvis fundet, udskrives og parses den
+; ----------------------------------------------------------------------------
+kdef_load_and_apply_from_fdc:
+    CALL    kdef_read_file_from_fdc                                         ; [2206: E8 4C 01]
+    JC      kdef_parse_and_apply_buffer                                         ; [2209: 72 01]
     RETN                                                     ; [220B: C3]
 
-sub_220c:
+; ----------------------------------------------------------------------------
+; kdef_parse_and_apply_buffer (ROM: 5A4Ch, FB84:220Ch)
+; Udskriver READING CONFIGURATION FILE = KDEF.SYS og parser bufferen
+; ----------------------------------------------------------------------------
+kdef_parse_and_apply_buffer:
     CALL    wait_key_press                                   ; [220C: E8 BA E1]
     CALL    wait_key_press                                   ; [220F: E8 B7 E1]
     MOV     AX, 2F4A                                         ; [2212: B8 4A 2F]
     MOV     CX, FFFF                                         ; [2215: B9 FF FF]
     CALL    print_string_es_ax                               ; [2218: E8 91 E1]
-    CALL    sub_221f                                         ; [221B: E8 01 00]
+    CALL    kdef_parse_loop                                         ; [221B: E8 01 00]
     RETN                                                     ; [221E: C3]
 
-sub_221f:
+; ----------------------------------------------------------------------------
+; kdef_parse_loop (ROM: 5A5Fh, FB84:221Fh)
+; Gennemloeber KDEF.SYS-buffer (5517h..var_lan_transfer_len) direktiv for direktiv
+; ----------------------------------------------------------------------------
+kdef_parse_loop:
     MOV     SI, 5517                                         ; [221F: BE 17 55]
 loc_2222:
     CMP     SI, WORD [var_lan_transfer_len]                  ; [2222: 3B 36 A2 4B]
     JGE     loc_223f                                         ; [2226: 7D 17]
-    CALL    sub_2309                                         ; [2228: E8 DE 00]
+    CALL    kdef_find_next_directive                                         ; [2228: E8 DE 00]
     JNC     loc_223f                                         ; [222B: 73 12]
     MOV     WORD [var_lan_rx_retries], SI                    ; [222D: 89 36 A0 4B]
     DEC     WORD [var_lan_rx_retries]                        ; [2231: FF 0E A0 4B]
-    CALL    sub_226c                                         ; [2235: E8 34 00]
+    CALL    kdef_apply_key_entry                                         ; [2235: E8 34 00]
     JNC     loc_2222                                         ; [2238: 73 E8]
-    CALL    sub_2240                                         ; [223A: E8 03 00]
+    CALL    kdef_print_parsed_entry                                         ; [223A: E8 03 00]
     JMPS    loc_2222                                         ; [223D: EB E3]
 
 loc_223f:
     RETN                                                     ; [223F: C3]
 
-sub_2240:
+; ----------------------------------------------------------------------------
+; kdef_print_parsed_entry (ROM: 5A80h, FB84:2240h)
+; Udskriver tolket KEY=VALUE direktiv fra KDEF.SYS paa konsollen
+; ----------------------------------------------------------------------------
+kdef_print_parsed_entry:
     PUSH    SI                                               ; [2240: 56]
     MOV     SI, WORD [var_lan_rx_retries]                    ; [2241: 8B 36 A0 4B]
     CALL    wait_key_press                                   ; [2245: E8 81 E1]
@@ -6749,7 +6905,11 @@ loc_226a:
     POP     SI                                               ; [226A: 5E]
     RETN                                                     ; [226B: C3]
 
-sub_226c:
+; ----------------------------------------------------------------------------
+; kdef_apply_key_entry (ROM: 5AACh, FB84:226Ch)
+; Slaar noeglebogstav op i kdef_sys_key_map (2F71h) og opdaterer NVRAM
+; ----------------------------------------------------------------------------
+kdef_apply_key_entry:
     PUSH    ES                                               ; [226C: 06]
     MOV     AX, [CS:rom_segment_base]                        ; [226D: 2E A1 00 00]
     MOV     ES, AX                                           ; [2271: 8E C0]
@@ -6765,9 +6925,9 @@ loc_2278:
     JMPS    loc_2278                                         ; [2288: EB EE]
 
 loc_228a:
-    CALL    sub_2320                                         ; [228A: E8 93 00]
+    CALL    kdef_scan_to_equals                                         ; [228A: E8 93 00]
     JNC     loc_22c0                                         ; [228D: 73 31]
-    CALL    sub_22c3                                         ; [228F: E8 31 00]
+    CALL    kdef_parse_hex_byte                                         ; [228F: E8 31 00]
     JNC     loc_22c0                                         ; [2292: 73 2C]
     MOV     CH, AL                                           ; [2294: 8A E8]
     INC     BX                                               ; [2296: 43]
@@ -6798,10 +6958,14 @@ loc_22c0:
     POP     ES                                               ; [22C1: 07]
     RETN                                                     ; [22C2: C3]
 
-sub_22c3:
+; ----------------------------------------------------------------------------
+; kdef_parse_hex_byte (ROM: 5B03h, FB84:22C3h)
+; Laeser 2 ASCII hex-cifre fra [SI] -> byte i AL (CF=1 hvis gyldig)
+; ----------------------------------------------------------------------------
+kdef_parse_hex_byte:
     PUSH    CX                                               ; [22C3: 51]
     MOV     AL, BYTE [SI]                                    ; [22C4: 8A 04]
-    CALL    sub_22e1                                         ; [22C6: E8 18 00]
+    CALL    ascii_hex_to_nibble                                         ; [22C6: E8 18 00]
     JNC     loc_22df                                         ; [22C9: 73 14]
     MOV     CL, 04                                           ; [22CB: B1 04]
     SHL     AL, CL                                           ; [22CD: D2 E0]
@@ -6809,7 +6973,7 @@ sub_22c3:
     AND     AH, F0                                           ; [22D1: 80 E4 F0]
     INC     SI                                               ; [22D4: 46]
     MOV     AL, BYTE [SI]                                    ; [22D5: 8A 04]
-    CALL    sub_22e1                                         ; [22D7: E8 07 00]
+    CALL    ascii_hex_to_nibble                                         ; [22D7: E8 07 00]
     JNC     loc_22df                                         ; [22DA: 73 03]
     ADD     AL, AH                                           ; [22DC: 02 C4]
     STC                                                      ; [22DE: F9]
@@ -6817,7 +6981,11 @@ loc_22df:
     POP     CX                                               ; [22DF: 59]
     RETN                                                     ; [22E0: C3]
 
-sub_22e1:
+; ----------------------------------------------------------------------------
+; ascii_hex_to_nibble (ROM: 5B21h, FB84:22E1h)
+; Slaar ASCII hex-ciffer AL op i ascii_hex_digits_table (0D51h) -> 0..15
+; ----------------------------------------------------------------------------
+ascii_hex_to_nibble:
     PUSH    SI                                               ; [22E1: 56]
     PUSH    BX                                               ; [22E2: 53]
     PUSH    DX                                               ; [22E3: 52]
@@ -6846,7 +7014,11 @@ loc_2302:
     POP     SI                                               ; [2307: 5E]
     RETN                                                     ; [2308: C3]
 
-sub_2309:
+; ----------------------------------------------------------------------------
+; kdef_find_next_directive (ROM: 5B49h, FB84:2309h)
+; Scanner frem i KDEF.SYS-buffer til naeste direktiv (* eller #)
+; ----------------------------------------------------------------------------
+kdef_find_next_directive:
     PUSH    AX                                               ; [2309: 50]
 loc_230a:
     MOV     AL, BYTE [SI]                                    ; [230A: 8A 04]
@@ -6863,7 +7035,11 @@ loc_231d:
     POP     AX                                               ; [231E: 58]
     RETN                                                     ; [231F: C3]
 
-sub_2320:
+; ----------------------------------------------------------------------------
+; kdef_scan_to_equals (ROM: 5B60h, FB84:2320h)
+; Scanner frem i KDEF.SYS-buffer til lighedstegn (=) eller CR
+; ----------------------------------------------------------------------------
+kdef_scan_to_equals:
     PUSH    AX                                               ; [2320: 50]
 loc_2321:
     MOV     AL, BYTE [SI]                                    ; [2321: 8A 04]
@@ -6882,7 +7058,11 @@ loc_2331:
     POP     AX                                               ; [2332: 58]
     RETN                                                     ; [2333: C3]
 
-sub_2334:
+; ----------------------------------------------------------------------------
+; kdef_init_fcb_name (ROM: 5B74h, FB84:2334h)
+; Kopierer 00h + KDEF    SYS (2F3Eh) til CP/M FCB-buffer ved 4BA4h
+; ----------------------------------------------------------------------------
+kdef_init_fcb_name:
     PUSH    ES                                               ; [2334: 06]
     MOV     AX, [CS:rom_segment_base]                        ; [2335: 2E A1 00 00]
     MOV     ES, AX                                           ; [2339: 8E C0]
@@ -6900,8 +7080,12 @@ loc_2344:
     POP     ES                                               ; [2353: 07]
     RETN                                                     ; [2354: C3]
 
-sub_2355:
-    CALL    sub_2334                                         ; [2355: E8 DC FF]
+; ----------------------------------------------------------------------------
+; kdef_read_file_from_fdc (ROM: 5B95h, FB84:2355h)
+; Soeger CP/M-directory paa diskette efter KDEF.SYS og indlaeser filen til 5517h
+; ----------------------------------------------------------------------------
+kdef_read_file_from_fdc:
+    CALL    kdef_init_fcb_name                                         ; [2355: E8 DC FF]
     CALL    fdc_recalibrate_track0                           ; [2358: E8 AB 15]
     JNC     loc_2360                                         ; [235B: 73 03]
     JMPN    loc_2434                                         ; [235D: E9 D4 00]
@@ -6967,7 +7151,7 @@ loc_23e7:
     MOV     SI, 4BB7                                         ; [23EC: BE B7 4B]
     MOV     WORD [var_lan_buf_pointer], SI                   ; [23EF: 89 36 B5 4B]
     MOV     WORD [var_lan_data_byte_count], 0000             ; [23F3: C7 06 B3 4B 00 00]
-    CALL    sub_24a0                                         ; [23F9: E8 A4 00]
+    CALL    cpm_collect_file_extents                                         ; [23F9: E8 A4 00]
     JC      loc_2401                                         ; [23FC: 72 03]
     JMPN    loc_2440                                         ; [23FE: E9 3F 00]
 
@@ -6978,7 +7162,7 @@ loc_2408:
     MOV     AX, DS                                           ; [2408: 8C D8]
     MOV     BX, WORD [var_lan_transfer_len]                  ; [240A: 8B 1E A2 4B]
     CALL    fdc_compute_geometry                             ; [240E: E8 91 17]
-    CALL    sub_2560                                         ; [2411: E8 4C 01]
+    CALL    fdc_read_chs_sector_list                                         ; [2411: E8 4C 01]
     JNC     loc_2432                                         ; [2414: 73 1C]
     ADD     WORD [var_lan_transfer_len], BX                  ; [2416: 01 1E A2 4B]
     CALL    sub_3a1d                                         ; [241A: E8 00 16]
@@ -7000,19 +7184,23 @@ loc_2434:
     PUSH    DS                                               ; [2434: 1E]
     XOR     DX, DX                                           ; [2435: 33 D2]
     MOV     DS, DX                                           ; [2437: 8E DA]
-    CALL    sub_1fdd                                         ; [2439: E8 A1 FB]
+    CALL    fdc_decode_status_error                                         ; [2439: E8 A1 FB]
     POP     DS                                               ; [243C: 1F]
     CALL    sub_3875                                         ; [243D: E8 35 14]
 loc_2440:
     CLC                                                      ; [2440: F8]
     RETN                                                     ; [2441: C3]
 
-sub_2442:
+; ----------------------------------------------------------------------------
+; cpm_dir_find_next_extent (ROM: 5C82h, FB84:2442h)
+; Gennemloeber CP/M-directory ved 5517h (32-byte poster) efter naeste matchende extent
+; ----------------------------------------------------------------------------
+cpm_dir_find_next_extent:
     MOV     DI, 5517                                         ; [2442: BF 17 55]
     MOV     WORD [var_lan_file_eof_flag], 0000               ; [2445: C7 06 B1 4B 00 00]
     INC     BYTE [var_lan_block_index]                       ; [244B: FE 06 B0 4B]
 loc_244f:
-    CALL    sub_2469                                         ; [244F: E8 17 00]
+    CALL    cpm_dir_compare_fcb                                         ; [244F: E8 17 00]
     INC     WORD [var_lan_file_eof_flag]                     ; [2452: FF 06 B1 4B]
     JC      loc_2468                                         ; [2456: 72 10]
     MOV     AX, [ES:var_floppy_head_num]                     ; [2458: 26 A1 6F 00]
@@ -7026,7 +7214,11 @@ loc_2467:
 loc_2468:
     RETN                                                     ; [2468: C3]
 
-sub_2469:
+; ----------------------------------------------------------------------------
+; cpm_dir_compare_fcb (ROM: 5CA9h, FB84:2469h)
+; Sammenligner 12-byte CP/M directory-post ved [DI] mod FCB ved [SI]
+; ----------------------------------------------------------------------------
+cpm_dir_compare_fcb:
     MOV     CX, 000C                                         ; [2469: B9 0C 00]
     XOR     BX, BX                                           ; [246C: 33 DB]
     MOV     DL, BYTE [ES:var_floppy_bytes_per_sec]           ; [246E: 26 8A 16 79 00]
@@ -7063,9 +7255,13 @@ loc_249e:
     CLC                                                      ; [249E: F8]
     RETN                                                     ; [249F: C3]
 
-sub_24a0:
+; ----------------------------------------------------------------------------
+; cpm_collect_file_extents (ROM: 5CE0h, FB84:24A0h)
+; Samler allokeringsbloknumre fra alle matchende CP/M-extents til CHS-sektorliste
+; ----------------------------------------------------------------------------
+cpm_collect_file_extents:
     MOV     SI, 4BA4                                         ; [24A0: BE A4 4B]
-    CALL    sub_2442                                         ; [24A3: E8 9C FF]
+    CALL    cpm_dir_find_next_extent                                         ; [24A3: E8 9C FF]
     JC      loc_24a9                                         ; [24A6: 72 01]
     RETN                                                     ; [24A8: C3]
 
@@ -7079,21 +7275,25 @@ loc_24af:
     PUSH    BX                                               ; [24B6: 53]
     PUSH    CX                                               ; [24B7: 51]
     PUSH    DI                                               ; [24B8: 57]
-    CALL    sub_24d4                                         ; [24B9: E8 18 00]
+    CALL    cpm_block_to_chs_list                                         ; [24B9: E8 18 00]
     POP     DI                                               ; [24BC: 5F]
     POP     CX                                               ; [24BD: 59]
     POP     BX                                               ; [24BE: 5B]
     ADD     BX, +02                                          ; [24BF: 83 C3 02]
     LOOP    loc_24af                                         ; [24C2: E2 EB]
     MOV     SI, 4BA4                                         ; [24C4: BE A4 4B]
-    CALL    sub_2442                                         ; [24C7: E8 78 FF]
+    CALL    cpm_dir_find_next_extent                                         ; [24C7: E8 78 FF]
     JC      loc_24a9                                         ; [24CA: 72 DD]
 loc_24cc:
     MOV     WORD [var_lan_buf_pointer], 4BB7                 ; [24CC: C7 06 B5 4B B7 4B]
     STC                                                      ; [24D2: F9]
     RETN                                                     ; [24D3: C3]
 
-sub_24d4:
+; ----------------------------------------------------------------------------
+; cpm_block_to_chs_list (ROM: 5D14h, FB84:24D4h)
+; Omregner CP/M allokeringsbloknummer AX til (track, head, sector)-poster
+; ----------------------------------------------------------------------------
+cpm_block_to_chs_list:
     MOV     SI, WORD [var_lan_buf_pointer]                   ; [24D4: 8B 36 B5 4B]
     MOV     DI, SI                                           ; [24D8: 8B FE]
     MOV     CX, WORD [ES:var_floppy_gap_length]              ; [24DA: 26 8B 0E 7C 00]
@@ -7151,7 +7351,11 @@ loc_254f:
     MOV     WORD [var_lan_buf_pointer], DI                   ; [255B: 89 3E B5 4B]
     RETN                                                     ; [255F: C3]
 
-sub_2560:
+; ----------------------------------------------------------------------------
+; fdc_read_chs_sector_list (ROM: 5DA0h, FB84:2560h)
+; Laeser alle sektorer i den beregnede CHS-liste fra diskette til RAM-buffer
+; ----------------------------------------------------------------------------
+fdc_read_chs_sector_list:
     MOV     CX, WORD [var_lan_data_byte_count]               ; [2560: 8B 0E B3 4B]
     MOV     BX, 0000                                         ; [2564: BB 00 00]
     CMP     CX, +00                                          ; [2567: 83 F9 00]
@@ -7184,13 +7388,21 @@ loc_259f:
     STC                                                      ; [25A7: F9]
     RETN                                                     ; [25A8: C3]
 
-sub_25a9:
+; ----------------------------------------------------------------------------
+; ppi_read_portb_status (ROM: 5DE9h, FB84:25A9h)
+; Laeser 8255 PPI Port B (0072h) til AL (bit 1 = MM58167 RTC tilstede)
+; ----------------------------------------------------------------------------
+ppi_read_portb_status:
     MOV     DX, io_ppi_portb             ; 8255 PPI Port B (Status: iSBX bit 7, 50/60Hz bit 6, RTC bit 1) ; [25A9: BA 72 00]
     IN      AL, DX                                           ; [25AC: EC]
     RETN                                                     ; [25AD: C3]
 
-sub_25ae:
-    CALL    sub_26e8                                         ; [25AE: E8 37 01]
+; ----------------------------------------------------------------------------
+; rtc_write_reg_bcd (ROM: 5DEEh, FB84:25AEh)
+; Konverterer AH til BCD og skriver til MM58167 RTC-register AL
+; ----------------------------------------------------------------------------
+rtc_write_reg_bcd:
+    CALL    binary_to_bcd_ah                                         ; [25AE: E8 37 01]
     MOV     DX, io_rtc_addr              ; MM58167 RTC Address / Control register ; [25B1: BA 5C 00]
     AND     AL, 1F                                           ; [25B4: 24 1F]
     OUT     DX, AL                                           ; [25B6: EE]
@@ -7209,7 +7421,11 @@ sub_25ae:
     OUT     DX, AL                                           ; [25CB: EE]
     RETN                                                     ; [25CC: C3]
 
-sub_25cd:
+; ----------------------------------------------------------------------------
+; rtc_read_reg_bin (ROM: 5E0Dh, FB84:25CDh)
+; Laeser MM58167 RTC-register AL og konverterer fra BCD til binaer i AH
+; ----------------------------------------------------------------------------
+rtc_read_reg_bin:
     MOV     DX, io_rtc_addr              ; MM58167 RTC Address / Control register ; [25CD: BA 5C 00]
     OR      AL, 80                                           ; [25D0: 0C 80]
     OUT     DX, AL                                           ; [25D2: EE]
@@ -7225,16 +7441,20 @@ sub_25cd:
     AND     AL, 9F                                           ; [25DF: 24 9F]
     OUT     DX, AL                                           ; [25E1: EE]
     AND     AH, 7F                                           ; [25E2: 80 E4 7F]
-    CALL    sub_26cc                                         ; [25E5: E8 E4 00]
+    CALL    bcd_to_binary_ah                                         ; [25E5: E8 E4 00]
     RETN                                                     ; [25E8: C3]
 
-sub_25e9:
+; ----------------------------------------------------------------------------
+; rtc_save_date_time_from_buf (ROM: 5E29h, FB84:25E9h)
+; Gemmer aar/maaned/dag/time/minut/sekund fra 648Dh..6492h til NVRAM og MM58167 RTC
+; ----------------------------------------------------------------------------
+rtc_save_date_time_from_buf:
     MOV     BX, 648D                                         ; [25E9: BB 8D 64]
     MOV     AH, 00                                           ; [25EC: B4 00]
     MOV     AL, 18                                           ; [25EE: B0 18]
     PUSH    AX                                               ; [25F0: 50]
     MOV     AH, BYTE [BX]                                    ; [25F1: 8A 27]
-    CALL    sub_26e8                                         ; [25F3: E8 F2 00]
+    CALL    binary_to_bcd_ah                                         ; [25F3: E8 F2 00]
     MOV     CL, AH                                           ; [25F6: 8A CC]
     POP     AX                                               ; [25F8: 58]
     CALL    boot_setup_memory_params                         ; [25F9: E8 3F 18]
@@ -7243,111 +7463,119 @@ sub_25e9:
     INC     BX                                               ; [2600: 43]
     PUSH    AX                                               ; [2601: 50]
     MOV     AH, BYTE [BX]                                    ; [2602: 8A 27]
-    CALL    sub_26e8                                         ; [2604: E8 E1 00]
+    CALL    binary_to_bcd_ah                                         ; [2604: E8 E1 00]
     MOV     CL, AH                                           ; [2607: 8A CC]
     POP     AX                                               ; [2609: 58]
     CALL    boot_setup_memory_params                         ; [260A: E8 2E 18]
-    CALL    sub_25a9                                         ; [260D: E8 99 FF]
+    CALL    ppi_read_portb_status                                         ; [260D: E8 99 FF]
     AND     AL, 02                                           ; [2610: 24 02]
     JZ      loc_263c                                         ; [2612: 74 28]
     MOV     AH, BYTE [BX]                                    ; [2614: 8A 27]
     MOV     AL, 07                                           ; [2616: B0 07]
-    CALL    sub_25ae                                         ; [2618: E8 93 FF]
+    CALL    rtc_write_reg_bcd                                         ; [2618: E8 93 FF]
     INC     BX                                               ; [261B: 43]
     MOV     AH, BYTE [BX]                                    ; [261C: 8A 27]
     MOV     AL, 06                                           ; [261E: B0 06]
-    CALL    sub_25ae                                         ; [2620: E8 8B FF]
+    CALL    rtc_write_reg_bcd                                         ; [2620: E8 8B FF]
     INC     BX                                               ; [2623: 43]
     MOV     AH, BYTE [BX]                                    ; [2624: 8A 27]
     MOV     AL, 04                                           ; [2626: B0 04]
-    CALL    sub_25ae                                         ; [2628: E8 83 FF]
+    CALL    rtc_write_reg_bcd                                         ; [2628: E8 83 FF]
     INC     BX                                               ; [262B: 43]
     MOV     AH, BYTE [BX]                                    ; [262C: 8A 27]
     MOV     AL, 03                                           ; [262E: B0 03]
-    CALL    sub_25ae                                         ; [2630: E8 7B FF]
+    CALL    rtc_write_reg_bcd                                         ; [2630: E8 7B FF]
     INC     BX                                               ; [2633: 43]
     MOV     AH, BYTE [BX]                                    ; [2634: 8A 27]
     MOV     AL, 02                                           ; [2636: B0 02]
-    CALL    sub_25ae                                         ; [2638: E8 73 FF]
+    CALL    rtc_write_reg_bcd                                         ; [2638: E8 73 FF]
     RETN                                                     ; [263B: C3]
 
 loc_263c:
     MOV     AH, BYTE [BX]                                    ; [263C: 8A 27]
     MOV     AL, 06                                           ; [263E: B0 06]
-    CALL    sub_25ae                                         ; [2640: E8 6B FF]
+    CALL    rtc_write_reg_bcd                                         ; [2640: E8 6B FF]
     INC     BX                                               ; [2643: 43]
     MOV     AH, BYTE [BX]                                    ; [2644: 8A 27]
     MOV     AL, 05                                           ; [2646: B0 05]
-    CALL    sub_25ae                                         ; [2648: E8 63 FF]
+    CALL    rtc_write_reg_bcd                                         ; [2648: E8 63 FF]
     INC     BX                                               ; [264B: 43]
     MOV     AH, BYTE [BX]                                    ; [264C: 8A 27]
     MOV     AL, 04                                           ; [264E: B0 04]
-    CALL    sub_25ae                                         ; [2650: E8 5B FF]
+    CALL    rtc_write_reg_bcd                                         ; [2650: E8 5B FF]
     INC     BX                                               ; [2653: 43]
     MOV     AH, BYTE [BX]                                    ; [2654: 8A 27]
     MOV     AL, 03                                           ; [2656: B0 03]
-    CALL    sub_25ae                                         ; [2658: E8 53 FF]
+    CALL    rtc_write_reg_bcd                                         ; [2658: E8 53 FF]
     INC     BX                                               ; [265B: 43]
     MOV     AH, BYTE [BX]                                    ; [265C: 8A 27]
     MOV     AL, 02                                           ; [265E: B0 02]
-    CALL    sub_25ae                                         ; [2660: E8 4B FF]
+    CALL    rtc_write_reg_bcd                                         ; [2660: E8 4B FF]
     RETN                                                     ; [2663: C3]
 
-sub_2664:
+; ----------------------------------------------------------------------------
+; rtc_load_date_time_to_buf (ROM: 5EA4h, FB84:2664h)
+; Indlaeser aar/maaned/dag/time/minut/sekund fra NVRAM og MM58167 RTC til 648Dh..6492h
+; ----------------------------------------------------------------------------
+rtc_load_date_time_to_buf:
     MOV     BX, 648D                                         ; [2664: BB 8D 64]
     MOV     AX, 0018                                         ; [2667: B8 18 00]
     CALL    nvram_read_byte_al                               ; [266A: E8 4D 15]
     MOV     AH, AL                                           ; [266D: 8A E0]
-    CALL    sub_26cc                                         ; [266F: E8 5A 00]
+    CALL    bcd_to_binary_ah                                         ; [266F: E8 5A 00]
     MOV     BYTE [BX], AH                                    ; [2672: 88 27]
     INC     BX                                               ; [2674: 43]
-    CALL    sub_25a9                                         ; [2675: E8 31 FF]
+    CALL    ppi_read_portb_status                                         ; [2675: E8 31 FF]
     AND     AL, 02                                           ; [2678: 24 02]
     JZ      loc_26a4                                         ; [267A: 74 28]
     MOV     AL, 07                                           ; [267C: B0 07]
-    CALL    sub_25cd                                         ; [267E: E8 4C FF]
+    CALL    rtc_read_reg_bin                                         ; [267E: E8 4C FF]
     MOV     BYTE [BX], AH                                    ; [2681: 88 27]
     INC     BX                                               ; [2683: 43]
     MOV     AL, 06                                           ; [2684: B0 06]
-    CALL    sub_25cd                                         ; [2686: E8 44 FF]
+    CALL    rtc_read_reg_bin                                         ; [2686: E8 44 FF]
     MOV     BYTE [BX], AH                                    ; [2689: 88 27]
     INC     BX                                               ; [268B: 43]
     MOV     AL, 04                                           ; [268C: B0 04]
-    CALL    sub_25cd                                         ; [268E: E8 3C FF]
+    CALL    rtc_read_reg_bin                                         ; [268E: E8 3C FF]
     MOV     BYTE [BX], AH                                    ; [2691: 88 27]
     INC     BX                                               ; [2693: 43]
     MOV     AL, 03                                           ; [2694: B0 03]
-    CALL    sub_25cd                                         ; [2696: E8 34 FF]
+    CALL    rtc_read_reg_bin                                         ; [2696: E8 34 FF]
     MOV     BYTE [BX], AH                                    ; [2699: 88 27]
     INC     BX                                               ; [269B: 43]
     MOV     AL, 02                                           ; [269C: B0 02]
-    CALL    sub_25cd                                         ; [269E: E8 2C FF]
+    CALL    rtc_read_reg_bin                                         ; [269E: E8 2C FF]
     MOV     BYTE [BX], AH                                    ; [26A1: 88 27]
     RETN                                                     ; [26A3: C3]
 
 loc_26a4:
     MOV     AL, 06                                           ; [26A4: B0 06]
-    CALL    sub_25cd                                         ; [26A6: E8 24 FF]
+    CALL    rtc_read_reg_bin                                         ; [26A6: E8 24 FF]
     MOV     BYTE [BX], AH                                    ; [26A9: 88 27]
     INC     BX                                               ; [26AB: 43]
     MOV     AL, 05                                           ; [26AC: B0 05]
-    CALL    sub_25cd                                         ; [26AE: E8 1C FF]
+    CALL    rtc_read_reg_bin                                         ; [26AE: E8 1C FF]
     MOV     BYTE [BX], AH                                    ; [26B1: 88 27]
     INC     BX                                               ; [26B3: 43]
     MOV     AL, 04                                           ; [26B4: B0 04]
-    CALL    sub_25cd                                         ; [26B6: E8 14 FF]
+    CALL    rtc_read_reg_bin                                         ; [26B6: E8 14 FF]
     MOV     BYTE [BX], AH                                    ; [26B9: 88 27]
     INC     BX                                               ; [26BB: 43]
     MOV     AL, 03                                           ; [26BC: B0 03]
-    CALL    sub_25cd                                         ; [26BE: E8 0C FF]
+    CALL    rtc_read_reg_bin                                         ; [26BE: E8 0C FF]
     MOV     BYTE [BX], AH                                    ; [26C1: 88 27]
     INC     BX                                               ; [26C3: 43]
     MOV     AL, 02                                           ; [26C4: B0 02]
-    CALL    sub_25cd                                         ; [26C6: E8 04 FF]
+    CALL    rtc_read_reg_bin                                         ; [26C6: E8 04 FF]
     MOV     BYTE [BX], AH                                    ; [26C9: 88 27]
     RETN                                                     ; [26CB: C3]
 
-sub_26cc:
+; ----------------------------------------------------------------------------
+; bcd_to_binary_ah (ROM: 5F0Ch, FB84:26CCh)
+; Konverterer 2-cifret BCD i AH til binaer (0..99) i AH
+; ----------------------------------------------------------------------------
+bcd_to_binary_ah:
     MOV     DH, AL                                           ; [26CC: 8A F0]
     MOV     AL, AH                                           ; [26CE: 8A C4]
     PUSH    AX                                               ; [26D0: 50]
@@ -7364,7 +7592,11 @@ sub_26cc:
     MOV     AL, DH                                           ; [26E5: 8A C6]
     RETN                                                     ; [26E7: C3]
 
-sub_26e8:
+; ----------------------------------------------------------------------------
+; binary_to_bcd_ah (ROM: 5F28h, FB84:26E8h)
+; Konverterer binaer (0..99) i AH til 2-cifret BCD i AH
+; ----------------------------------------------------------------------------
+binary_to_bcd_ah:
     MOV     DH, AL                                           ; [26E8: 8A F0]
     MOV     AL, AH                                           ; [26EA: 8A C4]
     MOV     AH, 00                                           ; [26EC: B4 00]
@@ -9212,7 +9444,7 @@ loc_3704:
     MOV     BYTE [var_lan_rx_ready_flag], 00                 ; [372E: C6 06 9F 4B 00]
     MOV     AX, [var_lan_rx_buffer_ptr]                      ; [3733: A1 81 4B]
     MOV     [var_lan_transfer_len], AX                       ; [3736: A3 A2 4B]
-    CALL    sub_220c                                         ; [3739: E8 D0 EA]
+    CALL    kdef_parse_and_apply_buffer                                         ; [3739: E8 D0 EA]
     POP     DS                                               ; [373C: 1F]
     POP     ES                                               ; [373D: 07]
     JMPN    loc_3584                                         ; [373E: E9 43 FE]
@@ -9309,7 +9541,7 @@ loc_37f2:
     JC      loc_37fc                                         ; [37F5: 72 05]
     INC     BYTE [ES:var_floppy_target_drive]                ; [37F7: 26 FE 06 63 00]
 loc_37fc:
-    CALL    sub_2206                                         ; [37FC: E8 07 EA]
+    CALL    kdef_load_and_apply_from_fdc                                         ; [37FC: E8 07 EA]
     CALL    fdc_recalibrate_track0                           ; [37FF: E8 04 01]
     JC      loc_3852                                         ; [3802: 72 4E]
     CALL    fdc_check_status                                 ; [3804: E8 DA 04]
@@ -9345,7 +9577,7 @@ loc_3852:
     PUSH    DS                                               ; [3852: 1E]
     XOR     DX, DX                                           ; [3853: 33 D2]
     MOV     DS, DX                                           ; [3855: 8E DA]
-    CALL    sub_1fdd                                         ; [3857: E8 83 E7]
+    CALL    fdc_decode_status_error                                         ; [3857: E8 83 E7]
     POP     DS                                               ; [385A: 1F]
     CALL    sub_3875                                         ; [385B: E8 17 00]
     CALL    sub_39c6                                         ; [385E: E8 65 01]
@@ -9368,7 +9600,7 @@ sub_3875:
     CALL    print_string_es_ax                               ; [3881: E8 28 CB]
     MOV     AL, [ES:var_selftest_error_flags] ; Selftest error flags buffer ; [3884: 26 A0 20 01]
     XOR     AH, AH                                           ; [3888: 32 E4]
-    CALL    sub_038b                                         ; [388A: E8 FE CA]
+    CALL    conout_dec_word                                         ; [388A: E8 FE CA]
     RETN                                                     ; [388D: C3]
 
 loc_388e:
@@ -10325,7 +10557,7 @@ loc_3f0a:
 
 sub_3f0b:
     MOV     AX, 03E8                                         ; [3F0B: B8 E8 03]
-    CALL    sub_049a                                         ; [3F0E: E8 89 C5]
+    CALL    beep_speaker_tone_ax                                         ; [3F0E: E8 89 C5]
     MOV     AX, 1400                                         ; [3F11: B8 00 14]
     CALL    set_cursor_pos                                   ; [3F14: E8 62 C3]
     MOV     AX, 380F                                         ; [3F17: B8 0F 38]
@@ -10410,7 +10642,7 @@ sub_3fa5:
     OR      AL, AL                                           ; [3FB9: 0A C0]
     JNZ     loc_3fc4                                         ; [3FBB: 75 07]
     MOV     AX, BX                                           ; [3FBD: 8B C3]
-    CALL    sub_038b                                         ; [3FBF: E8 C9 C3]
+    CALL    conout_dec_word                                         ; [3FBF: E8 C9 C3]
     POP     DI                                               ; [3FC2: 5F]
     RETN                                                     ; [3FC3: C3]
 
@@ -10419,7 +10651,7 @@ loc_3fc4:
     PUSH    SI                                               ; [3FC5: 56]
     MOV     CX, 0001                                         ; [3FC6: B9 01 00]
     MOV     AX, 3808                                         ; [3FC9: B8 08 38]
-    CALL    sub_0f88                                         ; [3FCC: E8 B9 CF]
+    CALL    prompt_decimal_input                                         ; [3FCC: E8 B9 CF]
     CMP     BYTE [var_cfg_menu_mode], 01                    ; [3FCF: 80 3E 8C 64 01]
     JZ      loc_3ffe                                         ; [3FD4: 74 28]
     CMP     AX, 00FF                                         ; [3FD6: 3D FF 00]
@@ -10486,7 +10718,7 @@ sub_402f:
     OR      AL, AL                                           ; [403E: 0A C0]
     JNZ     loc_4049                                         ; [4040: 75 07]
     MOV     AX, BX                                           ; [4042: 8B C3]
-    CALL    sub_038b                                         ; [4044: E8 44 C3]
+    CALL    conout_dec_word                                         ; [4044: E8 44 C3]
     POP     DI                                               ; [4047: 5F]
     RETN                                                     ; [4048: C3]
 
@@ -10494,7 +10726,7 @@ loc_4049:
     PUSH    SI                                               ; [4049: 56]
     MOV     CX, 0001                                         ; [404A: B9 01 00]
     MOV     AX, 3808                                         ; [404D: B8 08 38]
-    CALL    sub_0f88                                         ; [4050: E8 35 CF]
+    CALL    prompt_decimal_input                                         ; [4050: E8 35 CF]
     POP     SI                                               ; [4053: 5E]
     MOV     WORD [SI], AX                                    ; [4054: 89 04]
     POP     DI                                               ; [4056: 5F]
@@ -10513,7 +10745,7 @@ sub_4058:
     OR      AL, AL                                           ; [406B: 0A C0]
     JNZ     loc_4076                                         ; [406D: 75 07]
     MOV     AX, BX                                           ; [406F: 8B C3]
-    CALL    sub_038b                                         ; [4071: E8 17 C3]
+    CALL    conout_dec_word                                         ; [4071: E8 17 C3]
     POP     DI                                               ; [4074: 5F]
     RETN                                                     ; [4075: C3]
 
@@ -10521,7 +10753,7 @@ loc_4076:
     PUSH    SI                                               ; [4076: 56]
     MOV     CX, 0001                                         ; [4077: B9 01 00]
     MOV     AX, 3808                                         ; [407A: B8 08 38]
-    CALL    sub_0f88                                         ; [407D: E8 08 CF]
+    CALL    prompt_decimal_input                                         ; [407D: E8 08 CF]
     SUB     AX, 02C3                                         ; [4080: 2D C3 02]
     POP     SI                                               ; [4083: 5E]
     MOV     WORD [SI], AX                                    ; [4084: 89 04]
@@ -10687,7 +10919,7 @@ loc_4185:
     RETN                                                     ; [418A: C3]
 
 loc_418b:
-    CALL    sub_25e9                                         ; [418B: E8 5B E4]
+    CALL    rtc_save_date_time_from_buf                                         ; [418B: E8 5B E4]
     JMPN    loc_4175                                         ; [418E: E9 E4 FF]
 
 ; ----------------------------------------------------------------------------
@@ -10735,7 +10967,7 @@ config_clock_date_parameters:
     MOV     DS, AX                                           ; [41DB: 8E D8]
     PUSHA                                                    ; [41DD: 60]
     MOV     BYTE [var_cfg_menu_mode], 01                    ; [41DE: C6 06 8C 64 01]
-    CALL    sub_2664                                         ; [41E3: E8 7E E4]
+    CALL    rtc_load_date_time_to_buf                                         ; [41E3: E8 7E E4]
     MOV     BYTE [var_cfg_menu_state], 01                  ; [41E6: C6 06 8A 64 01]
     JMPN    loc_41bb                                         ; [41EB: E9 CD FF]
 
