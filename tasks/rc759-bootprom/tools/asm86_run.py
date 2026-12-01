@@ -304,10 +304,13 @@ def main() -> int:
     shutil.copy(ASM86, BYG / ASM86.name)
     prog = cpm83(kilde.name)
     advarsler = forbered(kilde, BYG / prog)
-    # Font-.inc'erne ligger ved siden af kilden; ASM86 leder kun paa d:, saa de
-    # foereres med samme CRLF-behandling og med 8.3-navne (inklusionen er omskrevet).
-    for inc in sorted(kilde.parent.glob("*.inc")):
-        forbered(inc, BYG / cpm83(inc.name))
+    # Hjaelpefiler (.inc og .asm) ved siden af kilden kopieres til D:-drevet
+    # med CRLF og 8.3-navne saa ASM86 kan finde dem via INCLUDE.
+    for sidefiltype in ("*.inc", "*.asm"):
+        for sidefil in sorted(kilde.parent.glob(sidefiltype)):
+            if sidefil == kilde:
+                continue  # spring kildefilen selv over
+            forbered(sidefil, BYG / cpm83(sidefil.name))
 
     konsol, _exit = koer(BYG, prog, sporg, timeout)
 
