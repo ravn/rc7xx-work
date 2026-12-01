@@ -15,9 +15,9 @@ i `MEMORY.md`, så grep efter det):
 | Fil | Indhold |
 |---|---|
 | `reference_piccoline_bootprom.md` | Fuld RE: hukommelsesmodel, ROM-layout pr. offset, boot-sekvens, I/O-portkort, RAM-variabler i `0000:0000`, hotkeys, fast-boot-patch |
-| `rc759_bootloader_v2.1.asm` | 10.101 linjer, fuldt symbolsk (1.396 hop/kald, 4 vektortabeller, 28 IVT-vektorer) |
-| `font_50hz_dk710.inc`, `font_60hz_dk914.inc` | Genudledte fonte (3.371 / 3.805 linjer) |
-| `tools/disassemble_bootrom.py` | 1.717 linjer generator — SKAL køres fra workspace-rod (relative stier) |
+| `rc759_bootloader_v2.1.asm` | Autoritative kilde (vedligeholdes direkte i hånden siden 2026-12-01; verificeres byte-eksakt mod PROM) |
+| `font_50hz_dk710.inc`, `font_60hz_dk914.inc` | Fonte (verificeres via `tools/verify_font_incs.py`) |
+| *(slettet 2026-12-01)* `tools/disassemble_bootrom.py` | Oprindelig generator — udfaset så `rc759_bootloader_v2.1.asm` kan redigeres direkte uden generator-omvej |
 | `tools/patch_fast_bootprom.py` | Producerer `mame/roms/rc759/rc759-fast.rom` (4 patches) |
 | `reference_rom_variants.md` | De 5 rc700.dk-PROM'e: identitet, diff-matrix, region-lineage, [V]/[G]-mærkning, åbne punkter |
 | `tools/compare_roms.py` | ROM-register (filer/EPROM/crc/sha1/hentesti) + `ident`/`matrix`/`diff`/`strings`/`sdiff`/`regions`; cwd-uafhængig (`RC7XX_ROOT` overstyrer) |
@@ -40,15 +40,18 @@ crc32/sha1 på den oprindelige ROM matcher både reference-dokumentet OG
 `mame/src/mame/regnecentralen/rc759.cpp:500` (`ROMX_LOAD ... CRC(3a777d56)`).
 EPROM-modstykker: ROA955 (low) + ROA956 (high), 2x 27128, interlevet.
 
-## Reproducerbarhed (equivalence-oracle, IKKE korrekthed)
+## Verifikation (uafhængige byte-orakler mod PROM)
+
+`rc759_bootloader_v2.1.asm` redigeres direkte (generatoren `disassemble_bootrom.py` er slettet 2026-12-01). Alle ændringer verificeres byte-eksakt mod PROM (`CRC32 3a777d56`):
 
 ```bash
-cd /Users/ravn/z80
-python3 tasks/rc759-bootprom/tools/disassemble_bootrom.py   # skriver asm + 2 .inc IN PLACE
-git status --short tasks/rc759-bootprom/                    # tomt == asm er i sync med ROM+generator
+python3 tasks/rc759-bootprom/tools/verify_asm_coverage.py
+python3 tasks/rc759-bootprom/tools/verify_font_incs.py
+python3 tasks/rc759-bootprom/tools/asm86_port.py
+python3 tasks/rc759-bootprom/tools/asm86_run.py scratch/tmp/bp-port/rc759boo.asm --keep
+python3 tasks/rc759-bootprom/tools/asm86_h86_verify.py
+python3 tasks/rc759-bootprom/tools/asm86_stmt_diff.py
 ```
-Kørt 2026-11-30: byte-identisk, ingen diff. Det beviser kun at den commitede asm
-følger generatoren og ROM-filen — ikke at disassemblyen er semantisk korrekt.
 
 Fast-boot-patch verificeret: præcis 8 bytes ændrer sig, ved de 4 dokumenterede
 offsets `3D39h`, `3D88h..3D8Bh`, `406Ch..406Dh`, `44F8h`.

@@ -5,8 +5,7 @@ Denne reference dokumenterer den komplette arkitektur, hukommelsesmodel, hardwar
 * **ROM-fil:** `mame/roms/rc759/rc759-1-2.1.rom` (32.768 bytes)
 * **Datamuseum BitStore:** `ROA955.bin` (Even/Low Byte) + `ROA956.bin` (Odd/High Byte), 2x 27128 EPROMs
 * **Hashes:** CRC32: `3a777d56`, SHA1: `a8592d61d5e1f92651a6f5e41c4ba14c9b6cc39b`
-* **Disassembly:** [`rc759_bootloader_v2.1.asm`](file:///Users/ravn/z80/tasks/rc759-bootprom/rc759_bootloader_v2.1.asm) (10.067 linjer, 100% symbolsk og variabel-beregnet)
-* **Generator-værktøj:** [`disassemble_bootrom.py`](file:///Users/ravn/z80/tasks/rc759-bootprom/tools/disassemble_bootrom.py)
+* **Disassembly (autoritative kilde):** [`rc759_bootloader_v2.1.asm`](file:///Users/ravn/z80/tasks/rc759-bootprom/rc759_bootloader_v2.1.asm) (vedligeholdes direkte i hånden; oprindelig generator `disassemble_bootrom.py` er udfaset og slettet 2026-12-01. Verificeres byte-eksakt mod PROM via `verify_asm_coverage.py`, `verify_font_incs.py` og DR ASM86-kæden `asm86_port.py` -> `asm86_run.py` -> `asm86_h86_verify.py` + `asm86_stmt_diff.py`.)
 
 ---
 

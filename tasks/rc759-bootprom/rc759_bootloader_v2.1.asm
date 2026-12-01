@@ -48,19 +48,38 @@ SEGMENT DATA_F800 AT ROM_DATA_SEGMENT
 ORG 0000h
 
 rom_header_signature:
-    DB  059h, 0F4h                     ; ROM signatur ('Y', F4h)
+    DB  059h, 0F4h                     ; ROM signatur ('Y', F4h) + 16-bit checksum-justering
 isbx_uart_init_stream:
-    DB  0FAh, 037h, 0FFh               ; iSBX Slot 0 (8251A UART): Mode (FAh), Command (37h), End-of-Stream (FFh)
+    ; Intel 8251A USART init-sekvens for iSBX Slot 0 (port 0302h, indlaeses ved FB84:00CE)
+    DB  0FAh                           ; Mode: 2 stop-bit (11), lige paritet (11), 7-bit tegn (10), 16x baud-faktor (10)
+    DB  037h                           ; Command: RTS=aktiv (20h), ErrReset (10h), RxEn (04h), DTR=aktiv (02h), TxEn (01h)
+    DB  0FFh                           ; End-of-stream terminator for isbx_init_stream_loop
 
 i82730_scb_block:
-    ; Intel 82730 System Configuration Block (SCB, 7 bytes) -> kopieres til D000:6000
-    DB  001h, 000h, 000h, 020h, 00Dh, 000h, 061h
+    ; Intel 82730 Intermediate Block (IB) + System Configuration Byte (SCB, 7 bytes)
+    ; Kopieres ved FB84:077A til D000:6000 (fysisk 0D6000h, som SCP ved FFFF:FFFCh peger paa)
+    DB  001h, 000h                      ; +00h: BUSY=01h (nulstilles af 82730 efter init), reserveret=00h
+    DB  000h, 020h, 00Dh, 000h          ; +02h: CBP (Command Block Pointer) = 000D2000h (D000:2000h)
+    DB  061h                           ; +06h: SCB=61h (bit6=1: 16-bit data, bit5=1: master, bit0=1: 32-bit addr, async ready)
 
 i82730_cb_block:
-    ; Intel 82730 General Command Block (CB, 38 bytes) -> kopieres til D000:2000
-    DB  001h, 004h, 040h, 000h, 050h, 000h, 054h, 020h, 00Dh, 000h, 058h, 020h, 00Dh, 000h, 000h, 020h
-    DB  00Dh, 000h, 000h, 000h, 000h, 000h, 002h, 000h, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 026h, 020h
-    DB  00Dh, 000h, 000h, 050h, 00Dh, 000h
+    ; Intel 82730 General Command Block (CB, 38 bytes)
+    ; Kopieres ved FB84:078D til D000:2000 (fysisk 0D2000h)
+    DB  001h                           ; +00h: BUSY=01h (1=afventer udfoerelse, nulstilles af 82730 ved slut)
+    DB  004h                           ; +01h: COMMAND=04h (04h = MODE SET, indlaeser Mode Block fra MPTR)
+    DB  040h, 000h                      ; +02h: CONTROL=0040h (bit7=0: ListBase 0, bit6=1: Auto Line Feed)
+    DB  050h, 000h                      ; +04h: MAX DMA COUNT=0050h (80 tegnord pr. tekstlinje)
+    DB  054h, 020h, 00Dh, 000h          ; +06h: LISTBASE 0 = 000D2054h (peger paa D000:2054h -> 000D3000h)
+    DB  058h, 020h, 00Dh, 000h          ; +0Ah: LISTBASE 1 = 000D2058h (peger paa D000:2058h -> 000D4000h)
+    DB  000h, 020h, 00Dh, 000h          ; +0Eh: NEW CBP = 000D2000h (maaladresse ved LOAD CBP-kommando 05h)
+    DB  000h, 000h                      ; +12h: STATUS = 0000h (udfyldes af 82730 ved READ STATUS 08h)
+    DB  000h, 000h                      ; +14h: INT STATUS = 0000h (aktive umaskerede afbrydelsesflag)
+    DB  002h, 000h                      ; +16h: INTMASK = 0002h (bit1=1: maskerer LPU/Light Pen Update)
+    DB  0FFh, 0FFh                      ; +18h: LIGHT PEN POS = FFFFh (ubrugt / initialiseret til FFFFh)
+    DB  0FFh, 0FFh                      ; +1Ah: CURSOR 1 POS (X=FFh, Y=FFh -> uden for felt / skjult)
+    DB  0FFh, 0FFh                      ; +1Ch: CURSOR 2 POS (X=FFh, Y=FFh -> uden for felt / skjult)
+    DB  026h, 020h, 00Dh, 000h          ; +1Eh: MPTR (Mode Block Pointer) = 000D2026h (D000:2026h)
+    DB  000h, 050h, 00Dh, 000h          ; +22h: STATUS ROW PTR = 000D5000h (statuslinjebuffer ved D000:5000h)
 
 i82730_mode_params_50hz:
     ; Intel 82730 Mode Block (15 kHz DK710 Piccoline / 50 Hz PAL, 54 bytes)
@@ -87,11 +106,9 @@ i82730_mode_params_50hz:
     DB  001h, 047h            ; +26h: Markør-blink: FrameIntCount=1, Rate=7, Duty=4
     DB  003h, 047h            ; +28h: Tegn-blink: Mode-flag=03h, Rate=7, Duty=4
     DB  000h, 0FEh            ; +2Ah: Attributkontrol / usynlige tegn / linjetæller
-    DB  0F9h, 0FFh            ; +2Ch: Display kanal / FIFO timing (FFF9h)
-    DB  000h, 030h            ; +2Eh: Display buffer basesegment i RAM (3000h)
-    DB  00Dh, 000h            ; +30h: Row table pointer / kanalstyring (000Dh)
-    DB  000h, 040h            ; +32h: Skærmhukommelse / VRAM offset (4000h)
-    DB  00Dh, 000h            ; +34h: Slutparameter (000Dh)
+    DB  0F9h, 0FFh            ; +2Ch: Mode Block slutord / attributmaske (FFF9h)
+    DB  000h, 030h, 00Dh, 000h ; +2Eh (D000:2054h): Display List 0 strengpointer = 000D3000h (D000:3000h)
+    DB  000h, 040h, 00Dh, 000h ; +32h (D000:2058h): Display List 1 strengpointer = 000D4000h (D000:4000h)
 
 i82730_mode_params_60hz:
     ; Intel 82730 Mode Block (22 kHz DK914 Partner / 60 Hz, 54 bytes)
@@ -118,11 +135,9 @@ i82730_mode_params_60hz:
     DB  001h, 047h            ; +26h: Markør-blink: FrameIntCount=1, Rate=7, Duty=4
     DB  003h, 047h            ; +28h: Tegn-blink: Mode-flag=03h, Rate=7, Duty=4
     DB  000h, 0FEh            ; +2Ah: Attributkontrol / usynlige tegn / linjetæller
-    DB  0FDh, 0FFh            ; +2Ch: Display kanal / FIFO timing (FFFDh)
-    DB  000h, 030h            ; +2Eh: Display buffer basesegment i RAM (3000h)
-    DB  00Dh, 000h            ; +30h: Row table pointer / kanalstyring (000Dh)
-    DB  000h, 040h            ; +32h: Skærmhukommelse / VRAM offset (4000h)
-    DB  00Dh, 000h            ; +34h: Slutparameter (000Dh)
+    DB  0FDh, 0FFh            ; +2Ch: Mode Block slutord / attributmaske (FFFDh)
+    DB  000h, 030h, 00Dh, 000h ; +2Eh (D000:2054h): Display List 0 strengpointer = 000D3000h (D000:3000h)
+    DB  000h, 040h, 00Dh, 000h ; +32h (D000:2058h): Display List 1 strengpointer = 000D4000h (D000:4000h)
 
 special_glyphs_01_to_1f:
 ; Specialtegn og grafik-ikoner (ROM 009Eh-01DCh)
@@ -890,12 +905,49 @@ str_test_82586_lan:
 
 ; --- data_lan_82586_descriptors: Intel 82586 LAN selftest kontrolblokke og deskriptorer (289Bh - 28F5h) ---
 data_lan_82586_descriptors:
-    DB  000h, 000h, 000h, 000h, 01Ah, 064h, 04Ch, 064h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
-    DB  000h, 000h, 002h, 0E0h, 000h, 000h, 00Ch, 008h, 000h, 066h, 000h, 060h, 000h, 0F2h, 001h, 000h
-    DB  010h, 000h, 000h, 000h, 004h, 0E0h, 000h, 000h, 038h, 064h, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh
-    DB  000h, 000h, 010h, 080h, 038h, 064h, 000h, 004h, 000h, 000h, 000h, 000h, 000h, 0C0h, 000h, 000h
-    DB  062h, 064h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
-    DB  000h, 000h, 062h, 064h, 000h, 024h, 000h, 000h, 010h, 080h
+    ; 1) 82586 SCB - System Control Block (16 bytes, 289Bh -> 0000:640Ah, ref FB84:18D5)
+    DB  000h, 000h             ; +00h: SCB Status = 0000h [289Bh]
+    DB  000h, 000h             ; +02h: SCB Command = 0000h [289Dh]
+    DB  01Ah, 064h             ; +04h: CBL Offset = 641Ah (Command Block List) [289Fh]
+    DB  04Ch, 064h             ; +06h: RFA Offset = 644Ch (Receive Frame Area) [28A1h]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h ; +08h: CRC/Align/Rsc/Ovrn fejltaellere = 0 [28A3h]
+
+    ; 2) 82586 CONFIGURE Command Block (18 bytes, 28ABh -> 0000:641Ah, ref FB84:191C)
+    DB  000h, 000h             ; +00h: Status = 0000h [28ABh]
+    DB  002h, 0E0h             ; +02h: Command = E002h (EL=1, S=1, I=1, Cmd=2 CONFIGURE) [28ADh]
+    DB  000h, 000h             ; +04h: Link Offset = 0000h [28AFh]
+    DB  00Ch, 008h             ; +06h: ByteCount=12 (0Ch), FIFO limit=8 (08h) [28B1h]
+    DB  000h, 066h             ; +08h: SRDY=0/SaveBad=0 (00h); AddrLen=6, Pre=8B, IntLoopback=1 (66h) [28B3h]
+    DB  000h, 060h             ; +0Ah: Priority/Backoff=802.3 (00h), Interframe Spacing=96 (60h) [28B5h]
+    DB  000h, 0F2h             ; +0Ch: SlotTime=512 (0200h), MaxRetries=15 (Fh) [28B7h]
+    DB  001h, 000h             ; +0Eh: Promiscuous=1/CRC-32 (01h), CRS/CDT external (00h) [28B9h]
+    DB  010h, 000h             ; +10h: MinFrameLen=16 bytes (10h), reserveret (00h) [28BBh]
+
+    ; 3) 82586 TRANSMIT Command Block (16 bytes, 28BDh -> 0000:641Ah, ref FB84:19C4)
+    DB  000h, 000h             ; +00h: Status = 0000h [28BDh]
+    DB  004h, 0E0h             ; +02h: Command = E004h (EL=1, S=1, I=1, Cmd=4 TRANSMIT) [28BFh]
+    DB  000h, 000h             ; +04h: Link Offset = 0000h [28C1h]
+    DB  038h, 064h             ; +06h: TBD Offset = 6438h (Transmit Buffer Descriptor) [28C3h]
+    DB  0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh ; +08h: Dest MAC = FF:FF:FF:FF:FF:FF (broadcast) [28C5h]
+    DB  000h, 000h             ; +0Eh: Length/Type = 0000h [28CBh]
+
+    ; 4) 82586 TBD - Transmit Buffer Descriptor (8 bytes, 28CDh -> 0000:6438h, ref FB84:19CF)
+    DB  010h, 080h             ; +00h: ActCount = 8010h (EOF=1, 16 bytes) [28CDh]
+    DB  038h, 064h             ; +02h: Next TBD Offset = 6438h [28CFh]
+    DB  000h, 004h, 000h, 000h ; +04h: TX Buffer 24-bit addr = 000400h (RAM 0000:0400h) [28D1h]
+
+    ; 5) 82586 RFD (22 B) + RBD (10 B) (32 bytes, 28D5h -> 0000:644Ch, ref FB84:19B9)
+    DB  000h, 000h             ; RFD +00h: Status = 0000h [28D5h]
+    DB  000h, 0C0h             ; RFD +02h: Command = C000h (EL=1, S=1) [28D7h]
+    DB  000h, 000h             ; RFD +04h: Link Offset = 0000h [28D9h]
+    DB  062h, 064h             ; RFD +06h: RBD Offset = 6462h (644Ch + 16h) [28DBh]
+    DB  000h, 000h, 000h, 000h, 000h, 000h ; RFD +08h: Dest MAC buffer (6 bytes) [28DDh]
+    DB  000h, 000h, 000h, 000h, 000h, 000h ; RFD +0Eh: Src MAC buffer (6 bytes) [28E3h]
+    DB  000h, 000h             ; RFD +14h: Length Field = 0000h [28E9h]
+    DB  000h, 000h             ; RBD +00h: Actual Count = 0000h [28EBh]
+    DB  062h, 064h             ; RBD +02h: Next RBD Offset = 6462h [28EDh]
+    DB  000h, 024h, 000h, 000h ; RBD +04h: RX Buffer 24-bit addr = 002400h (RAM 0000:2400h) [28EFh]
+    DB  010h, 080h             ; RBD +08h: Size = 8010h (EL=1, 16 bytes) [28F3h]
 
 ; --- str_diagnostic_tests_peripherals: Tekster for PPI 8255, NVRAM, Centronics, Cassette, Display og FDC (28F5h - 2A62h) ---
 str_diagnostic_tests_peripherals:
