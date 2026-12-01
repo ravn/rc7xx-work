@@ -1006,11 +1006,11 @@ def port(kilde, vis=0):
             ind = normaliser_tal(ind, ekv, labels, True)
             ind = ind.replace('"', "'")
             linje = "%s %s  %s" % (fornavn.ljust(4) if fornavn else "   ", typ, ind)
-            # Bevar inline bitmap-kommentar (.; #.-moenster eller adresse-lap)
+            # Bevar inline kommentar (bitmap-moenster, feltbeskrivelse, adresse)
+            # ASM86 under emu2 accepterer linjer over 220 tegn - ingen haerd graense.
             if kom:
                 kom_s = kom.strip()
-                # Bevar kun korte, ufarlige kommentarer (bitmap / adresse)
-                if len(kom_s) <= 60 and not any(c in kom_s for c in ('"',)):
+                if kom_s and not any(c in kom_s for c in ('"',)):
                     linje = linje.rstrip() + "  " + kom_s
             ud.append(linje)
             i += 1

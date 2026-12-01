@@ -51,42 +51,42 @@ LAN_BUFFER_ALT_SEGMENT EQU 03000h
 rom_header_signature DB  059h, 0F4h  ; ROM signatur ('Y', F4h) + 16-bit checksum-justering
 isbx_uart_init_stream:
 ; ; Intel 8251A USART init-sekvens for iSBX Slot 0 (port 0302h, indlaeses ved FB84:00CE)
-    DB  0FAh
-    DB  037h
+    DB  0FAh  ; Mode: 2 stop-bit (11), lige paritet (11), 7-bit tegn (10), 16x baud-faktor (10)
+    DB  037h  ; Command: RTS=aktiv (20h), ErrReset (10h), RxEn (04h), DTR=aktiv (02h), TxEn (01h)
     DB  0FFh  ; End-of-stream terminator for isbx_init_stream_loop
 
 i82730_scb_block:
 ; ; Intel 82730 Intermediate Block (IB) + System Configuration Byte (SCB, 7 bytes)
 ; ; Kopieres ved FB84:077A til D000:6000 (fysisk 0D6000h, som SCP ved FFFF:FFFCh peger paa)
-    DB  001h, 000h
+    DB  001h, 000h  ; +00h: BUSY=01h (nulstilles af 82730 efter init), reserveret=00h
     DB  000h, 020h, 00Dh, 000h  ; +02h: CBP (Command Block Pointer) = 000D2000h (D000:2000h)
-    DB  061h
+    DB  061h  ; +06h: SCB=61h (bit6=1: 16-bit data, bit5=1: master, bit0=1: 32-bit addr, async ready)
 
 i82730_cb_block:
 ; ; Intel 82730 General Command Block (CB, 38 bytes)
 ; ; Kopieres ved FB84:078D til D000:2000 (fysisk 0D2000h)
-    DB  001h
-    DB  004h
-    DB  040h, 000h
+    DB  001h  ; +00h: BUSY=01h (1=afventer udfoerelse, nulstilles af 82730 ved slut)
+    DB  004h  ; +01h: COMMAND=04h (04h = MODE SET, indlaeser Mode Block fra MPTR)
+    DB  040h, 000h  ; +02h: CONTROL=0040h (bit7=0: ListBase 0, bit6=1: Auto Line Feed)
     DB  050h, 000h  ; +04h: MAX DMA COUNT=0050h (80 tegnord pr. tekstlinje)
-    DB  054h, 020h, 00Dh, 000h
-    DB  058h, 020h, 00Dh, 000h
-    DB  000h, 020h, 00Dh, 000h
-    DB  000h, 000h
-    DB  000h, 000h
-    DB  002h, 000h
-    DB  0FFh, 0FFh
-    DB  0FFh, 0FFh
-    DB  0FFh, 0FFh
+    DB  054h, 020h, 00Dh, 000h  ; +06h: LISTBASE 0 = 000D2054h (peger paa D000:2054h -> 000D3000h)
+    DB  058h, 020h, 00Dh, 000h  ; +0Ah: LISTBASE 1 = 000D2058h (peger paa D000:2058h -> 000D4000h)
+    DB  000h, 020h, 00Dh, 000h  ; +0Eh: NEW CBP = 000D2000h (maaladresse ved LOAD CBP-kommando 05h)
+    DB  000h, 000h  ; +12h: STATUS = 0000h (udfyldes af 82730 ved READ STATUS 08h)
+    DB  000h, 000h  ; +14h: INT STATUS = 0000h (aktive umaskerede afbrydelsesflag)
+    DB  002h, 000h  ; +16h: INTMASK = 0002h (bit1=1: maskerer LPU/Light Pen Update)
+    DB  0FFh, 0FFh  ; +18h: LIGHT PEN POS = FFFFh (ubrugt / initialiseret til FFFFh)
+    DB  0FFh, 0FFh  ; +1Ah: CURSOR 1 POS (X=FFh, Y=FFh -> uden for felt / skjult)
+    DB  0FFh, 0FFh  ; +1Ch: CURSOR 2 POS (X=FFh, Y=FFh -> uden for felt / skjult)
     DB  026h, 020h, 00Dh, 000h  ; +1Eh: MPTR (Mode Block Pointer) = 000D2026h (D000:2026h)
-    DB  000h, 050h, 00Dh, 000h
+    DB  000h, 050h, 00Dh, 000h  ; +22h: STATUS ROW PTR = 000D5000h (statuslinjebuffer ved D000:5000h)
 
 i82730_mode_params_50hz:
 ; ; Intel 82730 Mode Block (15 kHz DK710 Piccoline / 50 Hz PAL, 54 bytes)
 ; ; Kopieres af bootprom (FB84:07B5) til D000:2026 i display controllerens styreblok
     DB  000h, 040h  ; +00h: DMA Burst Space=0, Burst Length=64
-    DB  004h, 02Fh
-    DB  02Ah, 007h
+    DB  004h, 02Fh  ; +02h: HSync Stop=4 tegn, Linjelængde=47 tegn (47*16 clocks)
+    DB  02Ah, 007h  ; +04h: H-Field Stop kolonne 42, Start kolonne 7 (35 tegn aktiv bredde)
     DB  02Ah, 007h  ; +06h: H-Border Stop 42, Start 7
     DB  001h, 000h  ; +08h: Blød scroll margin (1 scanlines)
     DB  009h, 000h  ; +0Ah: Lines Per Row (lpr)=9 (10 scanlines pr. tekstlinje)
@@ -107,22 +107,22 @@ i82730_mode_params_50hz:
     DB  003h, 047h  ; +28h: Tegn-blink: Mode-flag=03h, Rate=7, Duty=4
     DB  000h, 0FEh  ; +2Ah: Attributkontrol / usynlige tegn / linjetæller
     DB  0F9h, 0FFh  ; +2Ch: Mode Block slutord / attributmaske (FFF9h)
-    DB  000h, 030h, 00Dh, 000h
-    DB  000h, 040h, 00Dh, 000h
+    DB  000h, 030h, 00Dh, 000h  ; +2Eh (D000:2054h): Display List 0 strengpointer = 000D3000h (D000:3000h)
+    DB  000h, 040h, 00Dh, 000h  ; +32h (D000:2058h): Display List 1 strengpointer = 000D4000h (D000:4000h)
 
 i82730_mode_params_60hz:
 ; ; Intel 82730 Mode Block (22 kHz DK914 Partner / 60 Hz, 54 bytes)
 ; ; Kopieres af bootprom (FB84:07B5) til D000:2026 i display controllerens styreblok
     DB  000h, 040h  ; +00h: DMA Burst Space=0, Burst Length=64
-    DB  005h, 038h
-    DB  033h, 006h
+    DB  005h, 038h  ; +02h: HSync Stop=5 tegn, Linjelængde=56 tegn (56*16 clocks)
+    DB  033h, 006h  ; +04h: H-Field Stop kolonne 51, Start kolonne 6 (45 tegn aktiv bredde)
     DB  033h, 006h  ; +06h: H-Border Stop 51, Start 6
     DB  001h, 000h  ; +08h: Blød scroll margin (1 scanlines)
     DB  00Dh, 000h  ; +0Ah: Lines Per Row (lpr)=13 (14 scanlines pr. tekstlinje)
     DB  00Dh, 000h  ; +0Ch: Normal tekst start scanline 0, stop 13
     DB  006h, 000h  ; +0Eh: Hævet skrift (superscript) start 0, stop 6
     DB  00Dh, 007h  ; +10h: Sænket skrift (subscript) start 7, stop 13
-    DB  00Dh, 00Ch
+    DB  00Dh, 00Ch  ; +12h: Markør 1 (understregning): start scanline 12, stop 13
     DB  00Dh, 000h  ; +14h: Markør 2 (blokmarkør): start scanline 0, stop 13
     DB  00Dh, 00Dh  ; +16h: Understregning linjeplacering: U1=13, U2=13
     DB  000h, 000h  ; +18h: Feltattribut-maske (0000h = default)
@@ -136,8 +136,8 @@ i82730_mode_params_60hz:
     DB  003h, 047h  ; +28h: Tegn-blink: Mode-flag=03h, Rate=7, Duty=4
     DB  000h, 0FEh  ; +2Ah: Attributkontrol / usynlige tegn / linjetæller
     DB  0FDh, 0FFh  ; +2Ch: Mode Block slutord / attributmaske (FFFDh)
-    DB  000h, 030h, 00Dh, 000h
-    DB  000h, 040h, 00Dh, 000h
+    DB  000h, 030h, 00Dh, 000h  ; +2Eh (D000:2054h): Display List 0 strengpointer = 000D3000h (D000:3000h)
+    DB  000h, 040h, 00Dh, 000h  ; +32h (D000:2058h): Display List 1 strengpointer = 000D4000h (D000:4000h)
 
 special_glyphs_01_to_1f:
 ; ; Specialtegn og grafik-ikoner (ROM 009Eh-01DCh)
@@ -12133,34 +12133,34 @@ err_crt_status DB  010h  ; Laengde: 16 tegn [2236h]
     DB  003h  ; separatortegn [2247h]
 
 ; ; --- prototype_ivt_table: Initialiseringsvektorer for Interrupt Vector Table (IVT 0000:0000) (2248h - 22B8h) ---
-prototype_ivt_table DW  00AB5h, 0FB84h
-    DW  00AB5h, 0FB84h
-    DW  00AC1h, 0FB84h
+prototype_ivt_table DW  00AB5h, 0FB84h  ; Int 00h (0000:0000h): Divisionsfejl exception (CPU) (FB84:0AB5h)
+    DW  00AB5h, 0FB84h  ; Int 01h (0000:0004h): Enkeltskridt / Debug (CPU) (FB84:0AB5h)
+    DW  00AC1h, 0FB84h  ; Int 02h (0000:0008h): NMI ikke-maskerbar afbrydelse (CPU) (FB84:0AC1h)
     DW  00AB5h, 0FB84h  ; Int 03h (0000:000Ch): Brudpunkt (CPU) (FB84:0AB5h)
     DW  00AB5h, 0FB84h  ; Int 04h (0000:0010h): Overflow / INTO (CPU) (FB84:0AB5h)
-    DW  00AB5h, 0FB84h
-    DW  00AB5h, 0FB84h
-    DW  00AB5h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00ABBh, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00483h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00ABBh, 0FB84h
-    DW  00ABBh, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00AD7h, 0FB84h
-prototype_ivt_int14_entries DW  00AD7h, 0FB84h
-    DW  00428h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00A60h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00AD7h, 0FB84h
-    DW  00AD7h, 0FB84h
+    DW  00AB5h, 0FB84h  ; Int 05h (0000:0014h): BOUND arraygrænsefejl exception (CPU) (FB84:0AB5h)
+    DW  00AB5h, 0FB84h  ; Int 06h (0000:0018h): Ugyldig opkode exception (CPU) (FB84:0AB5h)
+    DW  00AB5h, 0FB84h  ; Int 07h (0000:001Ch): ESC opkode exception / 8087 ikke tilstede (CPU) (FB84:0AB5h)
+    DW  00AD7h, 0FB84h  ; Int 08h (0000:0020h): 80186 intern Timer 0 afbrydelse (Appendix C type 8) (FB84:0AD7h)
+    DW  00ABBh, 0FB84h  ; Int 09h (0000:0024h): 80186 reserveret -- ikke defineret i Appendix C; prototype: isr_82730_attention_done (FB84:0ABBh)
+    DW  00AD7h, 0FB84h  ; Int 0Ah (0000:0028h): 80186 intern DMA kanal 0 afbrydelse (Appendix C type 10) (FB84:0AD7h)
+    DW  00AD7h, 0FB84h  ; Int 0Bh (0000:002Ch): 80186 intern DMA kanal 1 afbrydelse (Appendix C type 11) (FB84:0AD7h)
+    DW  00AD7h, 0FB84h  ; Int 0Ch (0000:0030h): 80186 INT0 ekstern pin (Appendix C type 12) (FB84:0AD7h)
+    DW  00483h, 0FB84h  ; Int 0Dh (0000:0034h): 80186 INT1 ekstern pin / iSBX INTRO (Appendix C type 13) (FB84:0483h)
+    DW  00AD7h, 0FB84h  ; Int 0Eh (0000:0038h): 80186 INT2 ekstern pin (Appendix C type 14) (FB84:0AD7h)
+    DW  00AD7h, 0FB84h  ; Int 0Fh (0000:003Ch): 80186 INT3 ekstern pin / iSBX INTR1 (Appendix C type 15) (FB84:0AD7h)
+    DW  00ABBh, 0FB84h  ; Int 10h (0000:0040h): 80186 reserveret -- ikke defineret i Appendix C (FB84:0ABBh)
+    DW  00ABBh, 0FB84h  ; Int 11h (0000:0044h): 80186 reserveret -- ikke defineret i Appendix C (FB84:0ABBh)
+    DW  00AD7h, 0FB84h  ; Int 12h (0000:0048h): 80186 intern Timer 1 afbrydelse (Appendix C type 18) (FB84:0AD7h)
+    DW  00AD7h, 0FB84h  ; Int 13h (0000:004Ch): 80186 intern Timer 2 afbrydelse (Appendix C type 19) (FB84:0AD7h)
+prototype_ivt_int14_entries DW  00AD7h, 0FB84h  ; Int 14h (0000:0050h): 80186 reserveret -- ikke defineret i Appendix C (FB84:0AD7h)  ; [2298h]
+    DW  00428h, 0FB84h  ; Int 15h (0000:0054h): 80186 reserveret -- ikke defineret i Appendix C; prototype: isr_keyboard_scancode (FB84:0428h) (FB84:0428h)
+    DW  00AD7h, 0FB84h  ; Int 16h (0000:0058h): 80186 reserveret -- ikke defineret i Appendix C (FB84:0AD7h)
+    DW  00AD7h, 0FB84h  ; Int 17h (0000:005Ch): 80186 reserveret -- ikke defineret i Appendix C (FB84:0AD7h)
+    DW  00A60h, 0FB84h  ; Int 18h (0000:0060h): 80186 reserveret -- ikke defineret i Appendix C (FB84:0A60h)
+    DW  00AD7h, 0FB84h  ; Int 19h (0000:0064h): 80186 reserveret -- ikke defineret i Appendix C (FB84:0AD7h)
+    DW  00AD7h, 0FB84h  ; Int 1Ah (0000:0068h): 80186 reserveret -- ikke defineret i Appendix C (FB84:0AD7h)
+    DW  00AD7h, 0FB84h  ; Int 1Bh (0000:006Ch): 80186 reserveret -- ikke defineret i Appendix C (FB84:0AD7h)
 
 ; ; --- str_snooper_commands: Snooper monitor / memory debugger prompt-tekster (22B8h - 2379h) ---
 str_snooper_commands DB  '>> Snooper', 0Dh, 0Ah
@@ -12263,11 +12263,11 @@ diag_test_jump_table DW  00524h  ; Test  0: Selftest initialisering / dummy
     DW  01752h  ; Test  7: 80186 Interne afbrydelser test (FB84:1752h)
     DW  0170Ch  ; Test  8: Intel 8259A PIC afbrydelsestest (FB84:170Ch)
     DW  017B6h  ; Test  9: Tastatur-interface test (FB84:17B6h)
-    DW  01B89h
+    DW  01B89h  ; Test 10: Båndoptager (Cassette) interface test (FB84:1B89h)
     DW  01D88h  ; Test 11: Ekstern Centronics printerport test (FB84:1D88h)
-    DW  0186Eh
-    DW  01EE3h
-    DW  01C59h
+    DW  0186Eh  ; Test 12: Intel 82586 Ethernet LAN controller test (FB84:186Eh)
+    DW  01EE3h  ; Test 13: Diskette-controller (WD2797 FDC) test (FB84:1EE3h)
+    DW  01C59h  ; Test 14: Intel 82730 Display tekstcontroller test (FB84:1C59h)
 
 ; ; --- diag_test_descriptor_table: Deskriptorer for de 14 selftest-titler (DW text_ptr, DW text_len) (264Bh - 2683h) ---
 diag_test_descriptor_table DW  026E7h, 00012h
@@ -12469,27 +12469,27 @@ data_lan_82586_descriptors:
 
 ; ; 2) 82586 CONFIGURE Command Block (18 bytes, 28ABh -> 0000:641Ah, ref FB84:191C)
 lan_cfg_cmd_block DB  000h, 000h  ; +00h: Status = 0000h [28ABh]
-    DB  002h, 0E0h
+    DB  002h, 0E0h  ; +02h: Command = E002h (EL=1, S=1, I=1, Cmd=2 CONFIGURE) [28ADh]
     DB  000h, 000h  ; +04h: Link Offset = 0000h [28AFh]
     DB  00Ch, 008h  ; +06h: ByteCount=12 (0Ch), FIFO limit=8 (08h) [28B1h]
-    DB  000h, 066h
-    DB  000h, 060h
+    DB  000h, 066h  ; +08h: SRDY=0/SaveBad=0 (00h); AddrLen=6, Pre=8B, IntLoopback=1 (66h) [28B3h]
+    DB  000h, 060h  ; +0Ah: Priority/Backoff=802.3 (00h), Interframe Spacing=96 (60h) [28B5h]
     DB  000h, 0F2h  ; +0Ch: SlotTime=512 (0200h), MaxRetries=15 (Fh) [28B7h]
-    DB  001h, 000h
+    DB  001h, 000h  ; +0Eh: Promiscuous=1/CRC-32 (01h), CRS/CDT external (00h) [28B9h]
     DB  010h, 000h  ; +10h: MinFrameLen=16 bytes (10h), reserveret (00h) [28BBh]
 
 ; ; 3) 82586 TRANSMIT Command Block (16 bytes, 28BDh -> 0000:641Ah, ref FB84:19C4)
     DB  000h, 000h  ; +00h: Status = 0000h [28BDh]
-    DB  004h, 0E0h
+    DB  004h, 0E0h  ; +02h: Command = E004h (EL=1, S=1, I=1, Cmd=4 TRANSMIT) [28BFh]
     DB  000h, 000h  ; +04h: Link Offset = 0000h [28C1h]
-    DB  038h, 064h
+    DB  038h, 064h  ; +06h: TBD Offset = 6438h (Transmit Buffer Descriptor) [28C3h]
     DB  0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh  ; +08h: Dest MAC = FF:FF:FF:FF:FF:FF (broadcast) [28C5h]
     DB  000h, 000h  ; +0Eh: Length/Type = 0000h [28CBh]
 
 ; ; 4) 82586 TBD - Transmit Buffer Descriptor (8 bytes, 28CDh -> 0000:6438h, ref FB84:19CF)
 lan_tbd DB  010h, 080h  ; +00h: ActCount = 8010h (EOF=1, 16 bytes) [28CDh]
     DB  038h, 064h  ; +02h: Next TBD Offset = 6438h [28CFh]
-    DB  000h, 004h, 000h, 000h
+    DB  000h, 004h, 000h, 000h  ; +04h: TX Buffer 24-bit addr = 000400h (RAM 0000:0400h) [28D1h]
 
 ; ; 5) 82586 RFD (22 B) + RBD (10 B) (32 bytes, 28D5h -> 0000:644Ch, ref FB84:19B9)
 lan_rfd_rbd DB  000h, 000h  ; RFD +00h: Status = 0000h [28D5h]
@@ -12501,7 +12501,7 @@ lan_rfd_rbd DB  000h, 000h  ; RFD +00h: Status = 0000h [28D5h]
     DB  000h, 000h  ; RFD +14h: Length Field = 0000h [28E9h]
     DB  000h, 000h  ; RBD +00h: Actual Count = 0000h [28EBh]
     DB  062h, 064h  ; RBD +02h: Next RBD Offset = 6462h [28EDh]
-    DB  000h, 024h, 000h, 000h
+    DB  000h, 024h, 000h, 000h  ; RBD +04h: RX Buffer 24-bit addr = 002400h (RAM 0000:2400h) [28EFh]
     DB  010h, 080h  ; RBD +08h: Size = 8010h (EL=1, 16 bytes) [28F3h]
 
 ; ; --- str_diagnostic_tests_peripherals: Tekster for PPI 8255, NVRAM, Centronics, Cassette, Display og FDC (28F5h - 2A62h) ---
@@ -12670,7 +12670,7 @@ nvram_param_descriptor_table DB  '            '  ; [2A81h] 12 mellemrum (blank-f
     DB  0FFh  ; [2B5Dh] Terminator
 
 ; ; --- nvram_param_value_tables: Vaerdi-opslagstabeller for de 13 NVRAM-systemparametre (2B5Eh - 2E92h) ---
-nvram_param_value_tables DB  '         '
+nvram_param_value_tables DB  '         '  ; [2B5Eh] 9 mellemrum (blank-vaerdi for val_tbl_no_of_floppy)
 val_tbl_no_of_floppy DB  000h, 'CONFIG   '
     DB  080h, '0 FLOPPY '
     DB  081h, '1 FLOPPY '
@@ -12689,7 +12689,7 @@ val_tbl_colour DB  001h, 'BLUE     '
 val_tbl_rts DB  000h, 'OFF      '
     DB  002h, 'ON       '
     DB  0FFh  ; [2BFDh] Terminator
-    DB  '         '
+    DB  '         '  ; [2BFEh] 9 mellemrum (blank-vaerdi for val_tbl_disk_stoptid)
 val_tbl_disk_stoptid DB  005h, '  5 SEC  '
     DB  00Ah, ' 10 SEC  '
     DB  014h, ' 20 SEC  '
@@ -12753,13 +12753,13 @@ val_tbl_isbx_type DB  000h, 'NO ISBX  '
     DB  001h, 'ISBX 351 '
     DB  002h, 'ISBX 488 '
     DB  0FFh  ; [2E2Dh] Terminator
-    DB  '         '
+    DB  '         '  ; [2E2Eh] 9 mellemrum (blank-vaerdi for val_tbl_bits_per_char)
 val_tbl_bits_per_char DB  000h, ' 5       '
     DB  080h, ' 6       '
     DB  040h, ' 7       '
     DB  0C0h, ' 8       '
     DB  0FFh  ; [2E5Fh] Terminator
-    DB  '         '
+    DB  '         '  ; [2E60h] 9 mellemrum (blank-vaerdi for val_tbl_default_load)
 val_tbl_default_load DB  04Eh, ' NET     '
     DB  041h, ' DRIVE: A'
     DB  042h, ' DRIVE: B'
@@ -12786,10 +12786,10 @@ str_reading_kdef_sys DB  'READING CONFIGURATION FILE = KDEF.SYS', 0Dh, 0Ah  ; [2
 kdef_sys_key_map DB  'B', 00Dh, 00Fh  ; [2F71h] Noegle 'B' -> NVRAM 0Dh (mask 0Fh: BAUD RATE)
     DB  'S', 00Eh, 0F3h  ; [2F74h] Noegle 'S' -> NVRAM 0Eh (mask F3h: STOP BITS)
     DB  'P', 00Eh, 0FCh  ; [2F77h] Noegle 'P' -> NVRAM 0Eh (mask FCh: PARITY)
-    DB  'F', 014h, 000h
+    DB  'F', 014h, 000h  ; [2F7Ah] Noegle 'F' -> NVRAM 14h (mask 00h: DISK STOPTID / FLOPPY)
     DB  'M', 01Bh, 000h  ; [2F7Dh] Noegle 'M' -> NVRAM 1Bh (mask 00h: M-DISK)
     DB  'I', 033h, 0FCh  ; [2F80h] Noegle 'I' -> NVRAM 33h (mask FCh: ISBX_TYPE)
-    DB  'D', 011h, 03Fh
+    DB  'D', 011h, 03Fh  ; [2F83h] Noegle 'D' -> NVRAM 11h (mask 3Fh: BITS/TEGN (DATA BITS))
     DB  'C', 016h, 000h  ; [2F86h] Noegle 'C' -> NVRAM 16h (mask 00h: COLOUR)
     DB  'R', 00Fh, 0FDh  ; [2F89h] Noegle 'R' -> NVRAM 0Fh (mask FDh: RTS)
     DB  0FFh  ; [2F8Ch] Terminator
@@ -12828,8 +12828,8 @@ rtc_config_menu_table DB  000h, 000h  ; [2F8Dh] Post 0: header (00h, 00h)
     DB  '                      ', 0Dh, 0Ah  ; [3153h]
     DB  005h, 'N'  ; [316Bh] type=05h, tast='N'
     DB  0FFh  ; [316Dh] Menu-terminator
-rtc_field_min_values DB  000h, 001h, 001h, 000h, 000h, 000h
-rtc_field_max_limits DB  064h, 00Dh, 020h, 018h, 03Ch, 03Ch
+rtc_field_min_values DB  000h, 001h, 001h, 000h, 000h, 000h  ; [316Eh] Min-vaerdier (aar=0, md=1, dag=1, time=0, min=0, sek=0)
+rtc_field_max_limits DB  064h, 00Dh, 020h, 018h, 03Ch, 03Ch  ; [3174h] Max+1-graenser (aar<100, md<13, dag<32, time<24, min<60, sek<60)
 
 ; ; --- str_bootloader_banner: Banner + bootloader-fejlmeddelelser (PICCOLINE BOOTLOADER + NON EXISTING MEDIUM + INSERT DISKETTE + ...) (317Ah - 31F7h) ---
 str_bootloader_banner DB  'PICCOLINE BOOTLOADER version 2.1', 0Dh, 0Ah
@@ -12851,7 +12851,7 @@ boot_media_ptr_table DW  0320Bh  ; [31F7h] Indeks 0 ('A'): DRIVE A
     DW  032ADh  ; [3203h] Indeks 6 ('K'): CONFIGURATION OF NET PARAMETERS
     DW  032D1h  ; [3205h] Indeks 7 ('Q'): CONFIGURATION OF SYSTEM PARAMETERS
     DW  032D1h  ; [3207h] Indeks 8 ('L'): CONFIGURATION OF SYSTEM PARAMETERS
-    DW  032F8h
+    DW  032F8h  ; [3209h] Indeks 9 ('W'): CONFIGURATION OF CLOCK/DATE PARAMETERS
 
 ; ; --- str_boot_media_menu: Boot- og konfigurationsmenu (320Bh - 3348h) ---
 str_boot_media_menu:
@@ -22816,6 +22816,6 @@ reset_vector_ffff_0000:
 i82730_system_configuration_pointer DB  001h  ; [0006: 01] SYSBUS: 16-bit system bus mode (bit 0 = 1)
     DB  0FFh, 000h, 000h, 000h, 000h  ; [0007: FF 00 00 00 00] Reserveret / padding
     DW  06000h  ; [000C: 00 60] IBP base address lav word
-    DW  0000Dh
+    DW  0000Dh  ; [000E: 0D 00] IBP base address høj word -> fysisk 0D6000h (D000:6000h)
 
         END
