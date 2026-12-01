@@ -597,12 +597,14 @@ table_keyboard_scancodes:
 ; --- str_selftest_error_messages: Selftest og POST fejlmeddelelser (Pascal counted strings) (21D1h - 2248h) ---
 str_selftest_error_messages:
 ; Pascal-streng kode=01h: "Prom checksum error" (21 tegn)
+err_prom_checksum:
     DB  015h                  ; Laengde: 21 tegn [21D1h]
 str_prom_checksum_error:
     DB  ' Prom checksum error '  ; [21D2h]
 
     DB  003h                  ; separatortegn [21E7h]
 ; Pascal-streng kode=02h: "RAM memory error" (17 tegn)
+err_ram_memory:
     DB  011h                  ; Laengde: 17 tegn [21E8h]
 str_ram_memory_error:
     DB  'RAM memory error '  ; [21E9h]
@@ -614,16 +616,19 @@ str_memory_test_header:
     DB  'Memory test :'  ; [21FCh]
 
 ; Pascal-streng kode=05h: "illegal interrupt" (17 tegn)
+err_illegal_interrupt:
     DB  011h                  ; Laengde: 17 tegn [2209h]
     DB  'illegal interrupt'  ; [220Ah]
 
     DB  004h                  ; separatortegn [221Bh]
 ; Pascal-streng kode=08h: ">> instruction exception" (24 tegn)
+err_instruction_exception:
     DB  018h                  ; Laengde: 24 tegn [221Ch]
     DB  '>> instruction exception'  ; [221Dh]
 
     DB  0FFh                  ; end-marker [2235h]
 ; Pascal-streng kode=10h: "crt status error" (16 tegn)
+err_crt_status:
     DB  010h                  ; Laengde: 16 tegn [2236h]
     DB  'crt status error'  ; [2237h]
 
@@ -687,13 +692,29 @@ str_piccoline_selftest_banner:
 
 ; --- str_error_formatting: Register-/fejlformat-skabelon + fast-bred selftest-optioner (23CDh - 24A4h) ---
 str_error_formatting:
-    DB  ', addr.: , exp.: , rec.: , lev.: , reg.:, segm.:'
-    DB  ', stat :  drive: ? <Y/N>, > Parameters <' , 0Dh  , 0Ah
-    DB  'halt on error        loop in test         boot a'
-    DB  'fter test      suppress status checksuppress dat'
-    DB  'a check  '
-    DB  012h , 'test no.: too big!'  ; laengde 18
-    DB  0FFh                       ; RC759 display format-/slut-kode
+str_err_fld_addr:
+    DB  ', addr.:'  ; [23CDh]
+str_err_fld_exp:
+    DB  ' , exp.:'  ; [23D5h]
+str_err_fld_rec:
+    DB  ' , rec.:'  ; [23DDh]
+str_err_fld_lev:
+    DB  ' , lev.:'  ; [23E5h]
+str_err_fld_reg:
+    DB  ' , reg.:'  ; [23EDh]
+str_err_fld_segm:
+    DB  ', segm.:'  ; [23F5h]
+str_err_fld_stat:
+    DB  ', stat :'  ; [23FDh]
+    DB  '  drive: ? <Y/N>, > Parameters <' , 0Dh , 0Ah  ; [2405h]
+    DB  'halt on error        '  ; [2427h] (21 tegn)
+    DB  'loop in test         '  ; [243Ch] (21 tegn)
+    DB  'boot after test      '  ; [2451h] (21 tegn)
+    DB  'suppress status check'  ; [2466h] (21 tegn)
+    DB  'suppress data check  '  ; [247Bh] (21 tegn)
+err_test_no_too_big:
+    DB  012h , 'test no.: too big!'  ; [2490h] Pascal-streng kode=07h (18 tegn)
+    DB  0FFh                       ; [24A3h] end-marker
 
 ; --- str_selftest_menu: Selftest menu-tekster (CRLF-afgraenset fra 24A4h til 2609h) (24A4h - 2609h) ---
 str_selftest_menu:
@@ -711,14 +732,32 @@ str_selftest_menu:
     DB  0FFh                       ; RC759 display format-/slut-kode
     DB  'RAM size, NET, DPA ADAPTER, iSBX controller' , 0Dh  , 0Ah
     DB  ' KB  YES     KB  NO       YES          NO       '
-    DB  ' Remote Printer NOT READY  No DPA Adapter  NO FL'
-    DB  'OPPY RESERVATION'
+    DB  ' Remote Printer NOT READY  No DPA Adapter  '
+    DB  'NO FLOPPY RESERVATION '
 
-; --- diag_test_menu_config: Selftest menustyring og konfigurationsparametre (2609h - 262Dh) ---
+; --- diag_test_menu_config: Fejlformat-deskriptortabel (7 x 5 bytes: DW str_ptr, DW ram_off, DB flag) (260Ah - 262Dh) ---
 diag_test_menu_config:
-    DB  020h, 0CDh, 023h, 000h, 000h, 002h, 0D5h, 023h, 002h, 000h, 003h, 0DDh, 023h, 004h, 000h, 0FFh
-    DB  0E5h, 023h, 000h, 000h, 0FFh, 0EDh, 023h, 000h, 000h, 002h, 0F5h, 023h, 006h, 000h, 001h, 0FDh
-    DB  023h, 004h, 000h, 0FFh
+    DW  str_err_fld_addr             ; [260Ah] ", addr.:"
+    DW  00000h                       ; [260Ch] offset +00h
+    DB  002h                         ; [260Eh] flag 02h
+    DW  str_err_fld_exp              ; [260Fh] " , exp.:"
+    DW  00002h                       ; [2611h] offset +02h
+    DB  003h                         ; [2613h] flag 03h
+    DW  str_err_fld_rec              ; [2614h] " , rec.:"
+    DW  00004h                       ; [2616h] offset +04h
+    DB  0FFh                         ; [2618h] flag FFh
+    DW  str_err_fld_lev              ; [2619h] " , lev.:"
+    DW  00000h                       ; [261Bh] offset +00h
+    DB  0FFh                         ; [261Dh] flag FFh
+    DW  str_err_fld_reg              ; [261Eh] " , reg.:"
+    DW  00000h                       ; [2620h] offset +00h
+    DB  002h                         ; [2622h] flag 02h
+    DW  str_err_fld_segm             ; [2623h] ", segm.:"
+    DW  00006h                       ; [2625h] offset +06h
+    DB  001h                         ; [2627h] flag 01h
+    DW  str_err_fld_stat             ; [2628h] ", stat :"
+    DW  00004h                       ; [262Ah] offset +04h
+    DB  0FFh                         ; [262Ch] flag FFh
 
 ; --- diag_test_jump_table: Tabel over de 15 POST selftest-funktioner i FB84-segmentet (CALL [ES:DI+262Dh]) (262Dh - 264Bh) ---
 diag_test_jump_table:
@@ -757,40 +796,73 @@ diag_test_descriptor_table:
 
 ; --- diag_error_code_table: Selftest fejlkodetabel med pointere til fejltekster (DB kode, DW str_ptr) (2683h - 26E7h) ---
 diag_error_code_table:
-    DB  007h, 090h, 024h            ; Tabel-header (2490h)
-    DB  001h, 0D1h, 021h      ; Fejlkode 01h: "Prom checksum error" (21D1h)
-    DB  002h, 0E8h, 021h      ; Fejlkode 02h: "RAM memory error" (21E8h)
-    DB  003h, 03Eh, 027h      ; Fejlkode 03h: "data error" (273Eh)
-    DB  004h, 04Ah, 027h      ; Fejlkode 04h: "transfer count error" (274Ah)
-    DB  005h, 009h, 022h      ; Fejlkode 05h: "illegal interrupt" (2209h)
-    DB  006h, 091h, 027h      ; Fejlkode 06h: "interrupt timeout" (2791h)
-    DB  008h, 01Ch, 022h      ; Fejlkode 08h: ">> instruction exception" (221Ch)
-    DB  009h, 0F9h, 026h      ; Fejlkode 09h: "not refreshed" (26F9h)
-    DB  00Ah, 01Ch, 027h      ; Fejlkode 0Ah: "counting error" (271Ch)
-    DB  00Bh, 0A4h, 027h      ; Fejlkode 0Bh: "illegal interrupt serviced" (27A4h)
-    DB  00Ch, 0C0h, 027h      ; Fejlkode 0Ch: "timeout" (27C0h)
-    DB  00Dh, 0C9h, 027h      ; Fejlkode 0Dh: "illegal level serviced" (27C9h)
-    DB  010h, 036h, 022h      ; Fejlkode 10h: "crt status error" (2236h)
-    DB  011h, 0EBh, 027h      ; Fejlkode 11h: "Test result" (27EBh)
-    DB  012h, 0FFh, 028h      ; Fejlkode 12h: "port, bit error" (28FFh)
-    DB  013h, 025h, 029h      ; Fejlkode 13h: "Incorrect checksum" (2925h)
-    DB  018h, 054h, 029h      ; Fejlkode 18h: "control signals" (2954h)
-    DB  019h, 065h, 029h      ; Fejlkode 19h: "data signals" (2965h)
-    DB  01Ah, 01Eh, 02Ah      ; Fejlkode 1Ah: "Data lost" (2A1Eh)
-    DB  01Bh, 02Ah, 02Ah      ; Fejlkode 1Bh: "CRC error" (2A2Ah)
-    DB  01Ch, 036h, 02Ah      ; Fejlkode 1Ch: "Record not found" (2A36h)
-    DB  01Dh, 049h, 02Ah      ; Fejlkode 1Dh: "Seek error" (2A49h)
-    DB  01Eh, 056h, 02Ah      ; Fejlkode 1Eh: "NOT READY" (2A56h)
-    DB  020h, 089h, 029h      ; Fejlkode 20h: "data error" (2989h)
-    DB  021h, 095h, 029h      ; Fejlkode 21h: "shift error" (2995h)
-    DB  022h, 0E8h, 029h      ; Fejlkode 22h: "control signals" (29E8h)
-    DB  023h, 0F9h, 029h      ; Fejlkode 23h: "data signals" (29F9h)
-    DB  024h, 02Eh, 028h      ; Fejlkode 24h: "Self Diagnostic error" (282Eh)
-    DB  025h, 045h, 028h      ; Fejlkode 25h: "Transmit Status error" (2845h)
-    DB  026h, 05Ch, 028h      ; Fejlkode 26h: "Loop Back Data error" (285Ch)
-    DB  027h, 072h, 028h      ; Fejlkode 27h: "Missing interrupt" (2872h)
-    DB  028h, 085h, 028h      ; Fejlkode 28h: "Receive Status error" (2885h)
-    DB  000h                           ; Afslutning på fejlkodetabel (26E6h)
+    DB  007h                         ; [2683h] Fejlkode 07h: "test no.: too big!"
+    DW  err_test_no_too_big          ; [2684h] -> 2490h
+    DB  001h                         ; [2686h] Fejlkode 01h: "Prom checksum error"
+    DW  err_prom_checksum            ; [2687h] -> 21D1h
+    DB  002h                         ; [2689h] Fejlkode 02h: "RAM memory error"
+    DW  err_ram_memory               ; [268Ah] -> 21E8h
+    DB  003h                         ; [268Ch] Fejlkode 03h: "data error"
+    DW  err_dma_data                 ; [268Dh] -> 273Eh
+    DB  004h                         ; [268Fh] Fejlkode 04h: "transfer count error"
+    DW  err_dma_transfer_count       ; [2690h] -> 274Ah
+    DB  005h                         ; [2692h] Fejlkode 05h: "illegal interrupt"
+    DW  err_illegal_interrupt        ; [2693h] -> 2209h
+    DB  006h                         ; [2695h] Fejlkode 06h: "interrupt timeout"
+    DW  err_interrupt_timeout        ; [2696h] -> 2791h
+    DB  008h                         ; [2698h] Fejlkode 08h: ">> instruction exception"
+    DW  err_instruction_exception    ; [2699h] -> 221Ch
+    DB  009h                         ; [269Bh] Fejlkode 09h: "not refreshed"
+    DW  err_ram_not_refreshed        ; [269Ch] -> 26F9h
+    DB  00Ah                         ; [269Eh] Fejlkode 0Ah: "counting error"
+    DW  err_timer_counting           ; [269Fh] -> 271Ch
+    DB  00Bh                         ; [26A1h] Fejlkode 0Bh: "illegal interrupt serviced"
+    DW  err_illegal_int_serviced     ; [26A2h] -> 27A4h
+    DB  00Ch                         ; [26A4h] Fejlkode 0Ch: "timeout"
+    DW  err_pic_timeout              ; [26A5h] -> 27C0h
+    DB  00Dh                         ; [26A7h] Fejlkode 0Dh: "illegal level serviced"
+    DW  err_illegal_level_serviced   ; [26A8h] -> 27C9h
+    DB  010h                         ; [26AAh] Fejlkode 10h: "crt status error"
+    DW  err_crt_status               ; [26ABh] -> 2236h
+    DB  011h                         ; [26ADh] Fejlkode 11h: "Test result"
+    DW  err_kbd_test_result          ; [26AEh] -> 27EBh
+    DB  012h                         ; [26B0h] Fejlkode 12h: "port, bit error"
+    DW  err_ppi_port_bit             ; [26B1h] -> 28FFh
+    DB  013h                         ; [26B3h] Fejlkode 13h: "Incorrect checksum"
+    DW  err_nvram_checksum           ; [26B4h] -> 2925h
+    DB  018h                         ; [26B6h] Fejlkode 18h: "control signals"
+    DW  err_lpt_local_ctrl_sig       ; [26B7h] -> 2954h
+    DB  019h                         ; [26B9h] Fejlkode 19h: "data signals"
+    DW  err_lpt_local_data_sig       ; [26BAh] -> 2965h
+    DB  01Ah                         ; [26BCh] Fejlkode 1Ah: "Data lost"
+    DW  err_fdc_data_lost            ; [26BDh] -> 2A1Eh
+    DB  01Bh                         ; [26BFh] Fejlkode 1Bh: "CRC error"
+    DW  err_fdc_crc                  ; [26C0h] -> 2A2Ah
+    DB  01Ch                         ; [26C2h] Fejlkode 1Ch: "Record not found"
+    DW  err_fdc_record_not_found     ; [26C3h] -> 2A36h
+    DB  01Dh                         ; [26C5h] Fejlkode 1Dh: "Seek error"
+    DW  err_fdc_seek                 ; [26C6h] -> 2A49h
+    DB  01Eh                         ; [26C8h] Fejlkode 1Eh: "NOT READY"
+    DW  err_fdc_not_ready            ; [26C9h] -> 2A56h
+    DB  020h                         ; [26CBh] Fejlkode 20h: "data error"
+    DW  err_cassette_data            ; [26CCh] -> 2989h
+    DB  021h                         ; [26CEh] Fejlkode 21h: "shift error"
+    DW  err_cassette_shift           ; [26CFh] -> 2995h
+    DB  022h                         ; [26D1h] Fejlkode 22h: "control signals"
+    DW  err_lpt_remote_ctrl_sig      ; [26D2h] -> 29E8h
+    DB  023h                         ; [26D4h] Fejlkode 23h: "data signals"
+    DW  err_lpt_remote_data_sig      ; [26D5h] -> 29F9h
+    DB  024h                         ; [26D7h] Fejlkode 24h: "Self Diagnostic error"
+    DW  err_lan_self_diag            ; [26D8h] -> 282Eh
+    DB  025h                         ; [26DAh] Fejlkode 25h: "Transmit Status error"
+    DW  err_lan_tx_status            ; [26DBh] -> 2845h
+    DB  026h                         ; [26DDh] Fejlkode 26h: "Loop Back Data error"
+    DW  err_lan_loopback_data        ; [26DEh] -> 285Ch
+    DB  027h                         ; [26E0h] Fejlkode 27h: "Missing interrupt"
+    DW  err_lan_missing_irq          ; [26E1h] -> 2872h
+    DB  028h                         ; [26E3h] Fejlkode 28h: "Receive Status error"
+    DW  err_lan_rx_status            ; [26E4h] -> 2885h
+    DB  000h                         ; [26E6h] Afslutning på fejlkodetabel
 
 ; --- str_diagnostic_tests: Tekster for RAM refresh, Timer, DMA, 8259, Keyboard og LAN 82586 (26E7h - 289Bh) ---
 str_diagnostic_tests:
@@ -799,6 +871,7 @@ str_test_ram_refresh:
     DB  'RAM refresh test :'  ; [26E7h]
 
 ; Pascal-streng kode=09h: "not refreshed" (13 tegn)
+err_ram_not_refreshed:
     DB  00Dh                  ; Laengde: 13 tegn [26F9h]
     DB  'not refreshed'  ; [26FAh]
 
@@ -808,6 +881,7 @@ str_test_i186_timers:
     DB  'iAPX186 Timer test :'  ; [2708h]
 
 ; Pascal-streng kode=0Ah: "counting error" (14 tegn)
+err_timer_counting:
     DB  00Eh                  ; Laengde: 14 tegn [271Ch]
     DB  'counting error'  ; [271Dh]
 
@@ -817,11 +891,13 @@ str_test_i186_dma:
     DB  'iAPX186 DMA test :'  ; [272Ch]
 
 ; Pascal-streng kode=03h: "data error" (10 tegn)
+err_dma_data:
     DB  00Ah                  ; Laengde: 10 tegn [273Eh]
     DB  'data error'  ; [273Fh]
 
     DB  001h                  ; separatortegn [2749h]
 ; Pascal-streng kode=04h: "transfer count error" (20 tegn)
+err_dma_transfer_count:
     DB  014h                  ; Laengde: 20 tegn [274Ah]
     DB  'transfer count error'  ; [274Bh]
 
@@ -839,21 +915,25 @@ str_test_i186_interrupts:
     DB  'iAPX186 interrupt test :'  ; [2779h]
 
 ; Pascal-streng kode=06h: "interrupt timeout" (17 tegn)
+err_interrupt_timeout:
     DB  011h                  ; Laengde: 17 tegn [2791h]
     DB  'interrupt timeout'  ; [2792h]
 
     DB  0FFh                  ; end-marker [27A3h]
 ; Pascal-streng kode=0Bh: "illegal interrupt serviced" (26 tegn)
+err_illegal_int_serviced:
     DB  01Ah                  ; Laengde: 26 tegn [27A4h]
     DB  'illegal interrupt serviced'  ; [27A5h]
 
     DB  004h                  ; separatortegn [27BFh]
 ; Pascal-streng kode=0Ch: "timeout" (7 tegn)
+err_pic_timeout:
     DB  007h                  ; Laengde: 7 tegn [27C0h]
     DB  'timeout'  ; [27C1h]
 
     DB  0FFh                  ; end-marker [27C8h]
 ; Pascal-streng kode=0Dh: "illegal level serviced" (22 tegn)
+err_illegal_level_serviced:
     DB  016h                  ; Laengde: 22 tegn [27C9h]
     DB  'illegal level serviced'  ; [27CAh]
 
@@ -863,6 +943,7 @@ str_test_keyboard:
     DB  'Keyboard :'  ; [27E1h]
 
 ; Pascal-streng kode=11h: "Test result" (11 tegn)
+err_kbd_test_result:
     DB  00Bh                  ; Laengde: 11 tegn [27EBh]
     DB  'Test result'  ; [27ECh]
 
@@ -878,26 +959,31 @@ str_test_82586_lan:
     DB  00Ah                  ; LF [282Dh]
 
 ; Pascal-streng kode=24h: "Self Diagnostic error" (21 tegn)
+err_lan_self_diag:
     DB  015h                  ; Laengde: 21 tegn [282Eh]
     DB  'Self Diagnostic error'  ; [282Fh]
 
     DB  007h                  ; separatortegn [2844h]
 ; Pascal-streng kode=25h: "Transmit Status error" (21 tegn)
+err_lan_tx_status:
     DB  015h                  ; Laengde: 21 tegn [2845h]
     DB  'Transmit Status error'  ; [2846h]
 
     DB  007h                  ; separatortegn [285Bh]
 ; Pascal-streng kode=26h: "Loop Back Data error" (20 tegn)
+err_lan_loopback_data:
     DB  014h                  ; Laengde: 20 tegn [285Ch]
     DB  'Loop Back Data error'  ; [285Dh]
 
     DB  002h                  ; separatortegn [2871h]
 ; Pascal-streng kode=27h: "Missing interrupt" (17 tegn)
+err_lan_missing_irq:
     DB  011h                  ; Laengde: 17 tegn [2872h]
     DB  'Missing interrupt'  ; [2873h]
 
     DB  0FFh                  ; end-marker [2884h]
 ; Pascal-streng kode=28h: "Receive Status error" (20 tegn)
+err_lan_rx_status:
     DB  014h                  ; Laengde: 20 tegn [2885h]
     DB  'Receive Status error'  ; [2886h]
 
@@ -956,6 +1042,7 @@ str_test_ppi_8255:
     DB  'PPI 8255 :'  ; [28F5h]
 
 ; Pascal-streng kode=12h: "port, bit error" (15 tegn)
+err_ppi_port_bit:
     DB  00Fh                  ; Laengde: 15 tegn [28FFh]
     DB  'port, bit error'  ; [2900h]
 
@@ -965,6 +1052,7 @@ str_test_nvram:
     DB  'Non volatile memory :'  ; [2910h]
 
 ; Pascal-streng kode=13h: "Incorrect checksum" (18 tegn)
+err_nvram_checksum:
     DB  012h                  ; Laengde: 18 tegn [2925h]
     DB  'Incorrect checksum'  ; [2926h]
 
@@ -974,11 +1062,13 @@ str_test_centronics_local:
     DB  'Local Centronic Interface :'  ; [2939h]
 
 ; Pascal-streng kode=18h: "control signals" (15 tegn)
+err_lpt_local_ctrl_sig:
     DB  00Fh                  ; Laengde: 15 tegn [2954h]
     DB  'control signals'  ; [2955h]
 
     DB  002h                  ; separatortegn [2964h]
 ; Pascal-streng kode=19h: "data signals" (12 tegn)
+err_lpt_local_data_sig:
     DB  00Ch                  ; Laengde: 12 tegn [2965h]
     DB  'data signals'  ; [2966h]
 
@@ -997,11 +1087,13 @@ str_test_cassette:
     DB  'CASSETTE TEST:'  ; [297Bh]
 
 ; Pascal-streng kode=20h: "data error" (10 tegn)
+err_cassette_data:
     DB  00Ah                  ; Laengde: 10 tegn [2989h]
     DB  'data error'  ; [298Ah]
 
     DB  002h                  ; separatortegn [2994h]
 ; Pascal-streng kode=21h: "shift error" (11 tegn)
+err_cassette_shift:
     DB  00Bh                  ; Laengde: 11 tegn [2995h]
     DB  'shift error'  ; [2996h]
 
@@ -1017,11 +1109,13 @@ str_test_centronics_remote:
     DB  'Remote Centronic Interface :'  ; [29CCh]
 
 ; Pascal-streng kode=22h: "control signals" (15 tegn)
+err_lpt_remote_ctrl_sig:
     DB  00Fh                  ; Laengde: 15 tegn [29E8h]
     DB  'control signals'  ; [29E9h]
 
     DB  002h                  ; separatortegn [29F8h]
 ; Pascal-streng kode=23h: "data signals" (12 tegn)
+err_lpt_remote_data_sig:
     DB  00Ch                  ; Laengde: 12 tegn [29F9h]
     DB  'data signals'  ; [29FAh]
 
@@ -1040,147 +1134,276 @@ str_test_flexible_disk:
     DB  'Flexible disk :'  ; [2A0Fh]
 
 ; Pascal-streng kode=1Ah: "Data lost" (10 tegn)
+err_fdc_data_lost:
     DB  00Ah                  ; Laengde: 10 tegn [2A1Eh]
     DB  'Data lost '  ; [2A1Fh]
 
     DB  007h                  ; separatortegn [2A29h]
 ; Pascal-streng kode=1Bh: "CRC error" (10 tegn)
+err_fdc_crc:
     DB  00Ah                  ; Laengde: 10 tegn [2A2Ah]
     DB  'CRC error '  ; [2A2Bh]
 
     DB  007h                  ; separatortegn [2A35h]
 ; Pascal-streng kode=1Ch: "Record not found" (17 tegn)
+err_fdc_record_not_found:
     DB  011h                  ; Laengde: 17 tegn [2A36h]
     DB  'Record not found '  ; [2A37h]
 
     DB  007h                  ; separatortegn [2A48h]
 ; Pascal-streng kode=1Dh: "Seek error" (11 tegn)
+err_fdc_seek:
     DB  00Bh                  ; Laengde: 11 tegn [2A49h]
     DB  'Seek error '  ; [2A4Ah]
 
     DB  007h                  ; separatortegn [2A55h]
 ; Pascal-streng kode=1Eh: "NOT READY" (10 tegn)
+err_fdc_not_ready:
     DB  00Ah                  ; Laengde: 10 tegn [2A56h]
     DB  'NOT READY '  ; [2A57h]
 
     DB  007h                  ; separatortegn [2A61h]
 
-; --- data_subsystems_and_messages: Undersystem-parametre, FDC-tabeller og perifere konfigurationsblokke (2A62h - 317Ah) ---
+; --- fdc_selftest_chs_table: FDC selftest track/sector/head sekvens (ref FB84:1F95h) (2A62h - 2A81h) ---
 data_subsystems_and_messages:
-    DB  000h, 001h, 000h, 046h, 007h, 001h, 022h, 003h, 000h, 04Bh, 006h, 001h, 04Ch, 005h, 000h, 014h
-    DB  002h, 001h, 023h, 004h, 000h, 000h, 002h, 001h, 04Ch, 001h, 001h, 0FFh, 000h, 000h, 000h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Fh, 001h, 02Dh, 042h
-    DB  041h, 055h, 044h, 020h, 052h, 041h, 054h, 045h, 020h, 020h, 020h, 00Eh, 0F3h, 065h, 02Dh, 053h
-    DB  054h, 04Fh, 050h, 020h, 042h, 049h, 054h, 053h, 020h, 020h, 020h, 00Eh, 0FCh, 0C9h, 02Dh, 050h
-    DB  041h, 052h, 049h, 054h, 059h, 020h, 020h, 020h, 020h, 020h, 020h, 011h, 03Fh, 037h, 02Eh, 042h
-    DB  049h, 054h, 053h, 02Fh, 054h, 045h, 047h, 04Eh, 020h, 020h, 020h, 019h, 000h, 069h, 02Eh, 044h
-    DB  045h, 046h, 041h, 055h, 04Ch, 054h, 020h, 04Ch, 04Fh, 041h, 044h, 033h, 0FCh, 00Fh, 02Eh, 049h
-    DB  053h, 042h, 058h, 05Fh, 054h, 059h, 050h, 045h, 020h, 020h, 020h, 00Dh, 0F0h, 0F1h, 02Dh, 04Dh
-    DB  04Fh, 044h, 045h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 01Bh, 000h, 08Dh, 02Dh, 04Dh
-    DB  02Dh, 044h, 049h, 053h, 04Bh, 020h, 020h, 020h, 020h, 020h, 020h, 014h, 000h, 007h, 02Ch, 044h
-    DB  049h, 053h, 04Bh, 020h, 053h, 054h, 04Fh, 050h, 054h, 049h, 044h, 034h, 000h, 057h, 02Ch, 053h
-    DB  059h, 053h, 054h, 045h, 04Dh, 020h, 044h, 049h, 053h, 04Bh, 020h, 016h, 000h, 099h, 02Bh, 043h
-    DB  04Fh, 04Ch, 04Fh, 055h, 052h, 020h, 020h, 020h, 020h, 020h, 020h, 00Fh, 0FDh, 0E9h, 02Bh, 052h
-    DB  054h, 053h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 007h, 000h, 067h, 02Bh, 04Eh
-    DB  04Fh, 02Eh, 04Fh, 046h, 02Eh, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 0FFh, 020h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 000h, 043h, 04Fh, 04Eh, 046h, 049h, 047h, 020h, 020h, 020h, 080h
-    DB  030h, 020h, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 020h, 081h, 031h, 020h, 046h, 04Ch, 04Fh, 050h
-    DB  050h, 059h, 020h, 082h, 032h, 020h, 046h, 04Ch, 04Fh, 050h, 050h, 059h, 020h, 0FFh, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 001h, 042h, 04Ch, 055h, 045h, 020h, 020h, 020h, 020h
-    DB  020h, 002h, 047h, 052h, 045h, 045h, 04Eh, 020h, 020h, 020h, 020h, 003h, 043h, 059h, 041h, 04Eh
-    DB  020h, 020h, 020h, 020h, 020h, 004h, 052h, 045h, 044h, 020h, 020h, 020h, 020h, 020h, 020h, 005h
-    DB  04Dh, 041h, 047h, 045h, 04Eh, 054h, 041h, 020h, 020h, 006h, 059h, 045h, 04Ch, 04Ch, 04Fh, 057h
-    DB  020h, 020h, 020h, 007h, 057h, 048h, 049h, 054h, 045h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 04Fh, 046h, 046h, 020h, 020h, 020h, 020h, 020h
-    DB  020h, 002h, 04Fh, 04Eh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 005h, 020h, 020h, 035h, 020h, 053h, 045h, 043h, 020h, 020h, 00Ah
-    DB  020h, 031h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 014h, 020h, 032h, 030h, 020h, 053h, 045h
-    DB  043h, 020h, 020h, 01Eh, 020h, 033h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 028h, 020h, 034h
-    DB  '0 SEC  2 50 SEC '
-    DB  020h, 03Ch, 020h, 036h, 030h, 020h, 053h, 045h, 043h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 000h, 044h, 049h, 053h, 04Bh, 020h, 041h, 020h, 020h, 020h, 001h
-    DB  044h, 049h, 053h, 04Bh, 020h, 042h, 020h, 020h, 020h, 002h, 044h, 049h, 053h, 04Bh, 020h, 043h
-    DB  020h, 020h, 020h, 003h, 044h, 049h, 053h, 04Bh, 020h, 044h, 020h, 020h, 020h, 004h, 044h, 049h
-    DB  053h, 04Bh, 020h, 045h, 020h, 020h, 020h, 005h, 044h, 049h, 053h, 04Bh, 020h, 046h, 020h, 020h
-    DB  020h, 006h, 044h, 049h, 053h, 04Bh, 020h, 047h, 020h, 020h, 020h, 007h, 044h, 049h, 053h, 04Bh
-    DB  020h, 048h, 020h, 020h, 020h, 008h, 044h, 049h, 053h, 04Bh, 020h, 049h, 020h, 020h, 020h, 009h
-    DB  'DISK J   ' , 0Ah , 'DISK K'
-    DB  020h, 020h, 020h, 00Bh, 044h, 049h, 053h, 04Bh, 020h, 04Ch, 020h, 020h, 020h, 00Ch, 044h, 049h
-    DB  'SK M   ' , 0Dh , 'DISK N  '
-    DB  020h, 00Eh, 044h, 049h, 053h, 04Bh, 020h, 04Fh, 020h, 020h, 020h, 00Fh, 044h, 049h, 053h, 04Bh
-    DB  020h, 050h, 020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 010h
-    DB  '    75BPS    110'
-    DB  'BPS0   150BPS@  '
-    DB  ' 300BPSP   600BP'
-    DB  'S`  1200BPSp  24'
-    DB  030h, 030h, 042h, 050h, 053h, 080h, 020h, 020h, 034h, 038h, 030h, 030h, 042h, 050h, 053h, 090h
-    DB  020h, 020h, 039h, 036h, 030h, 030h, 042h, 050h, 053h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 004h, 020h, 031h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 008h, 020h, 031h
-    DB  020h, 031h, 02Fh, 032h, 020h, 020h, 020h, 00Ch, 020h, 032h, 020h, 020h, 020h, 020h, 020h, 020h
-    DB  020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 030h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 001h, 020h, 036h, 034h, 04Bh, 042h, 059h, 054h, 045h, 053h, 002h
-    DB  031h, 032h, 038h, 04Bh, 042h, 059h, 054h, 045h, 053h, 003h, 031h, 039h, 032h, 04Bh, 042h, 059h
-    DB  054h, 045h, 053h, 004h, 032h, 035h, 036h, 04Bh, 042h, 059h, 054h, 045h, 053h, 0FFh, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 001h, 020h, 04Fh, 044h, 044h, 020h, 020h, 020h, 020h
-    DB  020h, 003h, 020h, 045h, 056h, 045h, 04Eh, 020h, 020h, 020h, 020h, 000h, 020h, 04Eh, 04Fh, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h
-    DB  063h, 06Fh, 06Eh, 073h, 06Fh, 06Ch, 065h, 035h, 020h, 001h, 050h, 052h, 049h, 04Eh, 054h, 045h
-    DB  052h, 031h, 020h, 0FFh, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 000h, 04Eh, 04Fh
-    DB  020h, 049h, 053h, 042h, 058h, 020h, 020h, 001h, 049h, 053h, 042h, 058h, 020h, 033h, 035h, 031h
-    DB  020h, 002h, 049h, 053h, 042h, 058h, 020h, 034h, 038h, 038h, 020h, 0FFh, 020h, 020h, 020h, 020h
-    DB  020h, 020h, 020h, 020h, 020h, 000h, 020h, 035h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 080h
-    DB  ' 6       @ 7    '
-    DB  020h, 020h, 020h, 0C0h, 020h, 038h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 0FFh, 020h, 020h
-    DB  '       N NET    '
-    DB  ' A DRIVE: AB DRI'
-    DB  056h, 045h, 03Ah, 020h, 042h, 04Dh, 020h, 050h, 052h, 04Fh, 04Dh, 020h, 020h, 020h, 020h, 0FFh
-    DB  '' , 0Dh  , 0Ah , 'CONFIGURATION '
-    DB  'OF SYSTEM PARAME'
-    DB  054h, 045h, 052h, 053h, 03Ah, 00Dh, 00Ah, 00Dh, 00Ah, 03Ch, 020h, 092h, 020h, 03Eh, 02Ch, 03Ch
-    DB  020h, 093h, 020h, 03Eh, 03Ah, 053h, 048h, 049h, 046h, 054h, 020h, 050h, 041h, 052h, 041h, 04Dh
-    DB  045h, 054h, 045h, 052h, 020h, 054h, 059h, 050h, 045h, 00Dh, 00Ah, 03Ch, 020h, 090h, 020h, 03Eh
-    DB  02Ch, 03Ch, 020h, 091h, 020h, 03Eh, 03Ah, 053h, 048h, 049h, 046h, 054h, 020h, 050h, 041h, 052h
-    DB  'AMETER VALUE' , 0Dh  , 0Ah , '<Y'
-    DB  '>:EXIT WITH    U'
-    DB  'PDATE' , 0Dh  , 0Ah , '<N>:EXIT '
-    DB  'WITHOUT UPDATE' , 0Dh  , 0Ah 
-    DB  00Dh, 00Ah, 0FFh, 055h, 04Eh, 044h, 045h, 046h, 049h, 04Eh, 045h, 044h, 000h, 04Bh, 044h, 045h
-    DB  'F    SYSREADING '
-    DB  'CONFIGURATION FI'
-    DB  'LE = KDEF.SYS' , 0Dh  , 0Ah , 'B'
-    DB  00Dh, 00Fh, 053h, 00Eh, 0F3h, 050h, 00Eh, 0FCh, 046h, 014h, 000h, 04Dh, 01Bh, 000h, 049h, 033h
-    DB  0FCh, 044h, 011h, 03Fh, 043h, 016h, 000h, 052h, 00Fh, 0FDh, 0FFh, 000h, 000h, 03Ch, 031h, 03Eh
-    DB  ' YEAR           '
-    DB  '                '
-    DB  '                '
-    DB  020h, 020h, 020h, 00Dh, 00Ah, 000h, 031h, 001h, 000h, 03Ch, 032h, 03Eh, 020h, 04Dh, 04Fh, 04Eh
-    DB  'TH              '
-    DB  '                '
-    DB  '               ' , 0Dh 
-    DB  00Ah, 000h, 032h, 002h, 000h, 03Ch, 033h, 03Eh, 020h, 044h, 041h, 059h, 020h, 020h, 020h, 020h
-    DB  '                '
-    DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 033h, 003h
-    DB  000h, 03Ch, 034h, 03Eh, 020h, 048h, 04Fh, 055h, 052h, 020h, 020h, 020h, 020h, 020h, 020h, 020h
-    DB  '                '
-    DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 000h, 034h, 004h, 000h, 03Ch, 035h, 03Eh
-    DB  ' MINUT          '
-    DB  '                '
-    DB  '                '
-    DB  020h, 020h, 020h, 00Dh, 00Ah, 000h, 035h, 005h, 000h, 03Ch, 036h, 03Eh, 020h, 053h, 045h, 043h
-    DB  'OND             '
-    DB  '                '
-    DB  '               ' , 0Dh 
-    DB  00Ah, 000h, 036h, 00Fh, 00Fh, 03Ch, 059h, 03Eh, 020h, 055h, 050h, 044h, 041h, 054h, 045h, 020h
-    DB  'CLOCK/DATE WITH '
-    DB  'NEW PARAMETERS A'
-    DB  04Eh, 044h, 020h, 045h, 058h, 049h, 054h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 005h, 059h, 00Fh
-    DB  00Fh, 03Ch, 04Eh, 03Eh, 020h, 045h, 058h, 049h, 054h, 020h, 057h, 049h, 054h, 048h, 04Fh, 055h
-    DB  'T UPDATE        '
-    DB  '                '
-    DB  020h, 020h, 020h, 020h, 020h, 020h, 020h, 00Dh, 00Ah, 005h, 04Eh, 0FFh, 000h, 001h, 001h, 000h
-    DB  000h, 000h, 064h, 00Dh, 020h, 018h, 03Ch, 03Ch
+fdc_selftest_chs_table:
+    DB  000h, 001h, 000h             ; [2A62h] Trin 0: track= 0, sector=1, head=0
+    DB  046h, 007h, 001h             ; [2A65h] Trin 1: track=70, sector=7, head=1
+    DB  022h, 003h, 000h             ; [2A68h] Trin 2: track=34, sector=3, head=0
+    DB  04Bh, 006h, 001h             ; [2A6Bh] Trin 3: track=75, sector=6, head=1
+    DB  04Ch, 005h, 000h             ; [2A6Eh] Trin 4: track=76, sector=5, head=0
+    DB  014h, 002h, 001h             ; [2A71h] Trin 5: track=20, sector=2, head=1
+    DB  023h, 004h, 000h             ; [2A74h] Trin 6: track=35, sector=4, head=0
+    DB  000h, 002h, 001h             ; [2A77h] Trin 7: track= 0, sector=2, head=1
+    DB  04Ch, 001h, 001h             ; [2A7Ah] Trin 8: track=76, sector=1, head=1
+    DB  0FFh, 000h, 000h, 000h       ; [2A7Dh] Terminator + 3x 00h
+
+; --- nvram_param_descriptor_table: Systemkonfiguration 13 NVRAM-parametre (DB nv_addr, DB mask, DW val_tbl, DB 12-char) (2A81h - 2B5Eh) ---
+nvram_param_descriptor_table:
+    DB  '            '               ; [2A81h] 12 mellemrum (blank-felt til sletning)
+    DB  00Dh, 00Fh                   ; [2A8Dh] Param  0: NVRAM=0Dh, mask=0Fh
+    DW  val_tbl_baud_rate            ; [2A8Fh] -> 2D01h
+    DB  'BAUD RATE   '               ; [2A91h]
+    DB  00Eh, 0F3h                   ; [2A9Dh] Param  1: NVRAM=0Eh, mask=F3h
+    DW  val_tbl_stop_bits            ; [2A9Fh] -> 2D65h
+    DB  'STOP BITS   '               ; [2AA1h]
+    DB  00Eh, 0FCh                   ; [2AADh] Param  2: NVRAM=0Eh, mask=FCh
+    DW  val_tbl_parity               ; [2AAFh] -> 2DC9h
+    DB  'PARITY      '               ; [2AB1h]
+    DB  011h, 03Fh                   ; [2ABDh] Param  3: NVRAM=11h, mask=3Fh
+    DW  val_tbl_bits_per_char        ; [2ABFh] -> 2E37h
+    DB  'BITS/TEGN   '               ; [2AC1h]
+    DB  019h, 000h                   ; [2ACDh] Param  4: NVRAM=19h, mask=00h
+    DW  val_tbl_default_load         ; [2ACFh] -> 2E69h
+    DB  'DEFAULT LOAD'               ; [2AD1h]
+    DB  033h, 0FCh                   ; [2ADDh] Param  5: NVRAM=33h, mask=FCh
+    DW  val_tbl_isbx_type            ; [2ADFh] -> 2E0Fh
+    DB  'ISBX_TYPE   '               ; [2AE1h]
+    DB  00Dh, 0F0h                   ; [2AEDh] Param  6: NVRAM=0Dh, mask=F0h
+    DW  val_tbl_mode                 ; [2AEFh] -> 2DF1h
+    DB  'MODE        '               ; [2AF1h]
+    DB  01Bh, 000h                   ; [2AFDh] Param  7: NVRAM=1Bh, mask=00h
+    DW  val_tbl_m_disk               ; [2AFFh] -> 2D8Dh
+    DB  'M-DISK      '               ; [2B01h]
+    DB  014h, 000h                   ; [2B0Dh] Param  8: NVRAM=14h, mask=00h
+    DW  val_tbl_disk_stoptid         ; [2B0Fh] -> 2C07h
+    DB  'DISK STOPTID'               ; [2B11h]
+    DB  034h, 000h                   ; [2B1Dh] Param  9: NVRAM=34h, mask=00h
+    DW  val_tbl_system_disk          ; [2B1Fh] -> 2C57h
+    DB  'SYSTEM DISK '               ; [2B21h]
+    DB  016h, 000h                   ; [2B2Dh] Param 10: NVRAM=16h, mask=00h
+    DW  val_tbl_colour               ; [2B2Fh] -> 2B99h
+    DB  'COLOUR      '               ; [2B31h]
+    DB  00Fh, 0FDh                   ; [2B3Dh] Param 11: NVRAM=0Fh, mask=FDh
+    DW  val_tbl_rts                  ; [2B3Fh] -> 2BE9h
+    DB  'RTS         '               ; [2B41h]
+    DB  007h, 000h                   ; [2B4Dh] Param 12: NVRAM=07h, mask=00h
+    DW  val_tbl_no_of_floppy         ; [2B4Fh] -> 2B67h
+    DB  'NO.OF.FLOPPY'               ; [2B51h]
+    DB  0FFh                         ; [2B5Dh] Terminator
+
+; --- nvram_param_value_tables: Vaerdi-opslagstabeller for de 13 NVRAM-systemparametre (2B5Eh - 2E92h) ---
+nvram_param_value_tables:
+    DB  '         '                  ; [2B5Eh] 9 mellemrum (blank-vaerdi for val_tbl_no_of_floppy)
+val_tbl_no_of_floppy:
+    DB  000h, 'CONFIG   '          ; [2B67h]
+    DB  080h, '0 FLOPPY '          ; [2B71h]
+    DB  081h, '1 FLOPPY '          ; [2B7Bh]
+    DB  082h, '2 FLOPPY '          ; [2B85h]
+    DB  0FFh                         ; [2B8Fh] Terminator
+    DB  '         '                  ; [2B90h] 9 mellemrum (blank-vaerdi for val_tbl_colour)
+val_tbl_colour:
+    DB  001h, 'BLUE     '          ; [2B99h]
+    DB  002h, 'GREEN    '          ; [2BA3h]
+    DB  003h, 'CYAN     '          ; [2BADh]
+    DB  004h, 'RED      '          ; [2BB7h]
+    DB  005h, 'MAGENTA  '          ; [2BC1h]
+    DB  006h, 'YELLOW   '          ; [2BCBh]
+    DB  007h, 'WHITE    '          ; [2BD5h]
+    DB  0FFh                         ; [2BDFh] Terminator
+    DB  '         '                  ; [2BE0h] 9 mellemrum (blank-vaerdi for val_tbl_rts)
+val_tbl_rts:
+    DB  000h, 'OFF      '          ; [2BE9h]
+    DB  002h, 'ON       '          ; [2BF3h]
+    DB  0FFh                         ; [2BFDh] Terminator
+    DB  '         '                  ; [2BFEh] 9 mellemrum (blank-vaerdi for val_tbl_disk_stoptid)
+val_tbl_disk_stoptid:
+    DB  005h, '  5 SEC  '          ; [2C07h]
+    DB  00Ah, ' 10 SEC  '          ; [2C11h]
+    DB  014h, ' 20 SEC  '          ; [2C1Bh]
+    DB  01Eh, ' 30 SEC  '          ; [2C25h]
+    DB  028h, ' 40 SEC  '          ; [2C2Fh]
+    DB  032h, ' 50 SEC  '          ; [2C39h]
+    DB  03Ch, ' 60 SEC  '          ; [2C43h]
+    DB  0FFh                         ; [2C4Dh] Terminator
+    DB  '         '                  ; [2C4Eh] 9 mellemrum (blank-vaerdi for val_tbl_system_disk)
+val_tbl_system_disk:
+    DB  000h, 'DISK A   '          ; [2C57h]
+    DB  001h, 'DISK B   '          ; [2C61h]
+    DB  002h, 'DISK C   '          ; [2C6Bh]
+    DB  003h, 'DISK D   '          ; [2C75h]
+    DB  004h, 'DISK E   '          ; [2C7Fh]
+    DB  005h, 'DISK F   '          ; [2C89h]
+    DB  006h, 'DISK G   '          ; [2C93h]
+    DB  007h, 'DISK H   '          ; [2C9Dh]
+    DB  008h, 'DISK I   '          ; [2CA7h]
+    DB  009h, 'DISK J   '          ; [2CB1h]
+    DB  00Ah, 'DISK K   '          ; [2CBBh]
+    DB  00Bh, 'DISK L   '          ; [2CC5h]
+    DB  00Ch, 'DISK M   '          ; [2CCFh]
+    DB  00Dh, 'DISK N   '          ; [2CD9h]
+    DB  00Eh, 'DISK O   '          ; [2CE3h]
+    DB  00Fh, 'DISK P   '          ; [2CEDh]
+    DB  0FFh                         ; [2CF7h] Terminator
+    DB  '         '                  ; [2CF8h] 9 mellemrum (blank-vaerdi for val_tbl_baud_rate)
+val_tbl_baud_rate:
+    DB  010h, '    75BPS'          ; [2D01h]
+    DB  020h, '   110BPS'          ; [2D0Bh]
+    DB  030h, '   150BPS'          ; [2D15h]
+    DB  040h, '   300BPS'          ; [2D1Fh]
+    DB  050h, '   600BPS'          ; [2D29h]
+    DB  060h, '  1200BPS'          ; [2D33h]
+    DB  070h, '  2400BPS'          ; [2D3Dh]
+    DB  080h, '  4800BPS'          ; [2D47h]
+    DB  090h, '  9600BPS'          ; [2D51h]
+    DB  0FFh                         ; [2D5Bh] Terminator
+    DB  '         '                  ; [2D5Ch] 9 mellemrum (blank-vaerdi for val_tbl_stop_bits)
+val_tbl_stop_bits:
+    DB  004h, ' 1       '          ; [2D65h]
+    DB  008h, ' 1 1/2   '          ; [2D6Fh]
+    DB  00Ch, ' 2       '          ; [2D79h]
+    DB  0FFh                         ; [2D83h] Terminator
+    DB  '         '                  ; [2D84h] 9 mellemrum (blank-vaerdi for val_tbl_m_disk)
+val_tbl_m_disk:
+    DB  000h, '0        '          ; [2D8Dh]
+    DB  001h, ' 64KBYTES'          ; [2D97h]
+    DB  002h, '128KBYTES'          ; [2DA1h]
+    DB  003h, '192KBYTES'          ; [2DABh]
+    DB  004h, '256KBYTES'          ; [2DB5h]
+    DB  0FFh                         ; [2DBFh] Terminator
+    DB  '         '                  ; [2DC0h] 9 mellemrum (blank-vaerdi for val_tbl_parity)
+val_tbl_parity:
+    DB  001h, ' ODD     '          ; [2DC9h]
+    DB  003h, ' EVEN    '          ; [2DD3h]
+    DB  000h, ' NO      '          ; [2DDDh]
+    DB  0FFh                         ; [2DE7h] Terminator
+    DB  '         '                  ; [2DE8h] 9 mellemrum (blank-vaerdi for val_tbl_mode)
+val_tbl_mode:
+    DB  000h, 'console5 '          ; [2DF1h]
+    DB  001h, 'PRINTER1 '          ; [2DFBh]
+    DB  0FFh                         ; [2E05h] Terminator
+    DB  '         '                  ; [2E06h] 9 mellemrum (blank-vaerdi for val_tbl_isbx_type)
+val_tbl_isbx_type:
+    DB  000h, 'NO ISBX  '          ; [2E0Fh]
+    DB  001h, 'ISBX 351 '          ; [2E19h]
+    DB  002h, 'ISBX 488 '          ; [2E23h]
+    DB  0FFh                         ; [2E2Dh] Terminator
+    DB  '         '                  ; [2E2Eh] 9 mellemrum (blank-vaerdi for val_tbl_bits_per_char)
+val_tbl_bits_per_char:
+    DB  000h, ' 5       '          ; [2E37h]
+    DB  080h, ' 6       '          ; [2E41h]
+    DB  040h, ' 7       '          ; [2E4Bh]
+    DB  0C0h, ' 8       '          ; [2E55h]
+    DB  0FFh                         ; [2E5Fh] Terminator
+    DB  '         '                  ; [2E60h] 9 mellemrum (blank-vaerdi for val_tbl_default_load)
+val_tbl_default_load:
+    DB  04Eh, ' NET     '          ; [2E69h]
+    DB  041h, ' DRIVE: A'          ; [2E73h]
+    DB  042h, ' DRIVE: B'          ; [2E7Dh]
+    DB  04Dh, ' PROM    '          ; [2E87h]
+    DB  0FFh                         ; [2E91h] Terminator
+
+; --- str_sys_config_menu_header: Systemkonfigurationsmenu hoved- og hjaelpetekst (2E92h - 2F3Fh) ---
+str_sys_config_menu_header:
+    DB  0Dh , 0Ah                    ; [2E92h]
+    DB  'CONFIGURATION OF SYSTEM PARAMETERS:' , 0Dh , 0Ah  ; [2E94h]
+    DB  0Dh , 0Ah                    ; [2EB9h]
+    DB  '< ' , 092h , ' >,< ' , 093h , ' >:SHIFT PARAMETER TYPE' , 00Dh , 00Ah  ; [2EBBh]
+    DB  '< ' , 090h , ' >,< ' , 091h , ' >:SHIFT PARAMETER VALUE' , 00Dh , 00Ah  ; [2EDDh]
+    DB  '<Y>:EXIT WITH    UPDATE' , 00Dh , 00Ah  ; [2F00h]
+    DB  '<N>:EXIT WITHOUT UPDATE' , 00Dh , 00Ah  ; [2F19h]
+    DB  00Dh , 00Ah  ; [2F32h]
+    DB  0FFh                         ; [2F34h] end-marker
+str_sys_config_undefined:
+    DB  'UNDEFINED' , 000h            ; [2F35h] NUL-termineret streng
+
+; --- kdef_sys_config_table: KDEF.SYS filnavn, statusbesked og 9x3-byte NVRAM-noegletabel (2F3Fh - 2F8Dh) ---
+kdef_sys_config_table:
+str_kdef_sys_filename:
+    DB  'KDEF    SYS'                ; [2F3Fh] CP/M FCB filnavn (11 bytes)
+str_reading_kdef_sys:
+    DB  'READING CONFIGURATION FILE = KDEF.SYS' , 0Dh , 0Ah  ; [2F4Ah]
+kdef_sys_key_map:
+    DB  'B' , 00Dh , 00Fh             ; [2F71h] Noegle 'B' -> NVRAM 0Dh (mask 0Fh: BAUD RATE)
+    DB  'S' , 00Eh , 0F3h             ; [2F74h] Noegle 'S' -> NVRAM 0Eh (mask F3h: STOP BITS)
+    DB  'P' , 00Eh , 0FCh             ; [2F77h] Noegle 'P' -> NVRAM 0Eh (mask FCh: PARITY)
+    DB  'F' , 014h , 000h             ; [2F7Ah] Noegle 'F' -> NVRAM 14h (mask 00h: DISK STOPTID / FLOPPY)
+    DB  'M' , 01Bh , 000h             ; [2F7Dh] Noegle 'M' -> NVRAM 1Bh (mask 00h: M-DISK)
+    DB  'I' , 033h , 0FCh             ; [2F80h] Noegle 'I' -> NVRAM 33h (mask FCh: ISBX_TYPE)
+    DB  'D' , 011h , 03Fh             ; [2F83h] Noegle 'D' -> NVRAM 11h (mask 3Fh: BITS/TEGN (DATA BITS))
+    DB  'C' , 016h , 000h             ; [2F86h] Noegle 'C' -> NVRAM 16h (mask 00h: COLOUR)
+    DB  'R' , 00Fh , 0FDh             ; [2F89h] Noegle 'R' -> NVRAM 0Fh (mask FDh: RTS)
+    DB  0FFh                         ; [2F8Ch] Terminator
+
+; --- rtc_config_menu_table: RTC ur/dato-konfigurationsmenu (8 x 60-byte poster + min/max-graenser, ref FB84:3EC2h) (2F8Dh - 317Ah) ---
+rtc_config_menu_table:
+    DB  000h, 000h                   ; [2F8Dh] Post 0: header (00h, 00h)
+    DB  '<1> YEAR                        '  ; [2F8Fh]
+    DB  '                      ' , 0Dh , 0Ah  ; [2FAFh]
+    DB  000h, '1'                    ; [2FC7h] type=00h, tast='1'
+    DB  001h, 000h                   ; [2FC9h] Post 1: header (01h, 00h)
+    DB  '<2> MONTH                       '  ; [2FCBh]
+    DB  '                      ' , 0Dh , 0Ah  ; [2FEBh]
+    DB  000h, '2'                    ; [3003h] type=00h, tast='2'
+    DB  002h, 000h                   ; [3005h] Post 2: header (02h, 00h)
+    DB  '<3> DAY                         '  ; [3007h]
+    DB  '                      ' , 0Dh , 0Ah  ; [3027h]
+    DB  000h, '3'                    ; [303Fh] type=00h, tast='3'
+    DB  003h, 000h                   ; [3041h] Post 3: header (03h, 00h)
+    DB  '<4> HOUR                        '  ; [3043h]
+    DB  '                      ' , 0Dh , 0Ah  ; [3063h]
+    DB  000h, '4'                    ; [307Bh] type=00h, tast='4'
+    DB  004h, 000h                   ; [307Dh] Post 4: header (04h, 00h)
+    DB  '<5> MINUT                       '  ; [307Fh]
+    DB  '                      ' , 0Dh , 0Ah  ; [309Fh]
+    DB  000h, '5'                    ; [30B7h] type=00h, tast='5'
+    DB  005h, 000h                   ; [30B9h] Post 5: header (05h, 00h)
+    DB  '<6> SECOND                      '  ; [30BBh]
+    DB  '                      ' , 0Dh , 0Ah  ; [30DBh]
+    DB  000h, '6'                    ; [30F3h] type=00h, tast='6'
+    DB  00Fh, 00Fh                   ; [30F5h] Post 6: header (0Fh, 0Fh)
+    DB  '<Y> UPDATE CLOCK/DATE WITH NEW P'  ; [30F7h]
+    DB  'ARAMETERS AND EXIT    ' , 0Dh , 0Ah  ; [3117h]
+    DB  005h, 'Y'                    ; [312Fh] type=05h, tast='Y'
+    DB  00Fh, 00Fh                   ; [3131h] Post 7: header (0Fh, 0Fh)
+    DB  '<N> EXIT WITHOUT UPDATE         '  ; [3133h]
+    DB  '                      ' , 0Dh , 0Ah  ; [3153h]
+    DB  005h, 'N'                    ; [316Bh] type=05h, tast='N'
+    DB  0FFh                         ; [316Dh] Menu-terminator
+rtc_field_min_values:
+    DB  000h, 001h, 001h, 000h, 000h, 000h ; [316Eh] Min-vaerdier (aar=0, md=1, dag=1, time=0, min=0, sek=0)
+rtc_field_max_limits:
+    DB  064h, 00Dh, 020h, 018h, 03Ch, 03Ch ; [3174h] Max+1-graenser (aar<100, md<13, dag<32, time<24, min<60, sek<60)
 
 ; --- str_bootloader_banner: Banner + bootloader-fejlmeddelelser (PICCOLINE BOOTLOADER + NON EXISTING MEDIUM + INSERT DISKETTE + ...) (317Ah - 31F7h) ---
 str_bootloader_banner:
