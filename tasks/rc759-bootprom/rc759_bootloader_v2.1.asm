@@ -7741,9 +7741,9 @@ config_system_parameters:
 ; boot_from_rom_disk (ROM: 602Eh, FB84:27EEh)
 ; ----------------------------------------------------------------------------
 boot_from_rom_disk:
-    CALL    sub_2813                                         ; [27EE: E8 22 00]
+    CALL    rom_disk_validate_header                                         ; [27EE: E8 22 00]
     JC      loc_2812                                         ; [27F1: 72 1F]
-    CALL    sub_2876                                         ; [27F3: E8 80 00]
+    CALL    rom_disk_copy_image                                         ; [27F3: E8 80 00]
     MOV     AL, 41                                           ; [27F6: B0 41]
     MOV     [ES:var_boot_drive_preselect], AL ; Boot drive preselection buffer ('A', 'B', etc.) ; [27F8: 26 A2 67 00]
     MOV     BYTE [var_boot_status], FF                       ; [27FC: C6 06 14 00 FF]
@@ -7757,7 +7757,11 @@ boot_from_rom_disk:
 loc_2812:
     RETN                                                     ; [2812: C3]
 
-sub_2813:
+; ----------------------------------------------------------------------------
+; rom_disk_validate_header (ROM: 6053h, FB84:2813h)
+; Validerer ROM-disk header ved 4000:0800h (signaturbyte 01h) og udtraekker parametre
+; ----------------------------------------------------------------------------
+rom_disk_validate_header:
     PUSH    DS                                               ; [2813: 1E]
     PUSH    ES                                               ; [2814: 06]
     MOV     AX, LAN_BUFFER_SEGMENT                           ; [2815: B8 00 36]
@@ -7806,7 +7810,11 @@ loc_2872:
     STC                                                      ; [2874: F9]
     RETN                                                     ; [2875: C3]
 
-sub_2876:
+; ----------------------------------------------------------------------------
+; rom_disk_copy_image (ROM: 60B6h, FB84:2876h)
+; Kopierer OS-billede fra ROM-disk ved 4000:0800h til destinationssegment i RAM
+; ----------------------------------------------------------------------------
+rom_disk_copy_image:
     PUSH    DS                                               ; [2876: 1E]
     PUSH    ES                                               ; [2877: 06]
     MOV     BX, 0033                                         ; [2878: BB 33 00]
@@ -7863,7 +7871,11 @@ loc_28db:
     MOV     BYTE [var_lan_rx_ready_flag], 01                 ; [28DB: C6 06 9F 4B 01]
     JMPN    loc_3584                                         ; [28E0: E9 A1 0C]
 
-sub_28e3:
+; ----------------------------------------------------------------------------
+; lan_set_tx_dest_mac (ROM: 6123h, FB84:28E3h)
+; Kopierer 6-byte destinations MAC-adresse (3 ord fra [SI]) til TX-header ved 3600:00F8h
+; ----------------------------------------------------------------------------
+lan_set_tx_dest_mac:
     PUSHA                                                    ; [28E3: 60]
     MOV     AX, LAN_BUFFER_SEGMENT                           ; [28E4: B8 00 36]
     MOV     ES, AX                                           ; [28E7: 8E C0]
@@ -7873,15 +7885,23 @@ sub_28e3:
     POPA                                                     ; [28F1: 61]
     RETN                                                     ; [28F2: C3]
 
-sub_28f3:
+; ----------------------------------------------------------------------------
+; lan_scb_exec_cmd (ROM: 6133h, FB84:28F3h)
+; Venter til 82586 SCB Command=0, skriver AX til SCB Command og sender CA-puls (port 0100h)
+; ----------------------------------------------------------------------------
+lan_scb_exec_cmd:
     CMP     WORD [var_lan_scb_cmd_w], +00                ; [28F3: 83 3E E2 00 00]
-    JNZ     sub_28f3                                         ; [28F8: 75 F9]
+    JNZ     lan_scb_exec_cmd                                         ; [28F8: 75 F9]
     MOV     [var_lan_scb_cmd_w], AX                      ; [28FA: A3 E2 00]
     MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [28FD: BA 00 01]
     IN      AL, DX                                           ; [2900: EC]
     RETN                                                     ; [2901: C3]
 
-sub_2902:
+; ----------------------------------------------------------------------------
+; lan_tx_send_frame (ROM: 6142h, FB84:2902h)
+; Sender Ethernet-ramme med laengde CX (min 46 bytes) via 82586 TX Command Block og venter paa TX-IRQ
+; ----------------------------------------------------------------------------
+lan_tx_send_frame:
     XCHG    CH, CL                                           ; [2902: 86 CD]
     MOV     WORD [var_lan_cb_status_w], CX               ; [2904: 89 0E FE 00]
     XCHG    CH, CL                                           ; [2908: 86 CD]
@@ -7893,8 +7913,8 @@ loc_2912:
     MOV     WORD [var_lan_cb_cmd_w], CX                  ; [2916: 89 0E 00 01]
     MOV     WORD [var_lan_iscp_scb_off], 8004         ; [291A: C7 06 F2 00 04 80]
     MOV     AX, 0100                                         ; [2920: B8 00 01]
-    CALL    sub_28f3                                         ; [2923: E8 CD FF]
-    CALL    sub_2eda                                         ; [2926: E8 B1 05]
+    CALL    lan_scb_exec_cmd                                         ; [2923: E8 CD FF]
+    CALL    lan_wait_tx_complete                                         ; [2926: E8 B1 05]
     OR      AL, AL                                           ; [2929: 0A C0]
     JNZ     loc_2934                                         ; [292B: 75 07]
     MOV     WORD [var_lan_iscp_busy], 0000             ; [292D: C7 06 F0 00 00 00]
@@ -7908,18 +7928,22 @@ loc_2934:
 ; Selftest sub-handler funktionstabel for CALL [CS:BX+2935] (FB84:299D)
 ; ----------------------------------------------------------------------------
 diag_test_handler_vector_table:
-    DW  sub_29fc                     ; [2935h] Handler 0 (29FCh)
-    DW  sub_29fd                     ; [2937h] Handler 1 (29FDh)
-    DW  sub_29fc                     ; [2939h] Handler 2 (29FCh)
-    DW  sub_2a96                     ; [293Bh] Handler 3 (2A96h)
-    DW  sub_2a73                     ; [293Dh] Handler 4 (2A73h)
-sub_293f:
+    DW  lan_llc_handler_nop                     ; [2935h] Handler 0 (29FCh)
+    DW  lan_llc_handle_connect_ack                     ; [2937h] Handler 1 (29FDh)
+    DW  lan_llc_handler_nop                     ; [2939h] Handler 2 (29FCh)
+    DW  lan_llc_handle_data_frame                     ; [293Bh] Handler 3 (2A96h)
+    DW  lan_llc_handle_ack                     ; [293Dh] Handler 4 (2A73h)
+; ----------------------------------------------------------------------------
+; lan_rx_poll_and_dispatch (ROM: 617Fh, FB84:293Fh)
+; Poller 82586 modtagering med timeout og dispatcher LLC-rammer via diag_test_handler_vector_table
+; ----------------------------------------------------------------------------
+lan_rx_poll_and_dispatch:
     MOV     BYTE [var_lan_rx_status], FF                     ; [293F: C6 06 2D 4B FF]
 loc_2944:
-    CALL    sub_2c2f                                         ; [2944: E8 E8 02]
+    CALL    lan_rx_restart_if_idle                                         ; [2944: E8 E8 02]
     OR      AL, AL                                           ; [2947: 0A C0]
     JNZ     loc_2952                                         ; [2949: 75 07]
-    CALL    sub_2c86                                         ; [294B: E8 38 03]
+    CALL    lan_rx_count_ready_frames                                         ; [294B: E8 38 03]
     OR      CX, CX                                           ; [294E: 0B C9]
     JNZ     loc_2967                                         ; [2950: 75 15]
 loc_2952:
@@ -7978,7 +8002,11 @@ loc_29af:
     XOR     AL, AL                                           ; [29C1: 32 C0]
     RETN                                                     ; [29C3: C3]
 
-sub_29c4:
+; ----------------------------------------------------------------------------
+; lan_save_server_mac (ROM: 6204h, FB84:29C4h)
+; Gemmer 6-byte boot-server MAC-adresse fra modtaget ramme ([BX+0Eh]) til 3600:4B4Ah
+; ----------------------------------------------------------------------------
+lan_save_server_mac:
     PUSH    ES                                               ; [29C4: 06]
     PUSHA                                                    ; [29C5: 60]
     MOV     AX, LAN_BUFFER_SEGMENT                           ; [29C6: B8 00 36]
@@ -7992,7 +8020,11 @@ sub_29c4:
     POP     ES                                               ; [29D9: 07]
     RETN                                                     ; [29DA: C3]
 
-sub_29db:
+; ----------------------------------------------------------------------------
+; lan_compare_server_mac (ROM: 621Bh, FB84:29DBh)
+; Sammenligner 6-byte afsender-MAC i modtaget ramme ([BX+0Eh]) mod gemt server-MAC ved 3600:4B4Ah
+; ----------------------------------------------------------------------------
+lan_compare_server_mac:
     PUSH    DI                                               ; [29DB: 57]
     PUSH    SI                                               ; [29DC: 56]
     MOV     SI, 4B4A                                         ; [29DD: BE 4A 4B]
@@ -8017,10 +8049,18 @@ loc_29f7:
     POP     DI                                               ; [29FA: 5F]
     RETN                                                     ; [29FB: C3]
 
-sub_29fc:
+; ----------------------------------------------------------------------------
+; lan_llc_handler_nop (ROM: 623Ch, FB84:29FCh)
+; Tom LLC-rammehandler (RETN) for pakketype 0 og 2
+; ----------------------------------------------------------------------------
+lan_llc_handler_nop:
     RETN                                                     ; [29FC: C3]
 
-sub_29fd:
+; ----------------------------------------------------------------------------
+; lan_llc_handle_connect_ack (ROM: 623Dh, FB84:29FDh)
+; Behandler boot-server svar/forbindelsesramme, gemmer server-MAC og sender LLC-bekraeftelse
+; ----------------------------------------------------------------------------
+lan_llc_handle_connect_ack:
     MOV     AL, [var_lan_buffer_offset]                      ; [29FD: A0 36 4B]
     CMP     BYTE [ES:DI+08], AL                              ; [2A00: 26 38 45 08]
     JNZ     loc_2a55                                         ; [2A04: 75 4F]
@@ -8047,10 +8087,10 @@ sub_29fd:
     MOV     [var_lan_ack_expected], AL                       ; [2A35: A2 42 4B]
     MOV     BP, SP                                           ; [2A38: 8B EC]
     MOV     BX, WORD [BP+02]                                 ; [2A3A: 8B 5E 02]
-    CALL    sub_29c4                                         ; [2A3D: E8 84 FF]
+    CALL    lan_save_server_mac                                         ; [2A3D: E8 84 FF]
     MOV     BYTE [var_lan_tx_packets], 00                    ; [2A40: C6 06 45 4B 00]
     MOV     BYTE [var_lan_sequence_num], 00                  ; [2A45: C6 06 44 4B 00]
-    CALL    sub_2ff3                                         ; [2A4A: E8 A6 05]
+    CALL    lan_send_llc_connect_ack                                         ; [2A4A: E8 A6 05]
     XOR     AL, AL                                           ; [2A4D: 32 C0]
     MOV     BYTE [var_lan_rx_status], 00                     ; [2A4F: C6 06 2D 4B 00]
     RETN                                                     ; [2A54: C3]
@@ -8071,10 +8111,14 @@ loc_2a61:
     MOV     AL, 02                                           ; [2A70: B0 02]
     RETN                                                     ; [2A72: C3]
 
-sub_2a73:
+; ----------------------------------------------------------------------------
+; lan_llc_handle_ack (ROM: 62B3h, FB84:2A73h)
+; Validerer server-MAC og sekvensnummer i modtaget LLC ACK-ramme
+; ----------------------------------------------------------------------------
+lan_llc_handle_ack:
     MOV     BP, SP                                           ; [2A73: 8B EC]
     MOV     BX, WORD [BP+02]                                 ; [2A75: 8B 5E 02]
-    CALL    sub_29db                                         ; [2A78: E8 60 FF]
+    CALL    lan_compare_server_mac                                         ; [2A78: E8 60 FF]
     OR      AL, AL                                           ; [2A7B: 0A C0]
     JNZ     loc_2a8d                                         ; [2A7D: 75 0E]
     MOV     AL, [var_lan_sequence_num]                       ; [2A7F: A0 44 4B]
@@ -8091,10 +8135,14 @@ loc_2a90:
     MOV     BYTE [var_lan_rx_status], 00                     ; [2A90: C6 06 2D 4B 00]
     RETN                                                     ; [2A95: C3]
 
-sub_2a96:
+; ----------------------------------------------------------------------------
+; lan_llc_handle_data_frame (ROM: 62D6h, FB84:2A96h)
+; Validerer server-MAC og LLC-header (08/08/03) i dataramme, gemmer ES:DI og sender ACK
+; ----------------------------------------------------------------------------
+lan_llc_handle_data_frame:
     MOV     BP, SP                                           ; [2A96: 8B EC]
     MOV     BX, WORD [BP+02]                                 ; [2A98: 8B 5E 02]
-    CALL    sub_29db                                         ; [2A9B: E8 3D FF]
+    CALL    lan_compare_server_mac                                         ; [2A9B: E8 3D FF]
     OR      AL, AL                                           ; [2A9E: 0A C0]
     JNZ     loc_2afc                                         ; [2AA0: 75 5A]
     CMP     BYTE [ES:DI+01], 08                              ; [2AA2: 26 80 7D 01 08]
@@ -8120,7 +8168,7 @@ loc_2ace:
     MOV     WORD [var_lan_gateway_id], DI                    ; [2AE7: 89 3E 27 4B]
     PUSH    ES                                               ; [2AEB: 06]
     PUSH    DI                                               ; [2AEC: 57]
-    CALL    sub_3029                                         ; [2AED: E8 39 05]
+    CALL    lan_send_llc_data_ack                                         ; [2AED: E8 39 05]
     POP     DI                                               ; [2AF0: 5F]
     POP     ES                                               ; [2AF1: 07]
     XOR     AL, AL                                           ; [2AF2: 32 C0]
@@ -8129,14 +8177,18 @@ loc_2ace:
 loc_2af5:
     PUSH    ES                                               ; [2AF5: 06]
     PUSH    DI                                               ; [2AF6: 57]
-    CALL    sub_3029                                         ; [2AF7: E8 2F 05]
+    CALL    lan_send_llc_data_ack                                         ; [2AF7: E8 2F 05]
     POP     DI                                               ; [2AFA: 5F]
     POP     ES                                               ; [2AFB: 07]
 loc_2afc:
     MOV     AL, 01                                           ; [2AFC: B0 01]
     RETN                                                     ; [2AFE: C3]
 
-sub_2aff:
+; ----------------------------------------------------------------------------
+; lan_init_82586_tx_cb (ROM: 633Fh, FB84:2AFFh)
+; Initialiserer 82586 ISCP, Command Block og CONFIGURE/IA/MC-deskriptorer i segment 3600h
+; ----------------------------------------------------------------------------
+lan_init_82586_tx_cb:
     MOV     WORD [var_lan_iscp_busy], 0000             ; [2AFF: C7 06 F0 00 00 00]
     MOV     WORD [var_lan_iscp_scb_off], 0000         ; [2B05: C7 06 F2 00 00 00]
     MOV     WORD [var_lan_iscp_base_lo], 0000                ; [2B0B: C7 06 F4 00 00 00]
@@ -8177,7 +8229,11 @@ sub_2aff:
     MOV     WORD [var_lan_scb_aln_errs], 0000            ; [2BB0: C7 06 EA 00 00 00]
     MOV     WORD [var_lan_scb_rsc_errs], 0000              ; [2BB6: C7 06 EC 00 00 00]
     MOV     WORD [var_lan_scb_ovrn_errs], 0000             ; [2BBC: C7 06 EE 00 00 00]
-sub_2bc2:
+; ----------------------------------------------------------------------------
+; lan_init_rx_ring_16 (ROM: 6402h, FB84:2BC2h)
+; Opbygger ringbuffer med 16 Receive Frame Descriptors (056Ah) og 16 RBDs (06CAh)
+; ----------------------------------------------------------------------------
+lan_init_rx_ring_16:
     MOV     CX, 0010                                         ; [2BC2: B9 10 00]
     MOV     BX, 0000                                         ; [2BC5: BB 00 00]
     MOV     DI, 056A                                         ; [2BC8: BF 6A 05]
@@ -8214,7 +8270,11 @@ loc_2c09:
     MOV     WORD [DI+08], AX                                 ; [2C2B: 89 45 08]
     RETN                                                     ; [2C2E: C3]
 
-sub_2c2f:
+; ----------------------------------------------------------------------------
+; lan_rx_restart_if_idle (ROM: 646Fh, FB84:2C2Fh)
+; Genopbygger og starter 82586 Receive Unit hvis RU er stoppet uden ventende rammer
+; ----------------------------------------------------------------------------
+lan_rx_restart_if_idle:
     CMP     BYTE [var_lan_server_id], 00                     ; [2C2F: 80 3E 20 4B 00]
     JZ      loc_2c82                                         ; [2C34: 74 4C]
     CMP     WORD [var_lan_station_id], +00                   ; [2C36: 83 3E 1E 4B 00]
@@ -8223,13 +8283,13 @@ sub_2c2f:
     CLI                                                      ; [2C3E: FA]
     MOV     WORD [var_lan_scb_status_w], 0000               ; [2C3F: C7 06 E0 00 00 00]
     MOV     WORD [var_lan_scb_cmd_w], 0000               ; [2C45: C7 06 E2 00 00 00]
-    CALL    sub_2bc2                                         ; [2C4B: E8 74 FF]
+    CALL    lan_init_rx_ring_16                                         ; [2C4B: E8 74 FF]
     MOV     BX, 076A                                         ; [2C4E: BB 6A 07]
     MOV     CX, 0010                                         ; [2C51: B9 10 00]
     MOV     DI, 06CA                                         ; [2C54: BF CA 06]
 loc_2c57:
     PUSH    CX                                               ; [2C57: 51]
-    CALL    sub_2de8                                         ; [2C58: E8 8D 01]
+    CALL    lan_seg_off_to_24bit                                         ; [2C58: E8 8D 01]
     POP     CX                                               ; [2C5B: 59]
     ADD     DI, +0A                                          ; [2C5C: 83 C7 0A]
     ADD     BX, 0438                                         ; [2C5F: 81 C3 38 04]
@@ -8241,12 +8301,16 @@ loc_2c57:
     MOV     BYTE [var_lan_server_id], 00                     ; [2C76: C6 06 20 4B 00]
     POPF                                                     ; [2C7B: 9D]
     MOV     AX, 0010                                         ; [2C7C: B8 10 00]
-    CALL    sub_28f3                                         ; [2C7F: E8 71 FC]
+    CALL    lan_scb_exec_cmd                                         ; [2C7F: E8 71 FC]
 loc_2c82:
-    CALL    sub_2efd                                         ; [2C82: E8 78 02]
+    CALL    lan_wait_rx_ready                                         ; [2C82: E8 78 02]
     RETN                                                     ; [2C85: C3]
 
-sub_2c86:
+; ----------------------------------------------------------------------------
+; lan_rx_count_ready_frames (ROM: 64C6h, FB84:2C86h)
+; Taeller faerdige modtagne rammer i RFD-ringen (bit 15 C-flag sat)
+; ----------------------------------------------------------------------------
+lan_rx_count_ready_frames:
     PUSHF                                                    ; [2C86: 9C]
     CLI                                                      ; [2C87: FA]
     XOR     CX, CX                                           ; [2C88: 33 C9]
@@ -8269,16 +8333,20 @@ loc_2cae:
     POPF                                                     ; [2CB2: 9D]
     RETN                                                     ; [2CB3: C3]
 
-sub_2cb4:
+; ----------------------------------------------------------------------------
+; lan_setup_82586_full (ROM: 64F4h, FB84:2CB4h)
+; Opsaetter 82586 TX/RX 24-bit bufferadresser, ISCP/SCB, IA-adresse og starter 82586
+; ----------------------------------------------------------------------------
+lan_setup_82586_full:
     MOV     BX, 0108                                         ; [2CB4: BB 08 01]
     MOV     DI, 0100                                         ; [2CB7: BF 00 01]
-    CALL    sub_2de8                                         ; [2CBA: E8 2B 01]
+    CALL    lan_seg_off_to_24bit                                         ; [2CBA: E8 2B 01]
     MOV     BX, 076A                                         ; [2CBD: BB 6A 07]
     MOV     CX, 0010                                         ; [2CC0: B9 10 00]
     MOV     DI, 06CA                                         ; [2CC3: BF CA 06]
 loc_2cc6:
     PUSH    CX                                               ; [2CC6: 51]
-    CALL    sub_2de8                                         ; [2CC7: E8 1E 01]
+    CALL    lan_seg_off_to_24bit                                         ; [2CC7: E8 1E 01]
     POP     CX                                               ; [2CCA: 59]
     ADD     DI, +0A                                          ; [2CCB: 83 C7 0A]
     ADD     BX, 0438                                         ; [2CCE: 81 C3 38 04]
@@ -8353,15 +8421,15 @@ loc_2cc6:
     MOV     ES, AX                                           ; [2D7F: 8E C0]
     MOV     DX, io_lan_ca_pulse          ; Intel 82586 Ethernet Channel Attention / Trigger pulse ; [2D81: BA 00 01]
     IN      AL, DX                                           ; [2D84: EC]
-    CALL    sub_2eda                                         ; [2D85: E8 52 01]
+    CALL    lan_wait_tx_complete                                         ; [2D85: E8 52 01]
     MOV     WORD [var_lan_scb_status_w], 0000               ; [2D88: C7 06 E0 00 00 00]
     MOV     AX, DS                                           ; [2D8E: 8C D8]
     MOV     ES, AX                                           ; [2D90: 8E C0]
     MOV     DI, 4AFA                                         ; [2D92: BF FA 4A]
-    CALL    sub_2e05                                         ; [2D95: E8 6D 00]
+    CALL    lan_compute_mac_from_nvram                                         ; [2D95: E8 6D 00]
     MOV     AX, 0100                                         ; [2D98: B8 00 01]
-    CALL    sub_28f3                                         ; [2D9B: E8 55 FB]
-    CALL    sub_2eda                                         ; [2D9E: E8 39 01]
+    CALL    lan_scb_exec_cmd                                         ; [2D9B: E8 55 FB]
+    CALL    lan_wait_tx_complete                                         ; [2D9E: E8 39 01]
     MOV     SI, 4AEA                                         ; [2DA1: BE EA 4A]
     CMP     WORD [SI], A000                                  ; [2DA4: 81 3C 00 A0]
     JZ      loc_2dad                                         ; [2DA8: 74 03]
@@ -8398,7 +8466,11 @@ loc_2dd6:
     MOV     AL, 01                                           ; [2DE5: B0 01]
     RETN                                                     ; [2DE7: C3]
 
-sub_2de8:
+; ----------------------------------------------------------------------------
+; lan_seg_off_to_24bit (ROM: 6628h, FB84:2DE8h)
+; Konverterer DS:BX til 24-bit fysisk 82586-adresse og gemmer i [DI+04h..+07h]
+; ----------------------------------------------------------------------------
+lan_seg_off_to_24bit:
     MOV     AX, DS                                           ; [2DE8: 8C D8]
     MOV     CL, 04                                           ; [2DEA: B1 04]
     ROL     AX, CL                                           ; [2DEC: D3 C0]
@@ -8413,7 +8485,11 @@ sub_2de8:
     MOV     WORD [DI+06], CX                                 ; [2E01: 89 4D 06]
     RETN                                                     ; [2E04: C3]
 
-sub_2e05:
+; ----------------------------------------------------------------------------
+; lan_compute_mac_from_nvram (ROM: 6645h, FB84:2E05h)
+; Beregner 6-byte lokal Ethernet MAC-adresse ud fra NVRAM-vaerdier i 4B2Eh og 4B97h
+; ----------------------------------------------------------------------------
+lan_compute_mac_from_nvram:
     MOV     SI, 4B2E                                         ; [2E05: BE 2E 4B]
     MOV     AX, WORD [SI+04]                                 ; [2E08: 8B 44 04]
     MOV     DX, WORD [SI]                                    ; [2E0B: 8B 14]
@@ -8510,7 +8586,11 @@ loc_2ec8:
     POPA                                                     ; [2ED8: 61]
     IRET                                                     ; [2ED9: CF]
 
-sub_2eda:
+; ----------------------------------------------------------------------------
+; lan_wait_tx_complete (ROM: 671Ah, FB84:2EDAh)
+; Poller med timeout til isr_lan_tx_done saetter TX-faerdig flag (var_lan_frame_error_count=1)
+; ----------------------------------------------------------------------------
+lan_wait_tx_complete:
     MOV     WORD [var_lan_retry_limit], 0FFF                 ; [2EDA: C7 06 29 4B FF 0F]
 loc_2ee0:
     CLI                                                      ; [2EE0: FA]
@@ -8531,7 +8611,11 @@ loc_2efa:
     MOV     AL, 01                                           ; [2EFA: B0 01]
     RETN                                                     ; [2EFC: C3]
 
-sub_2efd:
+; ----------------------------------------------------------------------------
+; lan_wait_rx_ready (ROM: 673Dh, FB84:2EFDh)
+; Poller med timeout til mindst een modtaget ramme er klar (var_lan_activity_flag >= 1)
+; ----------------------------------------------------------------------------
+lan_wait_rx_ready:
     MOV     WORD [var_lan_retry_limit], 0FFF                 ; [2EFD: C7 06 29 4B FF 0F]
 loc_2f03:
     CLI                                                      ; [2F03: FA]
@@ -8551,7 +8635,11 @@ loc_2f18:
     MOV     AL, 01                                           ; [2F18: B0 01]
     RETN                                                     ; [2F1A: C3]
 
-sub_2f1b:
+; ----------------------------------------------------------------------------
+; lan_load_nvram_params (ROM: 675Bh, FB84:2F1Bh)
+; Indlaeser netvaerksparametre (station/server/MAC-felter) fra NVRAM til 3600:4Bxx
+; ----------------------------------------------------------------------------
+lan_load_nvram_params:
     XOR     AH, AH                                           ; [2F1B: 32 E4]
     MOV     AL, 1D                                           ; [2F1D: B0 1D]
     CALL    nvram_read_byte_al                               ; [2F1F: E8 98 0C]
@@ -8615,7 +8703,11 @@ loc_2f80:
 loc_2f90:
     RETN                                                     ; [2F90: C3]
 
-sub_2f91:
+; ----------------------------------------------------------------------------
+; lan_send_broadcast_hello (ROM: 67D1h, FB84:2F91h)
+; Sender IEEE 802.2 LLC (08/08/03) broadcast-forespoergsel paa netvaerket
+; ----------------------------------------------------------------------------
+lan_send_broadcast_hello:
     MOV     SI, 053C                                         ; [2F91: BE 3C 05]
     MOV     AL, [var_lan_rx_packets]                         ; [2F94: A0 46 4B]
     CMP     AL, FE                                           ; [2F97: 3C FE]
@@ -8635,7 +8727,7 @@ loc_2f9f:
     MOV     BYTE [SI+08], AL                                 ; [2FC1: 88 44 08]
     MOV     BX, 053C                                         ; [2FC4: BB 3C 05]
     MOV     DI, 0100                                         ; [2FC7: BF 00 01]
-    CALL    sub_2de8                                         ; [2FCA: E8 1B FE]
+    CALL    lan_seg_off_to_24bit                                         ; [2FCA: E8 1B FE]
     CMP     BYTE [var_lan_local_port], FF                    ; [2FCD: 80 3E 9D 4B FF]
     JZ      loc_2fd9                                         ; [2FD2: 74 05]
     MOV     SI, 4B83                                         ; [2FD4: BE 83 4B]
@@ -8651,10 +8743,14 @@ loc_2fdc:
     REP MOVSW                                                ; [2FE4: F3 A5]
     MOV     WORD [var_lan_cb_cmd_w], 802E                ; [2FE6: C7 06 00 01 2E 80]
     MOV     CX, 002E                                         ; [2FEC: B9 2E 00]
-    CALL    sub_2902                                         ; [2FEF: E8 10 F9]
+    CALL    lan_tx_send_frame                                         ; [2FEF: E8 10 F9]
     RETN                                                     ; [2FF2: C3]
 
-sub_2ff3:
+; ----------------------------------------------------------------------------
+; lan_send_llc_connect_ack (ROM: 6833h, FB84:2FF3h)
+; Sender LLC type 02h bekraeftelsesramme til boot-serverens MAC-adresse
+; ----------------------------------------------------------------------------
+lan_send_llc_connect_ack:
     MOV     SI, 0108                                         ; [2FF3: BE 08 01]
     MOV     BYTE [SI], 08                                    ; [2FF6: C6 04 08]
     MOV     BYTE [SI+01], 08                                 ; [2FF9: C6 44 01 08]
@@ -8667,14 +8763,18 @@ sub_2ff3:
     MOV     BYTE [SI+05], AL                                 ; [3010: 88 44 05]
     MOV     BX, 0108                                         ; [3013: BB 08 01]
     MOV     DI, 0100                                         ; [3016: BF 00 01]
-    CALL    sub_2de8                                         ; [3019: E8 CC FD]
+    CALL    lan_seg_off_to_24bit                                         ; [3019: E8 CC FD]
     MOV     SI, 4B4A                                         ; [301C: BE 4A 4B]
-    CALL    sub_28e3                                         ; [301F: E8 C1 F8]
+    CALL    lan_set_tx_dest_mac                                         ; [301F: E8 C1 F8]
     MOV     CX, 0006                                         ; [3022: B9 06 00]
-    CALL    sub_2902                                         ; [3025: E8 DA F8]
+    CALL    lan_tx_send_frame                                         ; [3025: E8 DA F8]
     RETN                                                     ; [3028: C3]
 
-sub_3029:
+; ----------------------------------------------------------------------------
+; lan_send_llc_data_ack (ROM: 6869h, FB84:3029h)
+; Sender LLC type 04h ACK-ramme med modtaget sekvensnummer til boot-serveren
+; ----------------------------------------------------------------------------
+lan_send_llc_data_ack:
     MOV     SI, 0108                                         ; [3029: BE 08 01]
     MOV     BYTE [SI], 08                                    ; [302C: C6 04 08]
     MOV     BYTE [SI+01], 08                                 ; [302F: C6 44 01 08]
@@ -8687,16 +8787,20 @@ sub_3029:
     MOV     BYTE [SI+05], AL                                 ; [3046: 88 44 05]
     MOV     BX, 0108                                         ; [3049: BB 08 01]
     MOV     DI, 0100                                         ; [304C: BF 00 01]
-    CALL    sub_2de8                                         ; [304F: E8 96 FD]
+    CALL    lan_seg_off_to_24bit                                         ; [304F: E8 96 FD]
     PUSH    ES                                               ; [3052: 06]
     MOV     SI, 4B4A                                         ; [3053: BE 4A 4B]
-    CALL    sub_28e3                                         ; [3056: E8 8A F8]
+    CALL    lan_set_tx_dest_mac                                         ; [3056: E8 8A F8]
     POP     ES                                               ; [3059: 07]
     MOV     CX, 0006                                         ; [305A: B9 06 00]
-    CALL    sub_2902                                         ; [305D: E8 A2 F8]
+    CALL    lan_tx_send_frame                                         ; [305D: E8 A2 F8]
     RETN                                                     ; [3060: C3]
 
-sub_3061:
+; ----------------------------------------------------------------------------
+; lan_send_llc_request (ROM: 68A1h, FB84:3061h)
+; Sender LLC type 03h NDOS-forespoergselsramme (indhold i 3600:0108h) til serveren
+; ----------------------------------------------------------------------------
+lan_send_llc_request:
     PUSH    CX                                               ; [3061: 51]
     MOV     BX, 0108                                         ; [3062: BB 08 01]
     MOV     BYTE [BX], 08                                    ; [3065: C6 07 08]
@@ -8709,28 +8813,32 @@ sub_3061:
     MOV     BYTE [BX+05], AL                                 ; [307D: 88 47 05]
     MOV     BX, 0108                                         ; [3080: BB 08 01]
     MOV     DI, 0100                                         ; [3083: BF 00 01]
-    CALL    sub_2de8                                         ; [3086: E8 5F FD]
+    CALL    lan_seg_off_to_24bit                                         ; [3086: E8 5F FD]
     PUSH    ES                                               ; [3089: 06]
     MOV     SI, 4B4A                                         ; [308A: BE 4A 4B]
-    CALL    sub_28e3                                         ; [308D: E8 53 F8]
+    CALL    lan_set_tx_dest_mac                                         ; [308D: E8 53 F8]
     POP     ES                                               ; [3090: 07]
     POP     CX                                               ; [3091: 59]
-    CALL    sub_2902                                         ; [3092: E8 6D F8]
+    CALL    lan_tx_send_frame                                         ; [3092: E8 6D F8]
     RETN                                                     ; [3095: C3]
 
-sub_3096:
+; ----------------------------------------------------------------------------
+; lan_ndos_transact (ROM: 68D6h, FB84:3096h)
+; Genstarter 82586 RU, sender NDOS-forespoergsel og venter paa svarramme med genudsendelser
+; ----------------------------------------------------------------------------
+lan_ndos_transact:
     PUSH    CX                                               ; [3096: 51]
     PUSHF                                                    ; [3097: 9C]
     CLI                                                      ; [3098: FA]
     MOV     WORD [var_lan_scb_status_w], 0000               ; [3099: C7 06 E0 00 00 00]
     MOV     WORD [var_lan_scb_cmd_w], 0000               ; [309F: C7 06 E2 00 00 00]
-    CALL    sub_2bc2                                         ; [30A5: E8 1A FB]
+    CALL    lan_init_rx_ring_16                                         ; [30A5: E8 1A FB]
     MOV     BX, 076A                                         ; [30A8: BB 6A 07]
     MOV     CX, 0010                                         ; [30AB: B9 10 00]
     MOV     DI, 06CA                                         ; [30AE: BF CA 06]
 loc_30b1:
     PUSH    CX                                               ; [30B1: 51]
-    CALL    sub_2de8                                         ; [30B2: E8 33 FD]
+    CALL    lan_seg_off_to_24bit                                         ; [30B2: E8 33 FD]
     POP     CX                                               ; [30B5: 59]
     ADD     DI, +0A                                          ; [30B6: 83 C7 0A]
     ADD     BX, 0438                                         ; [30B9: 81 C3 38 04]
@@ -8742,7 +8850,7 @@ loc_30b1:
     MOV     BYTE [var_lan_server_id], 00                     ; [30D0: C6 06 20 4B 00]
     POPF                                                     ; [30D5: 9D]
     MOV     AX, 0010                                         ; [30D6: B8 10 00]
-    CALL    sub_28f3                                         ; [30D9: E8 17 F8]
+    CALL    lan_scb_exec_cmd                                         ; [30D9: E8 17 F8]
     POP     CX                                               ; [30DC: 59]
     MOV     BYTE [var_lan_connection_state], 00              ; [30DD: C6 06 95 4B 00]
     MOV     BYTE [var_lan_scb_command], 05                   ; [30E2: C6 06 77 4B 05]
@@ -8755,7 +8863,7 @@ loc_30ec:
 loc_30f6:
     DEC     BYTE [var_lan_scb_command]                       ; [30F6: FE 0E 77 4B]
     PUSH    CX                                               ; [30FA: 51]
-    CALL    sub_3061                                         ; [30FB: E8 63 FF]
+    CALL    lan_send_llc_request                                         ; [30FB: E8 63 FF]
     MOV     AL, 04                                           ; [30FE: B0 04]
     MOV     [var_lan_protocol_type], AL                      ; [3100: A2 35 4B]
     PUSH    ES                                               ; [3103: 06]
@@ -8765,7 +8873,7 @@ loc_30f6:
     POP     ES                                               ; [310E: 07]
     MOV     WORD [var_lan_packet_len], 0014                  ; [310F: C7 06 2B 4B 14 00]
     ADD     WORD [var_lan_packet_len], AX                    ; [3115: 01 06 2B 4B]
-    CALL    sub_293f                                         ; [3119: E8 23 F8]
+    CALL    lan_rx_poll_and_dispatch                                         ; [3119: E8 23 F8]
     POP     CX                                               ; [311C: 59]
     CMP     BYTE [var_lan_connection_state], FF              ; [311D: 80 3E 95 4B FF]
     JZ      loc_3128                                         ; [3122: 74 04]
@@ -8785,11 +8893,11 @@ loc_3128:
     POP     ES                                               ; [3148: 07]
     MOV     WORD [var_lan_packet_len], 03E8                  ; [3149: C7 06 2B 4B E8 03]
     ADD     WORD [var_lan_packet_len], AX                    ; [314F: 01 06 2B 4B]
-    CALL    sub_293f                                         ; [3153: E8 E9 F7]
+    CALL    lan_rx_poll_and_dispatch                                         ; [3153: E8 E9 F7]
     OR      AL, AL                                           ; [3156: 0A C0]
     JNZ     loc_3168                                         ; [3158: 75 0E]
 loc_315a:
-    CALL    sub_318c                                         ; [315A: E8 2F 00]
+    CALL    lan_send_server_discovery                                         ; [315A: E8 2F 00]
     MOV     ES, WORD [var_lan_subnet_mask]                   ; [315D: 8E 06 25 4B]
     MOV     DI, WORD [var_lan_gateway_id]                    ; [3161: 8B 3E 27 4B]
     XOR     AL, AL                                           ; [3165: 32 C0]
@@ -8813,7 +8921,11 @@ loc_317a:
     MOV     AL, 01                                           ; [3189: B0 01]
     RETN                                                     ; [318B: C3]
 
-sub_318c:
+; ----------------------------------------------------------------------------
+; lan_send_server_discovery (ROM: 69CCh, FB84:318Ch)
+; Sender broadcast hello + NDOS 4Dh server-discovery hvis timer0-timeout (1000 ticks) er naaet
+; ----------------------------------------------------------------------------
+lan_send_server_discovery:
     PUSH    ES                                               ; [318C: 06]
     MOV     AX, [CS:ram_segment_base]                        ; [318D: 2E A1 02 00]
     MOV     ES, AX                                           ; [3191: 8E C0]
@@ -8824,9 +8936,9 @@ sub_318c:
 
 loc_319e:
     PUSHA                                                    ; [319E: 60]
-    CALL    sub_2f91                                         ; [319F: E8 EF FD]
-    CALL    sub_3223                                         ; [31A2: E8 7E 00]
-    CALL    sub_3061                                         ; [31A5: E8 B9 FE]
+    CALL    lan_send_broadcast_hello                                         ; [319F: E8 EF FD]
+    CALL    ndos_build_discover_req                                         ; [31A2: E8 7E 00]
+    CALL    lan_send_llc_request                                         ; [31A5: E8 B9 FE]
     MOV     BYTE [var_lan_protocol_type], 04                 ; [31A8: C6 06 35 4B 04]
     PUSH    ES                                               ; [31AD: 06]
     MOV     AX, [CS:ram_segment_base]                        ; [31AE: 2E A1 02 00]
@@ -8835,7 +8947,7 @@ loc_319e:
     POP     ES                                               ; [31B8: 07]
     MOV     WORD [var_lan_packet_len], 0014                  ; [31B9: C7 06 2B 4B 14 00]
     ADD     WORD [var_lan_packet_len], AX                    ; [31BF: 01 06 2B 4B]
-    CALL    sub_293f                                         ; [31C3: E8 79 F7]
+    CALL    lan_rx_poll_and_dispatch                                         ; [31C3: E8 79 F7]
     OR      AL, AL                                           ; [31C6: 0A C0]
     JNZ     loc_31d3                                         ; [31C8: 75 09]
     INC     BYTE [var_lan_sequence_num]                      ; [31CA: FE 06 44 4B]
@@ -8849,7 +8961,11 @@ loc_31d3:
     POPA                                                     ; [31E2: 61]
     RETN                                                     ; [31E3: C3]
 
-sub_31e4:
+; ----------------------------------------------------------------------------
+; ndos_parse_os_load_header (ROM: 6A24h, FB84:31E4h)
+; Udtraekker OS-loadsegment og indgangsadresse fra modtaget CP/M-86 header (offset +33h)
+; ----------------------------------------------------------------------------
+ndos_parse_os_load_header:
     PUSH    SI                                               ; [31E4: 56]
     PUSH    BX                                               ; [31E5: 53]
     MOV     SI, DI                                           ; [31E6: 8B F7]
@@ -8879,7 +8995,11 @@ loc_321f:
     POP     SI                                               ; [3221: 5E]
     RETN                                                     ; [3222: C3]
 
-sub_3223:
+; ----------------------------------------------------------------------------
+; ndos_build_discover_req (ROM: 6A63h, FB84:3223h)
+; Bygger NDOS funktion 4Dh forespoergselspakke (server-discovery) i 3600:0108h
+; ----------------------------------------------------------------------------
+ndos_build_discover_req:
     MOV     BX, 0108                                         ; [3223: BB 08 01]
     MOV     BYTE [BX+06], 06                                 ; [3226: C6 47 06 06]
     MOV     AL, [var_lan_buffer_offset]                      ; [322A: A0 36 4B]
@@ -8894,7 +9014,11 @@ sub_3223:
     MOV     CX, 0010                                         ; [3247: B9 10 00]
     RETN                                                     ; [324A: C3]
 
-sub_324b:
+; ----------------------------------------------------------------------------
+; ndos_build_logon_req (ROM: 6A8Bh, FB84:324Bh)
+; Bygger CP/NET NDOS funktion 40h LOGON-pakke (20 bytes) i 3600:0108h
+; ----------------------------------------------------------------------------
+ndos_build_logon_req:
     MOV     BYTE [var_lan_last_error], 40                    ; [324B: C6 06 94 4B 40]
     MOV     BX, 0108                                         ; [3250: BB 08 01]
     MOV     BYTE [BX+06], 06                                 ; [3253: C6 47 06 06]
@@ -8931,7 +9055,11 @@ sub_324b:
     MOV     CX, 0023                                         ; [32A0: B9 23 00]
     RETN                                                     ; [32A3: C3]
 
-sub_32a4:
+; ----------------------------------------------------------------------------
+; ndos_build_logoff_req (ROM: 6AE4h, FB84:32A4h)
+; Bygger CP/NET NDOS funktion 41h LOGOFF-pakke (9 bytes) i 3600:0108h
+; ----------------------------------------------------------------------------
+ndos_build_logoff_req:
     MOV     BYTE [var_lan_last_error], 41                    ; [32A4: C6 06 94 4B 41]
     MOV     BX, 0108                                         ; [32A9: BB 08 01]
     MOV     BYTE [BX+06], 06                                 ; [32AC: C6 47 06 06]
@@ -8956,7 +9084,11 @@ sub_32a4:
     MOV     CX, 0018                                         ; [32E2: B9 18 00]
     RETN                                                     ; [32E5: C3]
 
-sub_32e6:
+; ----------------------------------------------------------------------------
+; ndos_build_multisector_req (ROM: 6B26h, FB84:32E6h)
+; Bygger CP/NET NDOS funktion 2Ch Set Multi-Sector Count (8 sektorer = 1 KB) i 3600:0108h
+; ----------------------------------------------------------------------------
+ndos_build_multisector_req:
     MOV     BYTE [var_lan_last_error], 2C                    ; [32E6: C6 06 94 4B 2C]
     MOV     DI, 0108                                         ; [32EB: BF 08 01]
     MOV     BYTE [DI+06], 06                                 ; [32EE: C6 45 06 06]
@@ -8974,7 +9106,11 @@ sub_32e6:
     MOV     CX, 0010                                         ; [3316: B9 10 00]
     RETN                                                     ; [3319: C3]
 
-sub_331a:
+; ----------------------------------------------------------------------------
+; ndos_build_bufsize_req (ROM: 6B5Ah, FB84:331Ah)
+; Bygger CP/NET NDOS funktion 4Bh Set Buffer Size (042Eh bytes) i 3600:0108h
+; ----------------------------------------------------------------------------
+ndos_build_bufsize_req:
     MOV     BYTE [var_lan_last_error], 4B                    ; [331A: C6 06 94 4B 4B]
     MOV     DI, 0108                                         ; [331F: BF 08 01]
     MOV     BYTE [DI+06], 06                                 ; [3322: C6 45 06 06]
@@ -8990,7 +9126,11 @@ sub_331a:
     MOV     CX, 0010                                         ; [3346: B9 10 00]
     RETN                                                     ; [3349: C3]
 
-sub_334a:
+; ----------------------------------------------------------------------------
+; ndos_build_open_file_req (ROM: 6B8Ah, FB84:334Ah)
+; Bygger CP/NET NDOS funktion 0Fh Open File pakke (36-byte FCB fra 4B51h) i 3600:0108h
+; ----------------------------------------------------------------------------
+ndos_build_open_file_req:
     MOV     BYTE [var_lan_last_error], 0F                    ; [334A: C6 06 94 4B 0F]
     MOV     DI, 0108                                         ; [334F: BF 08 01]
     MOV     BYTE [DI+06], 06                                 ; [3352: C6 45 06 06]
@@ -9023,7 +9163,11 @@ loc_338c:
     MOV     CX, 003B                                         ; [339F: B9 3B 00]
     RETN                                                     ; [33A2: C3]
 
-sub_33a3:
+; ----------------------------------------------------------------------------
+; ndos_build_read_seq_req (ROM: 6BE3h, FB84:33A3h)
+; Bygger CP/NET NDOS funktion 14h Read Sequential pakke i 3600:0108h
+; ----------------------------------------------------------------------------
+ndos_build_read_seq_req:
     MOV     BYTE [var_lan_last_error], 14                    ; [33A3: C6 06 94 4B 14]
     MOV     DI, 0108                                         ; [33A8: BF 08 01]
     MOV     BYTE [DI+06], 06                                 ; [33AB: C6 45 06 06]
@@ -9045,7 +9189,11 @@ sub_33a3:
     MOV     CX, 0033                                         ; [33DB: B9 33 00]
     RETN                                                     ; [33DE: C3]
 
-sub_33df:
+; ----------------------------------------------------------------------------
+; ndos_build_close_file_req (ROM: 6C1Fh, FB84:33DFh)
+; Bygger CP/NET NDOS funktion 10h Close File pakke i 3600:0108h
+; ----------------------------------------------------------------------------
+ndos_build_close_file_req:
     MOV     BYTE [var_lan_last_error], 10                    ; [33DF: C6 06 94 4B 10]
     MOV     DI, 0108                                         ; [33E4: BF 08 01]
     MOV     BYTE [DI+06], 06                                 ; [33E7: C6 45 06 06]
@@ -9066,7 +9214,11 @@ sub_33df:
     MOV     CX, 003B                                         ; [3413: B9 3B 00]
     RETN                                                     ; [3416: C3]
 
-sub_3417:
+; ----------------------------------------------------------------------------
+; ndos_check_logon_reply (ROM: 6C57h, FB84:3417h)
+; Tjekker CP/NET LOGON-svar (status=0 OK; ellers udskrives logon error 336Bh)
+; ----------------------------------------------------------------------------
+ndos_check_logon_reply:
     CMP     BYTE [ES:DI+0E], 00                              ; [3417: 26 80 7D 0E 00]
     JNZ     loc_3421                                         ; [341C: 75 03]
     XOR     AL, AL                                           ; [341E: 32 C0]
@@ -9081,10 +9233,18 @@ loc_3421:
     MOV     AL, 01                                           ; [3430: B0 01]
     RETN                                                     ; [3432: C3]
 
-sub_3433:
+; ----------------------------------------------------------------------------
+; ndos_check_logoff_reply_nop (ROM: 6C73h, FB84:3433h)
+; Tom svarhandler for CP/NET LOGOFF (RETN)
+; ----------------------------------------------------------------------------
+ndos_check_logoff_reply_nop:
     RETN                                                     ; [3433: C3]
 
-sub_3434:
+; ----------------------------------------------------------------------------
+; ndos_check_multisector_reply (ROM: 6C74h, FB84:3434h)
+; Tjekker CP/NET multisector-svar (status=0 OK; ellers udskrives fejl 3388h)
+; ----------------------------------------------------------------------------
+ndos_check_multisector_reply:
     CMP     BYTE [ES:DI+0E], 00                              ; [3434: 26 80 7D 0E 00]
     JNZ     loc_343e                                         ; [3439: 75 03]
     XOR     AL, AL                                           ; [343B: 32 C0]
@@ -9099,7 +9259,11 @@ loc_343e:
     MOV     AL, 01                                           ; [344D: B0 01]
     RETN                                                     ; [344F: C3]
 
-sub_3450:
+; ----------------------------------------------------------------------------
+; ndos_check_bufsize_reply (ROM: 6C90h, FB84:3450h)
+; Tjekker CP/NET bufsize-svar (status=0 OK; ellers udskrives fejl 34B1h)
+; ----------------------------------------------------------------------------
+ndos_check_bufsize_reply:
     CMP     BYTE [ES:DI+0E], 00                              ; [3450: 26 80 7D 0E 00]
     JNZ     loc_345a                                         ; [3455: 75 03]
     XOR     AL, AL                                           ; [3457: 32 C0]
@@ -9114,7 +9278,11 @@ loc_345a:
     MOV     AL, 01                                           ; [3469: B0 01]
     RETN                                                     ; [346B: C3]
 
-sub_346c:
+; ----------------------------------------------------------------------------
+; ndos_handle_open_file_reply (ROM: 6CACh, FB84:346Ch)
+; Behandler CP/NET Open File svar og kopierer 36-byte FCB tilbage til 4B51h
+; ----------------------------------------------------------------------------
+ndos_handle_open_file_reply:
     CMP     BYTE [ES:DI+0E], 00                              ; [346C: 26 80 7D 0E 00]
     JNZ     loc_348b                                         ; [3471: 75 18]
     PUSH    ES                                               ; [3473: 06]
@@ -9147,7 +9315,11 @@ loc_34a8:
     MOV     AL, 01                                           ; [34A8: B0 01]
     RETN                                                     ; [34AA: C3]
 
-sub_34ab:
+; ----------------------------------------------------------------------------
+; ndos_handle_read_seq_reply (ROM: 6CEBh, FB84:34ABh)
+; Behandler CP/NET Read Sequential datablok (kopierer 1 KB payload, haandterer EOF og OS-header)
+; ----------------------------------------------------------------------------
+ndos_handle_read_seq_reply:
     CMP     BYTE [ES:DI+0E], 02                              ; [34AB: 26 80 7D 0E 02]
     JGE     loc_352c                                         ; [34B0: 7D 7A]
     CMP     BYTE [ES:DI+0E], 01                              ; [34B2: 26 80 7D 0E 01]
@@ -9162,7 +9334,7 @@ loc_34be:
     CMP     BYTE [var_lan_rx_ready_flag], 01                 ; [34CB: 80 3E 9F 4B 01]
     POP     DS                                               ; [34D0: 1F]
     JZ      loc_34e0                                         ; [34D1: 74 0D]
-    CALL    sub_31e4                                         ; [34D3: E8 0E FD]
+    CALL    ndos_parse_os_load_header                                         ; [34D3: E8 0E FD]
     MOV     BYTE [var_lan_link_status], 00                   ; [34D6: C6 06 93 4B 00]
     JNC     loc_34e0                                         ; [34DB: 73 03]
     JMPN    loc_3529                                         ; [34DD: E9 49 00]
@@ -9210,7 +9382,11 @@ loc_352c:
     MOV     AL, 01                                           ; [353B: B0 01]
     RETN                                                     ; [353D: C3]
 
-sub_353e:
+; ----------------------------------------------------------------------------
+; ndos_check_close_file_reply (ROM: 6D7Eh, FB84:353Eh)
+; Tjekker CP/NET Close File svar (status=0 OK; ellers udskrives closefile error 33EFh)
+; ----------------------------------------------------------------------------
+ndos_check_close_file_reply:
     CMP     BYTE [ES:DI+0E], 00                              ; [353E: 26 80 7D 0E 00]
     JNZ     loc_3548                                         ; [3543: 75 03]
     XOR     AL, AL                                           ; [3545: 32 C0]
@@ -9267,8 +9443,8 @@ loc_3584:
     POP     ES                                               ; [359E: 07]
     MOV     BYTE [var_lan_last_ack], 00                      ; [359F: C6 06 43 4B 00]
     MOV     BYTE [var_lan_tx_timeout], 05                    ; [35A4: C6 06 34 4B 05]
-    CALL    sub_2f1b                                         ; [35A9: E8 6F F9]
-    CALL    sub_377e                                         ; [35AC: E8 CF 01]
+    CALL    lan_load_nvram_params                                         ; [35A9: E8 6F F9]
+    CALL    ndos_prepare_kdef_sys_fcb                                         ; [35AC: E8 CF 01]
     MOV     AL, [var_lan_buffer_offset]                      ; [35AF: A0 36 4B]
     CMP     AL, BYTE [var_lan_command_code]                  ; [35B2: 3A 06 37 4B]
     JNZ     loc_35ca                                         ; [35B6: 75 12]
@@ -9285,16 +9461,16 @@ loc_35ca:
     MOV     [var_lan_client_ip_lo], AX                       ; [35D0: A3 21 4B]
     MOV     AX, 06CA                                         ; [35D3: B8 CA 06]
     MOV     [var_lan_client_ip_hi], AX                       ; [35D6: A3 23 4B]
-    CALL    sub_2aff                                         ; [35D9: E8 23 F5]
+    CALL    lan_init_82586_tx_cb                                         ; [35D9: E8 23 F5]
     MOV     BYTE [var_lan_server_id], 00                     ; [35DC: C6 06 20 4B 00]
-    CALL    sub_2cb4                                         ; [35E1: E8 D0 F6]
+    CALL    lan_setup_82586_full                                         ; [35E1: E8 D0 F6]
     OR      AL, AL                                           ; [35E4: 0A C0]
     JZ      loc_35eb                                         ; [35E6: 74 03]
     JMPN    loc_374e                                         ; [35E8: E9 63 01]
 
 loc_35eb:
     MOV     AX, 0010                                         ; [35EB: B8 10 00]
-    CALL    sub_28f3                                         ; [35EE: E8 02 F3]
+    CALL    lan_scb_exec_cmd                                         ; [35EE: E8 02 F3]
     MOV     BYTE [var_lan_rx_packets], 00                    ; [35F1: C6 06 46 4B 00]
     PUSH    ES                                               ; [35F6: 06]
     MOV     AX, [CS:ram_segment_base]                        ; [35F7: 2E A1 02 00]
@@ -9304,7 +9480,7 @@ loc_35eb:
 loc_3605:
     DEC     BYTE [var_lan_tx_timeout]                        ; [3605: FE 0E 34 4B]
     JZ      loc_3633                                         ; [3609: 74 28]
-    CALL    sub_2f91                                         ; [360B: E8 83 F9]
+    CALL    lan_send_broadcast_hello                                         ; [360B: E8 83 F9]
     MOV     AL, 01                                           ; [360E: B0 01]
     MOV     [var_lan_protocol_type], AL                      ; [3610: A2 35 4B]
     PUSH    ES                                               ; [3613: 06]
@@ -9314,7 +9490,7 @@ loc_3605:
     POP     ES                                               ; [361E: 07]
     MOV     WORD [var_lan_packet_len], 0014                  ; [361F: C7 06 2B 4B 14 00]
     ADD     WORD [var_lan_packet_len], AX                    ; [3625: 01 06 2B 4B]
-    CALL    sub_293f                                         ; [3629: E8 13 F3]
+    CALL    lan_rx_poll_and_dispatch                                         ; [3629: E8 13 F3]
     OR      AL, AL                                           ; [362C: 0A C0]
     JNZ     loc_3605                                         ; [362E: 75 D5]
     JMPN    loc_3645                                         ; [3630: E9 12 00]
@@ -9329,27 +9505,27 @@ loc_3633:
 
 loc_3645:
     MOV     BYTE [var_lan_local_port], FF                    ; [3645: C6 06 9D 4B FF]
-    CALL    sub_324b                                         ; [364A: E8 FE FB]
-    CALL    sub_3096                                         ; [364D: E8 46 FA]
+    CALL    ndos_build_logon_req                                         ; [364A: E8 FE FB]
+    CALL    lan_ndos_transact                                         ; [364D: E8 46 FA]
     OR      AL, AL                                           ; [3650: 0A C0]
     JZ      loc_3657                                         ; [3652: 74 03]
     JMPN    loc_374e                                         ; [3654: E9 F7 00]
 
 loc_3657:
-    CALL    sub_3417                                         ; [3657: E8 BD FD]
+    CALL    ndos_check_logon_reply                                         ; [3657: E8 BD FD]
     OR      AL, AL                                           ; [365A: 0A C0]
     JZ      loc_3661                                         ; [365C: 74 03]
     JMPN    loc_374e                                         ; [365E: E9 ED 00]
 
 loc_3661:
-    CALL    sub_334a                                         ; [3661: E8 E6 FC]
-    CALL    sub_3096                                         ; [3664: E8 2F FA]
+    CALL    ndos_build_open_file_req                                         ; [3661: E8 E6 FC]
+    CALL    lan_ndos_transact                                         ; [3664: E8 2F FA]
     OR      AL, AL                                           ; [3667: 0A C0]
     JZ      loc_366e                                         ; [3669: 74 03]
     JMPN    loc_374e                                         ; [366B: E9 E0 00]
 
 loc_366e:
-    CALL    sub_346c                                         ; [366E: E8 FB FD]
+    CALL    ndos_handle_open_file_reply                                         ; [366E: E8 FB FD]
     OR      AL, AL                                           ; [3671: 0A C0]
     JZ      loc_3684                                         ; [3673: 74 0F]
     CMP     BYTE [var_lan_timeout_counter], 00               ; [3675: 80 3E 78 4B 00]
@@ -9358,27 +9534,27 @@ loc_366e:
     JMPN    loc_374e                                         ; [3681: E9 CA 00]
 
 loc_3684:
-    CALL    sub_331a                                         ; [3684: E8 93 FC]
-    CALL    sub_3096                                         ; [3687: E8 0C FA]
+    CALL    ndos_build_bufsize_req                                         ; [3684: E8 93 FC]
+    CALL    lan_ndos_transact                                         ; [3687: E8 0C FA]
     OR      AL, AL                                           ; [368A: 0A C0]
     JZ      loc_3691                                         ; [368C: 74 03]
     JMPN    loc_374e                                         ; [368E: E9 BD 00]
 
 loc_3691:
-    CALL    sub_3450                                         ; [3691: E8 BC FD]
+    CALL    ndos_check_bufsize_reply                                         ; [3691: E8 BC FD]
     OR      AL, AL                                           ; [3694: 0A C0]
     JZ      loc_369b                                         ; [3696: 74 03]
     JMPN    loc_374e                                         ; [3698: E9 B3 00]
 
 loc_369b:
-    CALL    sub_32e6                                         ; [369B: E8 48 FC]
-    CALL    sub_3096                                         ; [369E: E8 F5 F9]
+    CALL    ndos_build_multisector_req                                         ; [369B: E8 48 FC]
+    CALL    lan_ndos_transact                                         ; [369E: E8 F5 F9]
     OR      AL, AL                                           ; [36A1: 0A C0]
     JZ      loc_36a8                                         ; [36A3: 74 03]
     JMPN    loc_374e                                         ; [36A5: E9 A6 00]
 
 loc_36a8:
-    CALL    sub_3434                                         ; [36A8: E8 89 FD]
+    CALL    ndos_check_multisector_reply                                         ; [36A8: E8 89 FD]
     OR      AL, AL                                           ; [36AB: 0A C0]
     JZ      loc_36b2                                         ; [36AD: 74 03]
     JMPN    loc_374e                                         ; [36AF: E9 9C 00]
@@ -9392,40 +9568,40 @@ loc_36bd:
     CALL    conout_char                                      ; [36BF: E8 D6 CB]
     CMP     BYTE [var_lan_multicast_flag], 01                ; [36C2: 80 3E 50 4B 01]
     JZ      loc_36e0                                         ; [36C7: 74 17]
-    CALL    sub_33a3                                         ; [36C9: E8 D7 FC]
-    CALL    sub_3096                                         ; [36CC: E8 C7 F9]
+    CALL    ndos_build_read_seq_req                                         ; [36C9: E8 D7 FC]
+    CALL    lan_ndos_transact                                         ; [36CC: E8 C7 F9]
     OR      AL, AL                                           ; [36CF: 0A C0]
     JZ      loc_36d6                                         ; [36D1: 74 03]
     JMPN    loc_374e                                         ; [36D3: E9 78 00]
 
 loc_36d6:
-    CALL    sub_34ab                                         ; [36D6: E8 D2 FD]
+    CALL    ndos_handle_read_seq_reply                                         ; [36D6: E8 D2 FD]
     OR      AL, AL                                           ; [36D9: 0A C0]
     JZ      loc_36bd                                         ; [36DB: 74 E0]
     JMPN    loc_374e                                         ; [36DD: E9 6E 00]
 
 loc_36e0:
-    CALL    sub_33df                                         ; [36E0: E8 FC FC]
-    CALL    sub_3096                                         ; [36E3: E8 B0 F9]
+    CALL    ndos_build_close_file_req                                         ; [36E0: E8 FC FC]
+    CALL    lan_ndos_transact                                         ; [36E3: E8 B0 F9]
     OR      AL, AL                                           ; [36E6: 0A C0]
     JZ      loc_36ed                                         ; [36E8: 74 03]
     JMPN    loc_374e                                         ; [36EA: E9 61 00]
 
 loc_36ed:
-    CALL    sub_353e                                         ; [36ED: E8 4E FE]
+    CALL    ndos_check_close_file_reply                                         ; [36ED: E8 4E FE]
     OR      AL, AL                                           ; [36F0: 0A C0]
     JZ      loc_36f7                                         ; [36F2: 74 03]
     JMPN    loc_374e                                         ; [36F4: E9 57 00]
 
 loc_36f7:
-    CALL    sub_32a4                                         ; [36F7: E8 AA FB]
-    CALL    sub_3096                                         ; [36FA: E8 99 F9]
+    CALL    ndos_build_logoff_req                                         ; [36F7: E8 AA FB]
+    CALL    lan_ndos_transact                                         ; [36FA: E8 99 F9]
     OR      AL, AL                                           ; [36FD: 0A C0]
     JZ      loc_3704                                         ; [36FF: 74 03]
     JMPN    loc_374e                                         ; [3701: E9 4A 00]
 
 loc_3704:
-    CALL    sub_3433                                         ; [3704: E8 2C FD]
+    CALL    ndos_check_logoff_reply_nop                                         ; [3704: E8 2C FD]
     MOV     BX, 00E0                                         ; [3707: BB E0 00]
     MOV     WORD [BX], 0000                                  ; [370A: C7 07 00 00]
     MOV     WORD [BX+02], 0080                               ; [370E: C7 47 02 80 00]
@@ -9476,7 +9652,11 @@ loc_377a:
     CALL    fdc_release_bus                                  ; [377A: E8 A7 05]
     RETN                                                     ; [377D: C3]
 
-sub_377e:
+; ----------------------------------------------------------------------------
+; ndos_prepare_kdef_sys_fcb (ROM: 6FBEh, FB84:377Eh)
+; Opsaetter FCB ved 4B52h med KDEF    SYS og bufferpointer 5517h til netvaerks-KDEF.SYS
+; ----------------------------------------------------------------------------
+ndos_prepare_kdef_sys_fcb:
     CMP     BYTE [var_lan_rx_ready_flag], 01                 ; [377E: 80 3E 9F 4B 01]
     JNZ     loc_37a2                                         ; [3783: 75 1D]
     MOV     DI, 4B52                                         ; [3785: BF 52 4B]
@@ -10145,7 +10325,7 @@ loc_3c2e:
     MOV     SI, 0006                                         ; [3C45: BE 06 00]
     CALL    sub_3cc3                                         ; [3C48: E8 78 00]
 loc_3c4b:
-    CALL    sub_2813                                         ; [3C4B: E8 C5 EB]
+    CALL    rom_disk_validate_header                                         ; [3C4B: E8 C5 EB]
     JC      loc_3c56                                         ; [3C4E: 72 06]
     MOV     SI, 0004                                         ; [3C50: BE 04 00]
     CALL    sub_3cc3                                         ; [3C53: E8 6D 00]
