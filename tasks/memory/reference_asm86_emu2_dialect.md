@@ -41,6 +41,9 @@ navngiven fejlkode.
 | `DB ''` | E20 (tom streng); drop den, den bidrager 0 byte |
 | `END <label>` | E6 — brug `END` uden operand |
 | `SEGMENT`/`ASSUME`/`ENDS` | E1 MISSING PSEUDO — ASM86 har dem ikke |
+| `NAME <modulnavn>` | **E1** MISSING PSEUDO — ASM86 v1.1 understøtter det ikke [V 2026-12-01] |
+| `PUBLIC <label>` | **E1** MISSING PSEUDO — ASM86 v1.1 understøtter det ikke [V 2026-12-01] |
+| `EXTRN` | 0 forekomster i manualen; understøttes ikke (se NAME/PUBLIC) |
 | Tal med bogstav foran | kræver ledende `0`: `0F838h` |
 | Nakne tal i ASM86 | **decimale**; dekodningens nakne tal er **hex** |
 | `DB`/`DW` med negativt tal | ASM86 håndterer fortegn korrekt: `CMP DI, -2` -> `83 FF FE` |
@@ -291,13 +294,44 @@ både label og tæller.
 label-værdier DB-falten skjulte. Kør oraklerne bagefter — det var
 sætningsoraklet der fangede det (`ASM86 ga: 26 FF 95 74 23`).
 
-## Status 2026-11-30
+## H86 OMF record-typer (målt 2026-12-01)
+
+`.H86`-formatet er Intel Object Module Format for 8086. Record-type afgør
+indholdsfortolkningen:
+
+| Type | Navn | Indhold |
+|---|---|---|
+| `0x81` | CSEG-data | kode-segment bytes; addr-felt = absolut ROM-offset ved `CSEG <abs> + ORG <abs>` |
+| `0x82` | DSEG-data | data-segment bytes; addr-felt = absolut ROM-offset ved `DSEG <abs> + ORG <abs>` |
+| `0x03` | CS:IP | entry point (4 bytes: IP lo, IP hi, CS lo, CS hi) |
+| `0x85` | seg-switch | skift til andet segment; payload = segment-base |
+| `0x86` | seg-def | segment-definition (DSEG/CSEG deklaration) |
+| `0x01` | EOF | slut; efterfølges af `0xFF`-fyld (klip væk ved parsing) |
+
+**Absolutte adresser i H86 kræver `CSEG/DSEG <abs> + ORG <abs>`** — `CSEG 03840h`
+alene giver relative offsets (addr=0, 1, 2 …); tilføj `ORG 03840h` for at H86
+addr-feltet skal afspejle det absolutte ROM-offset `03840h, 03841h, …` [V].
+
+**Konsekvens for `asm86_h86_verify.py`**: verificering af DSEG-sektioner kræver
+at type `0x82` læses på linje med `0x81`; type `0x85`/`0x86` ignoreres (metadata).
+
+**NAME/PUBLIC/EXTRN mangler** → linkede moduler deler IKKE labels. Cross-modul
+referencer skal bruge absolutte adresser (EQU-konstanter). `fontdata.asm` er et
+korrekt linkbart DSEG-modul (bare `DSEG`, ingen NAME/PUBLIC) — byte-eksakt mod
+PROM 009Eh-2161h (8388 bytes) [V 2026-12-01].
+
+## Status 2026-11-30 → 2026-12-01
 
 ASM86 fejl-trajectory: 2205 (rå dekodning) -> 771 -> 211 -> 491 (regression) ->
 38 -> 1 -> **0**, og `.H86` mod PROM: **32768/32768 byte-eksakt** med 0
 fejlmarkeringer i listingen. `rc759_bootloader_v2.1.asm` + to font-`.inc`-filer
 + porten giver altså det samme PROM-billede som maskinkoden, assembleret af
 samme assembler som lavede originalen.
+
+**2026-12-01**: `.a86` opdateret med `DSEG`/`CSEG` direktiver i stedet for dobbelte
+`ORG`-par; `asm86_port.py` genererer `DSEG`/`CSEG + ORG` for ROM-backed segmenter;
+`fontdata.asm` genereret som separat linkbart DSEG-modul (8388 bytes, byte-eksakt).
+Alle 6 orakler: 32768/32768 byte-eksakt.
 
 Relateret: `reference_rc759_bootprom_re`, `reference_rc759_rom_variants_2026_11_30`,
 `feedback_verdict_after_real_pass_output`, `feedback_tal_altid_dansk`.

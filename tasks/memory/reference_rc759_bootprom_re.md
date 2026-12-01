@@ -16,6 +16,8 @@ i `MEMORY.md`, så grep efter det):
 |---|---|
 | `reference_piccoline_bootprom.md` | Fuld RE: hukommelsesmodel, ROM-layout pr. offset, boot-sekvens, I/O-portkort, RAM-variabler i `0000:0000`, hotkeys, fast-boot-patch |
 | `rc759_bootloader_v2.1.asm` | Autoritative kilde (vedligeholdes direkte i hånden siden 2026-12-01; verificeres byte-eksakt mod PROM) |
+| `rc759_bootloader_v2.1.a86` | DR ASM86 porteret kilde (genereret via `tools/asm86_port.py`; CRLF; DSEG/CSEG direktiver) |
+| `fontdata.asm` | Separat linkbart DR ASM86 DSEG-modul for fonte (009Eh-2161h, 8388 bytes, byte-eksakt) |
 | `font_50hz_dk710.inc`, `font_60hz_dk914.inc` | Fonte (verificeres via `tools/verify_font_incs.py`) |
 | *(slettet 2026-12-01)* `tools/disassemble_bootrom.py` | Oprindelig generator — udfaset så `rc759_bootloader_v2.1.asm` kan redigeres direkte uden generator-omvej |
 | `tools/patch_fast_bootprom.py` | Producerer `mame/roms/rc759/rc759-fast.rom` (4 patches) |
@@ -116,6 +118,9 @@ brug scripts/Makefile med `-window -seconds_to_run N -sound none`.)
    PROM-billedet i alle 32768 byte** (`tools/asm86_h86_verify.py`, 0 afvigelser,
    1214 dataposter). Sætningsorakelet `tools/asm86_stmt_diff.py`: 0/0/0. Reglerne
    og de fire fixe: `reference_asm86_emu2_dialect`.
+   **2026-12-01**: `.a86` har DSEG/CSEG direktiver i stedet for dobbelte ORG-par;
+   `fontdata.asm` er et separat linkbart DSEG-modul (byte-eksakt 009Eh-2161h);
+   `asm86_h86_verify.py` accepterer type 0x82 DSEG-records.
    *Korrigeret tidligere paastand*: jeg skrev at `[ES:BX+01]` skulle være
    `ES:[BX+01]` — det var **gæt**, og manualen (§2.7) dokumenterer hakede
    udtryk som `variable[bx]`, `[BX+DI]`, `[SI]` (base BX/BP, index DI/SI) med
