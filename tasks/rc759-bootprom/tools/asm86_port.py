@@ -50,6 +50,7 @@ import argparse
 import os
 import re
 import sys
+from pathlib import Path
 
 HER = os.path.dirname(os.path.abspath(__file__))
 ROD = os.path.dirname(HER)
@@ -76,6 +77,14 @@ RE_ORG = re.compile(r"^ORG\s+(\S+)\s*$", re.I)
 RE_LABEL_ALENE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):\s*$")
 RE_LABEL_STAT = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):\s*(\S.*)$")
 RE_INCLUDE = re.compile(r"^%?INCLUDE\s+[\"']?([A-Za-z0-9_.\-]+)[\"']?\s*$", re.I)
+
+
+def cpm83(navn):
+    """CP/M 8.3-filnavn: fjern ikke-alfanumeriske, begraens stamme til 8 og endelse til 3."""
+    p = Path(navn)
+    stamme  = re.sub(r"[^0-9A-Za-z]", "", p.stem).upper()[:8] or "INKL"
+    endelse = re.sub(r"[^0-9A-Za-z]", "", p.suffix.lstrip(".")).upper()[:3] or "INC"
+    return f"{stamme}.{endelse}".lower()
 RE_TIMES = re.compile(r"^TIMES\s+(\S+)\s+(DB|DW|DD)\s+(.+?)\s*$", re.I)
 RE_ALIGN = re.compile(r"^ALIGN\s+(\S+)(?:\s*,\s*(DB|DW)\s+(\S+))?\s*$", re.I)
 RE_DATA = re.compile(r"^(DB|DW|DD)\b\s*(.*)$", re.I)
@@ -175,18 +184,24 @@ def hexform(v, bredde=4):
 
 
 def inkluder(linjer, rod):
-    """%include eksisterer ikke i ASM86 (R1); indlaes filerne nu."""
+    """Konverter %include til ASM86 INCLUDE med 8.3-navn.
+
+    ASM86 understotter INCLUDE (§3.5 i manualen). Vi konverterer NASM's
+    %include til ASM86's INCLUDE i stedet for at ekspandere inline — det
+    giver en laesbar .a86 der afspejler den originale modul-struktur.
+    """
     ud = []
     for l in linjer:
         k, _ = del_kommentar(l)
         m = RE_INCLUDE.match(k.strip())
         if m:
-            p = os.path.join(rod, m.group(1))
+            fn  = m.group(1)
+            p   = os.path.join(rod, fn)
+            n83 = cpm83(fn)
             if os.path.exists(p):
-                ud.extend(laes(p))
-                ud.append("; [port] %%include %s indlaest" % m.group(1))
-                continue
-            ud.append("; [port] UDELADT: manglende include %s" % m.group(1))
+                ud.append("    INCLUDE %s" % n83)
+            else:
+                ud.append("; [port] UDELADT: manglende include %s" % fn)
             continue
         ud.append(l)
     return ud
@@ -1079,6 +1094,11 @@ def hoved():
     maalt = os.path.join(UD, "rc759boo.asm")
     with open(maalt, "wb") as f:
         f.write("\n".join(ud).encode("utf-8"))
+    # Kopiér .inc-filer til output-mappen saa asm86_run.py kan finde dem
+    import shutil
+    kilde_dir = os.path.dirname(os.path.abspath(a.kilde))
+    for inc in sorted(Path(kilde_dir).glob("*.inc")):
+        shutil.copy(inc, os.path.join(UD, inc.name))
     print("=== PORT ===")
     print("  kilde:   %s" % a.kilde)
     print("  output:  %s  (%d linjer)" % (maalt, len(ud)))

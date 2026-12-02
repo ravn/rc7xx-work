@@ -6030,4 +6030,4 @@ font_table_60hz:
 
     DB  000h                  ; Slutmarkør for udvidet tegnsæt [2160h]
     DB  000h                  ; padding [2161h]
-
+        END

@@ -5179,4 +5179,4 @@ font_table_50hz:
     DB  000h
     DB  000h
     DB  000h
-
+        END

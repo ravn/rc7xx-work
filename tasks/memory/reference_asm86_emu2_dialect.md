@@ -308,6 +308,12 @@ indholdsfortolkningen:
 | `0x86` | seg-def | segment-definition (DSEG/CSEG deklaration) |
 | `0x01` | EOF | slut; efterfølges af `0xFF`-fyld (klip væk ved parsing) |
 
+**INCLUDE-filer SKAL slutte med `END`** (uden operand) [V 2026-12-02]:
+uden `END` returnerer ASM86 fra included fil og giver ERROR 0 "ILLEGAL FIRST
+ITEM" på den "tomme" linje ved fil-EOF. Med `END` som sidst linje: 0 fejl.
+`bootprom.asm` master-fil inkluderer `.asm`-moduler — disse har alle `END`.
+Font-`.inc`-filer skal tilsvarende have `END` som allersidte linje.
+
 **Absolutte adresser i H86 kræver `CSEG/DSEG <abs> + ORG <abs>`** — `CSEG 03840h`
 alene giver relative offsets (addr=0, 1, 2 …); tilføj `ORG 03840h` for at H86
 addr-feltet skal afspejle det absolutte ROM-offset `03840h, 03841h, …` [V].
