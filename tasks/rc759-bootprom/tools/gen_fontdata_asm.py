@@ -36,9 +36,9 @@ def read_data_section(path, start_label, end_comment_or_label=None):
             result.append(line)
     return result
 
-# Hent special glyphs fra .asm
+# Hent special glyphs fra font_special_glyphs.inc (kilde siden 2026-12-02)
 def get_special_glyphs():
-    lines = Path(ROOT / 'rc759_bootloader_v2.1.asm').read_text(encoding='utf-8').splitlines()
+    lines = Path(ROOT / 'font_special_glyphs.inc').read_text(encoding='utf-8').splitlines()
     result = []
     in_sec = False
     for line in lines:
@@ -47,16 +47,8 @@ def get_special_glyphs():
             in_sec = True
             continue
         if in_sec:
-            # Stop ved %include (font_50hz_dk710.inc følger direkte efter)
-            if s.startswith('%include') or s.startswith('%'):
+            if s in ('END', 'end') or s.startswith('%'):
                 break
-            if re.match(r'^; ---\s+REGNECENTRALEN', s) or \
-               'REGNECENTRALEN RC759' in s or \
-               s.startswith('font_table_50hz') or \
-               (re.match(r'^[A-Za-z_]\w*:', s) and 'glyf' not in s.lower() and
-                'table' not in s.lower()):
-                break
-            # Medtag kommentarer og DB-linjer
             result.append(line)
     return result
 
@@ -77,9 +69,9 @@ def get_font_inc(path):
                 past_header = True
                 result.append(line)
         else:
-            # Stop ikke-ASM86 direktiver
-            if s.startswith('%'):
-                continue
+            # Stop ved END (tilfoejet til .inc for ASM86 INCLUDE; skal ikke med her)
+            if s.upper() == 'END' or s.startswith('%'):
+                break
             result.append(line)
     return result
 
@@ -105,7 +97,8 @@ HEADER = """\
 ; refererer til er absolut indkodet i den kodende kilde.
 ;=============================================================================
 
-        DSEG
+        DSEG    0009Eh
+        ORG     0009Eh
 
 ; ============ Special-glyffer 009Eh-01DCh ============
 special_glyphs:
