@@ -37,7 +37,9 @@ navngiven fejlkode.
 | `XCHG`/`TEST` | ASM86 sætter **første** operand i modrm's reg-felt (modsat Intel) |
 | `CALL/JMP` med `[DI]`, `[BX]` | ødelagte: `FF 55 02`, `FF 67 02`; `[SI+2]` giver **E8** |
 | `CALL ES:WORD PTR [DI]` | `26 FF 15` (diskarimerer uden displacement) |
-| `lbl: DB ...` på een linje | **E5 + E0** — label skal sta alene |
+| `lbl: DB ...` på een linje (label MED kolon) | **E5 + E0** — fejler |
+| `lbl DB ...` på een linje (label UDEN kolon, "name field") | OK — den dokumenterede form for DB/DW/EQU labels (§2.8) |
+| `lbl:` på egen linje + DB på næste | OK — hop-stil; label peger på næste statements adresse |
 | `DB ''` | E20 (tom streng); drop den, den bidrager 0 byte |
 | `END <label>` | E6 — brug `END` uden operand |
 | `SEGMENT`/`ASSUME`/`ENDS` | E1 MISSING PSEUDO — ASM86 har dem ikke |
