@@ -2768,76 +2768,76 @@ ram_write_loop:
     NOT      AX				; [F40D6: F7 D0]
     STOSW				; [F40D8: AB]
     CMP      DI, BX			; [F40D9: 3B FB]
-    JZ       loc_08a9			; [F40DB: 74 0C]
-loc_089d:
+    JZ       ram_write_check_a			; [F40DB: 74 0C]
+ram_write_seg_b:
     STOSW				; [F40DD: AB]
     CMP      DI, BX			; [F40DE: 3B FB]
-    JZ       loc_08c7			; [F40E0: 74 25]
-loc_08a2:
+    JZ       ram_write_check_b			; [F40E0: 74 25]
+ram_write_seg_c:
     STOSW				; [F40E2: AB]
     CMP      DI, BX			; [F40E3: 3B FB]
-    JZ       loc_08e5			; [F40E5: 74 3E]
-loc_08a7:
+    JZ       ram_write_check_c			; [F40E5: 74 3E]
+ram_write_done:
     JMPS     ram_write_loop		; [F40E7: EB ED]
 
-loc_08a9:
+ram_write_check_a:
     MOV      CH, AL			; [F40E9: 8A E8]
     MOV      AX, ES			; [F40EB: 8C C0]
     CMP      AX, 01000h			; [F40ED: 3D 00 10]
-    JNZ      loc_08b5			; [F40F0: 75 03]
+    JNZ      ram_write_a_next			; [F40F0: 75 03]
     MOV      BX, 0000Ah			; [F40F2: BB 0A 00]
-loc_08b5:
+ram_write_a_next:
     CMP      AX, 00000h			; [F40F5: 3D 00 00]
-    JZ       loc_0903			; [F40F8: 74 49]
+    JZ       ram_write_patterns_done			; [F40F8: 74 49]
     SUB      AX, 01000h			; [F40FA: 2D 00 10]
     MOV      ES, AX			; [F40FD: 8E C0]
     MOV      AL, CH			; [F40FF: 8A C5]
     MOV      AH, AL			; [F4101: 8A E0]
     NOT      AH				; [F4103: F6 D4]
-    JMPS     loc_089d			; [F4105: EB D6]
+    JMPS     ram_write_seg_b			; [F4105: EB D6]
 
-loc_08c7:
+ram_write_check_b:
     MOV      CH, AL			; [F4107: 8A E8]
     MOV      AX, ES			; [F4109: 8C C0]
     CMP      AX, 01000h			; [F410B: 3D 00 10]
-    JNZ      loc_08d3			; [F410E: 75 03]
+    JNZ      ram_write_b_next			; [F410E: 75 03]
     MOV      BX, 0000Ah			; [F4110: BB 0A 00]
-loc_08d3:
+ram_write_b_next:
     CMP      AX, 00000h			; [F4113: 3D 00 00]
-    JZ       loc_0903			; [F4116: 74 2B]
+    JZ       ram_write_patterns_done			; [F4116: 74 2B]
     SUB      AX, 01000h			; [F4118: 2D 00 10]
     MOV      ES, AX			; [F411B: 8E C0]
     MOV      AL, CH			; [F411D: 8A C5]
     MOV      AH, AL			; [F411F: 8A E0]
     NOT      AH				; [F4121: F6 D4]
-    JMPS     loc_08a2			; [F4123: EB BD]
+    JMPS     ram_write_seg_c			; [F4123: EB BD]
 
-loc_08e5:
+ram_write_check_c:
     MOV      CH, AL			; [F4125: 8A E8]
     MOV      AX, ES			; [F4127: 8C C0]
     CMP      AX, 01000h			; [F4129: 3D 00 10]
-    JNZ      loc_08f1			; [F412C: 75 03]
+    JNZ      ram_write_c_next			; [F412C: 75 03]
     MOV      BX, 0000Ah			; [F412E: BB 0A 00]
-loc_08f1:
+ram_write_c_next:
     CMP      AX, 00000h			; [F4131: 3D 00 00]
-    JZ       loc_0903			; [F4134: 74 0D]
+    JZ       ram_write_patterns_done			; [F4134: 74 0D]
     SUB      AX, 01000h			; [F4136: 2D 00 10]
     MOV      ES, AX			; [F4139: 8E C0]
     MOV      AL, CH			; [F413B: 8A C5]
     MOV      AH, AL			; [F413D: 8A E0]
     NOT      AH				; [F413F: F6 D4]
-    JMPS     loc_08a7			; [F4141: EB A4]
+    JMPS     ram_write_done			; [F4141: EB A4]
 
-loc_0903:
+ram_write_patterns_done:
     MOV      BX, 0FFFEh			; [F4143: BB FE FF]
     MOV      DS, DX			; [F4146: 8E DA]
     MOV      SI, 0FFFFh			; [F4148: BE FF FF]
     MOV      AX, 055AAh			; [F414B: B8 AA 55]
     DEC      SI				; [F414E: 4E]
     CMP      CL, 00002h			; [F414F: 80 F9 02]
-    JZ       loc_0916			; [F4152: 74 02]
+    JZ       ram_write_iter_end			; [F4152: 74 02]
     NOT      AX				; [F4154: F7 D0]
-loc_0916:
+ram_write_iter_end:
     MOV      DX, AX			; [F4156: 8B D0]
 
 ; ----------------------------------------------------------------------------
@@ -2848,60 +2848,60 @@ ram_verify_loop:
     CMP      AX, DX			; [F4159: 3B C2]
     JNZ      error_ram_memory		; [F415B: 75 6B]
     CMP      SI, BX			; [F415D: 3B F3]
-    JZ       loc_0937			; [F415F: 74 16]
-loc_0921:
+    JZ       ram_verify_check_a			; [F415F: 74 16]
+ram_verify_seg_b:
     LODSW				; [F4161: AD]
     CMP      AX, DX			; [F4162: 3B C2]
     JNZ      error_ram_memory		; [F4164: 75 62]
     CMP      SI, BX			; [F4166: 3B F3]
-    JZ       loc_094d			; [F4168: 74 23]
-loc_092a:
+    JZ       ram_verify_check_b			; [F4168: 74 23]
+ram_verify_seg_c:
     LODSW				; [F416A: AD]
     CMP      AX, DX			; [F416B: 3B C2]
     JNZ      error_ram_memory		; [F416D: 75 59]
     CMP      SI, BX			; [F416F: 3B F3]
-    JZ       loc_0963			; [F4171: 74 30]
-loc_0933:
+    JZ       ram_verify_check_c			; [F4171: 74 30]
+ram_verify_loop_back:
     NOT      DX				; [F4173: F7 D2]
     JMPS     ram_verify_loop		; [F4175: EB E1]
 
-loc_0937:
+ram_verify_check_a:
     MOV      AX, DS			; [F4177: 8C D8]
     CMP      AX, 01000h			; [F4179: 3D 00 10]
-    JNZ      loc_0941			; [F417C: 75 03]
+    JNZ      ram_verify_a_next			; [F417C: 75 03]
     MOV      BX, 0000Ah			; [F417E: BB 0A 00]
-loc_0941:
+ram_verify_a_next:
     CMP      AX, 00000h			; [F4181: 3D 00 00]
-    JZ       loc_0979			; [F4184: 74 33]
+    JZ       ram_verify_patterns_done			; [F4184: 74 33]
     SUB      AX, 01000h			; [F4186: 2D 00 10]
     MOV      DS, AX			; [F4189: 8E D8]
-    JMPS     loc_0921			; [F418B: EB D4]
+    JMPS     ram_verify_seg_b			; [F418B: EB D4]
 
-loc_094d:
+ram_verify_check_b:
     MOV      AX, DS			; [F418D: 8C D8]
     CMP      AX, 01000h			; [F418F: 3D 00 10]
-    JNZ      loc_0957			; [F4192: 75 03]
+    JNZ      ram_verify_b_next			; [F4192: 75 03]
     MOV      BX, 0000Ah			; [F4194: BB 0A 00]
-loc_0957:
+ram_verify_b_next:
     CMP      AX, 00000h			; [F4197: 3D 00 00]
-    JZ       loc_0979			; [F419A: 74 1D]
+    JZ       ram_verify_patterns_done			; [F419A: 74 1D]
     SUB      AX, 01000h			; [F419C: 2D 00 10]
     MOV      DS, AX			; [F419F: 8E D8]
-    JMPS     loc_092a			; [F41A1: EB C7]
+    JMPS     ram_verify_seg_c			; [F41A1: EB C7]
 
-loc_0963:
+ram_verify_check_c:
     MOV      AX, DS			; [F41A3: 8C D8]
     CMP      AX, 01000h			; [F41A5: 3D 00 10]
-    JNZ      loc_096d			; [F41A8: 75 03]
+    JNZ      ram_verify_c_next			; [F41A8: 75 03]
     MOV      BX, 0000Ah			; [F41AA: BB 0A 00]
-loc_096d:
+ram_verify_c_next:
     CMP      AX, 00000h			; [F41AD: 3D 00 00]
-    JZ       loc_0979			; [F41B0: 74 07]
+    JZ       ram_verify_patterns_done			; [F41B0: 74 07]
     SUB      AX, 01000h			; [F41B2: 2D 00 10]
     MOV      DS, AX			; [F41B5: 8E D8]
-    JMPS     loc_0933			; [F41B7: EB BA]
+    JMPS     ram_verify_loop_back			; [F41B7: EB BA]
 
-loc_0979:
+ram_verify_patterns_done:
     DEC      CL				; [F41B9: FE C9]
     CMP      CL, 00000h			; [F41BB: 80 F9 00]
     JZ       ram_test_passed		; [F41BE: 74 0C]
@@ -3547,34 +3547,34 @@ snooper_main_loop:
     MOV      AX, 022B8h			; [F460F: B8 B8 22]
     MOV      CX, 0000Ch			; [F4612: B9 0C 00]
     CALL     print_string_es_ax		; [F4615: E8 D4 F5]
-loc_0dd8:
+snooper_cmd_prompt:
     MOV      BX, 022D7h			; [F4618: BB D7 22]
-loc_0ddb:
+snooper_cmd_str_loop:
     MOV      AL, ES:BYTE PTR [BX]	; [F461B: 26 8A 07]
     CMP      AL, 000FFh			; [F461E: 3C FF]
-    JZ       loc_0de8			; [F4620: 74 06]
+    JZ       snooper_read_cmd			; [F4620: 74 06]
     CALL     conout_char		; [F4622: E8 B3 F4]
     INC      BX				; [F4625: 43]
-    JMPS     loc_0ddb			; [F4626: EB F3]
+    JMPS     snooper_cmd_str_loop			; [F4626: EB F3]
 
-loc_0de8:
+snooper_read_cmd:
     CALL     read_key_poll		; [F4628: E8 E8 F5]
     CALL     conout_char		; [F462B: E8 AA F4]
-loc_0dee:
+snooper_dispatch:
     MOV      SI, AX			; [F462E: 8B F0]
     CMP      AL, 0004Eh			; [F4630: 3C 4E]
-    JZ       loc_0e4f			; [F4632: 74 5B]
+    JZ       snooper_mem_cmd			; [F4632: 74 5B]
     CMP      AL, 0004Dh			; [F4634: 3C 4D]
-    JZ       loc_0e4f			; [F4636: 74 57]
+    JZ       snooper_mem_cmd			; [F4636: 74 57]
     CMP      AL, 00049h			; [F4638: 3C 49]
-    JZ       loc_0e07			; [F463A: 74 0B]
+    JZ       snooper_io_cmd			; [F463A: 74 0B]
     CMP      AL, 0004Fh			; [F463C: 3C 4F]
-    JZ       loc_0e07			; [F463E: 74 07]
+    JZ       snooper_io_cmd			; [F463E: 74 07]
     CMP      AL, 00058h			; [F4640: 3C 58]
-    JNZ      loc_0dd8			; [F4642: 75 D4]
-    JMP      loc_0f71			; [F4644: E9 6A 01]
+    JNZ      snooper_cmd_prompt			; [F4642: 75 D4]
+    JMP      snooper_exit			; [F4644: E9 6A 01]
 
-loc_0e07:
+snooper_io_cmd:
     CALL     wait_key_press		; [F4647: E8 BF F5]
     MOV      AX, 02366h			; [F464A: B8 66 23]
     MOV      CX, 00006h			; [F464D: B9 06 00]
@@ -3582,35 +3582,35 @@ loc_0e07:
     CALL     snooper_read_hex_input	; [F4653: E8 4B FF]
     MOV      CX, DI			; [F4656: 8B CF]
     CMP      CH, 00004h			; [F4658: 80 FD 04]
-    JZ       loc_0e4c			; [F465B: 74 2F]
+    JZ       snooper_cancel_to_menu			; [F465B: 74 2F]
     MOV      DX, AX			; [F465D: 8B D0]
     MOV      AX, 0236Ch			; [F465F: B8 6C 23]
     MOV      CX, 00007h			; [F4662: B9 07 00]
     CALL     print_string_es_ax		; [F4665: E8 84 F5]
     MOV      AX, SI			; [F4668: 8B C6]
     CMP      AL, 00049h			; [F466A: 3C 49]
-    JZ       loc_0e3b			; [F466C: 74 0D]
+    JZ       snooper_io_read			; [F466C: 74 0D]
     CALL     snooper_read_hex_input	; [F466E: E8 30 FF]
     MOV      CX, DI			; [F4671: 8B CF]
     CMP      CH, 00004h			; [F4673: 80 FD 04]
-    JZ       loc_0e4c			; [F4676: 74 14]
+    JZ       snooper_cancel_to_menu			; [F4676: 74 14]
     OUT      DX, AX			; [F4678: EF]
-    JMPS     loc_0e3f			; [F4679: EB 04]
+    JMPS     snooper_io_next_key			; [F4679: EB 04]
 
-loc_0e3b:
+snooper_io_read:
     IN       AX, DX			; [F467B: ED]
     CALL     conout_hex_word		; [F467C: E8 06 F5]
-loc_0e3f:
+snooper_io_next_key:
     CALL     read_key_poll		; [F467F: E8 91 F5]
     CALL     conout_char		; [F4682: E8 53 F4]
     CMP      AL, 0002Ch			; [F4685: 3C 2C]
-    JZ       loc_0e07			; [F4687: 74 BE]
-    JMP      loc_0dee			; [F4689: E9 A2 FF]
+    JZ       snooper_io_cmd			; [F4687: 74 BE]
+    JMP      snooper_dispatch			; [F4689: E9 A2 FF]
 
-loc_0e4c:
-    JMP      loc_0dd8			; [F468C: E9 89 FF]
+snooper_cancel_to_menu:
+    JMP      snooper_cmd_prompt			; [F468C: E9 89 FF]
 
-loc_0e4f:
+snooper_mem_cmd:
     CALL     wait_key_press		; [F468F: E8 77 F5]
     MOV      AX, 02373h			; [F4692: B8 73 23]
     MOV      CX, 00006h			; [F4695: B9 06 00]
@@ -3618,7 +3618,7 @@ loc_0e4f:
     CALL     snooper_read_hex_input	; [F469B: E8 03 FF]
     MOV      CX, DI			; [F469E: 8B CF]
     CMP      CH, 00004h			; [F46A0: 80 FD 04]
-    JZ       loc_0e4c			; [F46A3: 74 E7]
+    JZ       snooper_cancel_to_menu			; [F46A3: 74 E7]
     MOV      DS, AX			; [F46A5: 8E D8]
     MOV      AX, 023CDh			; [F46A7: B8 CD 23]
     MOV      CX, 00008h			; [F46AA: B9 08 00]
@@ -3626,12 +3626,12 @@ loc_0e4f:
     CALL     snooper_read_hex_input	; [F46B0: E8 EE FE]
     MOV      CX, DI			; [F46B3: 8B CF]
     CMP      CH, 00004h			; [F46B5: 80 FD 04]
-    JZ       loc_0e4c			; [F46B8: 74 D2]
+    JZ       snooper_cancel_to_menu			; [F46B8: 74 D2]
     MOV      BX, AX			; [F46BA: 8B D8]
-loc_0e7c:
+snooper_mem_row_start:
     MOV      DH, 00014h			; [F46BC: B6 14]
     CALL     wait_key_press		; [F46BE: E8 48 F5]
-loc_0e81:
+snooper_mem_row_display:
     CALL     wait_key_press		; [F46C1: E8 45 F5]
     MOV      BP, 06400h			; [F46C4: BD 00 64]
     MOV      AX, DS			; [F46C7: 8C D8]
@@ -3643,7 +3643,7 @@ loc_0e81:
     MOV      AL, 0003Dh			; [F46D6: B0 3D]
     CALL     conout_char		; [F46D8: E8 FD F3]
     MOV      DL, 00005h			; [F46DB: B2 05]
-loc_0e9d:
+snooper_mem_word_loop:
     LOCK MOV      AL, BYTE PTR [BX]	; [F46DD: F0 8A 07]
     LOCK MOV      AL, BYTE PTR [BX]	; [F46E0: F0 8A 07]
     LOCK MOV      AL, BYTE PTR [BX]	; [F46E3: F0 8A 07]
@@ -3656,12 +3656,12 @@ loc_0e9d:
     CALL     conout_char		; [F46F8: E8 DD F3]
     POP      AX				; [F46FB: 58]
     CMP      AL, 0007Fh			; [F46FC: 3C 7F]
-    JNC      loc_0ec4			; [F46FE: 73 04]
+    JNC      snooper_hi_nonprint			; [F46FE: 73 04]
     CMP      AL, 00020h			; [F4700: 3C 20]
-    JNC      loc_0ec6			; [F4702: 73 02]
-loc_0ec4:
+    JNC      snooper_hi_store			; [F4702: 73 02]
+snooper_hi_nonprint:
     MOV      AL, 0002Eh			; [F4704: B0 2E]
-loc_0ec6:
+snooper_hi_store:
     PUSH     DS				; [F4706: 1E]
     MOV      CX, CS:WORD PTR .00002h	; [F4707: 2E 8B 0E 02 00]
     MOV      DS, CX			; [F470C: 8E D9]
@@ -3670,12 +3670,12 @@ loc_0ec6:
     POP      DS				; [F4713: 1F]
     XCHG     AH, AL			; [F4714: 86 E0]
     CMP      AL, 0007Fh			; [F4716: 3C 7F]
-    JNC      loc_0ede			; [F4718: 73 04]
+    JNC      snooper_lo_nonprint			; [F4718: 73 04]
     CMP      AL, 00020h			; [F471A: 3C 20]
-    JNC      loc_0ee0			; [F471C: 73 02]
-loc_0ede:
+    JNC      snooper_lo_store			; [F471C: 73 02]
+snooper_lo_nonprint:
     MOV      AL, 0002Eh			; [F471E: B0 2E]
-loc_0ee0:
+snooper_lo_store:
     PUSH     DS				; [F4720: 1E]
     MOV      CX, CS:WORD PTR .00002h	; [F4721: 2E 8B 0E 02 00]
     MOV      DS, CX			; [F4726: 8E D9]
@@ -3684,45 +3684,45 @@ loc_0ee0:
     POP      DS				; [F472D: 1F]
     MOV      AL, 00020h			; [F472E: B0 20]
     MOV      CX, 00006h			; [F4730: B9 06 00]
-loc_0ef3:
+snooper_space_loop:
     CALL     conout_char		; [F4733: E8 A2 F3]
     MOV      AX, SI			; [F4736: 8B C6]
     CMP      AL, 0004Eh			; [F4738: 3C 4E]
-    JNZ      loc_0f29			; [F473A: 75 2D]
+    JNZ      snooper_dump_pad			; [F473A: 75 2D]
     CALL     snooper_read_hex_input	; [F473C: E8 62 FE]
     MOV      CX, DI			; [F473F: 8B CF]
     CMP      CH, 00004h			; [F4741: 80 FD 04]
-    JZ       loc_0f12			; [F4744: 74 0C]
+    JZ       snooper_write_check_sep			; [F4744: 74 0C]
     LOCK MOV      BYTE PTR [BX], AL	; [F4746: F0 88 07]
     LOCK MOV      BYTE PTR 00001h[BX], AH ; [F4749: F0 88 67 01]
     CMP      CL, 000FFh			; [F474D: 80 F9 FF]
-    JZ       loc_0f18			; [F4750: 74 06]
-loc_0f12:
+    JZ       snooper_advance_word			; [F4750: 74 06]
+snooper_write_check_sep:
     MOV      AX, CX			; [F4752: 8B C1]
     CMP      AL, 0002Ch			; [F4754: 3C 2C]
-    JNZ      loc_0f6e			; [F4756: 75 56]
-loc_0f18:
+    JNZ      snooper_return_dispatch			; [F4756: 75 56]
+snooper_advance_word:
     MOV      AL, 00020h			; [F4758: B0 20]
     CALL     conout_char		; [F475A: E8 7B F3]
     INC      BX				; [F475D: 43]
     INC      BX				; [F475E: 43]
     DEC      DL				; [F475F: FE CA]
-    JZ       loc_0f26			; [F4761: 74 03]
-    JMP      loc_0e9d			; [F4763: E9 77 FF]
+    JZ       snooper_next_row			; [F4761: 74 03]
+    JMP      snooper_mem_word_loop			; [F4763: E9 77 FF]
 
-loc_0f26:
-    JMP      loc_0e81			; [F4766: E9 58 FF]
+snooper_next_row:
+    JMP      snooper_mem_row_display			; [F4766: E9 58 FF]
 
-loc_0f29:
+snooper_dump_pad:
     MOV      AL, 00020h			; [F4769: B0 20]
-    LOOP     loc_0ef3			; [F476B: E2 C6]
+    LOOP     snooper_space_loop			; [F476B: E2 C6]
     INC      BX				; [F476D: 43]
     INC      BX				; [F476E: 43]
     DEC      DL				; [F476F: FE CA]
-    JZ       loc_0f36			; [F4771: 74 03]
-    JMP      loc_0e9d			; [F4773: E9 67 FF]
+    JZ       snooper_page_end			; [F4771: 74 03]
+    JMP      snooper_mem_word_loop			; [F4773: E9 67 FF]
 
-loc_0f36:
+snooper_page_end:
     MOV      AL, 00020h			; [F4776: B0 20]
     CALL     conout_char		; [F4778: E8 5D F3]
     MOV      AL, 0003Ch			; [F477B: B0 3C]
@@ -3732,26 +3732,26 @@ loc_0f36:
     MOV      DS, AX			; [F4785: 8E D8]
     MOV      CX, 0000Ah			; [F4787: B9 0A 00]
     MOV      BP, 06400h			; [F478A: BD 00 64]
-loc_0f4d:
+snooper_buf_print_loop:
     MOV      AL, DS:BYTE PTR [BP]	; [F478D: 3E 8A 46 00]
     CALL     conout_char		; [F4791: E8 44 F3]
     INC      BP				; [F4794: 45]
-    LOOP     loc_0f4d			; [F4795: E2 F6]
+    LOOP     snooper_buf_print_loop			; [F4795: E2 F6]
     POP      DS				; [F4797: 1F]
     MOV      AL, 0003Eh			; [F4798: B0 3E]
     CALL     conout_char		; [F479A: E8 3B F3]
     DEC      DH				; [F479D: FE CE]
-    JNZ      loc_0f26			; [F479F: 75 C5]
+    JNZ      snooper_next_row			; [F479F: 75 C5]
     CALL     read_key_poll		; [F47A1: E8 6F F4]
     CALL     conout_char		; [F47A4: E8 31 F3]
     CMP      AL, 0002Ch			; [F47A7: 3C 2C]
-    JNZ      loc_0f6e			; [F47A9: 75 03]
-    JMP      loc_0e7c			; [F47AB: E9 0E FF]
+    JNZ      snooper_return_dispatch			; [F47A9: 75 03]
+    JMP      snooper_mem_row_start			; [F47AB: E9 0E FF]
 
-loc_0f6e:
-    JMP      loc_0dee			; [F47AE: E9 7D FE]
+snooper_return_dispatch:
+    JMP      snooper_dispatch			; [F47AE: E9 7D FE]
 
-loc_0f71:
+snooper_exit:
     CALL     wait_key_press		; [F47B1: E8 55 F4]
     MOV      AX, 022C4h			; [F47B4: B8 C4 22]
     MOV      CX, 0FFFFh			; [F47B7: B9 FF FF]
@@ -4123,10 +4123,10 @@ detect_hardware_config:
     PUSH     DX				; [F4A20: 52]
     MOV      BX, 00050h			; [F4A21: BB 50 00]
     MOV      CX, 00015h			; [F4A24: B9 15 00]
-loc_11e7:
+hw_detect_delay_loop:
     MOV      BYTE PTR [BX], 00000h	; [F4A27: C6 07 00]
     INC      BX				; [F4A2A: 43]
-    LOOP     loc_11e7			; [F4A2B: E2 FA]
+    LOOP     hw_detect_delay_loop			; [F4A2B: E2 FA]
     MOV      DX, io_ppi_porta		; [F4A2D: BA 70 00]
     IN       AL, DX			; [F4A30: EC]
     MOV      AH, AL			; [F4A31: 8A E0]
@@ -4161,27 +4161,27 @@ loc_11e7:
     MOV      AH, AL			; [F4A6C: 8A E0]
     MOV      DL, 00002h			; [F4A6E: B2 02]
     TEST     AL, DL			; [F4A70: 84 C2]
-    JNZ      loc_1237			; [F4A72: 75 03]
+    JNZ      hw_detect_net_step2			; [F4A72: 75 03]
     MOV      BYTE PTR [BX], 000FFh	; [F4A74: C6 07 FF]
-loc_1237:
+hw_detect_net_step2:
     INC      BX				; [F4A77: 43]
     RCR      DL, 00001h			; [F4A78: D0 DA]
     TEST     AL, DL			; [F4A7A: 84 C2]
-    JNZ      loc_1241			; [F4A7C: 75 03]
+    JNZ      hw_detect_net_step3			; [F4A7C: 75 03]
     MOV      BYTE PTR [BX], 000FFh	; [F4A7E: C6 07 FF]
-loc_1241:
+hw_detect_net_step3:
     INC      BX				; [F4A81: 43]
     MOV      DX, io_ppi_porta		; [F4A82: BA 70 00]
     IN       AL, DX			; [F4A85: EC]
     TEST     AL, 00002h			; [F4A86: A8 02]
-    JNZ      loc_124d			; [F4A88: 75 03]
+    JNZ      hw_detect_net_step4			; [F4A88: 75 03]
     MOV      BYTE PTR [BX], 000FFh	; [F4A8A: C6 07 FF]
-loc_124d:
+hw_detect_net_step4:
     INC      BX				; [F4A8D: 43]
     TEST     AL, 00040h			; [F4A8E: A8 40]
-    JNZ      loc_1255			; [F4A90: 75 03]
+    JNZ      hw_detect_floppy_start			; [F4A90: 75 03]
     MOV      BYTE PTR [BX], 000FFh	; [F4A92: C6 07 FF]
-loc_1255:
+hw_detect_floppy_start:
     INC      BX				; [F4A95: 43]
     INC      BX				; [F4A96: 43]
     INC      BX				; [F4A97: 43]
@@ -4193,59 +4193,59 @@ loc_1255:
     MOV      AL, 00000h			; [F4AA3: B0 00]
     MOV      BYTE PTR .00063h, AL	; [F4AA5: A2 63 00]
     CMP      BYTE PTR .0005Fh, 000FFh	; [F4AA8: 80 3E 5F 00 FF]
-    JNZ      loc_12cc			; [F4AAD: 75 5D]
+    JNZ      hw_detect_done			; [F4AAD: 75 5D]
     MOV      AX, 00007h			; [F4AAF: B8 07 00]
     CALL     nvram_read_byte_al		; [F4AB2: E8 45 29]
     TEST     AL, 00080h			; [F4AB5: A8 80]
-    JZ       loc_1285			; [F4AB7: 74 0C]
+    JZ       hw_detect_floppy_poll			; [F4AB7: 74 0C]
     AND      AL, 00003h			; [F4AB9: 24 03]
     CMP      AL, 00003h			; [F4ABB: 3C 03]
-    JZ       loc_1285			; [F4ABD: 74 06]
+    JZ       hw_detect_floppy_poll			; [F4ABD: 74 06]
     MOV      BYTE PTR .00063h, AL	; [F4ABF: A2 63 00]
-    JMP      loc_12cc			; [F4AC2: E9 47 00]
+    JMP      hw_detect_done			; [F4AC2: E9 47 00]
 
-loc_1285:
+hw_detect_floppy_poll:
     INC      BYTE PTR .00063h		; [F4AC5: FE 06 63 00]
     MOV      CX, 0C350h			; [F4AC9: B9 50 C3]
-loc_128c:
+hw_detect_floppy_wait:
     MOV      DX, io_floppy_reserve_ack	; [F4ACC: BA 8E 02]
     MOV      AL, 000FFh			; [F4ACF: B0 FF]
     OUT      DX, AL			; [F4AD1: EE]
     IN       AL, DX			; [F4AD2: EC]
     TEST     AL, 00080h			; [F4AD3: A8 80]
-    JZ       loc_12a6			; [F4AD5: 74 0F]
+    JZ       hw_detect_floppy_ready			; [F4AD5: 74 0F]
     MOV      AX, 0001Eh			; [F4AD7: B8 1E 00]
     CALL     busy_loop_delay_ax		; [F4ADA: E8 21 F9]
-    LOOP     loc_128c			; [F4ADD: E2 ED]
+    LOOP     hw_detect_floppy_wait			; [F4ADD: E2 ED]
     MOV      DX, io_floppy_release	; [F4ADF: BA 90 02]
     OUT      DX, AL			; [F4AE2: EE]
-    JMP      loc_12cc			; [F4AE3: E9 26 00]
+    JMP      hw_detect_done			; [F4AE3: E9 26 00]
 
-loc_12a6:
+hw_detect_floppy_ready:
     MOV      DX, io_floppy_ctrl		; [F4AE6: BA 88 02]
     MOV      AL, 00047h			; [F4AE9: B0 47]
     OUT      DX, AL			; [F4AEB: EE]
     MOV      CX, 00001h			; [F4AEC: B9 01 00]
-loc_12af:
+hw_detect_drive_probe_loop:
     MOV      DX, io_wd2797_status_cmd	; [F4AEF: BA 80 02]
     IN       AL, DX			; [F4AF2: EC]
     TEST     AL, 00080h			; [F4AF3: A8 80]
-    JNZ      loc_12bd			; [F4AF5: 75 06]
-loc_12b7:
+    JNZ      hw_detect_wait_timeout			; [F4AF5: 75 06]
+hw_detect_drive_found:
     INC      BYTE PTR .00063h		; [F4AF7: FE 06 63 00]
-    JMPS     loc_12c4			; [F4AFB: EB 07]
+    JMPS     hw_detect_probe_next			; [F4AFB: EB 07]
 
-loc_12bd:
+hw_detect_wait_timeout:
     PUSH     CX				; [F4AFD: 51]
     CALL     fdc_wait_ready_timeout	; [F4AFE: E8 3B 27]
     POP      CX				; [F4B01: 59]
-    JNC      loc_12b7			; [F4B02: 73 F3]
-loc_12c4:
+    JNC      hw_detect_drive_found			; [F4B02: 73 F3]
+hw_detect_probe_next:
     MOV      DX, io_floppy_ctrl		; [F4B04: BA 88 02]
     MOV      AL, 00046h			; [F4B07: B0 46]
     OUT      DX, AL			; [F4B09: EE]
-    LOOP     loc_12af			; [F4B0A: E2 E3]
-loc_12cc:
+    LOOP     hw_detect_drive_probe_loop			; [F4B0A: E2 E3]
+hw_detect_done:
     CALL     fdc_deselect_and_release	; [F4B0C: E8 F7 26]
     MOV      BX, 00068h			; [F4B0F: BB 68 00]
     MOV      BYTE PTR [BX], 00000h	; [F4B12: C6 07 00]
@@ -5006,13 +5006,13 @@ lan_selftest_reset_and_ca:
 ; ----------------------------------------------------------------------------
 diag_test_82586_lan:
     CMP      BYTE PTR .0005Dh, 000FFh	; [F50AE: 80 3E 5D 00 FF]
-    JZ       loc_187f			; [F50B3: 74 0A]
+    JZ       lan_test_start			; [F50B3: 74 0A]
     MOV      AX, 02817h			; [F50B5: B8 17 28]
     MOV      CX, 0FFFFh			; [F50B8: B9 FF FF]
     CALL     print_string_es_ax		; [F50BB: E8 2E EB]
     RETN				; [F50BE: C3]
 
-loc_187f:
+lan_test_start:
     PUSH     DS				; [F50BF: 1E]
     PUSH     ES				; [F50C0: 06]
     MOV      AX, LAN_BUFFER_ALT_SEGMENT	; [F50C1: B8 00 30]
@@ -5022,7 +5022,7 @@ loc_187f:
     MOV      WORD PTR 00006h[BX], 0FFE0h ; [F50CD: C7 47 06 E0 FF]
     MOV      WORD PTR 00008h[BX], 00003h ; [F50D2: C7 47 08 03 00]
     MOV      BX, 0FFE0h			; [F50D7: BB E0 FF]
-loc_189a:
+lan_test_retry:
     MOV      AX, CS:WORD PTR .00002h	; [F50DA: 2E A1 02 00]
     PUSH     AX				; [F50DE: 50]
     MOV      CL, 0000Ch			; [F50DF: B1 0C]
@@ -5035,13 +5035,13 @@ loc_189a:
     MOV      WORD PTR 00002h[BX], 0640Ah ; [F50EE: C7 47 02 0A 64]
     MOV      WORD PTR [BX], 00001h	; [F50F3: C7 07 01 00]
     CMP      BX, 0FFE0h			; [F50F7: 83 FB E0]
-    JNZ      loc_18c6			; [F50FA: 75 0A]
+    JNZ      lan_test_selftest			; [F50FA: 75 0A]
     MOV      BX, 06000h			; [F50FC: BB 00 60]
     MOV      AX, CRT_VRAM_SEGMENT	; [F50FF: B8 00 D0]
     MOV      DS, AX			; [F5102: 8E D8]
-    JMPS     loc_189a			; [F5104: EB D4]
+    JMPS     lan_test_retry			; [F5104: EB D4]
 
-loc_18c6:
+lan_test_selftest:
     MOV      AX, CS:WORD PTR .00002h	; [F5106: 2E A1 02 00]
     MOV      ES, AX			; [F510A: 8E C0]
     MOV      AX, CS:WORD PTR .00000h	; [F510C: 2E A1 00 00]
@@ -5074,10 +5074,10 @@ loc_18c6:
     MOV      CX, 0FFFFh			; [F5148: B9 FF FF]
     CALL     lan_selftest_wait_irq	; [F514B: E8 28 FF]
     CMP      AL, 000FFh			; [F514E: 3C FF]
-    JNZ      loc_1915			; [F5150: 75 03]
-    JMP      loc_1a17			; [F5152: E9 02 01]
+    JNZ      lan_test_issue_cmd			; [F5150: 75 03]
+    JMP      lan_test_done			; [F5152: E9 02 01]
 
-loc_1915:
+lan_test_issue_cmd:
     PUSH     DS				; [F5155: 1E]
     PUSH     ES				; [F5156: 06]
     POP      DS				; [F5157: 1F]
@@ -5095,10 +5095,10 @@ loc_1915:
     MOV      WORD PTR 00002h[BX], 00100h ; [F516F: C7 47 02 00 01]
     CALL     lan_selftest_issue_ca_and_wait ; [F5174: E8 F3 FE]
     CMP      AL, 000FFh			; [F5177: 3C FF]
-    JNZ      loc_193e			; [F5179: 75 03]
-    JMP      loc_1a17			; [F517B: E9 D9 00]
+    JNZ      lan_test_second_ca			; [F5179: 75 03]
+    JMP      lan_test_done			; [F517B: E9 D9 00]
 
-loc_193e:
+lan_test_second_ca:
     MOV      BX, 0641Ah			; [F517E: BB 1A 64]
     MOV      WORD PTR [BX], 00000h	; [F5181: C7 07 00 00]
     MOV      WORD PTR 00002h[BX], 0E007h ; [F5185: C7 47 02 07 E0]
@@ -5108,24 +5108,24 @@ loc_193e:
     MOV      WORD PTR 00002h[BX], 00100h ; [F5196: C7 47 02 00 01]
     CALL     lan_selftest_issue_ca_and_wait ; [F519B: E8 CC FE]
     CMP      AL, 000FFh			; [F519E: 3C FF]
-    JNZ      loc_1965			; [F51A0: 75 03]
-    JMP      loc_1a17			; [F51A2: E9 B2 00]
+    JNZ      lan_test_check_status			; [F51A0: 75 03]
+    JMP      lan_test_done			; [F51A2: E9 B2 00]
 
-loc_1965:
+lan_test_check_status:
     MOV      BX, 0641Ah			; [F51A5: BB 1A 64]
     MOV      AX, WORD PTR [BX]		; [F51A8: 8B 07]
     TEST     AX, 02000h			; [F51AA: A9 00 20]
-    JNZ      loc_1972			; [F51AD: 75 03]
-    JMP      loc_1a40			; [F51AF: E9 CE 00]
+    JNZ      lan_test_reset			; [F51AD: 75 03]
+    JMP      lan_test_sia_fail			; [F51AF: E9 CE 00]
 
-loc_1972:
+lan_test_reset:
     MOV      BX, 0640Ah			; [F51B2: BB 0A 64]
     CALL     lan_selftest_reset_and_ca	; [F51B5: E8 D4 FE]
     CMP      AL, 000FFh			; [F51B8: 3C FF]
-    JNZ      loc_197f			; [F51BA: 75 03]
-    JMP      loc_1a17			; [F51BC: E9 98 00]
+    JNZ      lan_test_check_ics			; [F51BA: 75 03]
+    JMP      lan_test_done			; [F51BC: E9 98 00]
 
-loc_197f:
+lan_test_check_ics:
     PUSH     DS				; [F51BF: 1E]
     PUSH     ES				; [F51C0: 06]
     POP      DS				; [F51C1: 1F]
@@ -5140,16 +5140,16 @@ loc_197f:
     POP      ES				; [F51D1: 07]
     IN       AL, io_ppi_portb		; [F51D2: E4 72]
     TEST     AL, 00080h			; [F51D4: A8 80]
-    JNZ      loc_199f			; [F51D6: 75 07]
+    JNZ      lan_test_ca_after_ics			; [F51D6: 75 07]
     MOV      BX, 0641Ah			; [F51D8: BB 1A 64]
     MOV      BYTE PTR 00009h[BX], 00052h ; [F51DB: C6 47 09 52]
-loc_199f:
+lan_test_ca_after_ics:
     MOV      BX, 0640Ah			; [F51DF: BB 0A 64]
     MOV      WORD PTR [BX], 00000h	; [F51E2: C7 07 00 00]
     MOV      WORD PTR 00002h[BX], 00100h ; [F51E6: C7 47 02 00 01]
     CALL     lan_selftest_issue_ca_and_wait ; [F51EB: E8 7C FE]
     CMP      AL, 000FFh			; [F51EE: 3C FF]
-    JZ       loc_1a17			; [F51F0: 74 65]
+    JZ       lan_test_done			; [F51F0: 74 65]
     PUSH     DS				; [F51F2: 1E]
     PUSH     ES				; [F51F3: 06]
     POP      DS				; [F51F4: 1F]
@@ -5175,23 +5175,23 @@ loc_199f:
     MOV      WORD PTR 00002h[BX], 00110h ; [F5222: C7 47 02 10 01]
     CALL     lan_selftest_issue_ca_and_wait ; [F5227: E8 40 FE]
     CMP      AL, 000FFh			; [F522A: 3C FF]
-    JZ       loc_1a17			; [F522C: 74 29]
+    JZ       lan_test_done			; [F522C: 74 29]
     MOV      BX, 0641Ah			; [F522E: BB 1A 64]
     MOV      AX, WORD PTR [BX]		; [F5231: 8B 07]
     TEST     AX, 02000h			; [F5233: A9 00 20]
-    JZ       loc_1a53			; [F5236: 74 5B]
+    JZ       lan_test_rx_fail			; [F5236: 74 5B]
     MOV      BX, 0644Ch			; [F5238: BB 4C 64]
     MOV      AX, WORD PTR [BX]		; [F523B: 8B 07]
     TEST     AX, 02000h			; [F523D: A9 00 20]
-    JZ       loc_1a66			; [F5240: 74 64]
+    JZ       lan_test_recv_fail			; [F5240: 74 64]
     MOV      AX, 00400h			; [F5242: B8 00 04]
     MOV      BX, RAM_DMA_TEST_ADDR	; [F5245: BB 00 24]
     MOV      CX, 00008h			; [F5248: B9 08 00]
     CALL     compare_memory_words	; [F524B: E8 73 F1]
     CMP      AL, 00000h			; [F524E: 3C 00]
-    JZ       loc_1a17			; [F5250: 74 05]
+    JZ       lan_test_done			; [F5250: 74 05]
     MOV      BYTE PTR .00120h, 00026h	; [F5252: C6 06 20 01 26]
-loc_1a17:
+lan_test_done:
     MOV      BX, 0640Ah			; [F5257: BB 0A 64]
     MOV      WORD PTR [BX], 00000h	; [F525A: C7 07 00 00]
     MOV      WORD PTR 00002h[BX], 00080h ; [F525E: C7 47 02 80 00]
@@ -5202,34 +5202,34 @@ loc_1a17:
     LOOP     $				; [F526B: E2 FE]
     CLI					; [F526D: FA]
     CMP      BYTE PTR .00120h, 00005h	; [F526E: 80 3E 20 01 05]
-    JNZ      loc_1a3a			; [F5273: 75 05]
+    JNZ      lan_test_check_error_flags			; [F5273: 75 05]
     MOV      BYTE PTR .00120h, 00000h	; [F5275: C6 06 20 01 00]
-loc_1a3a:
+lan_test_check_error_flags:
     MOV      DX, io_pic_icw2_ocw	; [F527A: BA 02 00]
     POP      AX				; [F527D: 58]
     OUT      DX, AL			; [F527E: EE]
     RETN				; [F527F: C3]
 
-loc_1a40:
+lan_test_sia_fail:
     TEST     WORD PTR .0012Dh, 00800h	; [F5280: F7 06 2D 01 00 08]
-    JNZ      loc_1a17			; [F5286: 75 CF]
+    JNZ      lan_test_done			; [F5286: 75 CF]
     MOV      BYTE PTR .00120h, 00024h	; [F5288: C6 06 20 01 24]
     MOV      WORD PTR .00125h, AX	; [F528D: A3 25 01]
-    JMP      loc_1a17			; [F5290: E9 C4 FF]
+    JMP      lan_test_done			; [F5290: E9 C4 FF]
 
-loc_1a53:
+lan_test_rx_fail:
     TEST     WORD PTR .0012Dh, 00800h	; [F5293: F7 06 2D 01 00 08]
-    JNZ      loc_1a17			; [F5299: 75 BC]
+    JNZ      lan_test_done			; [F5299: 75 BC]
     MOV      BYTE PTR .00120h, 00025h	; [F529B: C6 06 20 01 25]
     MOV      WORD PTR .00125h, AX	; [F52A0: A3 25 01]
-    JMP      loc_1a17			; [F52A3: E9 B1 FF]
+    JMP      lan_test_done			; [F52A3: E9 B1 FF]
 
-loc_1a66:
+lan_test_recv_fail:
     TEST     WORD PTR .0012Dh, 00800h	; [F52A6: F7 06 2D 01 00 08]
-    JNZ      loc_1a17			; [F52AC: 75 A9]
+    JNZ      lan_test_done			; [F52AC: 75 A9]
     MOV      BYTE PTR .00120h, 00028h	; [F52AE: C6 06 20 01 28]
     MOV      WORD PTR .00125h, AX	; [F52B3: A3 25 01]
-    JMP      loc_1a17			; [F52B6: E9 9E FF]
+    JMP      lan_test_done			; [F52B6: E9 9E FF]
 
 ; ----------------------------------------------------------------------------
 ; diag_test_8255_ppi (ROM: 52B9h, FB84:1A79h)
@@ -5402,82 +5402,82 @@ diag_test_cassette:
     OUT      DX, AL			; [F53EC: EE]
     MOV      CX, 00028h			; [F53ED: B9 28 00]
     MOV      DX, io_i186_timer0_ctrl	; [F53F0: BA 56 FF]
-loc_1bb3:
+cas_test_timer_wait:
     IN       AX, DX			; [F53F3: ED]
     TEST     AL, 00020h			; [F53F4: A8 20]
-    JZ       loc_1bb3			; [F53F6: 74 FB]
+    JZ       cas_test_timer_wait			; [F53F6: 74 FB]
     MOV      AX, 0C013h			; [F53F8: B8 13 C0]
     OUT      DX, AX			; [F53FB: EF]
-    LOOP     loc_1bb3			; [F53FC: E2 F5]
+    LOOP     cas_test_timer_wait			; [F53FC: E2 F5]
     MOV      CX, 000C8h			; [F53FE: B9 C8 00]
-loc_1bc1:
+cas_test_write_loop:
     MOV      DX, io_i186_timer0_count	; [F5401: BA 50 FF]
-loc_1bc4:
+cas_test_wait_count:
     IN       AX, DX			; [F5404: ED]
     CMP      AX, 00177h			; [F5405: 3D 77 01]
-    JC       loc_1bc4			; [F5408: 72 FA]
+    JC       cas_test_wait_count			; [F5408: 72 FA]
     MOV      DX, io_i186_timer0_ctrl	; [F540A: BA 56 FF]
     IN       AX, DX			; [F540D: ED]
     MOV      BL, 00001h			; [F540E: B3 01]
     AND      AH, 00010h			; [F5410: 80 E4 10]
     CMP      AH, 00010h			; [F5413: 80 FC 10]
-    JZ       loc_1bda			; [F5416: 74 02]
+    JZ       cas_test_check_recv			; [F5416: 74 02]
     MOV      BL, 00000h			; [F5418: B3 00]
-loc_1bda:
+cas_test_check_recv:
     MOV      DX, io_ppi_porta		; [F541A: BA 70 00]
     MOV      AH, 00000h			; [F541D: B4 00]
     IN       AL, DX			; [F541F: EC]
     AND      AL, 00001h			; [F5420: 24 01]
     CMP      AL, BL			; [F5422: 3A C3]
-    JNZ      loc_1bfe			; [F5424: 75 18]
+    JNZ      cas_test_recv_error			; [F5424: 75 18]
     MOV      DX, io_i186_timer0_ctrl	; [F5426: BA 56 FF]
     MOV      AX, 0C013h			; [F5429: B8 13 C0]
     OUT      DX, AX			; [F542C: EF]
-loc_1bed:
+cas_test_send_ready_wait:
     IN       AX, DX			; [F542D: ED]
     TEST     AL, 00020h			; [F542E: A8 20]
-    JZ       loc_1bed			; [F5430: 74 FB]
-    LOOP     loc_1bc1			; [F5432: E2 CD]
-    JMP      loc_1c16			; [F5434: E9 1F 00]
+    JZ       cas_test_send_ready_wait			; [F5430: 74 FB]
+    LOOP     cas_test_write_loop			; [F5432: E2 CD]
+    JMP      cas_test_verify_start			; [F5434: E9 1F 00]
 
-loc_1bf7:
+cas_test_pass_return:
     MOV      DX, io_ppi_ctrl		; [F5437: BA 76 00]
     MOV      AL, 00000h			; [F543A: B0 00]
     OUT      DX, AL			; [F543C: EE]
     RETN				; [F543D: C3]
 
-loc_1bfe:
+cas_test_recv_error:
     TEST     WORD PTR .0012Dh, 00400h	; [F543E: F7 06 2D 01 00 04]
-    JNZ      loc_1bf7			; [F5444: 75 F1]
+    JNZ      cas_test_pass_return			; [F5444: 75 F1]
     MOV      BYTE PTR .00120h, 00020h	; [F5446: C6 06 20 01 20]
-loc_1c0b:
+cas_test_error_path:
     MOV      BH, 00000h			; [F544B: B7 00]
     MOV      WORD PTR .00123h, BX	; [F544D: 89 1E 23 01]
     MOV      WORD PTR .00125h, AX	; [F5451: A3 25 01]
-    JMPS     loc_1bf7			; [F5454: EB E1]
+    JMPS     cas_test_pass_return			; [F5454: EB E1]
 
-loc_1c16:
+cas_test_verify_start:
     MOV      DX, io_ppi_porta		; [F5456: BA 70 00]
     IN       AL, DX			; [F5459: EC]
     AND      AL, 00001h			; [F545A: 24 01]
     MOV      BL, AL			; [F545C: 8A D8]
-loc_1c1e:
+cas_test_bit_change_wait:
     IN       AL, DX			; [F545E: EC]
     AND      AL, 00001h			; [F545F: 24 01]
     CMP      BL, AL			; [F5461: 3A D8]
-    JZ       loc_1c1e			; [F5463: 74 F9]
+    JZ       cas_test_bit_change_wait			; [F5463: 74 F9]
     MOV      DX, io_i186_timer0_count	; [F5465: BA 50 FF]
     IN       AX, DX			; [F5468: ED]
     MOV      BX, 00000h			; [F5469: BB 00 00]
     CMP      AX, 00118h			; [F546C: 3D 18 01]
-    JNC      loc_1c34			; [F546F: 73 03]
-    JMP      loc_1bf7			; [F5471: E9 C3 FF]
+    JNC      cas_test_range_check			; [F546F: 73 03]
+    JMP      cas_test_pass_return			; [F5471: E9 C3 FF]
 
-loc_1c34:
+cas_test_range_check:
     TEST     WORD PTR .0012Dh, 00400h	; [F5474: F7 06 2D 01 00 04]
-    JNZ      loc_1bf7			; [F547A: 75 BB]
+    JNZ      cas_test_pass_return			; [F547A: 75 BB]
     MOV      BYTE PTR .00120h, 00021h	; [F547C: C6 06 20 01 21]
-    JMP      loc_1c0b			; [F5481: E9 C7 FF]
+    JMP      cas_test_error_path			; [F5481: E9 C7 FF]
 
 ; ----------------------------------------------------------------------------
 ; crt_test_wait_or_freeze (ROM: 5484h, FB84:1C44h)
@@ -5515,48 +5515,48 @@ diag_test_82730_crt:
     POP      AX				; [F54BA: 58]
     CALL     set_cursor_pos		; [F54BB: E8 FB E5]
     MOV      CX, 000F0h			; [F54BE: B9 F0 00]
-loc_1c81:
+crt_test_line_loop:
     MOV      BX, 001DDh			; [F54C1: BB DD 01]
     MOV      SI, 0000Bh			; [F54C4: BE 0B 00]
     MOV      DX, io_ppi_portb		; [F54C7: BA 72 00]
     IN       AL, DX			; [F54CA: EC]
     AND      AL, 00040h			; [F54CB: 24 40]
-    JZ       loc_1c95			; [F54CD: 74 06]
+    JZ       crt_test_space_fill_loop			; [F54CD: 74 06]
     MOV      BX, 00D40h			; [F54CF: BB 40 0D]
     MOV      SI, 0000Fh			; [F54D2: BE 0F 00]
-loc_1c95:
+crt_test_space_fill_loop:
     MOV      AL, ES:BYTE PTR [BX]	; [F54D5: 26 8A 07]
     CMP      AL, 00000h			; [F54D8: 3C 00]
-    JZ       loc_1ca3			; [F54DA: 74 07]
+    JZ       crt_test_phase2			; [F54DA: 74 07]
     CALL     conout_char		; [F54DC: E8 F9 E5]
     ADD      BX, SI			; [F54DF: 03 DE]
-    JMPS     loc_1c95			; [F54E1: EB F2]
+    JMPS     crt_test_space_fill_loop			; [F54E1: EB F2]
 
-loc_1ca3:
+crt_test_phase2:
     MOV      SI, 0001Dh			; [F54E3: BE 1D 00]
     INC      BX				; [F54E6: 43]
-loc_1ca7:
+crt_test_char_fill_loop:
     MOV      AX, ES:WORD PTR [BX]	; [F54E7: 26 8B 07]
     CMP      AX, 00000h			; [F54EA: 3D 00 00]
-    JZ       loc_1cb9			; [F54ED: 74 0A]
+    JZ       crt_test_line_next			; [F54ED: 74 0A]
     MOV      AL, ES:BYTE PTR [BX]	; [F54EF: 26 8A 07]
     CALL     conout_char		; [F54F2: E8 E3 E5]
     ADD      BX, SI			; [F54F5: 03 DE]
-    JMPS     loc_1ca7			; [F54F7: EB EE]
+    JMPS     crt_test_char_fill_loop			; [F54F7: EB EE]
 
-loc_1cb9:
-    LOOP     loc_1c81			; [F54F9: E2 C6]
+crt_test_line_next:
+    LOOP     crt_test_line_loop			; [F54F9: E2 C6]
     CALL     crt_test_wait_or_freeze	; [F54FB: E8 86 FF]
     MOV      CX, 00812h			; [F54FE: B9 12 08]
     MOV      AL, 00048h			; [F5501: B0 48]
-loc_1cc3:
+crt_test_chars_out_loop:
     CALL     conout_char		; [F5503: E8 D2 E5]
-    LOOP     loc_1cc3			; [F5506: E2 FB]
+    LOOP     crt_test_chars_out_loop			; [F5506: E2 FB]
     CALL     crt_test_wait_or_freeze	; [F5508: E8 79 FF]
     MOV      BX, 00000h			; [F550B: BB 00 00]
     MOV      CX, 00020h			; [F550E: B9 20 00]
     MOV      AL, 000F0h			; [F5511: B0 F0]
-loc_1cd3:
+crt_test_delay_loop:
     MOV      DX, io_palette_base	; [F5513: BA 80 01]
     ADD      DX, BX			; [F5516: 03 D3]
     OUT      DX, AL			; [F5518: EE]
@@ -5564,13 +5564,13 @@ loc_1cd3:
     INC      BX				; [F551B: 43]
     INC      BX				; [F551C: 43]
     SUB      AL, 00010h			; [F551D: 2C 10]
-    LOOP     loc_1cd3			; [F551F: E2 F2]
+    LOOP     crt_test_delay_loop			; [F551F: E2 F2]
     MOV      CX, 0001Ah			; [F5521: B9 1A 00]
-loc_1ce4:
+crt_test_key_wait_loop:
     PUSH     CX				; [F5524: 51]
     CALL     wait_key_press		; [F5525: E8 E1 E6]
     POP      CX				; [F5528: 59]
-    LOOP     loc_1ce4			; [F5529: E2 F9]
+    LOOP     crt_test_key_wait_loop			; [F5529: E2 F9]
     PUSH     ES				; [F552B: 06]
     MOV      AX, LAN_BUFFER_ALT_SEGMENT	; [F552C: B8 00 30]
     MOV      ES, AX			; [F552F: 8E C0]
@@ -5578,24 +5578,24 @@ loc_1ce4:
     ADD      BX, 00280h			; [F5534: 81 C3 80 02]
     XOR      AH, AH			; [F5538: 32 E4]
     MOV      CX, 00020h			; [F553A: B9 20 00]
-loc_1cfd:
+crt_test_timing_outer1:
     PUSH     CX				; [F553D: 51]
     MOV      CX, 00004h			; [F553E: B9 04 00]
-loc_1d01:
+crt_test_timing_outer2:
     PUSH     CX				; [F5541: 51]
     MOV      AL, 00030h			; [F5542: B0 30]
     MOV      CX, 0000Ah			; [F5544: B9 0A 00]
-loc_1d07:
+crt_test_timing_inner:
     MOV      ES:WORD PTR 00004h[BX], AX	; [F5547: 26 89 47 04]
     INC      AL				; [F554B: FE C0]
     INC      BX				; [F554D: 43]
     INC      BX				; [F554E: 43]
-    LOOP     loc_1d07			; [F554F: E2 F6]
+    LOOP     crt_test_timing_inner			; [F554F: E2 F6]
     POP      CX				; [F5551: 59]
-    LOOP     loc_1d01			; [F5552: E2 ED]
+    LOOP     crt_test_timing_outer2			; [F5552: E2 ED]
     ADD      AH, 00004h			; [F5554: 80 C4 04]
     POP      CX				; [F5557: 59]
-    LOOP     loc_1cfd			; [F5558: E2 E3]
+    LOOP     crt_test_timing_outer1			; [F5558: E2 E3]
     POP      ES				; [F555A: 07]
     CALL     crt_test_wait_or_freeze	; [F555B: E8 26 FF]
     PUSH     ES				; [F555E: 06]
@@ -5609,7 +5609,7 @@ loc_1d07:
     REP STOSW				; [F5571: F3 AB]
     POP      ES				; [F5573: 07]
     MOV      CX, 007D0h			; [F5574: B9 D0 07]
-loc_1d37:
+crt_test_quad_char_loop:
     MOV      AL, 000FFh			; [F5577: B0 FF]
     CALL     conout_char		; [F5579: E8 5C E5]
     MOV      AL, 00037h			; [F557C: B0 37]
@@ -5618,18 +5618,18 @@ loc_1d37:
     CALL     conout_char		; [F5583: E8 52 E5]
     MOV      AL, 00039h			; [F5586: B0 39]
     CALL     conout_char		; [F5588: E8 4D E5]
-    LOOP     loc_1d37			; [F558B: E2 EA]
+    LOOP     crt_test_quad_char_loop			; [F558B: E2 EA]
     CALL     crt_test_wait_or_freeze	; [F558D: E8 F4 FE]
     MOV      DX, io_ppi_ctrl		; [F5590: BA 76 00]
     MOV      AL, 0000Ch			; [F5593: B0 0C]
     OUT      DX, AL			; [F5595: EE]
     CALL     crt_test_wait_or_freeze	; [F5596: E8 EB FE]
     MOV      CX, 0001Ah			; [F5599: B9 1A 00]
-loc_1d5c:
+crt_test_final_key_wait:
     PUSH     CX				; [F559C: 51]
     CALL     wait_key_press		; [F559D: E8 69 E6]
     POP      CX				; [F55A0: 59]
-    LOOP     loc_1d5c			; [F55A1: E2 F9]
+    LOOP     crt_test_final_key_wait			; [F55A1: E2 F9]
     CALL     crt_test_wait_or_freeze	; [F55A3: E8 DE FE]
     MOV      DX, io_ppi_ctrl		; [F55A6: BA 76 00]
     MOV      AL, 0000Dh			; [F55A9: B0 0D]
@@ -5638,14 +5638,14 @@ loc_1d5c:
     MOV      BX, 00000h			; [F55AF: BB 00 00]
     MOV      CX, 00010h			; [F55B2: B9 10 00]
     MOV      AL, 000F0h			; [F55B5: B0 F0]
-loc_1d77:
+crt_test_final_delay:
     MOV      DX, io_palette_base	; [F55B7: BA 80 01]
     ADD      DX, BX			; [F55BA: 03 D3]
     OUT      DX, AL			; [F55BC: EE]
     NOT      AL				; [F55BD: F6 D0]
     INC      BX				; [F55BF: 43]
     INC      BX				; [F55C0: 43]
-    LOOP     loc_1d77			; [F55C1: E2 F4]
+    LOOP     crt_test_final_delay			; [F55C1: E2 F4]
     POP      AX				; [F55C3: 58]
     MOV      WORD PTR .0012Dh, AX	; [F55C4: A3 2D 01]
     RETN				; [F55C7: C3]
@@ -5655,27 +5655,27 @@ loc_1d77:
 ; ----------------------------------------------------------------------------
 diag_test_centronics_remote:
     CMP      BYTE PTR .0005Fh, 000FFh	; [F55C8: 80 3E 5F 00 FF]
-    JZ       loc_1d99			; [F55CD: 74 0A]
+    JZ       cen_remote_start			; [F55CD: 74 0A]
     MOV      AX, 025E3h			; [F55CF: B8 E3 25]
     MOV      CX, 00011h			; [F55D2: B9 11 00]
     CALL     print_string_es_ax		; [F55D5: E8 14 E6]
     RETN				; [F55D8: C3]
 
-loc_1d99:
+cen_remote_start:
     MOV      DX, io_floppy_status_aux	; [F55D9: BA 92 02]
     OUT      DX, AL			; [F55DC: EE]
     MOV      CX, 00032h			; [F55DD: B9 32 00]
-loc_1da0:
+cen_remote_poll_busy:
     MOV      DX, io_floppy_status_aux	; [F55E0: BA 92 02]
     MOV      AL, 000FFh			; [F55E3: B0 FF]
     OUT      DX, AL			; [F55E5: EE]
     IN       AL, DX			; [F55E6: EC]
     TEST     AL, 00080h			; [F55E7: A8 80]
-    JZ       loc_1dc2			; [F55E9: 74 17]
+    JZ       cen_remote_busy_clear			; [F55E9: 74 17]
     MOV      AX, 00001h			; [F55EB: B8 01 00]
     CALL     timer_tick_wait_ax		; [F55EE: E8 17 EE]
     DEC      CX				; [F55F1: 49]
-    JNZ      loc_1da0			; [F55F2: 75 EC]
+    JNZ      cen_remote_poll_busy			; [F55F2: 75 EC]
     MOV      AX, 025C9h			; [F55F4: B8 C9 25]
     MOV      CX, 0001Ah			; [F55F7: B9 1A 00]
     CALL     print_string_es_ax		; [F55FA: E8 EF E5]
@@ -5683,13 +5683,13 @@ loc_1da0:
     OUT      DX, AL			; [F5600: EE]
     RETN				; [F5601: C3]
 
-loc_1dc2:
+cen_remote_busy_clear:
     TEST     WORD PTR .0012Dh, 01000h	; [F5602: F7 06 2D 01 00 10]
-    JNZ      loc_1de9			; [F5608: 75 1F]
+    JNZ      cen_remote_recv_loop			; [F5608: 75 1F]
     MOV      DX, io_floppy_ext		; [F560A: BA 8C 02]
     MOV      BX, 02A07h			; [F560D: BB 07 2A]
     MOV      CX, 00004h			; [F5610: B9 04 00]
-loc_1dd3:
+cen_remote_send_loop:
     MOV      AL, ES:BYTE PTR [BX]	; [F5613: 26 8A 07]
     OUT      DX, AL			; [F5616: EE]
     MOV      AX, 0000Fh			; [F5617: B8 0F 00]
@@ -5698,44 +5698,44 @@ loc_1dd3:
     IN       AL, DX			; [F561E: EC]
     AND      AL, 00060h			; [F561F: 24 60]
     CMP      AL, ES:BYTE PTR [BX]	; [F5621: 26 3A 07]
-    JNZ      loc_1e2b			; [F5624: 75 45]
+    JNZ      cen_remote_recv_error			; [F5624: 75 45]
     INC      BX				; [F5626: 43]
-    LOOP     loc_1dd3			; [F5627: E2 EA]
-loc_1de9:
+    LOOP     cen_remote_send_loop			; [F5627: E2 EA]
+cen_remote_recv_loop:
     MOV      DX, io_floppy_test_ctrl	; [F5629: BA 8A 02]
     MOV      BL, 00000h			; [F562C: B3 00]
-loc_1dee:
+cen_remote_asc_match:
     MOV      AL, BL			; [F562E: 8A C3]
     OUT      DX, AL			; [F5630: EE]
     MOV      AX, WORD PTR .00135h	; [F5631: A1 35 01]
     IN       AL, DX			; [F5634: EC]
     CMP      AL, BL			; [F5635: 3A C3]
-    JNZ      loc_1e3f			; [F5637: 75 46]
+    JNZ      cen_remote_send_error			; [F5637: 75 46]
     CMP      BL, 00000h			; [F5639: 80 FB 00]
-    JNZ      loc_1e02			; [F563C: 75 04]
+    JNZ      cen_remote_asc_seq			; [F563C: 75 04]
     MOV      BL, 00001h			; [F563E: B3 01]
-    JMPS     loc_1dee			; [F5640: EB EC]
+    JMPS     cen_remote_asc_match			; [F5640: EB EC]
 
-loc_1e02:
+cen_remote_asc_seq:
     SHL      BL, 00001h			; [F5642: D0 E3]
-    JNC      loc_1dee			; [F5644: 73 E8]
+    JNC      cen_remote_asc_match			; [F5644: 73 E8]
     MOV      BL, 000FFh			; [F5646: B3 FF]
-loc_1e08:
+cen_remote_desc_match:
     MOV      AL, BL			; [F5648: 8A C3]
     OUT      DX, AL			; [F564A: EE]
     MOV      AX, WORD PTR .00135h	; [F564B: A1 35 01]
     IN       AL, DX			; [F564E: EC]
     CMP      AL, BL			; [F564F: 3A C3]
-    JNZ      loc_1e3f			; [F5651: 75 2C]
+    JNZ      cen_remote_send_error			; [F5651: 75 2C]
     CMP      BL, 000FFh			; [F5653: 80 FB FF]
-    JNZ      loc_1e1c			; [F5656: 75 04]
+    JNZ      cen_remote_desc_seq			; [F5656: 75 04]
     MOV      BL, 000FEh			; [F5658: B3 FE]
-    JMPS     loc_1e08			; [F565A: EB EC]
+    JMPS     cen_remote_desc_match			; [F565A: EB EC]
 
-loc_1e1c:
+cen_remote_desc_seq:
     SHL      BL, 00001h			; [F565C: D0 E3]
-    JC       loc_1e08			; [F565E: 72 E8]
-loc_1e20:
+    JC       cen_remote_desc_match			; [F565E: 72 E8]
+cen_remote_pass_return:
     MOV      DX, io_floppy_ext		; [F5660: BA 8C 02]
     XOR      AL, AL			; [F5663: 32 C0]
     OUT      DX, AL			; [F5665: EE]
@@ -5743,24 +5743,24 @@ loc_1e20:
     OUT      DX, AL			; [F5669: EE]
     RETN				; [F566A: C3]
 
-loc_1e2b:
+cen_remote_recv_error:
     TEST     WORD PTR .0012Dh, 00800h	; [F566B: F7 06 2D 01 00 08]
-    JNZ      loc_1de9			; [F5671: 75 B6]
+    JNZ      cen_remote_recv_loop			; [F5671: 75 B6]
     MOV      AH, ES:BYTE PTR [BX]	; [F5673: 26 8A 27]
     MOV      BL, AH			; [F5676: 8A DC]
     MOV      BYTE PTR .00120h, 00022h	; [F5678: C6 06 20 01 22]
-    JMPS     loc_1e4c			; [F567D: EB 0D]
+    JMPS     cen_remote_error_path			; [F567D: EB 0D]
 
-loc_1e3f:
+cen_remote_send_error:
     TEST     WORD PTR .0012Dh, 00400h	; [F567F: F7 06 2D 01 00 04]
-    JNZ      loc_1e20			; [F5685: 75 D9]
+    JNZ      cen_remote_pass_return			; [F5685: 75 D9]
     MOV      BYTE PTR .00120h, 00023h	; [F5687: C6 06 20 01 23]
-loc_1e4c:
+cen_remote_error_path:
     XOR      AH, AH			; [F568C: 32 E4]
     XOR      BH, BH			; [F568E: 32 FF]
     MOV      WORD PTR .00123h, BX	; [F5690: 89 1E 23 01]
     MOV      WORD PTR .00125h, AX	; [F5694: A3 25 01]
-    JMPS     loc_1e20			; [F5697: EB C7]
+    JMPS     cen_remote_pass_return			; [F5697: EB C7]
 
 ; ----------------------------------------------------------------------------
 ; fdc_selftest_probe_drives (ROM: 5699h, FB84:1E59h)
@@ -5845,7 +5845,7 @@ loc_1ed4:
 loc_1ed9:
     MOV      AX, 02A57h			; [F5719: B8 57 2A]
     MOV      CX, 0000Ah			; [F571C: B9 0A 00]
-    JMP      loc_1f15			; [F571F: E9 33 00]
+    JMP      fdc_test_timeout_error			; [F571F: E9 33 00]
 
 loc_1ee2:
     RETN				; [F5722: C3]
@@ -5855,46 +5855,46 @@ loc_1ee2:
 ; ----------------------------------------------------------------------------
 diag_test_wd2797_fdc:
     CMP      BYTE PTR .0005Fh, 000FFh	; [F5723: 80 3E 5F 00 FF]
-    JZ       loc_1ef4			; [F5728: 74 0A]
+    JZ       fdc_test_start			; [F5728: 74 0A]
     MOV      AX, 025E3h			; [F572A: B8 E3 25]
     MOV      CX, 00011h			; [F572D: B9 11 00]
     CALL     print_string_es_ax		; [F5730: E8 B9 E4]
     RETN				; [F5733: C3]
 
-loc_1ef4:
+fdc_test_start:
     MOV      DX, io_floppy_reserve_ack	; [F5734: BA 8E 02]
     OUT      DX, AL			; [F5737: EE]
     MOV      CX, 00032h			; [F5738: B9 32 00]
-loc_1efb:
+fdc_test_poll_ready:
     MOV      DX, io_floppy_reserve_ack	; [F573B: BA 8E 02]
     MOV      AL, 000FFh			; [F573E: B0 FF]
     OUT      DX, AL			; [F5740: EE]
     IN       AL, DX			; [F5741: EC]
     TEST     AL, 00080h			; [F5742: A8 80]
-    JZ       loc_1f1d			; [F5744: 74 17]
+    JZ       fdc_test_ready			; [F5744: 74 17]
     MOV      AX, 00001h			; [F5746: B8 01 00]
     CALL     timer_tick_wait_ax		; [F5749: E8 BC EC]
     DEC      CX				; [F574C: 49]
-    JNZ      loc_1efb			; [F574D: 75 EC]
+    JNZ      fdc_test_poll_ready			; [F574D: 75 EC]
     MOV      AX, 025F4h			; [F574F: B8 F4 25]
     MOV      CX, 00016h			; [F5752: B9 16 00]
-loc_1f15:
+fdc_test_timeout_error:
     CALL     print_string_es_ax		; [F5755: E8 94 E4]
     MOV      DX, io_floppy_release	; [F5758: BA 90 02]
     OUT      DX, AL			; [F575B: EE]
     RETN				; [F575C: C3]
 
-loc_1f1d:
+fdc_test_ready:
     MOV      DX, io_floppy_ctrl		; [F575D: BA 88 02]
     MOV      AL, 00047h			; [F5760: B0 47]
     OUT      DX, AL			; [F5762: EE]
     MOV      CX, 0FFFFh			; [F5763: B9 FF FF]
-loc_1f26:
+fdc_test_delay_loop:
     PUSH     CX				; [F5766: 51]
     MOV      CX, 0000Ah			; [F5767: B9 0A 00]
     LOOP     $				; [F576A: E2 FE]
     POP      CX				; [F576C: 59]
-    LOOP     loc_1f26			; [F576D: E2 F7]
+    LOOP     fdc_test_delay_loop			; [F576D: E2 F7]
     CALL     fdc_selftest_probe_drives	; [F576F: E8 27 FF]
     MOV      BP, 0647Ah			; [F5772: BD 7A 64]
     MOV      AX, RAM_DMA_TEST_ADDR	; [F5775: B8 00 24]
@@ -5903,12 +5903,12 @@ loc_1f26:
     CMP      DS:WORD PTR [BP], 00000h	; [F577E: 3E 83 7E 00 00]
     JZ       loc_1ed9			; [F5783: 74 94]
     MOV      CX, 00002h			; [F5785: B9 02 00]
-loc_1f48:
+fdc_test_sector_loop:
     MOV      AX, CX			; [F5788: 8B C1]
     DEC      AX				; [F578A: 48]
     MOV      SI, AX			; [F578B: 8B F0]
     CMP      DS:BYTE PTR [BP+SI], 00000h ; [F578D: 3E 80 3A 00]
-    JZ       loc_1f95			; [F5791: 74 42]
+    JZ       fdc_test_sector_iter			; [F5791: 74 42]
     PUSH     CX				; [F5793: 51]
     PUSH     AX				; [F5794: 50]
     MOV      AX, 02405h			; [F5795: B8 05 24]
@@ -5944,9 +5944,9 @@ loc_1f48:
     POP      CX				; [F57D1: 59]
     POP      DS				; [F57D2: 1F]
     JC       fdc_decode_status_error	; [F57D3: 72 48]
-loc_1f95:
+fdc_test_sector_iter:
     MOV      BX, 02A62h			; [F57D5: BB 62 2A]
-loc_1f98:
+fdc_test_read_loop:
     PUSH     DS				; [F57D8: 1E]
     MOV      DX, LAN_BUFFER_SEGMENT	; [F57D9: BA 00 36]
     MOV      DS, DX			; [F57DC: 8E DA]
@@ -5964,7 +5964,7 @@ loc_1f98:
     DEC      AX				; [F57F6: 48]
     MOV      SI, AX			; [F57F7: 8B F0]
     CMP      DS:BYTE PTR [BP+SI], 00000h ; [F57F9: 3E 80 3A 00]
-    JZ       loc_1fce			; [F57FD: 74 0F]
+    JZ       fdc_test_check_end_addr			; [F57FD: 74 0F]
     PUSH     DS				; [F57FF: 1E]
     MOV      DX, LAN_BUFFER_SEGMENT	; [F5800: BA 00 36]
     MOV      DS, DX			; [F5803: 8E DA]
@@ -5972,16 +5972,16 @@ loc_1f98:
     POP      DS				; [F5808: 1F]
     CALL     fdc_selftest_seek_and_read	; [F5809: E8 BE FE]
     JC       fdc_decode_status_error	; [F580C: 72 0F]
-loc_1fce:
+fdc_test_check_end_addr:
     CMP      BX, 02A7Dh			; [F580E: 81 FB 7D 2A]
-    JC       loc_1f98			; [F5812: 72 C4]
-    LOOP     loc_1fda			; [F5814: E2 04]
-loc_1fd6:
+    JC       fdc_test_read_loop			; [F5812: 72 C4]
+    LOOP     fdc_test_next_iter			; [F5814: E2 04]
+fdc_test_done:
     CALL     fdc_deselect_and_release	; [F5816: E8 ED 19]
     RETN				; [F5819: C3]
 
-loc_1fda:
-    JMP      loc_1f48			; [F581A: E9 6B FF]
+fdc_test_next_iter:
+    JMP      fdc_test_sector_loop			; [F581A: E9 6B FF]
 
 ; ----------------------------------------------------------------------------
 ; fdc_decode_status_error (ROM: 581Dh, FB84:1FDDh)
@@ -5991,7 +5991,7 @@ fdc_decode_status_error:
     XOR      AH, AH			; [F581D: 32 E4]
     MOV      WORD PTR .00125h, AX	; [F581F: A3 25 01]
     TEST     WORD PTR .0012Dh, 00800h	; [F5822: F7 06 2D 01 00 08]
-    JNZ      loc_1fd6			; [F5828: 75 EC]
+    JNZ      fdc_test_done			; [F5828: 75 EC]
     PUSH     DS				; [F582A: 1E]
     MOV      DX, LAN_BUFFER_SEGMENT	; [F582B: BA 00 36]
     MOV      DS, DX			; [F582E: 8E DA]
@@ -5999,7 +5999,7 @@ fdc_decode_status_error:
     POP      DS				; [F5835: 1F]
     JNZ      loc_1fff			; [F5836: 75 07]
     MOV      BYTE PTR .00120h, 0001Dh	; [F5838: C6 06 20 01 1D]
-    JMPS     loc_1fd6			; [F583D: EB D7]
+    JMPS     fdc_test_done			; [F583D: EB D7]
 
 loc_1fff:
     TEST     AL, 0001Ch			; [F583F: A8 1C]
@@ -6013,13 +6013,13 @@ loc_200c:
     MOV      BYTE PTR .00120h, 0001Bh	; [F5850: C6 06 20 01 1B]
 loc_2015:
     TEST     AL, 00010h			; [F5855: A8 10]
-    JZ       loc_1fd6			; [F5857: 74 BD]
+    JZ       fdc_test_done			; [F5857: 74 BD]
     MOV      BYTE PTR .00120h, 0001Ch	; [F5859: C6 06 20 01 1C]
-    JMPS     loc_1fd6			; [F585E: EB B6]
+    JMPS     fdc_test_done			; [F585E: EB B6]
 
 loc_2020:
     MOV      BYTE PTR .00120h, 0001Eh	; [F5860: C6 06 20 01 1E]
-    JMPS     loc_1fd6			; [F5865: EB AF]
+    JMPS     fdc_test_done			; [F5865: EB AF]
 
 ; ----------------------------------------------------------------------------
 ; cfg_get_param_desc_ptr (ROM: 5867h, FB84:2027h)
@@ -6583,107 +6583,107 @@ loc_2344:
 kdef_read_file_from_fdc:
     CALL     kdef_init_fcb_name		; [F5B95: E8 DC FF]
     CALL     fdc_recalibrate_track0	; [F5B98: E8 AB 15]
-    JNC      loc_2360			; [F5B9B: 73 03]
-    JMP      loc_2434			; [F5B9D: E9 D4 00]
+    JNC      kdef_seek_track			; [F5B9B: 73 03]
+    JMP      kdef_read_error			; [F5B9D: E9 D4 00]
 
-loc_2360:
+kdef_seek_track:
     MOV      AH, 00004h			; [F5BA0: B4 04]
     CALL     ppi_portc_set_bits_2_3	; [F5BA2: E8 30 18]
     MOV      AX, ES:WORD PTR .00075h	; [F5BA5: 26 A1 75 00]
     MOV      BYTE PTR .00000h, AL	; [F5BA9: A2 00 00]
     CALL     fdc_seek_to_track		; [F5BAC: E8 AE 16]
-    JNC      loc_2374			; [F5BAF: 73 03]
-    JMP      loc_2434			; [F5BB1: E9 C0 00]
+    JNC      kdef_compute_geometry			; [F5BAF: 73 03]
+    JMP      kdef_read_error			; [F5BB1: E9 C0 00]
 
-loc_2374:
+kdef_compute_geometry:
     MOV      AX, DS			; [F5BB4: 8C D8]
     MOV      BX, 05517h			; [F5BB6: BB 17 55]
     CALL     fdc_compute_geometry	; [F5BB9: E8 26 18]
-loc_237c:
+kdef_read_sector_loop:
     MOV      BYTE PTR .00002h, 00001h	; [F5BBC: C6 06 02 00 01]
     MOV      BX, ES:WORD PTR .0006Dh	; [F5BC1: 26 8B 1E 6D 00]
     MOV      AL, 0009Ch			; [F5BC6: B0 9C]
     CALL     fdc_read_sector_dma	; [F5BC8: E8 CA 16]
-    JNC      loc_2390			; [F5BCB: 73 03]
-    JMP      loc_2434			; [F5BCD: E9 A4 00]
+    JNC      kdef_first_sector_ok			; [F5BCB: 73 03]
+    JMP      kdef_read_error			; [F5BCD: E9 A4 00]
 
-loc_2390:
+kdef_first_sector_ok:
     MOV      AX, ES:WORD PTR .00073h	; [F5BD0: 26 A1 73 00]
     SUB      AX, ES:WORD PTR .0006Dh	; [F5BD4: 26 2B 06 6D 00]
     MOV      ES:WORD PTR .00073h, AX	; [F5BD9: 26 A3 73 00]
-    JA       loc_23a2			; [F5BDD: 77 03]
-    JMP      loc_23e7			; [F5BDF: E9 45 00]
+    JA       kdef_read_alt_sector			; [F5BDD: 77 03]
+    JMP      kdef_check_extents			; [F5BDF: E9 45 00]
 
-loc_23a2:
+kdef_read_alt_sector:
     MOV      AX, ES:WORD PTR .0006Dh	; [F5BE2: 26 A1 6D 00]
     ADD      WORD PTR .00004h, AX	; [F5BE6: 01 06 04 00]
     MOV      BYTE PTR .00002h, 00001h	; [F5BEA: C6 06 02 00 01]
     MOV      BX, ES:WORD PTR .0006Dh	; [F5BEF: 26 8B 1E 6D 00]
     MOV      AL, 0009Eh			; [F5BF4: B0 9E]
     CALL     fdc_read_sector_dma	; [F5BF6: E8 9C 16]
-    JNC      loc_23be			; [F5BF9: 73 03]
-    JMP      loc_2434			; [F5BFB: E9 76 00]
+    JNC      kdef_alt_sector_ok			; [F5BF9: 73 03]
+    JMP      kdef_read_error			; [F5BFB: E9 76 00]
 
-loc_23be:
+kdef_alt_sector_ok:
     MOV      AX, ES:WORD PTR .00073h	; [F5BFE: 26 A1 73 00]
     SUB      AX, ES:WORD PTR .0006Dh	; [F5C02: 26 2B 06 6D 00]
     MOV      ES:WORD PTR .00073h, AX	; [F5C07: 26 A3 73 00]
-    JA       loc_23d0			; [F5C0B: 77 03]
-    JMP      loc_23e7			; [F5C0D: E9 17 00]
+    JA       kdef_retry_seek			; [F5C0B: 77 03]
+    JMP      kdef_check_extents			; [F5C0D: E9 17 00]
 
-loc_23d0:
+kdef_retry_seek:
     INC      BYTE PTR .00000h		; [F5C10: FE 06 00 00]
     CALL     fdc_seek_to_track		; [F5C14: E8 46 16]
-    JNC      loc_23dc			; [F5C17: 73 03]
-    JMP      loc_2434			; [F5C19: E9 58 00]
+    JNC      kdef_after_retry_seek			; [F5C17: 73 03]
+    JMP      kdef_read_error			; [F5C19: E9 58 00]
 
-loc_23dc:
+kdef_after_retry_seek:
     MOV      AX, ES:WORD PTR .0006Dh	; [F5C1C: 26 A1 6D 00]
     ADD      WORD PTR .00004h, AX	; [F5C20: 01 06 04 00]
-    JMP      loc_237c			; [F5C24: E9 95 FF]
+    JMP      kdef_read_sector_loop			; [F5C24: E9 95 FF]
 
-loc_23e7:
+kdef_check_extents:
     MOV      BYTE PTR .04BB0h, 000FFh	; [F5C27: C6 06 B0 4B FF]
     MOV      SI, 04BB7h			; [F5C2C: BE B7 4B]
     MOV      WORD PTR .04BB5h, SI	; [F5C2F: 89 36 B5 4B]
     MOV      WORD PTR .04BB3h, 00000h	; [F5C33: C7 06 B3 4B 00 00]
     CALL     cpm_collect_file_extents	; [F5C39: E8 A4 00]
-    JC       loc_2401			; [F5C3C: 72 03]
-    JMP      loc_2440			; [F5C3E: E9 3F 00]
+    JC       kdef_more_extents			; [F5C3C: 72 03]
+    JMP      kdef_return			; [F5C3E: E9 3F 00]
 
-loc_2401:
+kdef_more_extents:
     MOV      SI, 05517h			; [F5C41: BE 17 55]
     MOV      WORD PTR .04BA2h, SI	; [F5C44: 89 36 A2 4B]
-loc_2408:
+kdef_read_extent_sectors:
     MOV      AX, DS			; [F5C48: 8C D8]
     MOV      BX, WORD PTR .04BA2h	; [F5C4A: 8B 1E A2 4B]
     CALL     fdc_compute_geometry	; [F5C4E: E8 91 17]
     CALL     fdc_read_chs_sector_list	; [F5C51: E8 4C 01]
-    JNC      loc_2432			; [F5C54: 73 1C]
+    JNC      kdef_read_success			; [F5C54: 73 1C]
     ADD      WORD PTR .04BA2h, BX	; [F5C56: 01 1E A2 4B]
     CALL     fdc_seek_to_track		; [F5C5A: E8 00 16]
-    JC       loc_2434			; [F5C5D: 72 15]
+    JC       kdef_read_error			; [F5C5D: 72 15]
     MOV      AL, 0009Ch			; [F5C5F: B0 9C]
     CMP      BYTE PTR .00001h, 00000h	; [F5C61: 80 3E 01 00 00]
-    JZ       loc_242a			; [F5C66: 74 02]
+    JZ       kdef_retry_sector_dma			; [F5C66: 74 02]
     OR       AL, 00002h			; [F5C68: 0C 02]
-loc_242a:
+kdef_retry_sector_dma:
     CALL     fdc_read_sector_dma	; [F5C6A: E8 28 16]
-    JC       loc_2434			; [F5C6D: 72 05]
-    JMP      loc_2408			; [F5C6F: E9 D6 FF]
+    JC       kdef_read_error			; [F5C6D: 72 05]
+    JMP      kdef_read_extent_sectors			; [F5C6F: E9 D6 FF]
 
-loc_2432:
+kdef_read_success:
     STC					; [F5C72: F9]
     RETN				; [F5C73: C3]
 
-loc_2434:
+kdef_read_error:
     PUSH     DS				; [F5C74: 1E]
     XOR      DX, DX			; [F5C75: 33 D2]
     MOV      DS, DX			; [F5C77: 8E DA]
     CALL     fdc_decode_status_error	; [F5C79: E8 A1 FB]
     POP      DS				; [F5C7C: 1F]
     CALL     fdc_print_error_code	; [F5C7D: E8 35 14]
-loc_2440:
+kdef_return:
     CLC					; [F5C80: F8]
     RETN				; [F5C81: C3]
 
@@ -7364,7 +7364,7 @@ boot_from_network:
 
 loc_28db:
     MOV      BYTE PTR .04B9Fh, 00001h	; [F611B: C6 06 9F 4B 01]
-    JMP      loc_3584			; [F6120: E9 A1 0C]
+    JMP      net_boot_load_params			; [F6120: E9 A1 0C]
 
 ; ----------------------------------------------------------------------------
 ; lan_set_tx_dest_mac (ROM: 6123h, FB84:28E3h)
@@ -8906,7 +8906,7 @@ isr_net_packet_received:
     MOV      AL, 0000Ah			; [F6DA5: B0 0A]
     CALL     conout_char		; [F6DA7: E8 2E CD]
     MOV      CX, 0000Dh			; [F6DAA: B9 0D 00]
-loc_356d:
+net_print_hex_loop:
     PUSH     CX				; [F6DAD: 51]
     MOV      AX, WORD PTR [BP]		; [F6DAE: 8B 46 00]
     CALL     conout_hex_word		; [F6DB1: E8 D1 CD]
@@ -8914,14 +8914,14 @@ loc_356d:
     CALL     conout_char		; [F6DB6: E8 1F CD]
     ADD      BP, 00002h			; [F6DB9: 83 C5 02]
     POP      CX				; [F6DBC: 59]
-    LOOP     loc_356d			; [F6DBD: E2 EE]
+    LOOP     net_print_hex_loop			; [F6DBD: E2 EE]
     POPF				; [F6DBF: 9D]
     POP      ES				; [F6DC0: 07]
     POP      DS				; [F6DC1: 1F]
     DB  061h				; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6DC2: 61]
     RETF				; [F6DC3: CB]
 
-loc_3584:
+net_boot_load_params:
     CLD					; [F6DC4: FC]
     MOV      AX, CS:WORD PTR .00000h	; [F6DC5: 2E A1 00 00]
     MOV      DS, AX			; [F6DC9: 8E D8]
@@ -8941,15 +8941,15 @@ loc_3584:
     CALL     ndos_prepare_kdef_sys_fcb	; [F6DEC: E8 CF 01]
     MOV      AL, BYTE PTR .04B36h	; [F6DEF: A0 36 4B]
     CMP      AL, BYTE PTR .04B37h	; [F6DF2: 3A 06 37 4B]
-    JNZ      loc_35ca			; [F6DF6: 75 12]
+    JNZ      net_setup_lan_send			; [F6DF6: 75 12]
     MOV      AX, LAN_BUFFER_ALT_SEGMENT	; [F6DF8: B8 00 30]
     CALL     set_cursor_pos		; [F6DFB: E8 BB CC]
     MOV      AX, 03436h			; [F6DFE: B8 36 34]
     MOV      CX, 0FFFFh			; [F6E01: B9 FF FF]
     CALL     print_string_es_ax		; [F6E04: E8 E5 CD]
-    JMP      loc_374e			; [F6E07: E9 84 01]
+    JMP      net_error_check_rx			; [F6E07: E9 84 01]
 
-loc_35ca:
+net_setup_lan_send:
     MOV      AX, 0056Ah			; [F6E0A: B8 6A 05]
     MOV      WORD PTR .04B1Eh, AX	; [F6E0D: A3 1E 4B]
     MOV      WORD PTR .04B21h, AX	; [F6E10: A3 21 4B]
@@ -8959,10 +8959,10 @@ loc_35ca:
     MOV      BYTE PTR .04B20h, 00000h	; [F6E1C: C6 06 20 4B 00]
     CALL     lan_setup_82586_full	; [F6E21: E8 D0 F6]
     OR       AL, AL			; [F6E24: 0A C0]
-    JZ       loc_35eb			; [F6E26: 74 03]
-    JMP      loc_374e			; [F6E28: E9 63 01]
+    JZ       net_wait_lan_ready			; [F6E26: 74 03]
+    JMP      net_error_check_rx			; [F6E28: E9 63 01]
 
-loc_35eb:
+net_wait_lan_ready:
     MOV      AX, 00010h			; [F6E2B: B8 10 00]
     CALL     lan_scb_exec_cmd		; [F6E2E: E8 02 F3]
     MOV      BYTE PTR .04B46h, 00000h	; [F6E31: C6 06 46 4B 00]
@@ -8971,9 +8971,9 @@ loc_35eb:
     MOV      ES, AX			; [F6E3B: 8E C0]
     MOV      ES:WORD PTR .00135h, 00000h ; [F6E3D: 26 C7 06 35 01 00 00]
     POP      ES				; [F6E44: 07]
-loc_3605:
+net_poll_rx_loop:
     DEC      BYTE PTR .04B34h		; [F6E45: FE 0E 34 4B]
-    JZ       loc_3633			; [F6E49: 74 28]
+    JZ       net_error_print_exit			; [F6E49: 74 28]
     CALL     lan_send_broadcast_hello	; [F6E4B: E8 83 F9]
     MOV      AL, 00001h			; [F6E4E: B0 01]
     MOV      BYTE PTR .04B35h, AL	; [F6E50: A2 35 4B]
@@ -8986,115 +8986,115 @@ loc_3605:
     ADD      WORD PTR .04B2Bh, AX	; [F6E65: 01 06 2B 4B]
     CALL     lan_rx_poll_and_dispatch	; [F6E69: E8 13 F3]
     OR       AL, AL			; [F6E6C: 0A C0]
-    JNZ      loc_3605			; [F6E6E: 75 D5]
-    JMP      loc_3645			; [F6E70: E9 12 00]
+    JNZ      net_poll_rx_loop			; [F6E6E: 75 D5]
+    JMP      net_send_hello			; [F6E70: E9 12 00]
 
-loc_3633:
+net_error_print_exit:
     MOV      AX, LAN_BUFFER_ALT_SEGMENT	; [F6E73: B8 00 30]
     CALL     set_cursor_pos		; [F6E76: E8 40 CC]
     MOV      AX, 0345Fh			; [F6E79: B8 5F 34]
     MOV      CX, 0FFFFh			; [F6E7C: B9 FF FF]
     CALL     print_string_es_ax		; [F6E7F: E8 6A CD]
-    JMP      loc_374e			; [F6E82: E9 09 01]
+    JMP      net_error_check_rx			; [F6E82: E9 09 01]
 
-loc_3645:
+net_send_hello:
     MOV      BYTE PTR .04B9Dh, 000FFh	; [F6E85: C6 06 9D 4B FF]
     CALL     ndos_build_logon_req	; [F6E8A: E8 FE FB]
     CALL     lan_ndos_transact		; [F6E8D: E8 46 FA]
     OR       AL, AL			; [F6E90: 0A C0]
-    JZ       loc_3657			; [F6E92: 74 03]
-    JMP      loc_374e			; [F6E94: E9 F7 00]
+    JZ       net_check_logon_reply			; [F6E92: 74 03]
+    JMP      net_error_check_rx			; [F6E94: E9 F7 00]
 
-loc_3657:
+net_check_logon_reply:
     CALL     ndos_check_logon_reply	; [F6E97: E8 BD FD]
     OR       AL, AL			; [F6E9A: 0A C0]
-    JZ       loc_3661			; [F6E9C: 74 03]
-    JMP      loc_374e			; [F6E9E: E9 ED 00]
+    JZ       net_open_file			; [F6E9C: 74 03]
+    JMP      net_error_check_rx			; [F6E9E: E9 ED 00]
 
-loc_3661:
+net_open_file:
     CALL     ndos_build_open_file_req	; [F6EA1: E8 E6 FC]
     CALL     lan_ndos_transact		; [F6EA4: E8 2F FA]
     OR       AL, AL			; [F6EA7: 0A C0]
-    JZ       loc_366e			; [F6EA9: 74 03]
-    JMP      loc_374e			; [F6EAB: E9 E0 00]
+    JZ       net_handle_open_reply			; [F6EA9: 74 03]
+    JMP      net_error_check_rx			; [F6EAB: E9 E0 00]
 
-loc_366e:
+net_handle_open_reply:
     CALL     ndos_handle_open_file_reply ; [F6EAE: E8 FB FD]
     OR       AL, AL			; [F6EB1: 0A C0]
-    JZ       loc_3684			; [F6EB3: 74 0F]
+    JZ       net_send_bufsize_req			; [F6EB3: 74 0F]
     CMP      BYTE PTR .04B78h, 00000h	; [F6EB5: 80 3E 78 4B 00]
     MOV      BYTE PTR .04B78h, 00000h	; [F6EBA: C6 06 78 4B 00]
-    JNZ      loc_3661			; [F6EBF: 75 E0]
-    JMP      loc_374e			; [F6EC1: E9 CA 00]
+    JNZ      net_open_file			; [F6EBF: 75 E0]
+    JMP      net_error_check_rx			; [F6EC1: E9 CA 00]
 
-loc_3684:
+net_send_bufsize_req:
     CALL     ndos_build_bufsize_req	; [F6EC4: E8 93 FC]
     CALL     lan_ndos_transact		; [F6EC7: E8 0C FA]
     OR       AL, AL			; [F6ECA: 0A C0]
-    JZ       loc_3691			; [F6ECC: 74 03]
-    JMP      loc_374e			; [F6ECE: E9 BD 00]
+    JZ       net_check_bufsize_reply			; [F6ECC: 74 03]
+    JMP      net_error_check_rx			; [F6ECE: E9 BD 00]
 
-loc_3691:
+net_check_bufsize_reply:
     CALL     ndos_check_bufsize_reply	; [F6ED1: E8 BC FD]
     OR       AL, AL			; [F6ED4: 0A C0]
-    JZ       loc_369b			; [F6ED6: 74 03]
-    JMP      loc_374e			; [F6ED8: E9 B3 00]
+    JZ       net_send_multisector_req			; [F6ED6: 74 03]
+    JMP      net_error_check_rx			; [F6ED8: E9 B3 00]
 
-loc_369b:
+net_send_multisector_req:
     CALL     ndos_build_multisector_req	; [F6EDB: E8 48 FC]
     CALL     lan_ndos_transact		; [F6EDE: E8 F5 F9]
     OR       AL, AL			; [F6EE1: 0A C0]
-    JZ       loc_36a8			; [F6EE3: 74 03]
-    JMP      loc_374e			; [F6EE5: E9 A6 00]
+    JZ       net_check_multisector_reply			; [F6EE3: 74 03]
+    JMP      net_error_check_rx			; [F6EE5: E9 A6 00]
 
-loc_36a8:
+net_check_multisector_reply:
     CALL     ndos_check_multisector_reply ; [F6EE8: E8 89 FD]
     OR       AL, AL			; [F6EEB: 0A C0]
-    JZ       loc_36b2			; [F6EED: 74 03]
-    JMP      loc_374e			; [F6EEF: E9 9C 00]
+    JZ       net_read_start_display			; [F6EED: 74 03]
+    JMP      net_error_check_rx			; [F6EEF: E9 9C 00]
 
-loc_36b2:
+net_read_start_display:
     MOV      BYTE PTR .04B50h, 00000h	; [F6EF2: C6 06 50 4B 00]
     MOV      AX, 00300h			; [F6EF7: B8 00 03]
     CALL     set_cursor_pos		; [F6EFA: E8 BC CB]
-loc_36bd:
+net_read_seq_loop:
     MOV      AL, 0002Ah			; [F6EFD: B0 2A]
     CALL     conout_char		; [F6EFF: E8 D6 CB]
     CMP      BYTE PTR .04B50h, 00001h	; [F6F02: 80 3E 50 4B 01]
-    JZ       loc_36e0			; [F6F07: 74 17]
+    JZ       net_close_file			; [F6F07: 74 17]
     CALL     ndos_build_read_seq_req	; [F6F09: E8 D7 FC]
     CALL     lan_ndos_transact		; [F6F0C: E8 C7 F9]
     OR       AL, AL			; [F6F0F: 0A C0]
-    JZ       loc_36d6			; [F6F11: 74 03]
-    JMP      loc_374e			; [F6F13: E9 78 00]
+    JZ       net_handle_read_reply			; [F6F11: 74 03]
+    JMP      net_error_check_rx			; [F6F13: E9 78 00]
 
-loc_36d6:
+net_handle_read_reply:
     CALL     ndos_handle_read_seq_reply	; [F6F16: E8 D2 FD]
     OR       AL, AL			; [F6F19: 0A C0]
-    JZ       loc_36bd			; [F6F1B: 74 E0]
-    JMP      loc_374e			; [F6F1D: E9 6E 00]
+    JZ       net_read_seq_loop			; [F6F1B: 74 E0]
+    JMP      net_error_check_rx			; [F6F1D: E9 6E 00]
 
-loc_36e0:
+net_close_file:
     CALL     ndos_build_close_file_req	; [F6F20: E8 FC FC]
     CALL     lan_ndos_transact		; [F6F23: E8 B0 F9]
     OR       AL, AL			; [F6F26: 0A C0]
-    JZ       loc_36ed			; [F6F28: 74 03]
-    JMP      loc_374e			; [F6F2A: E9 61 00]
+    JZ       net_check_close_reply			; [F6F28: 74 03]
+    JMP      net_error_check_rx			; [F6F2A: E9 61 00]
 
-loc_36ed:
+net_check_close_reply:
     CALL     ndos_check_close_file_reply ; [F6F2D: E8 4E FE]
     OR       AL, AL			; [F6F30: 0A C0]
-    JZ       loc_36f7			; [F6F32: 74 03]
-    JMP      loc_374e			; [F6F34: E9 57 00]
+    JZ       net_send_logoff			; [F6F32: 74 03]
+    JMP      net_error_check_rx			; [F6F34: E9 57 00]
 
-loc_36f7:
+net_send_logoff:
     CALL     ndos_build_logoff_req	; [F6F37: E8 AA FB]
     CALL     lan_ndos_transact		; [F6F3A: E8 99 F9]
     OR       AL, AL			; [F6F3D: 0A C0]
-    JZ       loc_3704			; [F6F3F: 74 03]
-    JMP      loc_374e			; [F6F41: E9 4A 00]
+    JZ       net_check_logoff_reply			; [F6F3F: 74 03]
+    JMP      net_error_check_rx			; [F6F41: E9 4A 00]
 
-loc_3704:
+net_check_logoff_reply:
     CALL     ndos_check_logoff_reply_nop ; [F6F44: E8 2C FD]
     MOV      BX, 000E0h			; [F6F47: BB E0 00]
     MOV      WORD PTR [BX], 00000h	; [F6F4A: C7 07 00 00]
@@ -9110,16 +9110,16 @@ loc_3704:
     XOR      AX, AX			; [F6F63: 33 C0]
     MOV      ES, AX			; [F6F65: 8E C0]
     CMP      BYTE PTR .04B9Fh, 00001h	; [F6F67: 80 3E 9F 4B 01]
-    JNZ      loc_3741			; [F6F6C: 75 13]
+    JNZ      net_execute_boot			; [F6F6C: 75 13]
     MOV      BYTE PTR .04B9Fh, 00000h	; [F6F6E: C6 06 9F 4B 00]
     MOV      AX, WORD PTR .04B81h	; [F6F73: A1 81 4B]
     MOV      WORD PTR .04BA2h, AX	; [F6F76: A3 A2 4B]
     CALL     kdef_parse_and_apply_buffer ; [F6F79: E8 D0 EA]
     POP      DS				; [F6F7C: 1F]
     POP      ES				; [F6F7D: 07]
-    JMP      loc_3584			; [F6F7E: E9 43 FE]
+    JMP      net_boot_load_params			; [F6F7E: E9 43 FE]
 
-loc_3741:
+net_execute_boot:
     POP      DS				; [F6F81: 1F]
     POP      ES				; [F6F82: 07]
     PUSH     DS				; [F6F83: 1E]
@@ -9127,7 +9127,7 @@ loc_3741:
     MOV      DS, WORD PTR .04B7Dh	; [F6F85: 8E 1E 7D 4B]
     JMPF     ES:DWORD PTR .04B79h	; [F6F89: 26 FF 2E 79 4B]
 
-loc_374e:
+net_error_check_rx:
     MOV      BX, 000E0h			; [F6F8E: BB E0 00]
     MOV      WORD PTR [BX], 00000h	; [F6F91: C7 07 00 00]
     MOV      WORD PTR 00002h[BX], 00080h ; [F6F95: C7 47 02 80 00]
@@ -9137,12 +9137,12 @@ loc_374e:
     LOOP     $				; [F6FA1: E2 FE]
     MOV      BYTE PTR .00014h, 00000h	; [F6FA3: C6 06 14 00 00]
     CMP      BYTE PTR .04B9Fh, 00001h	; [F6FA8: 80 3E 9F 4B 01]
-    JNZ      loc_377a			; [F6FAD: 75 0B]
+    JNZ      net_release_and_return			; [F6FAD: 75 0B]
     MOV      BYTE PTR .04B9Fh, 00000h	; [F6FAF: C6 06 9F 4B 00]
     CALL     fdc_motor_off		; [F6FB4: E8 96 05]
-    JMP      loc_3584			; [F6FB7: E9 0A FE]
+    JMP      net_boot_load_params			; [F6FB7: E9 0A FE]
 
-loc_377a:
+net_release_and_return:
     CALL     fdc_release_bus		; [F6FBA: E8 A7 05]
     RETN				; [F6FBD: C3]
 
