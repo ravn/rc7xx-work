@@ -213,28 +213,24 @@ Oraklet er kun så stærkt som sin uafhængighed, så opdelingen er målt:
   uafhaengige bevis: dekoderen (min) og indkoderen (DR's) deler ikke
   fejltilfaelde, og de 23400 byte stemmer alle.
 
-## Oraklene (kør alle efter ændringer)
+## Oraklerne (kør alle efter ændringer — 2026-12-02)
 
-Kør **alle** kommandoer fra workspacets rod: `asm86_run.py` løser sit
-kildeargument relativt fra cwd, og porten skriver til `scratch/tmp/bp-port/`
-(altså IKKE under `tasks/rc759-bootprom/`):
+**Autoritative kilde er nu `.a86` alene** — NASM-kilden og `asm86_port.py`
+er arkiveret under `archive/`. Kør direkte fra workspacets rod:
 
 ```
 cd /Users/ravn/z80
 T=tasks/rc759-bootprom/tools
-python3 $T/asm86_port.py
-python3 $T/asm86_run.py scratch/tmp/bp-port/rc759boo.asm --timeout 420 --keep
+python3 $T/asm86_run.py tasks/rc759-bootprom/rc759_bootloader_v2.1.a86 \
+        --timeout 420 --keep
 python3 $T/asm86_h86_verify.py --detalje   # 32768/32768, 0 fejl
 python3 $T/asm86_stmt_diff.py              # 0/0/0
-python3 $T/verify_asm_coverage.py          # byte-eksakt for alt dæcket
 python3 $T/verify_font_incs.py             # SAMLET: OK
 ```
 
-Setningsoraklet (`asm86_stmt_diff.py`) er det som skiller **porten selv**
-(annotasjonen mod PROM) fra **ASM86s indkodning** (annotasjonen mod `.H86`) —
-uden det ser man ikke om en 11 283-bytes afvigelse er een fejl med drift eller
-11 000 uafhængige. Parl kilde og listing via **adresse**, aldrig via tekst:
-ens lautende sætningstekster driver tekstgenkendelsen ud af kurs.
+`verify_asm_coverage.py` og `asm86_stmt_diff.py` kørte mod NASM-kilden og er
+ikke længere meningsfulde som standalone-orakler (porten er væk); de kan
+stadig køres mod den arkiverede kilde hvis historisk check ønskes.
 
 ## Hop og gruppe-3/FF: hvad ASM86 faktisk magter (målt 2026-11-30, prober p20–p25)
 

@@ -15,8 +15,9 @@ i `MEMORY.md`, så grep efter det):
 | Fil | Indhold |
 |---|---|
 | `reference_piccoline_bootprom.md` | Fuld RE: hukommelsesmodel, ROM-layout pr. offset, boot-sekvens, I/O-portkort, RAM-variabler i `0000:0000`, hotkeys, fast-boot-patch |
-| `rc759_bootloader_v2.1.asm` | Autoritative kilde (vedligeholdes direkte i hånden siden 2026-12-01; verificeres byte-eksakt mod PROM) |
-| `rc759_bootloader_v2.1.a86` | DR ASM86 porteret kilde (genereret via `tools/asm86_port.py`; CRLF; DSEG/CSEG direktiver) |
+| `rc759_bootloader_v2.1.a86` | **Eneste autoritative kilde** (redigeres direkte; CRLF; DSEG/CSEG direktiver; verificeres byte-eksakt mod PROM) |
+| `archive/rc759_bootloader_v2.1_nasm.asm` | Arkiveret NASM-kilde (historisk; bruges ikke længere) |
+| `archive/asm86_port.py` | Arkiveret port-script NASM→ASM86 (bruges ikke længere) |
 | `fontdata.asm` | Separat linkbart DR ASM86 DSEG-modul for fonte (009Eh-2161h, 8388 bytes, byte-eksakt) |
 | `font_50hz_dk710.inc`, `font_60hz_dk914.inc` | Fonte (verificeres via `tools/verify_font_incs.py`) |
 | *(slettet 2026-12-01)* `tools/disassemble_bootrom.py` | Oprindelig generator — udfaset så `rc759_bootloader_v2.1.asm` kan redigeres direkte uden generator-omvej |
