@@ -341,7 +341,8 @@ def tal_token(tok, ekv, labels):
     if not t:
         return t
     if t.upper() in ekv:
-        return hexform(ekv[t.upper()])
+        # Bevar EQU-navn som symbol; ASM86 loser det via sin EQU-tabel.
+        return t
     if t.upper() in labels:
         fl, seg = labels[t.upper()]
         if fl is None:
@@ -846,6 +847,7 @@ def port(kilde, vis=0):
     ud = []
     rom_backed = True
     fl = 0                              # flat PROM-adresse for noverande segment
+    ud_equ_navne: set = set()           # undgaa dobbelt-output af samme EQU
     i = 0
     while i < len(linjer):
         orig = linjer[i]
@@ -897,6 +899,15 @@ def port(kilde, vis=0):
                 navn = ml.group(1).upper()
                 v = labels.get(navn, (None, seg))[0]
                 ud.append("%s EQU %s" % (navn.lower(), hexform(v & 0xFFFF if v is not None else 0)))
+            else:
+                # EQU-definitioner i ikke-ROM-sektioner (IO-porte, hardware-
+                # konstanter) skal ogsaa outputtes saa de kan bruges i koden.
+                meq = RE_EQ.match(ks)
+                if meq and meq.group(1).upper() not in ud_equ_navne:
+                    v = ekv.get(meq.group(1).upper())
+                    if v is not None:
+                        ud.append("%s EQU %s" % (meq.group(1), hexform(v)))
+                        ud_equ_navne.add(meq.group(1).upper())
             i += 1
             continue
         m = RE_EQ.match(ks)
@@ -905,8 +916,9 @@ def port(kilde, vis=0):
             if v is None:
                 taeller("EQU uden vaerdi")
                 ud.append("; [port] EQU uden vaerdi: " + ks)
-            else:
+            elif m.group(1).upper() not in ud_equ_navne:
                 ud.append("%s EQU %s" % (m.group(1), hexform(v)))
+                ud_equ_navne.add(m.group(1).upper())
             i += 1
             continue
         m = RE_ORG.match(ks)
