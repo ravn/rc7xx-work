@@ -837,10 +837,20 @@ def port(kilde, vis=0):
         k, kom = del_kommentar(orig)
         ks = k.strip()
         if not ks:
-            ud.append("; " + orig.strip() if orig.strip() else "")
+            stripped = orig.strip()
+            if not stripped:
+                ud.append("")
+            elif stripped.startswith(";"):
+                ud.append(stripped)  # kommentar-linje: bevar som den er
+            else:
+                ud.append("; " + stripped)
             i += 1
             continue
-        if ks.startswith(";") or ks.startswith("%"):
+        if ks.startswith(";"):
+            ud.append(ks)
+            i += 1
+            continue
+        if ks.startswith("%"):
             ud.append("; " + ks)
             i += 1
             continue
