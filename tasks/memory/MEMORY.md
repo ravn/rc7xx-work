@@ -35,6 +35,7 @@
 ## 2. Before any commit / PR / issue
 
 - **[Explain before filing](feedback_explain_before_filing.md) — HARD: root cause in chat + explicit per-filing go-ahead; check for duplicates first**
+- **[Check data before flagging concerns](feedback_check_data_before_flagging_concerns.md) — tjek peer-tal/præcedens FØR "udestående" flagges; grundløse flag sænker review-kvalitet (cstartcpm 2026-12-06)**
 - **[Self-caused bug? reflect](feedback_self_caused_bug_reflect_on_instructions.md) — HARD: if Co-Authored-By: anybody, identify which rule would have prevented it**
 - **[File bugs, not fixes](feedback_file_bugs_not_fixes.md) — HARD: upstream filings are BUG REPORTS only; maintainer decides how to fix**
 - **[Thorough tests for upstream bugs](feedback_thorough_tests_for_upstream_bugs.md) — HARD: matrix-grade (lit+runtime, negatives+positives+controls)**

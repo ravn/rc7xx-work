@@ -35,6 +35,13 @@
 - [xcc issue-filing process](xcc-issue-filing-process.md) — retro-vault/xyz issues DISABLED; file as PR from ravn/xyz fork
 - [simavr master required](reference_simavr_master_required.md) — distro 1.6 too old; build master in Docker
 - [emu2 TPA fidelity](reference_emu2_tpa_pool_fidelity.md) — emu2 default -m 210 > RC759 ~293 KB TPA; use -m 190 for byte-for-byte match
+- [CP/M-86 release notes staging](project_cpm86_release_notes_staging.md) — RELEASE_NOTES_STAGING.md i OW-forken; model portability + M_ALLOC + --trace + retired cpm86run.py
+- [**CP/M-86 upstream = kun kerne**](feedback_cpm86_upstream_minimal_core.md) — upstream-mål: minimum nødvendig CP/M-86 platform-support; alt andet (runnere, orakler, samples) vurderes separat, hvis overhovedet
+- [**OW2 bidragsproces**](reference_ow2_contribution_process.md) — jmalak eneste merger; ingen CONTRIBUTING.md; koherens ikke størrelse er gate; CI-ændringer er touchy (#1596 closed); specs.sp + bld/wl + bld/clib/_<os>/ konventioner
+- [**CP/M-86 upstream staged plan**](project_cpm86_upstream_staged_plan.md) — 4-5 PRs: wl .CMD writer → specs.sp → clib _cpm/ seam → library config → owcc -bcpm86; 3309 linjer total; aktiveres først på bruger-signal
+- [**OW2 16-bit DOS host status**](reference_ow2_16bit_dos_host_status.md) — wcc/wlink/plusplus har INGEN dosi86 host (aldrig i OW2); wasm/wmake/cpp/ms2wlink + mange utilities STADIG bygges som 16-bit DOS .exe
+- [**CP/M-86 selfhosted paths**](project_cpm86_selfhosted_paths.md) — tre scenarier: (A) auxiliary tools subset (realistisk, wasm/wmake/cpp/ms2wlink), (B) 32-bit extender på CP/M-86 (blokeret af RC759 HW), (C) 16-bit wcc rewrite (flere personår, ikke realistisk)
+- [**OW2 devguide extracts**](reference_ow2_devguide_extracts.md) — host_os/host_cpu tokens (dos/nt/os2/nov/qnx/win/osi/linux + 386/i86/axp/mps/ppc/x64); clib/qa (ældre bat) vs clibtest (nyere); coding standards; devguiden nævner ingen CP/M-86 og ingen formel platform-opskrift
 - [z88dk lib rebuild is native](reference_z88dk_lib_toolchain_native.md) — bin/z88dk-{sccz80,zsdcc,z80asm} native arm64; make -C libsrc TARGETS=...
 - [TODO: zsdcc issues check upstream SDCC](todo_zsdcc_issues_check_upstream_sdcc.md) — 8 open ravn/z88dk bugs are upstream-SDCC problems; report upstream later
 - [Session handoff 2026-08-07](project_session_handoff_2026-08-07.md) — stale; archived
