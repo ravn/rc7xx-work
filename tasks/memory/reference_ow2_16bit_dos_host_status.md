@@ -54,10 +54,29 @@ der tidligere kunne have compileret på 16-bit host blev aktivt brudt.
 Baggrund: Watcom C/C++ 10 (1993) konsolidere på 32-bit protected mode
 (Phar Lap's `run386`/`run286` extender, senere DOS/4GW, nu DOS/32A).
 Compileren og linkeren blev omskrevet til at udnytte flad 32-bit
-adressering. Da Watcom 1.9 kilden blev frigivet i 2010 var 16-bit host-
-koden allerede fjernet eller aldrig til stede i den udgivne version. OW2
-arvede koden sådan. I 2021 cementerede jmalak formelt statusquo ved at
-bryde kompatibiliteten også i CG register-definitionerne.
+adressering.
+
+**Præcis bisect-historik (2002-05-15):**
+
+| Commit | Tidspunkt | Status |
+|---|---|---|
+| `6b9cb44389` "Initial checkin" | 04:29 | **wcc 16-bit DOS host EKSISTEREDE** (`bld/cc/dosi86/`). Watcom C/C++ 1.1 fra Sybase. |
+| `1b9e0ce0d5` "OpenWatcom Perforce Development" | 23:24 | **Fjernet samme dag**. |
+| `7756fb1cc2` "16-bit host CPU no longer supported" | 2021-05-13 | jmalak bryder CG-register-makroer. |
+
+Commit `1b9e0ce0d5` er monstrøst: 26.993 filer ændret, +3.238.184 /
+−466.079 linjer, Perforce-changelist-interval 17272 → 37426 (~20.000
+interne Watcom/Sybase changelists squashed i én offentlig commit).
+Commit-messaget er bare "OpenWatcom Perforce Development" — ingen
+forklaring på hvorfor 16-bit host blev dropped. Sletningen ramte både
+wcc (`dosi86`, `nti86`, `os2i86`, `osii86`, `qnxi86`, `qnxi86.l`) og
+plusplus (`dosi86`, `dosi86.mif`, `nti86.axp`, `codei86.gh`).
+
+**Konsekvens for at skaffe en 16-bit wcc i live:** eneste vej er at
+forka fra `6b9cb44389` (Watcom 1.1 source, 2002-04) og aldrig merge med
+moderne OW2. Den codebase er 23+ år gammel, mangler alle OW2-fixes,
+C99/C11/C23 forbedringer, DWARF debug, moderne Linux/BSD-hosts.
+Realistisk pris: genimplementere alle OW2-forbedringer selv.
 
 De auxiliary tools (wasm, wmake, cpp, utilities) blev beholdt som 16-bit
 hosts fordi de er små, enkle, og nyttige for selvbyggere på DOS.
