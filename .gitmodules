@@ -49,3 +49,6 @@
 [submodule "ccache"]
 	path = ccache
 	url = https://github.com/ccache/ccache.git
+[submodule "infozip-av"]
+	path = infozip-av
+	url = git@github.com:ravn/infozip-av.git

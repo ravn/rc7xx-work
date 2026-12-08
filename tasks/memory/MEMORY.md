@@ -162,4 +162,7 @@
 - **[Fingerprint build after 2 no-change edits](feedback_fingerprint_build_after_two_no_change_edits.md) — HARD: add undeniable marker + prove new bytes run before edit #3** · **[Validate full feedback loop on first contradiction](feedback_validate_full_feedback_loop.md) — early gate: verify artifact mtime/hash before any new hypothesis**
 - **[ccache: ÉN fælles config](project_ccache_single_config_2026-11-14.md) — HARD: kun `scripts/ccache-z80.conf` via CCACHE_CONFIGPATH/wrapper (30G midlertidig, TODO justér); bar `ccache` i sandbox trimmer cachen til 5G**
 
+- **[emu2 manglende funktionalitet → issue på ravn/emu2-cpm86](feedback_emu2_missing_functionality_issues.md) — gaps opdaget under arbejdet laves som issues på ravn/emu2-cpm86 straks**
+- [CP/M-86 _HShift + pia.obj krav til huge model](reference_cpm86_hshift_pia_aux_lib.md) — `_HShift db 12` i cstrtcpm.asm + pia.obj inject; mangler = link-fejl for -mh programmer
+
 <!-- Parked / RC759 / CP/M-86 / one-offs -> MEMORY_PARKED.md -->

@@ -107,8 +107,13 @@ MAME rc759 but **NOT under emu2** (see MEMORY.md notes marked "(not emu2)").
     **DONE 2026-08-21** (issue #14, commit `44270a1`).
   - **ravn/emu2-cpm86 filesys-completeness issue** — 28 (DRV_SETRO), 37
     (DRV_RESET), 40 (F_WRITEZF), 52 (F_MULTISEC).
-- Already-tracked emu2 gaps (do NOT re-file): 59 P_LOAD (#11), 54/56 abs alloc
-  (#10), 8080 base-page layout (#12). See `gh issue list --repo ravn/emu2-cpm86`.
+- Already-tracked emu2 gaps (do NOT re-file): 54/56 abs alloc (#10), 8080 base-page
+  layout (#12), char-device 3/4/5+7/8 (#13), filesys 28/37/40/52 (#15), RSX bits (#18).
+- **#11 (BDOS 59 P_LOAD) CLOSED 2026-12-08** — implementeret i upstream commit `72fe3bd`
+  (PR #49); `case 59: cpm_pload()` nu i koden.
+- **Nye issues 2026-12-08**: #20 (BDOS 129 M_FREE/M_FREEALL mangler mellem 128/130),
+  #21 (P_LOADEG fn 60 — extra-group loading), #22 (P_GETPID fn 66 — PD segment).
+  Se `gh issue list --repo ravn/emu2-cpm86`.
 
 ## How to re-derive this table (do not trust memory)
 
