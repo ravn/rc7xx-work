@@ -164,5 +164,6 @@
 
 - **[emu2 manglende funktionalitet → issue på ravn/emu2-cpm86](feedback_emu2_missing_functionality_issues.md) — gaps opdaget under arbejdet laves som issues på ravn/emu2-cpm86 straks**
 - [CP/M-86 _HShift + pia.obj krav til huge model](reference_cpm86_hshift_pia_aux_lib.md) — `_HShift db 12` i cstrtcpm.asm + pia.obj inject; mangler = link-fejl for -mh programmer
+- **[CP/M-86 infozip WSIZE overflow → CRC=0](feedback_cpm86_wsize_overflow.md) — USE_DEFLATE64 → WSIZE=65536 → zcalloc 16-bit overflow → NULL slide → CRC=0; fix: #define WSIZE 0x8000 i cpm86cfg.h**
 
 <!-- Parked / RC759 / CP/M-86 / one-offs -> MEMORY_PARKED.md -->

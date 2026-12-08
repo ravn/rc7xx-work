@@ -42,6 +42,7 @@
 - [**OW2 16-bit DOS host status**](reference_ow2_16bit_dos_host_status.md) — wcc/wlink/plusplus har INGEN dosi86 host (aldrig i OW2); wasm/wmake/cpp/ms2wlink + mange utilities STADIG bygges som 16-bit DOS .exe
 - [**CP/M-86 selfhosted paths**](project_cpm86_selfhosted_paths.md) — tre scenarier: (A) auxiliary tools subset (realistisk, wasm/wmake/cpp/ms2wlink), (B) 32-bit extender på CP/M-86 (blokeret af RC759 HW), (C) 16-bit wcc rewrite (flere personår, ikke realistisk)
 - [**OW2 devguide extracts**](reference_ow2_devguide_extracts.md) — host_os/host_cpu tokens (dos/nt/os2/nov/qnx/win/osi/linux + 386/i86/axp/mps/ppc/x64); clib/qa (ældre bat) vs clibtest (nyere); coding standards; devguiden nævner ingen CP/M-86 og ingen formel platform-opskrift
+- [**OW2 CP/M-86 aux-lib analyse**](reference_ow2_cpm86_aux_lib_analysis.md) — #1699 aux-lib; _cpm drift vs port/; tinyio.h (123/16 proj); native rel/armo64 wmake
 - [z88dk lib rebuild is native](reference_z88dk_lib_toolchain_native.md) — bin/z88dk-{sccz80,zsdcc,z80asm} native arm64; make -C libsrc TARGETS=...
 - [TODO: zsdcc issues check upstream SDCC](todo_zsdcc_issues_check_upstream_sdcc.md) — 8 open ravn/z88dk bugs are upstream-SDCC problems; report upstream later
 - [Session handoff 2026-08-07](project_session_handoff_2026-08-07.md) — stale; archived
