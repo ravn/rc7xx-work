@@ -2,7 +2,8 @@
 
 Task: byte-exact reproduction of DR Concurrent CP/M-86 v3.1 net-merged oracles
 by running the factory merger `cpaddnet.cmd` under emu2 (`/Users/ravn/z80/emu2-cpm86`).
-Oracle: `rc700-gensmedet/tasks/rc75x-ccpm/dist/sw1400-v2.3/disk3/ccpm1r.sys` = 123136 B.
+Oracle: `tasks/rc75x-ccpm/dist/sw1400-v2.3/disk3/ccpm1r.sys` = 123136 B
+(workspace-root `tasks/`, NOT `rc700-gensmedet/tasks/`).
 My runs produce **123776 B (+640)**. Inputs byte-identical -> divergence is an
 emu2 answer or runtime data, not the inputs.
 
@@ -93,7 +94,12 @@ runtime; no relevant immediates in code.
   window lines ~161311..165777 (pass1 301D at 161400, compare 161902; pass2
   301D 162632, compare 163134).
 - `bd3/` — EMU2_DEBUG=dos + EMU2_TRACE_BDOS (D-21xx lines, probe FCB rn=00:ra=000000ef/000000d7).
-- `bd7/` — first content-fingerprint run, BUT run with WRONG INPUT (see trap below).
+- `bd7/` — first content-fingerprint run was done with WRONG INPUT (see trap
+  below, only 4 [rw] lines). NOW RE-PREPED: `CCPM.SYS` = fresh 95104-B base from
+  `tasks/rc75x-ccpm/dist/sw1400-v2.3/disk2/ccpm1.sys`, `drnet.cmd` 29312 B.
+  Next action: `cd bd7 && EMU2_TRACE_RW=1 /Users/ravn/z80/emu2-cpm86/emu2 cpaddnet.cmd </dev/null >run.out 2>rw.log`
+  then inspect the `[rw] ... bytes=` lines for the two probe reads (pos=27520=rec215,
+  pos=30592=rec239). Output should become 123776 again (verify!) before comparing contents.
 - `dis/` capstone disasms; `expect_cpgennet.py` pty driver (for later addnet.cmd work).
 - Tool runs with stdin from /dev/null, no prompts, reads `CCPM.SYS` + `DRNET.CMD`
   (hardcoded names), writes `CCPM.SYS` (banner says "Writing completed system to CCPM.SYS").
@@ -103,7 +109,9 @@ runtime; no relevant immediates in code.
 The tool OUTPUT `CCPM.SYS` is the same file as input `ccpm.sys` on macOS
 case-insensitive APFS. bd6/bd7 dirs now contain a MERGED 123776-byte ccpm.sys,
 not the 95104-byte base! **Always re-copy fresh inputs per run:**
-`cp .../disk2/ccpm1.sys ./CCPM.SYS; cp .../disk2/drnet.cmd .` (drnet.cmd 29312 B is
+`cp /Users/ravn/z80/tasks/rc75x-ccpm/dist/sw1400-v2.3/disk2/ccpm1.sys ./CCPM.SYS;
+cp /Users/ravn/z80/tasks/rc75x-ccpm/dist/sw1400-v2.3/disk2/drnet.cmd .`
+(drnet.cmd 29312 B is
 fine — tool writes only CCPM.SYS). bd7 must be redone with the true base.
 
 ## Next experiments (ordered, all cheap)
