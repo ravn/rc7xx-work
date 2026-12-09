@@ -8,13 +8,13 @@ Dette katalog indeholder kildeteksterne til de 7 Resident System Processes (RSP)
 
 | RSP Modul | Primær Kilde | Sprog | Størrelse | Funktion |
 |---|---|---|---|---|
-| **CLOCK** | `clock/CLOCK.A86` | ASM-86 | 640 bytes | Realtidsur og timer-process (100 Hz / system tick) |
-| **SCROLL** | `scroll/SCROLL.A86` | ASM-86 | 640 bytes | Skærm-scrolling og viewport-håndtering |
-| **VOUT** | `vout/VOUT.PLM` (`VOUT.A86`) | Intel PL/M-86 | 2.944 bytes | Skærm-output driver og virtual console buffer |
-| **PIN** | `pin/PIN.PLM` (`PIN.A86`) | Intel PL/M-86 | 3.328 bytes | Tastatur-input driver og input bufferstyring |
-| **TMP759** | `tmp759/TMP759.A86` | ASM-86 | 7.168 bytes | Terminal Message Process (kommandolinjeparser) |
-| **NETDRV** | `netdrv/NETDRV.A86` | ASM-86 | 17.664 bytes | RC-Net netværksdriver (standard buffer) |
-| **NETDRVB** | `netdrv/NETDRVB.A86` | ASM-86 | 22.784 bytes | RC-Net netværksdriver (udvidet buffer) |
+| **CLOCK** | `clock/clock.asm` | UASM (MASM-syntaks) | 640 bytes | Realtidsur og timer-process (100 Hz / system tick) |
+| **SCROLL** | `scroll/scroll.asm` | UASM (MASM-syntaks) | 640 bytes | Skærm-scrolling og viewport-håndtering |
+| **VOUT** | `vout/VOUT.PLM` (`vout.asm`) | Intel PL/M-86 / UASM | 2.944 bytes | Skærm-output driver og virtual console buffer |
+| **PIN** | `pin/PIN.PLM` (`pin.asm`) | Intel PL/M-86 / UASM | 3.328 bytes | Tastatur-input driver og input bufferstyring |
+| **TMP759** | `tmp759/tmp759.asm` | UASM (MASM-syntaks) | 7.168 bytes | Terminal Message Process (kommandolinjeparser) |
+| **NETDRV** | `netdrv/netdrv.asm` (`-DNETDRV_REV=1`) | UASM (MASM-syntaks) | 17.664 bytes | RC-Net netværksdriver (standard buffer) |
+| **NETDRVB** | `netdrv/netdrv.asm` (`-DNETDRV_REV=2`) | UASM (MASM-syntaks) | 22.784 bytes | RC-Net netværksdriver (udvidet buffer) |
 
 ---
 
@@ -91,9 +91,9 @@ Regnecentralen indførte tre specifikke ændringer i tastaturlæsningen for at h
 
 For at forene kravet om regressionskontrol med fremtidig videreudvikling er kilderne opdelt således:
 
-1. **Deterministic Byte-Match Oracle (`.A86`):**
-   * `VOUT.A86` og `PIN.A86` bevares i git og anvendes af `build_all.sh`.
-   * De samles via `RASM-86 v1.2` og `LINK-86 v1.4`, hvilket garanterer **100% byte-for-byte identitet (0 diffs)** mod de originale RC759 distributionsdisketter fra 1983 samt det samlede `CCPM1.SYS`.
+1. **Deterministic Byte-Match Oracle (UASM `.asm`):**
+   * De 6 UASM-kilder (`clock.asm`, `scroll.asm`, `vout.asm`, `pin.asm`, `tmp759.asm`, samt fælles `netdrv.asm` med `-DNETDRV_REV=1|2`) bevares i git og anvendes af `build_all.sh` og `build_and_verify_rsp.sh`.
+   * De samles med native `UASM` (`-q -nomlib -omf`) og linkes via `LINK-86 v1.4` (`[DATA[ORIGIN[0]]]`), hvilket garanterer **100% byte-for-byte identitet (0 diffs)** mod de originale RC759 distributionsdisketter fra 1983.
 2. **Kanonisk Højniveau-kilde (`.PLM`):**
    * `VOUT.PLM` og `PIN.PLM` (og tilhørende `.lit`-filer i `include/`) udgør de kanoniske højniveau-kildetekster.
    * Begge filer kompilerer fejlfrit med 0 fejl under `emu2` med Intel PL/M-86 v3.30.

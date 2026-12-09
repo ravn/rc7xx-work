@@ -7,8 +7,8 @@
 # afviklet via emu2:
 #
 # 1. Digital Research kerne-moduler (SUP, RTM, MEM, CIO, BDOS, SYSDAT)
-# 2. RC759 XIOS1.CON (1 konsol) og XIOS4.CON (4 konsoller) via RASM-86 + LINK-86
-# 3. RC759 Standalone RSP-processer (CLOCK, SCROLL, VOUT, PIN, TMP759, NETDRV, NETDRVB)
+# 2. RC759 XIOS1.CON (1 konsol) og XIOS4.CON (4 konsoller) via UASM + LINK-86
+# 3. RC759 Standalone RSP-processer (CLOCK, SCROLL, VOUT, PIN, TMP759, NETDRV, NETDRVB) via UASM + LINK-86
 # 4. Systemgenerering via GENCCPM (CCPM1.SYS)
 # =============================================================================
 set -euo pipefail
@@ -17,14 +17,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 EMU2="${EMU2:-$ROOT_DIR/emu2-cpm86/emu2}"
+UASM="${UASM:-$ROOT_DIR/scratch/tools/uasm}"
 
-TMP_DIR="/tmp/rc75x_build_$$"
+TMP_DIR="$ROOT_DIR/scratch/tmp/rc75x_build_$$"
 mkdir -p "$TMP_DIR"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "=================================================================="
 echo "  RC75x Concurrent CP/M-86 3.1 — Fuld systembygning & verifikation"
-echo "  (Ren DRI værktøjskæde: ASM86 v1.1 + RASM-86 v1.2 + LINK-86 v1.4 + GENCCPM.CMD)"
+echo "  (DRI kerne + UASM + LINK-86 v1.4 + GENCCPM.CMD)"
 echo "=================================================================="
 
 # Kontrollér og byg emu2 automatisk hvis den mangler
@@ -43,6 +44,11 @@ fi
 RASM86="$SCRIPT_DIR/dri/tools/rasm86.cmd"
 LINK86="$SCRIPT_DIR/dri/tools/link86.cmd"
 GENCCPM="$SCRIPT_DIR/dri/tools/genccpm.cmd"
+
+if [ ! -x "$UASM" ]; then
+    echo "FEJL: uasm ikke fundet eller ikke eksekverbar ved $UASM" >&2
+    exit 1
+fi
 
 if [ ! -f "$RASM86" ] || [ ! -f "$LINK86" ] || [ ! -f "$GENCCPM" ]; then
     echo "FEJL: DRI værktøjer mangler i $SCRIPT_DIR/dri/tools/" >&2
@@ -63,82 +69,89 @@ echo "--- [1/4] Bygger DRI kerne-moduler fra kildekode ---"
 "$SCRIPT_DIR/dri/build_dri.sh"
 
 # -----------------------------------------------------------------------------
-# 2. Byg RC759 XIOS moduler med DRI RASM-86 og LINK-86
+# 2. Byg RC759 XIOS moduler med UASM og LINK-86
 # -----------------------------------------------------------------------------
 echo ""
-echo "--- [2/4] Bygger RC759 XIOS moduler (RASM-86 v1.2 + LINK-86 v1.4) ---"
+echo "--- [2/4] Bygger RC759 XIOS moduler (UASM + LINK-86 v1.4) ---"
 
 XIOS_DIR="$SCRIPT_DIR/rc/rc759/xios"
+XIOS_MODULES=(header keyboard display window mouse disk serial rtc init cassette crtdata)
 
-# XIOS1 (1 virtuel konsol)
-python3 "$XIOS_DIR/gen_xios.py" "$TMP_DIR/XIOS.A86" 1 > /dev/null
+build_xios_variant() {
+    local ncons="$1"
+    local outname="$2"
+    local oracle="$3"
+    local lower
+    lower="$(echo "$outname" | tr '[:upper:]' '[:lower:]')"
 
-(
-    cd "$TMP_DIR"
-    "$EMU2" rasm86.cmd XIOS > /dev/null
-    "$EMU2" link86.cmd "XIOS1=XIOS [DATA[ORIGIN[0]]]" > /dev/null
-    for f in [xX][iI][oO][sS]1.[cC][mM][dD]; do
-        [ -f "$f" ] && [ "$f" != "xios1.cmd" ] && mv -f "$f" "xios1.cmd"
-        break
+    local objs=()
+    for mod in "${XIOS_MODULES[@]}"; do
+        local up
+        up="$(echo "$mod" | tr '[:lower:]' '[:upper:]')"
+        (
+            cd "$XIOS_DIR"
+            "$UASM" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
+                -Fo="$TMP_DIR/${up}.OBJ" "${mod}.asm"
+        )
+        objs+=("$up")
     done
-)
 
-if cmp -s "$TMP_DIR/xios1.cmd" "$DIST_KIT/xios1.con"; then
-    sz=$(wc -c < "$TMP_DIR/xios1.cmd" | tr -d ' ')
-    echo "  [OK] XIOS1.CON ($sz bytes) — 100% byte-match mod distributionen"
-else
-    echo "  [FEJL] XIOS1.CON afviger fra oraklet!" >&2
-    FAIL=1
-fi
-
-# XIOS4 (4 virtuelle konsoller)
-python3 "$XIOS_DIR/gen_xios.py" "$TMP_DIR/XIOS.A86" 4 > /dev/null
-(
-    cd "$TMP_DIR"
-    "$EMU2" rasm86.cmd XIOS > /dev/null
-    "$EMU2" link86.cmd "XIOS4=XIOS [DATA[ORIGIN[0]]]" > /dev/null
-    for f in [xX][iI][oO][sS]4.[cC][mM][dD]; do
-        [ -f "$f" ] && [ "$f" != "xios4.cmd" ] && mv -f "$f" "xios4.cmd"
-        break
-    done
-)
-
-if cmp -s "$TMP_DIR/xios4.cmd" "$DIST_KIT/xios4.con"; then
-    sz=$(wc -c < "$TMP_DIR/xios4.cmd" | tr -d ' ')
-    echo "  [OK] XIOS4.CON ($sz bytes) — 100% byte-match mod distributionen"
-else
-    echo "  [FEJL] XIOS4.CON afviger fra oraklet!" >&2
-    FAIL=1
-fi
-
-# -----------------------------------------------------------------------------
-# 2. Byg og verificér samtlige 7 RC759 RSP-processer med RASM-86 + LINK-86
-# -----------------------------------------------------------------------------
-echo ""
-echo "--- [3/4] Bygger samtlige 7 RC759 RSP-processer (RASM-86 v1.2 + LINK-86 v1.4) ---"
-
-for item in \
-    "clock:CLOCK:clock:CLOCK.A86:[DATA[ORIGIN[0]]]" \
-    "scroll:SCROLL:scroll:SCROLL.A86:[DATA[ORIGIN[0]]]" \
-    "vout:VOUT:vout:VOUT.A86:[DATA[ORIGIN[0]]]" \
-    "pin:PIN:pin:PIN.A86:[DATA[ORIGIN[0]]]" \
-    "tmp759:TMP759:tmp759:TMP759.A86:[DATA[ORIGIN[0]]]" \
-    "netdrv:NETDRV:netdrv:NETDRV.A86:[DATA[ORIGIN[0]]]" \
-    "netdrvb:NETDRVB:netdrv:NETDRVB.A86:[DATA[ORIGIN[0]]]"
-do
-    IFS=":" read -r name modname subdir a86 opt <<< "$item"
-    src_file="$SCRIPT_DIR/rc/rc759/rsp/${subdir}/${a86}"
-    python3 -c "
-with open('$src_file', 'rb') as fin: data = fin.read()
-text = data.replace(b'\r\n', b'\n').replace(b'\r', b'\n').rstrip(b'\x1a')
-crlf_data = text.replace(b'\n', b'\r\n') + b'\r\n\x1a'
-with open('$TMP_DIR/${a86}', 'wb') as fout: fout.write(crlf_data)
-"
+    local link_list
+    link_list="$(IFS=,; echo "${objs[*]}")"
 
     (
         cd "$TMP_DIR"
-        "$EMU2" rasm86.cmd "$modname" > /dev/null
-        "$EMU2" link86.cmd "${modname}.RSP=${modname} ${opt}" > /dev/null
+        "$EMU2" link86.cmd "${outname}=${link_list} [DATA[ORIGIN[0]]]" > /dev/null
+        for f in [xX][iI][oO][sS]"$ncons".[cC][mM][dD]; do
+            if [ -f "$f" ] && [ "$f" != "${lower}.cmd" ]; then
+                mv -f "$f" "${lower}.cmd"
+            fi
+            break
+        done
+    )
+
+    if cmp -s "$TMP_DIR/${lower}.cmd" "$oracle"; then
+        local sz
+        sz=$(wc -c < "$TMP_DIR/${lower}.cmd" | tr -d ' ')
+        echo "  [OK] ${outname}.CON ($sz bytes) — 100% byte-match mod distributionen"
+    else
+        echo "  [FEJL] ${outname}.CON afviger fra oraklet!" >&2
+        FAIL=1
+    fi
+}
+
+build_xios_variant 1 "XIOS1" "$DIST_KIT/xios1.con"
+build_xios_variant 4 "XIOS4" "$DIST_KIT/xios4.con"
+
+# -----------------------------------------------------------------------------
+# 3. Byg og verificér samtlige 7 RC759 RSP-processer med UASM + LINK-86
+# -----------------------------------------------------------------------------
+echo ""
+echo "--- [3/4] Bygger samtlige 7 RC759 RSP-processer (UASM + LINK-86 v1.4) ---"
+
+for item in \
+    "clock:CLOCK:clock:clock.asm:" \
+    "scroll:SCROLL:scroll:scroll.asm:" \
+    "vout:VOUT:vout:vout.asm:" \
+    "pin:PIN:pin:pin.asm:" \
+    "tmp759:TMP759:tmp759:tmp759.asm:" \
+    "netdrv:NETDRV:netdrv:netdrv.asm:-DNETDRV_REV=1" \
+    "netdrvb:NETDRVB:netdrv:netdrv.asm:-DNETDRV_REV=2"
+do
+    IFS=":" read -r name modname subdir src def <<< "$item"
+    rsp_dir="$SCRIPT_DIR/rc/rc759/rsp/${subdir}"
+    (
+        cd "$rsp_dir"
+        if [ -n "$def" ]; then
+            "$UASM" -q -nomlib -omf "$def" -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
+        else
+            "$UASM" -q -nomlib -omf -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
+        fi
+    )
+
+    (
+        cd "$TMP_DIR"
+        "$EMU2" link86.cmd "${modname}.RSP=${modname} [DATA[ORIGIN[0]]]" > /dev/null
         for f in [!a-z]*.[rR][sS][pP] [a-z]*.[rR][sS][pP]; do
             if [ -f "$f" ] && [ "$(echo "$f" | tr "[:upper:]" "[:lower:]")" = "${name}.rsp" ]; then
                 [ "$f" != "${name}.rsp" ] && mv -f "$f" "${name}.rsp"
@@ -159,7 +172,7 @@ with open('$TMP_DIR/${a86}', 'wb') as fout: fout.write(crlf_data)
 done
 
 # -----------------------------------------------------------------------------
-# 3. Kernegenerering via GENCCPM (CCPM1.SYS)
+# 4. Kernegenerering via GENCCPM (CCPM1.SYS)
 # -----------------------------------------------------------------------------
 echo ""
 echo "--- [4/4] Genererer CCPM1.SYS via DRI GENCCPM.CMD ---"
@@ -172,8 +185,11 @@ cp "$DIST_KIT"/* "$GC_DIR/" 2>/dev/null || true
 for m in sup rtm mem cio bdos sysdat; do
     cp "$SCRIPT_DIR/dri/con/$m.con" "$GC_DIR/$m.con"
 done
-# Overskriv XIOS med det vi lige har bygget:
+# Overskriv XIOS og de 5 inkluderede RSP'er med dem vi lige har bygget:
 cp "$TMP_DIR/xios1.cmd" "$GC_DIR/xios.con"
+for rsp in tmp759 clock pin vout scroll; do
+    cp "$TMP_DIR/${rsp}.rsp" "$GC_DIR/${rsp}.rsp"
+done
 cp "$GENCCPM" "$GC_DIR/genccpm.cmd"
 
 cat << 'EOF' > "$GC_DIR/input.txt"
@@ -206,13 +222,19 @@ EOF
     done
 )
 
+EXPECTED_CCPM_SHA="cff62227a6241dd7ed244f769028d0731569059c733354172c04d0e8958be7c5"
 if [ -f "$GC_DIR/ccpm.sys" ]; then
-    sz=$(stat -f%z "$GC_DIR/ccpm.sys" 2>/dev/null || stat -c%s "$GC_DIR/ccpm.sys")
-    if [ "$sz" -eq 77568 ]; then
-        echo "  [OK] GENCCPM genererede CCPM1.SYS ($sz bytes) — 100% byte-match mod distributionskernen"
+    sz=$(wc -c < "$GC_DIR/ccpm.sys" | tr -d ' ')
+    sha=$(shasum -a 256 "$GC_DIR/ccpm.sys" | awk '{print $1}')
+    if [ "$sz" -eq 77568 ] && [ "$sha" = "$EXPECTED_CCPM_SHA" ]; then
+        echo "  [OK] GENCCPM genererede CCPM1.SYS ($sz bytes, sha256=$sha) — 100% match mod dokumenteret baseline"
     else
-        echo "  [BEMÆRK] CCPM1.SYS genereret: $sz bytes (forventet 77568)"
+        echo "  [FEJL] CCPM1.SYS afviger: size=$sz (forventet 77568), sha256=$sha (forventet $EXPECTED_CCPM_SHA)" >&2
+        FAIL=1
     fi
+else
+    echo "  [FEJL] CCPM1.SYS mangler!" >&2
+    FAIL=1
 fi
 
 echo ""

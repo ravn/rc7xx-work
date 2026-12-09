@@ -63,24 +63,33 @@ Findes der en moderne assembler, der opfører sig som RASM-86 ud af boksen?
 
 ### C. Den originale RASM-86 (Digital Research) under emulering
 * Projektet råder i `tasks/rc75x-ccpm/dri/tools/` over de originale `RASM86.CMD` og `LINK86.CMD` afviklet via CP/M-86 emulatoren `emu2-cpm86/emu2`.
-* **Fordel**: 100% historisk tro mod kilderne; producerer præcis den binære form som Digital Researchs og Regnecentralens værktøjskæde skabte i 1983–1985.
-* **Resultat**: Efter reverse-engineering af kilderne til ren DRI-syntaks er denne løsning nu den **kanoniske og eneste byggevej** for hele Concurrent CP/M-86 systemet på Piccoline.
+* Bruges fortsat til Digital Researchs egen kerne (`dri/` — `BDOS.A86`, mens `SUP`/`RTM`/`MEM`/`CIO`/`SYSDAT` bruger `ASM86.CMD`).
+
+### D. Native UASM v2.60 + DRI LINK-86 v1.4 (kanonisk RC759 XIOS/RSP-byggekæde)
+* **UASM** (`scratch/tools/uasm`, bygget af ren upstream) samler samtlige 11 XIOS-moduler og samtlige 7 RSP-processer til OMF `.OBJ`-filer (`-q -nomlib -omf`), som derefter linkes med DRIs originale `LINK86.CMD` (`[DATA[ORIGIN[0]]]`).
+* **Encoding-noter (verificeret mod RC759-oraklerne):**
+  * UASM bruger normalt $d=0$ for register-til-register instruktioner, men de fleste RC759-kilder stemmer allerede 100% — kun få steder med $d=1$ eller specifikke encodings bruger eksplicitte byte-definitioner (`db ...`) med kommentar.
+  * `OPTION CASEMAP:NONE` bevarer case-sensitivitet for DRI/RC-symboler.
+  * `OPTION NOSIGNEXTEND` får UASM til at kode `AND`/`OR`/`XOR` med imm16 (`81`) i stedet for sign-extended imm8 (`83`) i `netdrv.asm`.
+  * `add ax, word ptr <imm>` tvinger 16-bit akkumulator-encoding (`05 imm16`) i stedet for `83 C0 imm8`.
+  * **LINK-86 `THEADR`-krav:** `LINK86.CMD` fejler med `OBJECT FILE ERROR 10` på `THEADR`, hvis kildefilen gives til UASM som en absolut sti. Kør derfor altid UASM efter `cd` til kildemappen med relativt filnavn (`mod.asm`), mens `-Fo="<abs>/MOD.OBJ"` gerne må være absolut.
 
 ---
 
-## 4. Historisk Udvikling: Fra NASM-overgang til Ren DRI RASM-86
+## 4. Historisk Udvikling: NASM -> RASM-86 -> Native UASM + LINK-86
 
-Under reverse-engineering-fasen blev **NASM** indledningsvis anvendt som mellemtrin med [rasm86.inc](file:///Users/ravn/z80/tasks/rc75x-ccpm/rc/rc759/xios/rasm86.inc) (248 kompatibilitetsmakroer) for hurtig syntaktisk kontrol.
-
-Pr. 2026-11-28 er NASM og Docker-kæden **fuldstændigt udfaset**. Samtlige XIOS-moduler og samtlige 7 RSP-processer (`CLOCK`, `SCROLL`, `VOUT`, `PIN`, `TMP759`, `NETDRV`, `NETDRVB`) er fuldt migreret til ægte Digital Research `.A86` kildetekst og bygger med:
+1. **NASM-overgang:** Under reverse-engineering-fasen blev NASM + Docker brugt med `rasm86.inc`-makroer.
+2. **Ren DRI RASM-86 (2026-11-28):** NASM og Docker blev udfaset; hele XIOS og alle 7 RSP'er blev porteret til `.A86` under `RASM86` + `LINK86`.
+3. **Native UASM + LINK-86 (2026-12-09):** RC759 XIOS blev splittet fra én samlet fil til 11 selvstændige moduler i `rc/rc759/xios/` og migreret sammen med alle 7 RSP'er (`clock`, `scroll`, `vout`, `pin`, `tmp759`, `netdrv` med `-DNETDRV_REV=1|2`) til native `uasm -nomlib -omf` + `LINK86.CMD`. Hele bygningen køres med:
 ```bash
 ./tasks/rc75x-ccpm/build_all.sh
 ```
-Dette bygger:
-1. `XIOS1.CON` (25.728 B) og `XIOS4.CON` (29.440 B) via `RASM86` + `LINK86`.
-2. Alle 7 RSP'er via `RASM86` + `LINK86 [DATA[ORIGIN[0]]]`.
-3. `CCPM1.SYS` (77.568 B) via original `GENCCPM.CMD`.
-Alt verificerer til **0 bytes diff (100% byte-match)** mod de originale distributionsdisketter.
+Dette bygger og verificerer:
+1. Alle 6 DRI kerne-moduler (`dri/build_dri.sh`).
+2. `XIOS1.CON` (25.728 B) og `XIOS4.CON` (29.440 B) via `UASM` + `LINK86`.
+3. Alle 7 RSP'er via `UASM` + `LINK86 [DATA[ORIGIN[0]]]`.
+4. `CCPM1.SYS` (77.568 B, SHA-256 `cff62227...`) via `GENCCPM.CMD`.
+Alle XIOS- og RSP-moduler verificerer til **0 bytes diff (100% byte-match)** mod `dist/genccpm-kit/`.
 
 ---
 

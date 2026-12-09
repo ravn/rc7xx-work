@@ -1,3 +1,6 @@
+.186
+OPTION CASEMAP:NONE
+
 ; ===========================================================================
 ; Regnecentralen RC759 Piccoline -- SCROLL.A86
 ; Resident System Process (RSP) til bloed skaermrulning via Intel 82730
@@ -28,7 +31,6 @@
 ; men frigives midlertidigt mellem trin 1 og trin 3, saa systemet forbliver
 ; fuldt responsivt.
 ; ===========================================================================
-
 ; Systemflags anvendt til synkronisering med XIOS
 FLAG_SCROLL_TRIGGER	equ	4	; XIOS signalerer behov for rulning
 FLAG_SCROLL_STEP	equ	9	; SCROLL.RSP signalerer udfoert del-trin
@@ -45,12 +47,13 @@ f_delay			equ	8dh	; 141: Delay / Yield CPU
 ; XIOS INT 28h funktionskode
 XIOS_SCROLL_STEP	equ	2	; INT 28h Func 2: Udfoer eet del-trin i XIOS
 
-cseg
+CODE SEGMENT BYTE PUBLIC 'CODE'
+    ASSUME CS:CODE, DS:DATA
 scroll_process_main:
 	mov dx, offset mxdma0_queue_parameter_block
 	mov cl, f_qopen			; Aabn koeen 'MXdma0' til DMA-gensidig udelukkelse
 	call bdos_system_call
-	jmps scroll_wait_trigger
+	jmp short scroll_wait_trigger
 
 scroll_done_release_mutex:
 	call unlock_dma_mutex		; Frigiv MXdma0 ved afslutning
@@ -76,29 +79,29 @@ scroll_step_sequence:
 	jz scroll_done_release_mutex	; Hvis AL = 0 (fuldfoert) -> frigiv laas og hvil
 	call signal_scroll_idle		; Signaler Flag 10
 	call wait_scroll_trigger	; Vent paa naeste anmodning
-	jmps scroll_step_sequence
+	jmp short scroll_step_sequence
 
 signal_scroll_idle:
 	mov dx, FLAG_SCROLL_IDLE
 
 set_flag_dx:
 	mov cl, f_flagset		; BDOS func 133: Set Flag DX
-	jmps bdos_system_call
+	jmp short bdos_system_call
 
 wait_scroll_trigger:
 	mov cl, f_flagwait		; BDOS func 132: Wait on Flag 4
 	mov dx, FLAG_SCROLL_TRIGGER
-	jmps bdos_system_call
+	jmp short bdos_system_call
 
 lock_dma_mutex:
 	mov dx, offset mxdma0_queue_parameter_block
 	mov cl, f_qread			; BDOS func 137: Read Queue / laas 'MXdma0'
-	jmps bdos_system_call
+	jmp short bdos_system_call
 
 unlock_dma_mutex:
 	mov dx, offset mxdma0_queue_parameter_block
 	mov cl, f_qwrite		; BDOS func 139: Write Queue / frigiv 'MXdma0'
-	jmps bdos_system_call
+	jmp short bdos_system_call
 
 step_and_yield_frame:
 	call invoke_xios_scroll_step
@@ -116,9 +119,9 @@ invoke_xios_scroll_step:
 	int 28h				; XIOS video subsystem software interrupt
 	ret
 
-	db 0
+CODE ENDS
 
-dseg
+DATA SEGMENT WORD PUBLIC 'DATA'
 ; ===========================================================================
 ; RSP Header (16 bytes, offset 0x0000 - 0x000F)
 ; Reference: Digital Research CCP/M-86 kern/rsp.def
@@ -198,10 +201,7 @@ pd_dispatcher_scratch_word:
 
 ; Polstring til UDA (52 bytes nul-polstring)
 process_descriptor_padding:
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0
+	db 52 dup (0)
 
 ; ===========================================================================
 ; User Data Area (UDA) & Stak (offset 0x0074 - ...)
@@ -211,9 +211,7 @@ user_data_area_start:
 uda_stack_pointer:
 	dw offset scroll_stack_top	; initial stack pointer (offset 0x013A)
 uda_register_save_area:
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-	db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+	db 42 dup (0)
 uda_in_system_call:
 	db 1				; u_insys: i systemkald
 uda_saved_status:
@@ -241,23 +239,11 @@ qpb_buffer_pointer:
 qpb_queue_name:
 	db 'MXdma0  '			; qpb_name: 8-tegns ASCII koenavn
 
-; Stak- og beskedbufferomraade (130 bytes 0xCC + 6 bytes 0x00)
+; Stak- og beskedbufferomraade (130 bytes 0xCC)
 scroll_stack_bottom:
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
-	db 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch, 0cch
+	db 130 dup (0CCh)
 scroll_stack_top:
-	db 0, 0, 0, 0, 0, 0
 
-	end
+DATA ENDS
+END
 
