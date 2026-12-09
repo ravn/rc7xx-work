@@ -163,7 +163,10 @@
 - **[ccache: ÉN fælles config](project_ccache_single_config_2026-11-14.md) — HARD: kun `scripts/ccache-z80.conf` via CCACHE_CONFIGPATH/wrapper (30G midlertidig, TODO justér); bar `ccache` i sandbox trimmer cachen til 5G**
 
 - **[emu2 manglende funktionalitet → issue på ravn/emu2-cpm86](feedback_emu2_missing_functionality_issues.md) — gaps opdaget under arbejdet laves som issues på ravn/emu2-cpm86 straks**
+- **[emu2 /dev/tty fatal headless](reference_emu2_tty_fatal_headless.md) — init_keyboard→print_error→exit(1) på første BDOS fn 11 i headless run; fix: graceful skip + warning; fandt via ramdump.cpu + exit-site stderr-trace**
 - [CP/M-86 _HShift + pia.obj krav til huge model](reference_cpm86_hshift_pia_aux_lib.md) — `_HShift db 12` i cstrtcpm.asm + pia.obj inject; mangler = link-fejl for -mh programmer
 - **[CP/M-86 infozip WSIZE overflow → CRC=0](feedback_cpm86_wsize_overflow.md) — USE_DEFLATE64 → WSIZE=65536 → zcalloc 16-bit overflow → NULL slide → CRC=0; fix: #define WSIZE 0x8000 i cpm86cfg.h**
+
+- **[CPADDNET merge trace state 2026-12-09](reference_cpaddnet_merge_trace_state_2026_12_09.md) — cpaddnet.cmd under emu2 giver 123776 mod orakel 123136; beslutningsfunktion flat 0x1428-0x1572 fundet i bd6 cpu-log; 0xFFFF8000-sentinel mistaenkt; EOF-zero-fix A/B mangler; CASE-TRAP: CCPM.SYS-output overskriver input pga. case-insensitive APFS — genkopier altid base-input for hvert run**
 
 <!-- Parked / RC759 / CP/M-86 / one-offs -> MEMORY_PARKED.md -->

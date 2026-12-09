@@ -2340,3 +2340,18 @@ capstone gik ind som "sandhed" i én omgang men burde altid vaere modtilbud.
 Optegnet som `tasks/memory/feedback_two_error_spaces_and_measured_proxies.md` med
  indekslinje i `MEMORY.md`, og de tre regler der vejer tungest er flyttet ind i
 `CLAUDE.md` under "Reverse-engineering toolchains (ASM86 / emu2 / PROM-orakler)".
+
+## 2026-12-09 (rc75x-ccpm / CPADDNET segment)
+- "der er sket en del arbejde i dette projekt. undersøg og giv en status"
+- "lad os kigge på rc75x-ccpm" / "de hænger nok" / "programmet er interaktivt men kan tage input fra fil" / "den hængrt" / "fortsæt" (x4) / "hvordan går det?"
+- "hvis det går langsomt så træd tilbage og lav en plan"
+- "Jeg skal til at gå. Stop for nu, og gem din viden i projektet så du eller en anden ai kan fortsætte"
+
+Status da segmentet stoppede: CPADDNET-byte-exact-arbejdet er midt i en
+trace-dyk-phase. Beslutningsfunktionen for sletningen af BDOS-jumptabellen er
+lokaliseret i cpu-tracet (flat 0x1428-0x1572, bd6-loggen); det næste eksperiment
+(erstatning af bd7 med korrekt base-input + indholdsfingerprint-rw-log) er
+klargjort men ikke kørt. Al viden + næste eksperimentrække ligger i
+`tasks/memory/reference_cpaddnet_merge_trace_state_2026_12_09.md`.
+emu2 har en bunke uforpligtede trace-ændringer (dokumenteret i noden) — commit
+venter på ordre.
