@@ -79,3 +79,24 @@ som `ccpm.sys` (bd26-merger-kopien er PATCHED — brug den aldrig).
 - Python-modellen (`tasks/rc75x-ccpm/` jf. memory-node) er byte-exact og
   dækker produktions behovet; denne plan handler om at understande via
   fabrikkens eget værktøj.
+
+## Route-B status-opdatering (2026-12-09, sen aften)
+
+- **Skaerm-laesning loest:** display-buffer fysisk 0x1A000, 320 B/raekke, lo=ASCII,
+  hi=attr (0x18 normal, 0x08 = marker/highlight). Se
+  `tasks/memory/reference_netvedl_screen_drive_2026_12_09.md`.
+- **MENU-VERKLIGHED (VERIFICERET via passiv recorder):** NETVEDL's menu har ALLE
+  8 punkter A–H paa SAMME side (tidligere A–F-only var midt-render-snapshot).
+  G = "Ukonfigureret styresystem fra [CCPM.SYS]", H = "Generering af netsystem til
+  [CCPMNET.SYS]" — filnavne er alleredefyldte felter.
+- **TAST-MODEL:** bogstav flytter marker, CR aktiverer (bruger-faktum + nav6/7/8
+  bekraeftet). seq_pressed DOWN/UP/PGUP/PGDN flytter IKKE marker (tokens findes
+  men naaer ikke HLE-tastatur-matrixen, se rc759_kbd.cpp row_4/row_5). Naeste
+  automatiseringsforsog: `ioport.ports["row_5"]:write()` direkte paa matrix-bits,
+  ELLER seq_from_tokens paa PORT_NAME "A1".."A4".
+- **FALSIFICERET:** manglende SNET/RNET/RSNET/ADDNET.CMD alene blokerer ikke;
+  der findes IKKE noget "Kører" der LOSNER med flere CR'er.
+- **MANUEL SESSION:** `tools/run_rc759_manual.sh` (1x fart, 900 s, passiv
+  skermlog i scratch/tmp/cpgennet-probe/manual.log). 10x-feld (AGENTS-sikret
+  wrapper havde -nothrottle) fik brugeren til at lobe tor — hold -nothrottle
+  UDE af interaktive koversler.

@@ -2365,3 +2365,7 @@ venter på ordre.
 - "har du brug for en bedre model for at kunne det her?"
 - "fakta: ingen gaet. Opdager du du gaar i loekke, saa traed tilbage og bed om vejledning"
 - "gem al ny viden i projektet inklusiv den nye plan"
+- "der er sket en del arbejde i dette projekt. undersøg og giv en status"
+- "lad os kigge på rc75x-ccpm" / "de hænger nok"
+- "start mame, så prøver jeg"
+- "jeg nåede det ikke"
