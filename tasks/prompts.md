@@ -2360,3 +2360,7 @@ venter på ordre.
 
 - "ved du nok nu til at kunne genbygge korrekt?"
 - "hvis du kører i løkke så træd et skridt tilbage og genovervej planen"
+- "forklar 'den ene sentinel-beregning mangler'"
+- "giv status"
+- "har du brug for en bedre model for at kunne det her?"
+- "fakta: ingen gaet. Opdager du du gaar i loekke, saa traed tilbage og bed om vejledning"

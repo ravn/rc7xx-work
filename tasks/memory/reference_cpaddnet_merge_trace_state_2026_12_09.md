@@ -7,6 +7,68 @@ Oracle: `tasks/rc75x-ccpm/dist/sw1400-v2.3/disk3/ccpm1r.sys` = 123136 B
 My runs produce **123776 B (+640)**. Inputs byte-identical -> divergence is an
 emu2 answer or runtime data, not the inputs.
 
+## CORRECTIONS + new state, same-day segment 2 (READ THIS FIRST)
+
+**Mapping truth (supersedes all "flat = file_off + 0x900" claims):** all four
+files (ccpm1.sys, drnet.cmd, cpaddnet.cmd, ccpm1r.sys) are DR **OVLY** images
+(sig word 0x0901/0xb101 family), header 16 B = [sig, segsize, segsize, 0x0200,
+codestart=0x106.., 0, codestart]. emu2 loads them RAW (no OVLY relocation).
+Trace IP (CS=0098) == offset in **`scratch/tmp/cpgennet-probe/bd28/code.bin`**
+(24576-B dump of the real loaded segment; phys 0x980+IP). File offset != IP.
+Any conclusion from pre-OVLY-disassembly disasm (bd6 "decision function
+0x1428-0x1572", bd20 forced-jmp falsification, "div-7") used WRONG BYTES.
+
+**Verified this segment (from code.bin disasm + bd30-bd36 traces):**
+- `0x3406`/`0x33EA` are **shr/shl 32-bit pair by CL** (loop shr/r/rcr) — NOT
+  div/mod. The "div-7" was CL=7 => /128. Trace bd32: decision-function shift
+  input is CONSTANT dword 0x00000080 => result 1 (973x).
+- Comparators: `0x22b3` = "two far dwords EQUAL" (1 if eq), `0x22cb` = "NEQ"
+  (1 if neq), `0x22da` = pair-core via `0x219b`. (Node text below has these
+  wrong — this is the capstone-verified truth.)
+- Decision fn (~0x13F0, real IPs): `0x301d`(sel 0x21) returns count ->
+  size=count*0x80 via `0x3422`; **KEEP-exit at 0x156A when size==0** (hit 242x
+  in my run); else 0x1575 -> f=0x22 sub-call -> 0x1604 `CALL 0x219b` writes
+  (far copy). `0x301d` di>1 branch uses global `[DS:0x1012] sar 12`; bd36
+  watch phys 0x5110-17: **[0x1012] is NEVER written at runtime** (stays image
+  init value) — the f=0x22 fail-path 0x15B9 never executes.
+- bd33 full BDOS trace: f=33 x1946, 1a x1946, 21 x979, 22 x967 — ALL return 0
+  (success); no visible OS error anywhere.
+- Byte-diff structure mine(123776) vs oracle(123136) vs base(95104): lcp is
+  only 10 B (OVLY header +0x0A/+0x0E fixups differ on both). **mine==base
+  exactly 0xCF18..0x17350** (base copied verbatim). oracle==mine (unshifted)
+  0x000F..0x1620, 0x164C..0x6BDA, then mismatch windows: 0x6BDA-0x6C13,
+  0xCEE0-0xD086 (422 B), 0xD086-0xD75A (692 B), then **periodic stride-48
+  12-B-diff entries 0xD892..0xE44A** (this is the BDOS jump-table region:
+  mine keeps base ptr words 6cae/6cb8/6cc2/6ccc/6cd6/6cea, oracle ZEROES
+  them and has its own 6c9a@0xD87B, 6cca@0xD8AA), window 0xE44A..0xE6DC
+  (~658 B = the "deleted table"), then more 100-6000 B windows to 0x16FFB;
+  from ~0x1F000-0x20000 on, oracle[i]==mine[i+640] holds exactly (pure
+  640-byte compaction). => The factory merge REPLACES/renumbers BDOS dispatch
+  entries (deleting DRNET-replaced ones) — "keeps 656-B table" is my run's
+  shorthand for "did not renumber the dispatch table".
+
+**NEW PRIME LEAD (unverified): the real RC-lineage tool.** `dist/rr3.1-d2/`
+contains **`rcaddnet.cmd`** (35200 B), **`rcgennet.cmd`** (46976 B),
+`rnet.cmd`, `netdrv.rsp` — RC-branded successors of cpaddnet. rcaddnet strings:
+"DRNET.CMD", "NETDRV.RSP mangler i styresystemet, kald GENCCPM igen og
+inkluder", "RCADDNET: %s%s" (Danish = built for this market). Since the
+oracle ccpm1r.sys is the RC-shipped product, the factory merger was probably
+**rcaddnet (or rcgennet), not DR cpaddnet** — which would explain systematic
+keep-vs-delete differences. Run under emu2: bails after ~17 BDOS calls;
+executes at CS=0237 IP=00D1 issuing BDOS f=0x48/0x9c/0x8f/0x8f (invalid) from
+00d1/0237 => OVLY overlay-segment load/relocation is NOT implemented in emu2
+(dos_read_overlay handles MZ relocs only; OVLY raw). Next: implement OVLY
+segment relocation in emu2 (dos.c ~1462 4B03 handler + loader.c:791) OR run
+rcaddnet on real DR CP/M-86 in MAME (rc702sem702 boots CP/M-86 per
+`mame rc702sem702 -flop ...cpm86`). If rcaddnet under a correct loader yields
+123136 == oracle, case closed.
+
+emulators-instrumentation added this segment (emu2 UNCOMMITTED):
+EMU2_NO_EOF_ZERO (dos.c), EMU2_TRACE_JCC, EMU2_TRACE_CALLARGS (cpu.c — must be
+in do_instruction NOT do_instruction_limited), EMU2_DUMPMEM atexit (main.c),
+EMU2_TRACE_BDOS already existed (cpm86.c). Run recipe unchanged (bdNN dir +
+recopy ccpm.sys from disk2 each run; bd26 merger copy is PATCHED, use bd7).
+
 ## The core anomaly (verified symptoms)
 
 Factory run: base compacts -0x290 (656 B): BDOS function jump table at
