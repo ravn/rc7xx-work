@@ -2357,3 +2357,6 @@ emu2 har en bunke uforpligtede trace-ændringer (dokumenteret i noden) — commi
 venter på ordre.
 
 - "chatgpt har fundet ud af at PICCOLINE Brugervejledning feb 1985 indeholder instruktioner. chatgpt fandt ogsa dr net manualen - tekstudgave paa archive.computerhistory.org 102762473 - find evt original pdf/tiff ogsa. gem dr net manualen i projektet"
+
+- "ved du nok nu til at kunne genbygge korrekt?"
+- "hvis du kører i løkke så træd et skridt tilbage og genovervej planen"

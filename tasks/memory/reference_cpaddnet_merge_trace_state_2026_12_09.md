@@ -44,6 +44,14 @@ CX=0037 DX=06CD BX=0700 (MCB descriptor at DS:DX, size word at MCB+2 = 0x1E38).
 
 ## Decision function (found this segment, bd6 cpu trace)
 
+> **CAVEAT (2026-12-09 late):** the branch mapping in this section was later
+> **retracted** — see "Late-segment update" below. The helper identifications
+> (0x2333 far-dword==0 test, 0x346a div-by-7, wrappers) stand; the claim that
+> gate 0x1438/0x1448 selects keep-vs-delete did NOT survive the force-patch
+> test (bd20). Note also: in the bd18+ runs, trace IP == file offset directly
+> (CS=0098 flat = 0x980+IP is the *loaded* view; disassembling file bytes at the
+> printed IP produced coherent code throughout).
+
 Flat 0x1428..0x1572, a per-file helper executed hundreds of times (also inside
 the main copy loop; 300+ hits on the 0x1502 compare). Shape per execution:
 1. prologue zeroes [BP-1A/-18]; CALL 0x3406 (div by 7 of [BP+0C..E]);
@@ -114,6 +122,58 @@ cp /Users/ravn/z80/tasks/rc75x-ccpm/dist/sw1400-v2.3/disk2/drnet.cmd .`
 (drnet.cmd 29312 B is
 fine — tool writes only CCPM.SYS). bd7 must be redone with the true base.
 
+## Late-segment update 2026-12-09 (bd19..bd23) — decision-fn dataflow cracked to one sentinel
+
+VERIFIED this segment:
+1. **Same-DRNET proof**: oracle DRNET region (0x17040) vs mine (0x172D0): 120 bytes
+   differ, ALL 16-bit pointers with delta exactly **0x29 paragraphs (= 0x290 B)**.
+   Same DRNET build, same base — only divergence = the table deletion (and its
+   pointer fixups). Merge model (base minus [0xE5F0,0xE880) + DRNET 0x290 earlier)
+   confirmed from the DRNET side too.
+2. **Gate@0x1438/0x1448 RETRACTED as the deletion branch** (it was a hypothesis):
+   patching file offset 0x1448 `75 03` -> `EB 50` (force jmp 0x149a path B, bd20)
+   changed NOTHING. Real code: 0x2333 = far-dword==0 test helper; gate reads
+   [bp+c]:[bp+e] = far ptr into 06E1:06D2 stack/DTA area (holds DRNET record-0
+   header after SetDTA(06d2)+read => always != 0). NOT the keep/delete switch.
+3. **BDOS path**: all OS calls via `int 0xE0` inside wrapper **0x3591**
+   (func=[bp+4]; for 1Ah it emits DOS 33h(segment)+1Ah(offset) pair = the
+   ubiquitous f=33+f=1a trace pairs); trampoline 0x352a (`mov bp,sp;push di,si;jmp dx`).
+   No int 21 in program code. Copy engine writes SEQUENTIALLY: per record
+   wrapper(1Ah ->33h+1Ah DMA=DS:off e.g. 15c2:0000->phys 15C20) + f=22 write via
+   FCB@0878. Factory "skip" = not copying those records (no special write path).
+4. **Descriptor scratch** (DS=04A1:07B8 => phys 0x51C8 base, stride 0x2E; NOT
+   file content — arithmetic scratch). Word writes only via store helpers
+   0x2189/0x218C (+0x331F/0x3323) from REG-held values. Sequence in bd18 around
+   line 161951: desc+2 := 0x00728000 (div-by-7 result family: 0x346a with
+   push 0/push 7 on the desc+0x2E dword, caller 0x2725..0x274B; also helper
+   0x33EA bit-serial div loop verified: CX=7, AX E500->BX 0072/AX 8000),
+   desc+A := same 0x00728000, then **overwritten with 0xFFFF8000** (line 162086).
+   The FFFF enters via POP (pushed by caller ~0x26FC region) — computed argument,
+   not RAM garbage. Producer: **scan loop 0x26AC..0x26E2**: walks +0x32-stride
+   entries from desc+0x32, stops when entry byte == 0x1A or 0x35db (=> far-dword
+   zero test at entry+0xB2 via 0x2373) fails; then 0x26FC `sub bx,ax` -> count.
+   MY run: scan ends with count that becomes sentinel FFFF -> desc+A != desc+2
+   -> EQ-test fails -> keep-table. Factory must get them EQ -> delete.
+5. **SetDTA/DMA emulation faithful**: DS at wrapper time = 06E1 (stack seg) /
+   04A1 (DS data) exactly as program passes them; DMA=DS*16+DX matches program
+   intent (0x74E2, 0x5148, 0x15C20...). Probe reads all succeed (no FAIL traces).
+   bd19 added DS/ES to `[dos21]` print (emu2 uncommitted).
+
+STILL OPEN: why the factory scan produced count == desc+2 value. Candidates:
+(a) scan-loop termination differs: depends on bytes at desc+0x32.. entries
+(phys ~0x51FA+; [0x51F6]=0xE500 div input, [0x51C8]=0x09 byte) and far dword
+at entry+0xB2 (phys ~0x527A) — these come from header/probe reads;
+(b) **EOF-zero memset fix still NOT A/B tested** (see Next 1);
+(c) 0x1A entry absent in my DMA content (scan overrun -> FFFF).
+
+## emu2 instrumentation additions this segment
+- `src/dos.c` intr21 `[dos21]` now prints DS/ES too (bd19).
+- `src/cpu.c` EMU2_WATCHMEM watch (from earlier) used with 2 ranges
+  `lo-hi,lo2-hi2`; NOTE fread into DMA bypasses SetMem watches (invisible).
+- Probe dirs bd19 (DS trace), bd20 (forced-jmp cmd, no effect), bd21
+  (single-file stderr log), bd22 (watch 15c20 — useless, fread), bd23
+  (watch 05630-0565f+051b0-051df — 056xx never touched; FFFF was stack-borne).
+
 ## Next experiments (ordered, all cheap)
 
 1. Redo run in fresh dir with correct base `CCPM.SYS` (= disk2/ccpm1.sys 95104 B) +
@@ -122,10 +182,10 @@ fine — tool writes only CCPM.SYS). bd7 must be redone with the true base.
    pos=0x7780 rec 239) against what bytes the factory would have read from the
    real DR DOS FCB random-read at those records. bd7's 4 lines (wrong input)
    showed rec 215 = `9090...` NOP sled, rec 239 = zeros — sanity-check vs file.
-2. Find who writes 0xFFFF8000 at 04A1:071C/07C4 (or whether it is never-written
-   memory): trace backwards in bd6 for the far-write helper 0x233A executions
-   targeting 071C/0722/07C2/07C4, and check what SetDTA was active. If never
-   written by tool: it is stale buffer memory -> factory had record bytes there.
+2. (RESOLVED bd23: 0xFFFF8000 is computed+pushed by caller ~0x26FC, not stale
+   memory — see late-segment update.) Next: watch the scan-loop termination:
+   reads of desc+0x32 entries (phys 0x51FA+) and far dword at entry+0xB2
+   (phys ~0x527A) in the bd18 window; find which entry should have byte 0x1A.
 3. A/B the EOF-zero fix: gate the memset(buf,0,rsize) behind env var; run with
    it disabled (leave stale buffer) and with forced-error answer; watch output size.
 4. If needed: instrument BDOS/DOS return AL per call (esp. f=21/0x21 reads past
