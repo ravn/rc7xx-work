@@ -105,17 +105,27 @@ toolchain-build. Status 2026-12-09 kl. 19:00:
     `target` skygget af omdøbt parameter (vores commit
     `75b3aec934b` 2026-08-19, 2 dage efter Jiris rename)
   - `loadcpm86.c` — stale `grp_addr` i kommentarer
-- **Næste blokker: `bwrc` (resource compiler) er Linux-x64** i
-  `build/binbuild/`. Fuld arm64-bootstrap kræver at ALLE b*-tools
-  rebuildes (bwcc, bwasm, bwcl, bowcc, bwrc, bwstrip, bwcpp, ...),
-  hvilket `./build.sh boot` ikke gør komplet — den bygger kun
-  `wmake` + `builder` + bootstrap-objekter i `bld/*/binbuild/`,
-  men kopierer ikke exe'erne til `build/binbuild/`.
+- **Fuld native arm64 toolchain nu bygget 2026-12-09 kl. 19:30** via
+  `bootstrap-native.sh` i OW2-roden (commit `0e32b176a1`). 64/67
+  targets pass, inkl. hele CP/M-86 compile/link-kæden: wmake,
+  builder, byacc, optencod, bwcpp, orl.lib, wres.lib, dwarfw.lib,
+  owl.lib, cf.lib, cgi86.lib + cgi86osx.lib, bwrc, bwlib, bwstrip,
+  bwasm, bwcc (16-bit codegen), bwpp, bwlink, bowcc (owcc driver),
+  wdis. Resterende Linux-x64 binære i `build/binbuild/` (bcwc,
+  bdmpobj, bedbind, bwcl*, bwdis, bwipfc, vicomp, ...) er ikke på
+  CP/M-86 critical path.
 
-Dette er environment/sekventering, ikke kode-korrekthed. For at
-komme videre: enten færdig-boots hele b*-chain manuelt (1-2 timer
-mekanisk arbejde), eller bruge en Linux-session hvor binbuild
-allerede matcher host-arch.
+Rodårsag til hvorfor `./build.sh boot` ikke producerer dette:
+den invokerer `wmake -h -f ../binmake bootstrap=1` i hver
+`bld/*/binbuild/` **uden eksplicit target**, og wmake exiter da
+stille 0 uden at trigge default-reglen. De Linux-x64 binære i
+shipped `build/binbuild/` er bygget andre steder (ingen timestamp-
+match med noget bld/*/binbuild/).
+
+Nu er stien åben: bwlink arm64 kan tage en patchet dbgdwarf.c og
+linke en CP/M-86 test, og DWARF-outputtet kan verificeres med
+`llvm-dwarfdump` / standard værktøjer. Stage 1-patch venter stadig
+på eksplicit go-ahead.
 
 ## Hvordan fortsættes
 
