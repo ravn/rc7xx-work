@@ -2355,3 +2355,5 @@ klargjort men ikke kørt. Al viden + næste eksperimentrække ligger i
 `tasks/memory/reference_cpaddnet_merge_trace_state_2026_12_09.md`.
 emu2 har en bunke uforpligtede trace-ændringer (dokumenteret i noden) — commit
 venter på ordre.
+
+- "chatgpt har fundet ud af at PICCOLINE Brugervejledning feb 1985 indeholder instruktioner. chatgpt fandt ogsa dr net manualen - tekstudgave paa archive.computerhistory.org 102762473 - find evt original pdf/tiff ogsa. gem dr net manualen i projektet"

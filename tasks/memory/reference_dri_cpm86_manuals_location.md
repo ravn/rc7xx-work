@@ -52,6 +52,18 @@ ravn's added material):
 - **CP/M-86 System Guide (Jun 1983)** — BIOS/XIOS + IVT setup (see
   `[[reference_cpm86_interrupt_vector_install]]`):
   `open-watcom-v2/contrib/ravn/CPM-86_System_Guide_Jun83.{pdf,txt}`.
+- **DR Net System Manager's Guide (First Edition, April 1984)** — THE manual for
+  GENNET/CPGENNET/GENRQR/ADDNET/CPADDNET + NETON/NETSTAT utilities; documents
+  the CCPM.SYS + DRNET.CMD merge (Table 2-1, §2.2.4, Fig 2-1/2-2 prompt lists,
+  Table A-3 ADDNET errors incl. the "already been run" duplicate-merge
+  detection): `cpm86-crossdev/docs/manuals/DR_Net_System_Managers_Guide_Apr1984_CHM102762473.{pdf,txt}`
+  (retyped by Emmanuel Roche, CHM object 102762473; committed 2026-12-09).
+- **RC750 Partner Brugervejledning (ddhf 30002753)** — appendix D (Danish) is
+  the OEM procedure for the same merge: NETVEDL menu, GENNET data files
+  SDEF/RDEF/RSDEF, `REN CCPM.NET=CCPM.SYS` + `ADDNET CCPM.NET` idiom, and the
+  prerequisite "CCPM.SYS generated with NETDRV.RSP":
+  `rc700-gensmedet/docs/rc750/RC750_Partner_brugervejledning_30002753.txt`
+  (§4.2.3.2 NETVEDL ~line 2087; appendix D lines ~6490-6930).
 
 **In a NOT-ravn submodule** — the `cpm86-crossdev` submodule is `ravn/cpm86-crossdev`,
 a **fork of `tsupplis/cpm86-crossdev`** (an upstream project, not ravn's own).
