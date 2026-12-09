@@ -92,25 +92,30 @@ shippable alene.
 
 For at verificere Stage 1 skal WLINK bygges natively og køres mod
 en CP/M-86 testlinkage. På macOS arm64 kræver det en fuld native
-toolchain-build. Jeg bygget:
+toolchain-build. Status 2026-12-09 kl. 19:00:
 
 - `bld/builder/osxa64/builder.exe` (62 KB Mach-O arm64) ✅
 - `wmake` arm64 via `./build.sh preboot` ✅
+- **wl-træet kompilerer nu rent native arm64** efter OW2-commit
+  `2f6c9319b1` + `51869bf7d7` — de fiksede **vores egne**
+  merge-resolution-fejl (ikke upstream bugs som først formodet):
+  - `loadfile.c:1290` — stale `info.lastgrp` (vores commit
+    `46d3d0ad23d` 2026-08-27, 10 dage efter Jiris rename)
+  - `obj2supp.c` ×3 — stale `fix->tgt_addr` + lokal variabel
+    `target` skygget af omdøbt parameter (vores commit
+    `75b3aec934b` 2026-08-19, 2 dage efter Jiris rename)
+  - `loadcpm86.c` — stale `grp_addr` i kommentarer
+- **Næste blokker: `bwrc` (resource compiler) er Linux-x64** i
+  `build/binbuild/`. Fuld arm64-bootstrap kræver at ALLE b*-tools
+  rebuildes (bwcc, bwasm, bwcl, bowcc, bwrc, bwstrip, bwcpp, ...),
+  hvilket `./build.sh boot` ikke gør komplet — den bygger kun
+  `wmake` + `builder` + bootstrap-objekter i `bld/*/binbuild/`,
+  men kopierer ikke exe'erne til `build/binbuild/`.
 
-men `builder build` i `bld/wl/` faldt på **pre-existing OW2
-fork-source-bugs** i træet, der kun manifesterer sig ved en fresh
-native build (Linux-x64 binbuild'erne skjulte dem):
-
-1. `bld/wl/c/loadfile.c:1290`: `info.lastgrp` skal være `info.last_group`
-   (struct-felt omdøbt men ikke alle call sites opdateret)
-2. `bld/wl/c/obj2supp.c`: ~7 fejl pga. refactor fra `target.seg`
-   (struct) til `target->seg` (pointer); `tgt_addr`-feltet er væk
-   fra `fix_relo_data` og erstattet af noget andet
-3. Sandsynligvis flere længere nede i afhængighedskæden
-
-Hver bug kræver separat undersøgelse af den oprindelige refactor-
-intention; de er ikke DWARF-relaterede. Estimat 1-2 dages fokuseret
-arbejde for fuld native arm64-build.
+Dette er environment/sekventering, ikke kode-korrekthed. For at
+komme videre: enten færdig-boots hele b*-chain manuelt (1-2 timer
+mekanisk arbejde), eller bruge en Linux-session hvor binbuild
+allerede matcher host-arch.
 
 ## Hvordan fortsættes
 
