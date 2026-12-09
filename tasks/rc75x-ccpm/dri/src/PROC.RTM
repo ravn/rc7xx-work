@@ -247,4 +247,3 @@ gpd_have:				;DI->PD in SYSDAT
 gpd_done:
 	  xor cx,cx
 	  ret
-

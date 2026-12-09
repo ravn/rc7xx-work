@@ -13,4 +13,3 @@ entlen		equ	enttab_entry + word
 ef_network	equ	0f0h	; network intercept
 
 ; see SYSTEM.DEF for ent_tab definition
-

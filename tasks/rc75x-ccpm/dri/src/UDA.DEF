@@ -7,4 +7,3 @@ user_restore    equ     01h    ; param for user vector restore
 em_seg          equ     0      ; region in memory for 8087 emulator vectors
 em_offs         equ     0200h  ; (these are saved in uda extension)
 tot_emvecs      equ     034h   ; total = 14 vectors
-

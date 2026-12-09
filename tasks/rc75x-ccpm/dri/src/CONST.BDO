@@ -22,4 +22,3 @@ sc_fxs		db	2		;number of sc_fxs entrys
 required_table	db	1,0,2,2,1,1,2,2,1,1,2,2,1,1,2,2
 
 ;************** end of BDOS Constants ****************
-

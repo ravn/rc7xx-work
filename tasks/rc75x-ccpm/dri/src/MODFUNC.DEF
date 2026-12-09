@@ -162,4 +162,3 @@ f_bdosterm	equ	(bdos * 0100h) + 46
 
 	; Internal Network Functions
 f_netterm	equ     078Fh
-

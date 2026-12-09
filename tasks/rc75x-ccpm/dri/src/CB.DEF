@@ -5,4 +5,3 @@ cb_off		equ	word ptr 0
 cb_seg		equ	word ptr cb_off + word
 cb_len		equ	word ptr cb_seg + word
 
-

@@ -1,0 +1,1 @@
+V23	equ	0	; 0 = genccpm-kit (007041), 0ffffh = sw1400-v2.3 (006461)

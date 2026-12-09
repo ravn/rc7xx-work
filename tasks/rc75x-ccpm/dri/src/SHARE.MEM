@@ -68,4 +68,3 @@ se_err1:	    pop ds ! mov bx,bp ! call freemd
 se_err:	    mov cx,e_no_memory
 se_err2:    mov bx,0ffffh ! ret
 se_ge:	sub bx,bx ! mov cx,bx ! ret
-

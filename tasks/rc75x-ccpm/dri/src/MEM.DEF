@@ -28,4 +28,3 @@ ms_mau		equ	word ptr m_unused
 spb_opd		equ	word ptr 0
 spb_rpd		equ	word ptr spb_opd + word
 spb_start	equ	word ptr spb_rpd + word
-

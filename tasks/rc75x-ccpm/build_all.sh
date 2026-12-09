@@ -172,27 +172,52 @@ do
 done
 
 # -----------------------------------------------------------------------------
-# 4. Kernegenerering via GENCCPM (CCPM1.SYS)
+# 4. Kernegenerering via GENCCPM (4 rene SW1400 v2.3-varianter)
 # -----------------------------------------------------------------------------
 echo ""
-echo "--- [4/4] Genererer CCPM1.SYS via DRI GENCCPM.CMD ---"
+echo "--- [4/4] Genererer og verificerer 4 SW1400 v2.3-varianter via GENCCPM.CMD ---"
 
-GC_DIR="$TMP_DIR/genccpm_run"
-mkdir -p "$GC_DIR"
+V23_DIR="$SCRIPT_DIR/dist/sw1400-v2.3"
 
-cp "$DIST_KIT"/* "$GC_DIR/" 2>/dev/null || true
-# Overskriv de 6 DRI kerne-moduler med dem vi lige har bygget fra kildekode:
-for m in sup rtm mem cio bdos sysdat; do
-    cp "$SCRIPT_DIR/dri/con/$m.con" "$GC_DIR/$m.con"
-done
-# Overskriv XIOS og de 5 inkluderede RSP'er med dem vi lige har bygget:
-cp "$TMP_DIR/xios1.cmd" "$GC_DIR/xios.con"
-for rsp in tmp759 clock pin vout scroll; do
-    cp "$TMP_DIR/${rsp}.rsp" "$GC_DIR/${rsp}.rsp"
-done
-cp "$GENCCPM" "$GC_DIR/genccpm.cmd"
+# Byg v2.3 DRI kerne-moduler (serienummer 006461) til trin [4/4]
+DRI_V23=1 DRI_OUT_DIR="$TMP_DIR/dri_v23" "$SCRIPT_DIR/dri/build_dri.sh" > /dev/null
 
-cat << 'EOF' > "$GC_DIR/input.txt"
+# Byg PIN.RSP med PIN_SYS_PRIOR (0xB9) som brugt i de prægenererede v2.3 CCPM*.SYS-filer
+(
+    cd "$SCRIPT_DIR/rc/rc759/rsp/pin"
+    "$UASM" -q -nomlib -omf -DPIN_SYS_PRIOR -I. -Fo="$TMP_DIR/PIN_SYS.OBJ" pin.asm
+)
+(
+    cd "$TMP_DIR"
+    "$EMU2" link86.cmd "PIN_SYS.RSP=PIN_SYS [DATA[ORIGIN[0]]]" > /dev/null
+    for f in [pP][iI][nN]_[sS][yY][sS].[rR][sS][pP]; do
+        [ -f "$f" ] && [ "$f" != "pin_sys.rsp" ] && mv -f "$f" "pin_sys.rsp"
+        break
+    done
+)
+
+build_and_verify_sys() {
+    local label="$1"
+    local xios_cmd="$2"
+    local oslbl="$3"
+    local rsps="$4"
+    local mem_cfg="$5"
+    local oracle="$6"
+
+    local gc_dir="$TMP_DIR/genccpm_${label}"
+    mkdir -p "$gc_dir"
+
+    for m in sup rtm mem cio bdos sysdat; do
+        cp "$TMP_DIR/dri_v23/$m.con" "$gc_dir/$m.con"
+    done
+    cp "$TMP_DIR/$xios_cmd" "$gc_dir/xios.con"
+    for rsp in tmp759 clock vout scroll netdrv; do
+        cp "$TMP_DIR/${rsp}.rsp" "$gc_dir/${rsp}.rsp"
+    done
+    cp "$TMP_DIR/pin_sys.rsp" "$gc_dir/pin.rsp"
+    cp "$GENCCPM" "$gc_dir/genccpm.cmd"
+
+    cat << EOF > "$gc_dir/input.txt"
 verb=y
 dest=a:
 delete=n
@@ -201,46 +226,86 @@ sys=a: tmp=a: cmd=n mem=3000 nq=30 qb=800 nf=ff
 osstart=48
 
 oslabel
-System med 1 konsol
+$oslbl
 
 rsps
 exclude=*
-include=tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,scroll.rsp
+include=$rsps
 
 mem
-d=1 a=1400,4000,200 a=4000,8000,400 a=8000,c000,1000
+$mem_cfg
 
 gensys
 EOF
 
-(
-    cd "$GC_DIR"
-    "$EMU2" genccpm.cmd < input.txt > /dev/null 2>&1 || true
-    for f in [cC][cC][pP][mM].[sS][yY][sS]; do
-        [ -f "$f" ] && [ "$f" != "ccpm.sys" ] && mv -f "$f" "ccpm.sys"
-        break
-    done
-)
+    (
+        cd "$gc_dir"
+        "$EMU2" genccpm.cmd < input.txt > /dev/null 2>&1 || true
+        for f in [cC][cC][pP][mM].[sS][yY][sS]; do
+            [ -f "$f" ] && [ "$f" != "ccpm.sys" ] && mv -f "$f" "ccpm.sys"
+            break
+        done
+    )
 
-EXPECTED_CCPM_SHA="cff62227a6241dd7ed244f769028d0731569059c733354172c04d0e8958be7c5"
-if [ -f "$GC_DIR/ccpm.sys" ]; then
-    sz=$(wc -c < "$GC_DIR/ccpm.sys" | tr -d ' ')
-    sha=$(shasum -a 256 "$GC_DIR/ccpm.sys" | awk '{print $1}')
-    if [ "$sz" -eq 77568 ] && [ "$sha" = "$EXPECTED_CCPM_SHA" ]; then
-        echo "  [OK] GENCCPM genererede CCPM1.SYS ($sz bytes, sha256=$sha) — 100% match mod dokumenteret baseline"
+    if [ ! -f "$gc_dir/ccpm.sys" ]; then
+        echo "  [FEJL] ${label}: CCPM.SYS mangler!" >&2
+        FAIL=1
+        return
+    fi
+
+    if cmp -s "$gc_dir/ccpm.sys" "$oracle"; then
+        local sz
+        sz=$(wc -c < "$gc_dir/ccpm.sys" | tr -d ' ')
+        echo "  [OK] ${label} (${sz} bytes) — 100% byte-identisk mod sw1400-v2.3!"
     else
-        echo "  [FEJL] CCPM1.SYS afviger: size=$sz (forventet 77568), sha256=$sha (forventet $EXPECTED_CCPM_SHA)" >&2
+        local sz_b sz_o ndiff
+        sz_b=$(wc -c < "$gc_dir/ccpm.sys" | tr -d ' ')
+        sz_o=$(wc -c < "$oracle" | tr -d ' ')
+        ndiff=$(cmp -l "$gc_dir/ccpm.sys" "$oracle" 2>/dev/null | wc -l | tr -d ' ' || true)
+        echo "  [FEJL] ${label} afviger! built=${sz_b}B oracle=${sz_o}B diffs=${ndiff}" >&2
         FAIL=1
     fi
-else
-    echo "  [FEJL] CCPM1.SYS mangler!" >&2
-    FAIL=1
-fi
+}
+
+MEM1="d=1
+a=1520,1720,200
+a=1720,1b30,410
+a=1b30,2130,200
+a=2130,2230,100
+a=2230,2830,200
+a=2830,2930,100
+a=2930,3f30,200
+a=3f30,7f30,400
+a=7f30,cf30,1000"
+
+build_and_verify_sys "disk3/ccpm1.sys" "xios1.cmd" \
+    "System med 1 konsol" \
+    "tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,scroll.rsp" \
+    "$MEM1" \
+    "$V23_DIR/disk3/ccpm1.sys"
+
+build_and_verify_sys "disk3/ccpm4.sys" "xios4.cmd" \
+    "System med 4 konsoller" \
+    "tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,scroll.rsp" \
+    "d=1 a=1ab0,40b0,200 a=40b0,80b0,400 a=80b0,c0b0,1000" \
+    "$V23_DIR/disk3/ccpm4.sys"
+
+build_and_verify_sys "disk2/ccpm1.sys" "xios1.cmd" \
+    "System med 1 konsol, inklusiv netdriver" \
+    "tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,netdrv.rsp,scroll.rsp" \
+    "$MEM1" \
+    "$V23_DIR/disk2/ccpm1.sys"
+
+build_and_verify_sys "disk2/ccpm4.sys" "xios4.cmd" \
+    "System med 4 konsoller, inklusiv netdriver" \
+    "tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,netdrv.rsp,scroll.rsp" \
+    "d=1 a=1a80,4080,200 a=4080,8080,400 a=8080,c080,1000" \
+    "$V23_DIR/disk2/ccpm4.sys"
 
 echo ""
 echo "=================================================================="
 if [ "$FAIL" -eq 0 ]; then
-    echo "  STATUS: SUCCESS — Alle XIOS- og RSP-moduler samt CCPM1.SYS verificeret!"
+    echo "  STATUS: SUCCESS — Alle XIOS-, RSP- og 4 v2.3 CCPM-varianter verificeret!"
 else
     echo "  STATUS: FEJL — Én eller flere moduler fejlede!"
 fi

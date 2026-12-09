@@ -759,4 +759,3 @@ conasn:	mov cx,f_conassign ! mov dx,offset cli_acb
 
 questr		db	' Msg Qued',0
 userstr		db	'(User 0)',0
-

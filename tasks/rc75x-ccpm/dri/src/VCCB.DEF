@@ -118,4 +118,3 @@ csm_ctrlP	equ	00200h
 
 ;LCB - list control block is first ten bytes of VCCB
 lcblen		equ	10
-

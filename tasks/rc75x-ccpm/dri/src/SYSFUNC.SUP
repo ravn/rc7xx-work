@@ -171,4 +171,3 @@ ser_ent:	; Return Serial Number
 	mov cx,3 ! rep movsw
 	pop ds ! pop es
 	xor cx,cx ! mov bx,cx ! ret
-

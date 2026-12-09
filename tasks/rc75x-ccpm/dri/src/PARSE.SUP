@@ -152,4 +152,3 @@ fcbi:		; Initialize FCB
 	mov al,' ' ! mov cl,8 ! rep stosb	;16-23=' '
 	mov al,0 ! mov cl,3 ! rep stosb		;24-26=0
 	ret
-

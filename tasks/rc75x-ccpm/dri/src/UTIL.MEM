@@ -28,4 +28,3 @@ freemd:		; put MD on MDUL
 	pushf ! cli
 	mov si,mdul ! mov mdul,bx
 	mov m_link[bx],si ! popf ! ret
-

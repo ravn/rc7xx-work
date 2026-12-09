@@ -53,4 +53,3 @@ dskmap		EQU	16		;disk map field
 nxtrec		EQU	fcblen
 ranrec		EQU	nxtrec+1	;random record field (3 bytes)
 u_nameitem	equ	es:word ptr .0054h
-

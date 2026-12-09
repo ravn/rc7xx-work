@@ -9,4 +9,3 @@ clicb_net	equ	byte ptr 0
 clicb_cmd	equ	byte ptr clicb_net + byte
 
 clicblen	equ	clicb_cmd + 129*byte
-

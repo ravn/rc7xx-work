@@ -21,7 +21,12 @@ dev_ver		db	6	;development system data version
 		db	'COPYRIGHT (C) 1982,1983,1984'
 		db	' DIGITAL RESEARCH '
 		db	'1034-0261-'
+if V23
+serial		db	'006461'
+endif
+if not V23
 serial		db	'007041'
+endif
 
 ;====		===========================
 init:		; RTM module Initialization
@@ -93,4 +98,3 @@ xiosif:		; XIOS Interface
 ;======		================
 	mov si,mod_entry
 	callf dword ptr xiosmod[si] ! ret
-

@@ -47,4 +47,3 @@ maf_mau		equ	word ptr 0
 maf_sat		equ	word ptr maf_mau + word
 maf_start	equ	word ptr maf_sat + word
 maflen		equ	maf_start + word
-

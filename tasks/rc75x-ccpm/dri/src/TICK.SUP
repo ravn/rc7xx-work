@@ -45,4 +45,3 @@ ede:		mov si,p_link[bx] ! mov dlr,si
 n_tck:	    popf ! jmps tick_l
 drl_e:
 	popf ! jmps notick
-

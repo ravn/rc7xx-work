@@ -14,4 +14,3 @@ fcb_plen	equ	byte ptr 01ah
 
 fcb_cr		equ	byte ptr 020h
 fcb_r0		equ	word ptr 021h
-

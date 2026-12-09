@@ -26,4 +26,3 @@ idle:		;Idle Process
 	call osif		;come out of the dispatcher
 	jmps idle
 ;endif
-

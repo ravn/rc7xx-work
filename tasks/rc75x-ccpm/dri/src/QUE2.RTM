@@ -222,4 +222,3 @@ qrelease:
 	add sp,6				;pop MFPB from stack
 	mov ds,cs:sysdat			;DS=SYSDAT
 	ret
-

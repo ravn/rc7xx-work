@@ -1391,7 +1391,11 @@ pd_thread_field:
 pd_process_status:
 	db 0				; p_stat: procesaktivitet (0 = ps_run)
 pd_priority:
-	db 060h				; p_prior: prioritet (96 / 0x60 = printer background spooler)
+IFDEF PIN_SYS_PRIOR
+	db 0B9h				; p_prior: prioritet (185 / 0xB9 i prægenererede v2.3 CCPM*.SYS)
+ELSE
+	db 060h				; p_prior: prioritet (96 / 0x60 i standalone PIN.RSP)
+ENDIF
 pd_process_flag:
 	dw 3				; p_flag: procesflag (0003h = pf_sys|pf_keep)
 pd_process_name:

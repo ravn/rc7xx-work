@@ -243,4 +243,3 @@ fam_a:	    mov dx,bx
 	    call free_memory
 	    jmps freeall_entry
 fam_e:	xor bx,bx ! mov cx,bx ! ret
-

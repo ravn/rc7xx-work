@@ -129,4 +129,3 @@ pcm_rsx		equ	00300h	; 2 bits used by RSX for status
 ;               Second Flag Values
 psf_suspend     equ     00001h  ; suspend if in background
 psf_em87        equ     00002h  ; using 8087 emulator
-

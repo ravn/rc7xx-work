@@ -47,4 +47,3 @@ rsp_md	     equ  08h
 rsp_pd	     equ  10h
 rsp_uda	     equ  ((rsp_pd+pdlen+0fh)/10h)*10h
 rsp_bottom   equ  rsp_uda + ulen
-

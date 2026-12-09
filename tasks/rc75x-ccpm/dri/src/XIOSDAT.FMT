@@ -13,4 +13,3 @@ tick		rb	1
 				;XIOS header, most of the variables
 				;are copied to the System Data Segment
 				;by GENSYS.
-

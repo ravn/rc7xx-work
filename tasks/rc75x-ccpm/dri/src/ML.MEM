@@ -220,4 +220,3 @@ ml_insert:
 mli_ins:mov ax,m_link[bx] ! mov m_link[bx],si
 	mov m_link[si],ax
 	ret
-

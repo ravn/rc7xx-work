@@ -477,4 +477,3 @@ mfree_nmal:	mov si,di ! mov di,m_link[si]
 				;release to MFL
 			mov bx,offset mfl ! mov cx,f_mlfree
 			jmp osif
-

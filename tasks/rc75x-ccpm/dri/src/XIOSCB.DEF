@@ -37,4 +37,3 @@ xcb_func	equ	0
 xcb_cx		equ	word ptr xcb_func + byte
 xcb_dx		equ	word ptr xcb_cx + word
 xcblen		equ	xcb_dx + word
-

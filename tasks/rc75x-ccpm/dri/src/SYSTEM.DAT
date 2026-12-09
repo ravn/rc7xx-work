@@ -22,4 +22,3 @@ pdlen	   	equ	030h	  	; size of Process Descriptor
 ;flag_sec  	equ	2	  	; flag 1 = second flag
 ;flag_min  	equ	3	  	; flag 2 = minute flag
 ldtabsiz   	equ	0aah	  	; ldtablen=11, 10 entries
-

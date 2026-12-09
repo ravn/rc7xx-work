@@ -80,4 +80,3 @@ qpb_nmsgs	equ	word ptr qpb_qaddr + word
 qpb_buffptr	equ	word ptr qpb_nmsgs + word
 qpb_name	equ	byte ptr qpb_buffptr + word
 qpblen		equ	qpb_name + qnamsiz
-

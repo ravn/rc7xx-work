@@ -32,4 +32,3 @@ need_8087       equ     020H                      ;requires 8087
 need_rsx        equ     010H                      ;requires rsx load
 susp_mode       equ     008H                      ;suspend if background task
 
-

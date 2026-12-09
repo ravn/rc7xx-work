@@ -13,4 +13,4 @@ apb_len		equ	apb_pdname + pnamsiz
 
 ;	Priority processes are set to when aborting
 
-abt_prior	equ	32
+abt_prior	equ	32

@@ -32,4 +32,3 @@ BCPM	equ	false	      ; CP/M-86 BDOS
 BMPM	equ	not BCPM      ; multi-process BDOS
 
 netversion equ  true          ; includes network changes
-

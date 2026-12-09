@@ -78,7 +78,12 @@ dev_ver		dw	6	; chk'd by GENSYS
 
 	db	'COPYRIGHT(C)1983,84,'
 	db	'DIGITAL RESEARCH(02/07/84)'
+if V23
+	db	'1034-0261-006461'
+endif
+if not V23
 	db	'1034-0261-007041'
+endif
 
 ;====
 init:		; initialize bdos/xios modules
@@ -634,4 +639,3 @@ rwxiosif:	; disk read/write xios interface
 	ret
 
 ;************* end of BDOS interface ****************
-

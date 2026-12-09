@@ -46,4 +46,3 @@ e_no_mimic	   equ  39  ; can't mimic or unmimic
 e_abort		   equ	40  ; external termination occured
 e_fixuprec         equ  41  ; fixup error
 e_flag_ignr        equ  42  ; flag set ignored
-

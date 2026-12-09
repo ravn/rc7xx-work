@@ -1,4 +1,5 @@
 	include cpyright.def
+	include v23.equ
 
 ;*****************************************************
 ;*
@@ -40,4 +41,3 @@
 	eject ! include data.bdo
 	eject ! include xiosdat.fmt
 	eject ! end
-
