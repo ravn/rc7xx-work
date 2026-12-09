@@ -2364,3 +2364,4 @@ venter på ordre.
 - "giv status"
 - "har du brug for en bedre model for at kunne det her?"
 - "fakta: ingen gaet. Opdager du du gaar i loekke, saa traed tilbage og bed om vejledning"
+- "gem al ny viden i projektet inklusiv den nye plan"
