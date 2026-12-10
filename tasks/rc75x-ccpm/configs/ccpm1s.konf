@@ -1,0 +1,23 @@
+verb=y
+dest=a:
+delete=n
+sysparams
+sys=a: tmp=a: cmd=n mem=3000 nq=30 qb=800 nf=ff
+osstart=48
+
+oslabel
+Netv{rt-system med 1 konsol
+
+rsps
+exclude=*
+include=tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,netdrv.rsp,scroll.rsp
+
+mem
+d=1
+a=2650,2850,200
+a=2850,2c60,410
+a=2c60,4060,200
+a=4060,8060,400
+a=8060,c060,1000
+
+gensys

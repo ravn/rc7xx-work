@@ -113,3 +113,21 @@ som `ccpm.sys` (bd26-merger-kopien er PATCHED — brug den aldrig).
 - work2/ (korrekte revisioner, RSP: tmp759,pin759,vout,netdrv) -> 93696 B; mangler
   ~7936 B hale (scroll/MXdma0 + RSP-partitionspadding) -> naeste koersel MED
   clock.rsp+scroll.rsp (rr3.1-d2). Invertering af oraklet er vejslut (flag-checks).
+
+## STATUS 2026-12-10 (LØST — integreret i `build_all.sh`)
+- **Rodårsag verificeret:** `dist/sw1400-v2.3/disk3/ccpm1r.sys` (123136 B) er
+  bygget af `sw1400-v2.3/disk2`-modulerne via `GENCCPM.CMD` + `CPADDNET.CMD`
+  + `drnet.cmd` (ikke `rcaddnet.cmd` og ikke `sup.con` v1.2). Hele `grp0`
+  (`0x80..0x6bb0`, 27440 B) matcher `disk2/ccpm1.sys` på nær `oslabel`
+  (`"Netbruger-system med 1 konsol"`), og `drnet.cmd` ligger verbatim fra
+  `0x170c0`.
+- **Hvorfor tidligere kørsler gav 123776 B (+640 B):** `disk2/ccpm1.sys` har
+  41 hukommelsespartitioner (`MEM1`), mens oraklets base (94464 B) har **35**
+  partitioner (`a=2220,2420,200`, `a=2420,2830,410`, `a=2830,4430,200`,
+  `a=4430,8030,400`, `a=8030,c030,1000`), hvilket giver `-656 B` (`-320 B` i
+  `mfl`/`mdul`, `-336 B` i `pul` -> `rspseg=0x1731`).
+- **Verificeret match:** `build_all.sh` bygger nu alle moduler fra kildekode
+  og genererer `disk3/ccpm1r.sys` = **123136 B**, **100% byte-identisk på
+  alle 122965 definerede bytes (`0x00000..0x1e054`)**. De sidste 171 bytes
+  (`0x1e055..0x1e0ff`) er uinitialiseret RAM-slack (`genccpm.cmd`-rester +
+  `55 AA` BIOS-mønster i oraklet).

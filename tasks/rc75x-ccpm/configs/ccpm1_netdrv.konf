@@ -1,0 +1,27 @@
+verb=y
+dest=a:
+delete=n
+sysparams
+sys=a: tmp=a: cmd=n mem=3000 nq=30 qb=800 nf=ff
+osstart=48
+
+oslabel
+System med 1 konsol, inklusiv netdriver
+
+rsps
+exclude=*
+include=tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,netdrv.rsp,scroll.rsp
+
+mem
+d=1
+a=1520,1720,200
+a=1720,1b30,410
+a=1b30,2130,200
+a=2130,2230,100
+a=2230,2830,200
+a=2830,2930,100
+a=2930,3f30,200
+a=3f30,7f30,400
+a=7f30,cf30,1000
+
+gensys

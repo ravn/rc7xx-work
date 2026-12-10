@@ -7,7 +7,20 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CCPM_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 ROOT_DIR="$(cd "$CCPM_DIR/../.." && pwd)"
 
-UASM="${UASM:-$ROOT_DIR/scratch/tools/uasm}"
+UASM_SRC="$CCPM_DIR/tools/uasm"
+if [ "$(uname -s)" = "Darwin" ]; then
+    UASM_DEF="$UASM_SRC/ClangUnixR/uasm"
+else
+    UASM_DEF="$UASM_SRC/GccUnixR/uasm"
+fi
+UASM="${UASM:-$UASM_DEF}"
+if [ ! -x "$UASM" ]; then
+    if [ -x "$ROOT_DIR/scratch/tools/uasm" ]; then
+        UASM="$ROOT_DIR/scratch/tools/uasm"
+    elif command -v uasm >/dev/null 2>&1; then
+        UASM="$(command -v uasm)"
+    fi
+fi
 EMU2="${EMU2:-$ROOT_DIR/emu2-cpm86/emu2}"
 LINK86="$CCPM_DIR/dri/tools/link86.cmd"
 DIST_KIT="$CCPM_DIR/dist/genccpm-kit"

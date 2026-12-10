@@ -123,7 +123,7 @@ Scriptet udfører automatisk:
 2. Bygger og verificerer alle 6 Digital Research kerne-moduler (`SUP`, `RTM`, `MEM`, `CIO`, `BDOS`, `SYSDAT`) fra kilder via `ASM86` og `RASM86`.
 3. Samler de 11 XIOS-moduler med UASM (`-q -nomlib -omf -DNUM_VIR_CONS=1|4`) og linker dem med `LINK-86` til `XIOS1.CON` og `XIOS4.CON`.
 4. Samler alle 7 RSP-moduler (`CLOCK`, `SCROLL`, `VOUT`, `PIN`, `TMP759`, `NETDRV`, `NETDRVB`) med UASM og linker med `LINK-86`.
-5. Kører `GENCCPM.CMD` for at sammensætte `CCPM1.SYS` (77.568 bytes).
+5. Kører `GENCCPM.CMD` (+ `CPGENNET.CMD` / `CPADDNET.CMD` for net-varianterne) og verificerer samtlige **10 SW1400 v2.3 `ccpm*.sys`-varianter** (`disk3/ccpm1`, `disk3/ccpm4`, `disk2/ccpm1`, `disk2/ccpm4` 100% byte-identiske; `disk3/ccpm1r`, `ccpm4r`, `ccpm1s`, `ccpm4s`, `ccpm1rs`, `ccpm4rs` 100% byte-identiske på alle definerede bytes + 59–203 B uinitialiseret RAM-slack i slutningen).
 6. Validerer samtlige delmoduler mod `dist/genccpm-kit/` (100% byte-match) samt `CCPM1.SYS` mod den dokumenterede baseline (`cff62227...`). For detaljer om Flemming Kraglunds tilpasninger i kernen, se [dri/RC_CUSTOMIZATIONS.md](file:///Users/ravn/z80/tasks/rc75x-ccpm/dri/RC_CUSTOMIZATIONS.md).
 
 ---

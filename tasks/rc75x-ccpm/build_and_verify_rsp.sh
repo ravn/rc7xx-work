@@ -11,7 +11,20 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 EMU2="${EMU2:-$ROOT_DIR/emu2-cpm86/emu2}"
-UASM="${UASM:-$ROOT_DIR/scratch/tools/uasm}"
+UASM_SRC="$SCRIPT_DIR/tools/uasm"
+if [ "$(uname -s)" = "Darwin" ]; then
+    UASM_DEF="$UASM_SRC/ClangUnixR/uasm"
+else
+    UASM_DEF="$UASM_SRC/GccUnixR/uasm"
+fi
+UASM="${UASM:-$UASM_DEF}"
+if [ ! -x "$UASM" ]; then
+    if [ -x "$ROOT_DIR/scratch/tools/uasm" ]; then
+        UASM="$ROOT_DIR/scratch/tools/uasm"
+    elif command -v uasm >/dev/null 2>&1; then
+        UASM="$(command -v uasm)"
+    fi
+fi
 
 if [ ! -x "$UASM" ]; then
     echo "FEJL: uasm ikke fundet eller ikke eksekverbar ved $UASM" >&2

@@ -17,7 +17,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 EMU2="${EMU2:-$ROOT_DIR/emu2-cpm86/emu2}"
-UASM="${UASM:-$ROOT_DIR/scratch/tools/uasm}"
+UASM_SRC="$SCRIPT_DIR/tools/uasm"
+if [ "$(uname -s)" = "Darwin" ]; then
+    UASM_MAK="Makefile-Linux-Clang-64.mak"
+    UASM_DEF="$UASM_SRC/ClangUnixR/uasm"
+else
+    UASM_MAK="Makefile-Linux-GCC-64.mak"
+    UASM_DEF="$UASM_SRC/GccUnixR/uasm"
+fi
+UASM="${UASM:-$UASM_DEF}"
 
 TMP_DIR="$ROOT_DIR/scratch/tmp/rc75x_build_$$"
 mkdir -p "$TMP_DIR"
@@ -45,9 +53,19 @@ RASM86="$SCRIPT_DIR/dri/tools/rasm86.cmd"
 LINK86="$SCRIPT_DIR/dri/tools/link86.cmd"
 GENCCPM="$SCRIPT_DIR/dri/tools/genccpm.cmd"
 
+if [ ! -x "$UASM" ] && [ -f "$UASM_SRC/$UASM_MAK" ] && [ "$UASM" = "$UASM_DEF" ]; then
+    echo "uasm ikke fundet ved $UASM — bygger fra vendoret kilde i $UASM_SRC..."
+    make -C "$UASM_SRC" -f "$UASM_MAK" -j$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2)
+fi
 if [ ! -x "$UASM" ]; then
-    echo "FEJL: uasm ikke fundet eller ikke eksekverbar ved $UASM" >&2
-    exit 1
+    if command -v uasm >/dev/null 2>&1; then
+        UASM="$(command -v uasm)"
+    elif [ -x "$ROOT_DIR/scratch/tools/uasm" ]; then
+        UASM="$ROOT_DIR/scratch/tools/uasm"
+    else
+        echo "FEJL: uasm ikke fundet eller ikke eksekverbar ved $UASM" >&2
+        exit 1
+    fi
 fi
 
 if [ ! -f "$RASM86" ] || [ ! -f "$LINK86" ] || [ ! -f "$GENCCPM" ]; then
@@ -172,10 +190,10 @@ do
 done
 
 # -----------------------------------------------------------------------------
-# 4. Kernegenerering via GENCCPM (4 rene SW1400 v2.3-varianter)
+# 4. Kernegenerering via GENCCPM (10 SW1400 v2.3-varianter: 4 rene + 6 net)
 # -----------------------------------------------------------------------------
 echo ""
-echo "--- [4/4] Genererer og verificerer 4 SW1400 v2.3-varianter via GENCCPM.CMD ---"
+echo "--- [4/4] Genererer og verificerer 10 SW1400 v2.3-varianter via GENCCPM.CMD ---"
 
 V23_DIR="$SCRIPT_DIR/dist/sw1400-v2.3"
 
@@ -196,17 +214,12 @@ DRI_V23=1 DRI_OUT_DIR="$TMP_DIR/dri_v23" "$SCRIPT_DIR/dri/build_dri.sh" > /dev/n
     done
 )
 
-build_and_verify_sys() {
-    local label="$1"
+prep_genccpm_dir() {
+    local gc_dir="$1"
     local xios_cmd="$2"
-    local oslbl="$3"
-    local rsps="$4"
-    local mem_cfg="$5"
-    local oracle="$6"
+    local konf_file="$3"
 
-    local gc_dir="$TMP_DIR/genccpm_${label}"
     mkdir -p "$gc_dir"
-
     for m in sup rtm mem cio bdos sysdat; do
         cp "$TMP_DIR/dri_v23/$m.con" "$gc_dir/$m.con"
     done
@@ -217,35 +230,24 @@ build_and_verify_sys() {
     cp "$TMP_DIR/pin_sys.rsp" "$gc_dir/pin.rsp"
     cp "$GENCCPM" "$gc_dir/genccpm.cmd"
 
-    cat << EOF > "$gc_dir/input.txt"
-verb=y
-dest=a:
-delete=n
-sysparams
-sys=a: tmp=a: cmd=n mem=3000 nq=30 qb=800 nf=ff
-osstart=48
-
-oslabel
-$oslbl
-
-rsps
-exclude=*
-include=$rsps
-
-mem
-$mem_cfg
-
-gensys
-EOF
-
     (
         cd "$gc_dir"
-        "$EMU2" genccpm.cmd < input.txt > /dev/null 2>&1 || true
+        "$EMU2" genccpm.cmd < "$SCRIPT_DIR/configs/$konf_file" > /dev/null 2>&1 || true
         for f in [cC][cC][pP][mM].[sS][yY][sS]; do
             [ -f "$f" ] && [ "$f" != "ccpm.sys" ] && mv -f "$f" "ccpm.sys"
             break
         done
     )
+}
+
+build_and_verify_sys() {
+    local label="$1"
+    local xios_cmd="$2"
+    local konf_file="$3"
+    local oracle="$4"
+
+    local gc_dir="$TMP_DIR/genccpm_${label}"
+    prep_genccpm_dir "$gc_dir" "$xios_cmd" "$konf_file"
 
     if [ ! -f "$gc_dir/ccpm.sys" ]; then
         echo "  [FEJL] ${label}: CCPM.SYS mangler!" >&2
@@ -267,45 +269,103 @@ EOF
     fi
 }
 
-MEM1="d=1
-a=1520,1720,200
-a=1720,1b30,410
-a=1b30,2130,200
-a=2130,2230,100
-a=2230,2830,200
-a=2830,2930,100
-a=2930,3f30,200
-a=3f30,7f30,400
-a=7f30,cf30,1000"
+build_and_verify_sys "disk3/ccpm1.sys" "xios1.cmd" "ccpm1.konf"        "$V23_DIR/disk3/ccpm1.sys"
+build_and_verify_sys "disk3/ccpm4.sys" "xios4.cmd" "ccpm4.konf"        "$V23_DIR/disk3/ccpm4.sys"
+build_and_verify_sys "disk2/ccpm1.sys" "xios1.cmd" "ccpm1_netdrv.konf" "$V23_DIR/disk2/ccpm1.sys"
+build_and_verify_sys "disk2/ccpm4.sys" "xios4.cmd" "ccpm4_netdrv.konf" "$V23_DIR/disk2/ccpm4.sys"
 
-build_and_verify_sys "disk3/ccpm1.sys" "xios1.cmd" \
-    "System med 1 konsol" \
-    "tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,scroll.rsp" \
-    "$MEM1" \
-    "$V23_DIR/disk3/ccpm1.sys"
+# Byg DRNET.CMD-varianter via CPGENNET.CMD direkte fra dri/con/{rdef1,rdef4,sdef,rsdef1,rsdef4}
+CPGEN_DIR="$TMP_DIR/cpgennet"
+mkdir -p "$CPGEN_DIR"
+for f in cpgennet.cmd rnet.cmd snet.cmd rsnet.cmd nios.cmd nios1.cmd; do
+    cp "$V23_DIR/disk2/$f" "$CPGEN_DIR/$f"
+done
 
-build_and_verify_sys "disk3/ccpm4.sys" "xios4.cmd" \
-    "System med 4 konsoller" \
-    "tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,scroll.rsp" \
-    "d=1 a=1ab0,40b0,200 a=40b0,80b0,400 a=80b0,c0b0,1000" \
-    "$V23_DIR/disk3/ccpm4.sys"
+build_drnet() {
+    local tag="$1"
+    local def_file="$2"
+    (
+        cd "$CPGEN_DIR"
+        rm -f [dD][rR][nN][eE][tT].[cC][mM][dD]
+        tr -d '\r' < "$SCRIPT_DIR/dri/con/$def_file" | "$EMU2" cpgennet.cmd > /dev/null 2>&1 || true
+        for f in [dD][rR][nN][eE][tT].[cC][mM][dD]; do
+            [ -f "$f" ] && cp "$f" "$TMP_DIR/drnet_${tag}.cmd"
+            break
+        done
+    )
+}
 
-build_and_verify_sys "disk2/ccpm1.sys" "xios1.cmd" \
-    "System med 1 konsol, inklusiv netdriver" \
-    "tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,netdrv.rsp,scroll.rsp" \
-    "$MEM1" \
-    "$V23_DIR/disk2/ccpm1.sys"
+build_drnet "r1"  "rdef1"
+build_drnet "r4"  "rdef4"
+build_drnet "s"   "sdef"
+build_drnet "rs1" "rsdef1"
+build_drnet "rs4" "rsdef4"
 
-build_and_verify_sys "disk2/ccpm4.sys" "xios4.cmd" \
-    "System med 4 konsoller, inklusiv netdriver" \
-    "tmp759.rsp,clock.rsp,pin.rsp,vout.rsp,netdrv.rsp,scroll.rsp" \
-    "d=1 a=1a80,4080,200 a=4080,8080,400 a=8080,c080,1000" \
-    "$V23_DIR/disk2/ccpm4.sys"
+build_and_verify_net_sys() {
+    local label="$1"
+    local xios_cmd="$2"
+    local konf_file="$3"
+    local drnet_tag="$4"
+    local oracle="$5"
+
+    local safe_lbl="${label//\//_}"
+    local gc_dir="$TMP_DIR/genccpm_${safe_lbl}"
+    local merge_dir="$gc_dir/merge"
+    mkdir -p "$merge_dir"
+
+    prep_genccpm_dir "$gc_dir" "$xios_cmd" "$konf_file"
+
+    if [ -f "$gc_dir/ccpm.sys" ] && [ -f "$TMP_DIR/drnet_${drnet_tag}.cmd" ]; then
+        cp "$gc_dir/ccpm.sys" "$merge_dir/ccpm.sys"
+        cp "$V23_DIR/disk2/cpaddnet.cmd" "$merge_dir/cpaddnet.cmd"
+        cp "$TMP_DIR/drnet_${drnet_tag}.cmd" "$merge_dir/drnet.cmd"
+        (
+            cd "$merge_dir"
+            "$EMU2" cpaddnet.cmd < /dev/null > /dev/null 2>&1 || true
+            for f in [cC][cC][pP][mM].[sS][yY][sS]; do
+                [ -f "$f" ] && [ "$f" != "ccpm.sys" ] && mv -f "$f" "ccpm.sys"
+                break
+            done
+        )
+    fi
+
+    if [ ! -f "$merge_dir/ccpm.sys" ]; then
+        echo "  [FEJL] ${label}: CCPM.SYS mangler!" >&2
+        FAIL=1
+        return
+    fi
+
+    local sz_b sz_o defined_bytes slack
+    sz_b=$(wc -c < "$merge_dir/ccpm.sys" | tr -d ' ')
+    sz_o=$(wc -c < "$oracle" | tr -d ' ')
+    # Beregn definerede bytes direkte fra CMD-headeren (grp0+grp1 i paragraffer):
+    # DRNET-tabellen slutter 11 B før paragrafgrænsen; resten er uinitialiseret RAM-slack.
+    defined_bytes=$(python3 -c '
+import struct, sys
+d = open(sys.argv[1], "rb").read(18)
+g0, g1 = struct.unpack("<H", d[1:3])[0], struct.unpack("<H", d[10:12])[0]
+print(0x80 + (g0 + g1) * 16 - 11)
+' "$oracle")
+    slack=$((sz_o - defined_bytes))
+    if [ "$sz_b" = "$sz_o" ] && cmp -n "$defined_bytes" -s "$merge_dir/ccpm.sys" "$oracle"; then
+        echo "  [OK] ${label} (${sz_b} bytes) — 100% byte-identisk på alle ${defined_bytes} definerede bytes (+ ${slack} B RAM-slack)"
+    else
+        echo "  [FEJL] ${label} afviger! built=${sz_b}B oracle=${sz_o}B" >&2
+        FAIL=1
+    fi
+}
+
+build_and_verify_net_sys "disk3/ccpm1r.sys"  "xios1.cmd" "ccpm1r.konf"  "r1"  "$V23_DIR/disk3/ccpm1r.sys"
+build_and_verify_net_sys "disk3/ccpm4r.sys"  "xios4.cmd" "ccpm4r.konf"  "r4"  "$V23_DIR/disk3/ccpm4r.sys"
+build_and_verify_net_sys "disk3/ccpm1s.sys"  "xios1.cmd" "ccpm1s.konf"  "s"   "$V23_DIR/disk3/ccpm1s.sys"
+build_and_verify_net_sys "disk3/ccpm4s.sys"  "xios4.cmd" "ccpm4s.konf"  "s"   "$V23_DIR/disk3/ccpm4s.sys"
+build_and_verify_net_sys "disk3/ccpm1rs.sys" "xios1.cmd" "ccpm1rs.konf" "rs1" "$V23_DIR/disk3/ccpm1rs.sys"
+build_and_verify_net_sys "disk3/ccpm4rs.sys" "xios4.cmd" "ccpm4rs.konf" "rs4" "$V23_DIR/disk3/ccpm4rs.sys"
 
 echo ""
 echo "=================================================================="
 if [ "$FAIL" -eq 0 ]; then
-    echo "  STATUS: SUCCESS — Alle XIOS-, RSP- og 4 v2.3 CCPM-varianter verificeret!"
+    echo "  STATUS: SUCCESS — Alle XIOS-, RSP- og 10 v2.3 CCPM-varianter verificeret!"
 else
     echo "  STATUS: FEJL — Én eller flere moduler fejlede!"
 fi

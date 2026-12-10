@@ -34,6 +34,12 @@ jobs:
         run: |
           make -C emu2-cpm86 -j$(nproc)
 
+      - name: Build uasm
+        run: |
+          make -C tasks/rc75x-ccpm/tools/uasm -f Makefile-Linux-GCC-64.mak -j$(nproc)
+
       - name: Run full CCP/M-86 build & verification
+        env:
+          UASM: ${{ github.workspace }}/tasks/rc75x-ccpm/tools/uasm/GccUnixR/uasm
         run: |
           python3 -c "import pty, os, sys; status = pty.spawn(['./tasks/rc75x-ccpm/build_all.sh']); sys.exit(os.waitstatus_to_exitcode(status) if hasattr(os, 'waitstatus_to_exitcode') else (status >> 8))"
