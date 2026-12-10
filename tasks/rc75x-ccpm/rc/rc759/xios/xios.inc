@@ -336,7 +336,7 @@ RC759_DPB MACRO p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12
 ENDM
 
 ; RTM_MX_QCB: 28-byte Mutual Exclusion deskriptor (type=3, count=1, flags=0)
-RTM_MX_QCB MACRO p1			; %1 = 8-tegns procesnavn (string literal)
+RTM_MX_QCB MACRO p1			; p1 = 8-tegns procesnavn (string literal)
 	dw 0000h, 0000h			; +0x00 link=nil, reserveret
 	dw 0003h			; +0x04 type=3 (MX)
 	db p1				; +0x06 procesnavn (8 bytes)
@@ -346,7 +346,7 @@ RTM_MX_QCB MACRO p1			; %1 = 8-tegns procesnavn (string literal)
 ENDM					; Total: 28 bytes
 
 ; RTM_Q_QCB: 26-byte Queue deskriptor (type=2) — efterfølges af dw buffer_ptr
-RTM_Q_QCB MACRO p1, p2, p3		; %1 = 8-tegns navn, %2 = flags (word), %3 = count (word)
+RTM_Q_QCB MACRO p1, p2, p3		; p1 = 8-tegns navn, p2 = flags (word), p3 = count (word)
 	dw 0000h, 0000h			; +0x00 link=nil, reserveret
 	dw 0002h			; +0x04 type=2 (Queue)
 	db p1				; +0x06 procesnavn (8 bytes)
@@ -356,7 +356,7 @@ RTM_Q_QCB MACRO p1, p2, p3		; %1 = 8-tegns navn, %2 = flags (word), %3 = count (
 ENDM					; Total: 26 bytes + efterfølgende dw buffer_ptr
 
 ; RTM_MX_MSG: 16-byte message-buffer header
-RTM_MX_MSG MACRO p1			; %1 = 8-tegns procesnavn
+RTM_MX_MSG MACRO p1			; p1 = 8-tegns procesnavn
 	db 8 dup (0)			; +0x00 besked-data (nul ved init)
 	db p1				; +0x08 procesnavn (8 bytes)
 ENDM					; Total: 16 bytes

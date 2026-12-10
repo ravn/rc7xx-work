@@ -92,7 +92,7 @@ ENDIF
 ;   http://www.cpm.z80.de/download/ccpmv31.zip  (xios/xios.a86)
 ; -----------------------------------------------------------------------------
 
-kbd_handler:				; 07A93 / 000002F3
+kbd_handler:				; / 000002F3
 	call xios_switch_to_priv_stack	; Skift til intern XIOS stak
 	cmp byte ptr cs:[crt_is_blanked_flag], 0FFh	; Skærm slukket / blanked pga. inaktivitet?
 	jne kbd_handler__kbd_not_disabled
@@ -138,7 +138,9 @@ kbd_handler__check_diag_keys:
 	je kbd_handler__check_scancode_valid
 	mov bx, offset crt_82730_cb_status
 	jmp near ptr xios_diag_enter_menu
-	db 0CCh				; int3 padding
+	; Unåelig rest i originalbinæren (sandsynligvis efterladt debug-trap
+	; efter jmp xios_diag_enter_menu blev indsat), bevaret for 100% byte-match.
+	db 0CCh				; int 3
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__check_scancode_valid:
@@ -162,7 +164,7 @@ kbd_handler__next_special_key:
 	inc bx
 	loop kbd_handler__special_keys_loop
 	mov al, byte ptr cs:[kbd_raw_scancode]
-	or al, al			; 07B2F
+	or al, al
 	jns kbd_handler__translate_normal_key
 	jmp near ptr kbd_handler__exit
 
@@ -267,42 +269,44 @@ kbd_special_keys_table:			; RC759 special/modifier scan-kode tabel (16 bytes)
 ; Intel 82730 IRST: 1987 Intel Microprocessor and Peripheral Handbook Vol. 2, kap. 7 p. 7-34
 ;   https://archive.org/download/bitsavers_inteldataBrocessorandPeripheralHandbookVolume2_98878032/1987_Intel_Microprocessor_and_Peripheral_Handbook_Volume_2.pdf
 ; -----------------------------------------------------------------------------
-	push ds				; 07BF9
-	call xios_switch_to_priv_stack	; 07BFA
-	cld				; 07BFD
+	push ds
+	call xios_switch_to_priv_stack
+	cld
 
-crt_init_irst_ca:			; 07BFE
-	mov dx, PORT_CRT_RESET		; 07BFE
-	out dx, ax			; 07C01
-	mov dx, PORT_CRT_CA		; 07C02
-	out dx, ax			; 07C05
-	inc byte ptr cs:[crt_vsync_counter]	; 07C06
-	cmp byte ptr cs:[crt_timer_flag], 0	; 07C0B
-	je crt_init_irst_ca__check_system_tick	; 07C11
-	mov dx, PORT_PCB_T1_CON		; 07C13
-	cmp byte ptr cs:[crt_timer_divider], 0	; 07C16
-	jne crt_init_irst_ca__dec_timer_divider	; 07C1C
-	mov byte ptr cs:[crt_timer_divider], 8	; 07C1E
-	mov ax, 0C003h			; 07C24
-	out dx, ax			; 07C27
+; CRT VSYNC/IRST afbrydelsesrutine (vektor 0x88): nulstiller IRST, sender CA,
+; opdaterer evt. timer/system-tick flag 1 og kalder brugerens timer-hook.
+crt_init_irst_ca:
+	mov dx, PORT_CRT_RESET
+	out dx, ax
+	mov dx, PORT_CRT_CA
+	out dx, ax
+	inc byte ptr cs:[crt_vsync_counter]
+	cmp byte ptr cs:[crt_timer_flag], 0
+	je crt_init_irst_ca__check_system_tick
+	mov dx, PORT_PCB_T1_CON
+	cmp byte ptr cs:[crt_timer_divider], 0
+	jne crt_init_irst_ca__dec_timer_divider
+	mov byte ptr cs:[crt_timer_divider], 8
+	mov ax, 0C003h
+	out dx, ax
 
 crt_init_irst_ca__dec_timer_divider:
-	dec byte ptr cs:[crt_timer_divider]	; 07C28
-	jne crt_init_irst_ca__check_system_tick	; 07C2D
-	mov ax, 0C002h			; 07C2F
-	out dx, ax			; 07C32
-	dec byte ptr cs:[crt_timer_flag]	; 07C33
+	dec byte ptr cs:[crt_timer_divider]
+	jne crt_init_irst_ca__check_system_tick
+	mov ax, 0C002h
+	out dx, ax
+	dec byte ptr cs:[crt_timer_flag]
 
 crt_init_irst_ca__check_system_tick:
-	cmp byte ptr cs:[xt_tick], 0	; 07C38
-	je crt_init_irst_ca__call_timer_hook	; 07C3E
-	mov dx, 1			; 07C40
-	call rtm_set_flag		; 07C43
+	cmp byte ptr cs:[xt_tick], 0
+	je crt_init_irst_ca__call_timer_hook
+	mov dx, 1
+	call rtm_set_flag
 
 crt_init_irst_ca__call_timer_hook:
-	call dword ptr cs:[xios_hook_timer_off]	; 07C46
-	call eoi_helper			; 07C4B
-	jmp near ptr xios_isr_exit_dispatch	; 07C4E
+	call dword ptr cs:[xios_hook_timer_off]
+	call eoi_helper
+	jmp near ptr xios_isr_exit_dispatch
 
 ; --- Special- og funktionstast scanningstabel (CS:10B1..10F6, 70 bytes) ---
 ; Tastenummer-opslagstabel til tastatur-dekodning (scannes med repne scasb ved CS:17E2)
@@ -312,100 +316,105 @@ crt_timer_flag          db 00h		; 0x10B1: CRT timer aktiv flag
 crt_timer_divider       db 00h		; 0x10B2: CRT timer divider (nedtæller fra 8)
 crt_vsync_counter       db 00h		; 0x10B3: VSYNC / IRST tick tæller
 	db 00h				; 0x10B4: reserveret / padding
-key_scan_code_table     db ";<=>?@ABCDEFGHIJ"	; 07C55 (CS:10B5: 66 ASCII-tegn til ESC-sekvenser og tegnoversættelse)
+key_scan_code_table     db ";<=>?@ABCDEFGHIJ"	; CS:10B5: 66 ASCII-tegn til ESC-sekvenser og tegnoversættelse
 	db "KLMNOPQRSUVWXYZ"
 	db "[\]^"
 	db "abcdefghijklmnopqrstuvwxyz"
 	db "{|}~T"
 
-fkey_get_str_ptr:			; 07C97
-	mov si, word ptr [bx + CCB_FKEY_TABLE]	; 07C97
-	mov cl, 14h			; 07C9A
-	cmp al, 0Ch			; 07C9C
-	jb fkey_get_str_ptr__calc_str_offset	; 07C9E
-	sub al, 0Ch			; 07CA0
-	add si, 0F0h			; 07CA2
-	mov cl, 4			; 07CA6
+; Hent funktionstast-strengpointer (SI) og makslængde (CL) for tast AL på CCB BX.
+fkey_get_str_ptr:
+	mov si, word ptr [bx + CCB_FKEY_TABLE]
+	mov cl, 14h
+	cmp al, 0Ch
+	jb fkey_get_str_ptr__calc_str_offset
+	sub al, 0Ch
+	add si, 0F0h
+	mov cl, 4
 
 fkey_get_str_ptr__calc_str_offset:
-	mul cl				; 07CA8  F6 E1
-	add si, ax			; 07CAA
-	ret				; 07CAC
+	mul cl
+	add si, ax
+	ret
 
-int28_fn_15_reserved:			; 07CAD
-	call get_cur_process_ccb	; 07CAD
-	mov bx, word ptr [bx + CCB_FKEY_TABLE]	; 07CB0
-	push ds				; 07CB3
-	pop es				; 07CB4
-	ret				; 07CB5
+; INT 28h fn 15 (reserveret): returner ES:BX -> CCB's funktionstast-tabel.
+int28_fn_15_reserved:
+	call get_cur_process_ccb
+	mov bx, word ptr [bx + CCB_FKEY_TABLE]
+	push ds
+	pop es
+	ret
 
-io_const:				; 07CB6
-	jmp near ptr sio_check_rx_status	; 07CB6
+; DRI XIOS fn 3 (IO_CONST): delegerer til seriel RX-status.
+io_const:
+	jmp near ptr sio_check_rx_status
 
+; DRI XIOS fn 4 (IO_CONIN): læs tegn fra konsol DL (eller AUX hvis DL >= NUM_VIR_CONS).
 io_conin:
-	cmp dl, NUM_VIR_CONS		; 07CB9
-	jb conin_valid_con		; 07CBC
-	jmp near ptr io_auxout_loop	; 07CBE
+	cmp dl, NUM_VIR_CONS
+	jb conin_valid_con
+	jmp near ptr io_auxout_loop
 
+; Håndter aktiv virtuel konsol-input: venter på tast, tolker specialtaster ('{'/'}'/'~') og F-taster.
 conin_valid_con:
-	mov bx, word ptr cs:[xios4_cur_window_ptr]	; 07CC1
-	cmp byte ptr [bx + CCB_ESC_PARAM_CNT], 0	; 07CC6
-	jne conin_valid_con__read_fkey_char	; 07CCA
+	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	cmp byte ptr [bx + CCB_ESC_PARAM_CNT], 0
+	jne conin_valid_con__read_fkey_char
 
 conin_valid_con__wait_key:
-	push bx				; 07CCC
-	mov dx, 5			; 07CCD
-	call rtm_timer_wait		; 07CD0
-	pop bx				; 07CD3
-	mov ax, word ptr cs:[crt_blank_timeout_sec]	; 07CD4
-	mov word ptr cs:[crt_blank_countdown], ax	; 07CD8 (genindlæs inaktivitetsnedtæller)
-	mov ax, word ptr cs:[kbd_char_buffer]	; 07CDC
-	test ah, ah			; 07CE0
-	je conin_valid_con__ret		; 07CE2
-	cmp al, 'z'			; 07CE4
-	je xios_handle_con_switch_key	; 07CE6
-	cmp al, '{'			; 07CE8
-	je xios_handle_vir_con_switch	; 07CEA (spring til virtuel konsol omskifter)
-	cmp al, '}'			; 07CEC
-	je vmenu_display_menu_entry	; 07CEE (je target_7d)
-	cmp al, '~'			; 07CF0
-	jne conin_valid_con__skip_7e	; 07CF2
-	jmp near ptr screen_dump_to_printer	; 07CF4 (jmp near target_7e)
+	push bx
+	mov dx, 5
+	call rtm_timer_wait
+	pop bx
+	mov ax, word ptr cs:[crt_blank_timeout_sec]
+	mov word ptr cs:[crt_blank_countdown], ax	; genindlæs inaktivitetsnedtæller
+	mov ax, word ptr cs:[kbd_char_buffer]
+	test ah, ah
+	je conin_valid_con__ret
+	cmp al, 'z'
+	je xios_handle_con_switch_key
+	cmp al, '{'
+	je xios_handle_vir_con_switch	; spring til virtuel konsol omskifter
+	cmp al, '}'
+	je vmenu_display_menu_entry	; je target_7d
+	cmp al, '~'
+	jne conin_valid_con__skip_7e
+	jmp near ptr screen_dump_to_printer	; jmp near target_7e
 
 conin_valid_con__skip_7e:
-	cmp al, 'p'			; 07CF7
-	jb conin_valid_con__check_charconv	; 07CF9
-	and al, NUM_VIR_CONS - 1	; 07CFB
+	cmp al, 'p'
+	jb conin_valid_con__check_charconv
+	and al, NUM_VIR_CONS - 1
 
 conin_valid_con__ret:
-	ret				; 07CFD
+	ret
 
 conin_valid_con__check_charconv:
-	test word ptr [bx + CCB_FLAGS], CCB_FLG_CHARCONV	; 07CFE
-	je conin_valid_con__get_fkey_def	; 07D03
-	mov bx, offset key_scan_code_table	; 07D05
-	xlat byte ptr [bx]		; 07D08
-	xor ah, ah			; 07D09
-	or al, 80h			; 07D0B
-	jmp short conin_valid_con__ret	; 07D0D
+	test word ptr [bx + CCB_FLAGS], CCB_FLG_CHARCONV
+	je conin_valid_con__get_fkey_def
+	mov bx, offset key_scan_code_table
+	xlat byte ptr [bx]
+	xor ah, ah
+	or al, 80h
+	jmp short conin_valid_con__ret
 
 conin_valid_con__get_fkey_def:
-	call fkey_get_str_ptr		; 07D0F
+	call fkey_get_str_ptr
 
 conin_valid_con__store_fkey_ptr:
-	mov word ptr [bx + 78h], si	; 07D12
-	mov byte ptr [bx + CCB_ESC_PARAM_CNT], cl	; 07D15
+	mov word ptr [bx + 78h], si
+	mov byte ptr [bx + CCB_ESC_PARAM_CNT], cl
 
 conin_valid_con__read_fkey_char:
-	mov si, word ptr [bx + 78h]	; 07D18
-	lodsb				; 07D1B
-	mov word ptr [bx + 78h], si	; 07D1C
-	dec byte ptr [bx + CCB_ESC_PARAM_CNT]	; 07D1F
-	xor ah, ah			; 07D22
-	or al, al			; 07D24
-	jne conin_valid_con__ret	; 07D26
-	mov byte ptr [bx + CCB_ESC_PARAM_CNT], al	; 07D28
-	jmp short conin_valid_con__wait_key	; 07D2B
+	mov si, word ptr [bx + 78h]
+	lodsb
+	mov word ptr [bx + 78h], si
+	dec byte ptr [bx + CCB_ESC_PARAM_CNT]
+	xor ah, ah
+	or al, al
+	jne conin_valid_con__ret
+	mov byte ptr [bx + CCB_ESC_PARAM_CNT], al
+	jmp short conin_valid_con__wait_key
 
 ; -----------------------------------------------------------------------------
 ; Sektion 3B.1: Konsol-switch (Chunk 1), Skærmtrimning og Konsol-opdatering (Chunk 2)
@@ -415,12 +424,14 @@ conin_valid_con__read_fkey_char:
 ; -----------------------------------------------------------------------------
 
 IF NUM_VIR_CONS EQ 4
-xios_handle_con_switch_key:		; 0000058D (XIOS4 konsol switch-tast)
+; Skift aktivt vindue til fuld skærm for nuværende virtuelle konsol ('z'-tast).
+xios_handle_con_switch_key:		; XIOS4 konsol switch-tast
 	mov dl, byte ptr cs:[xios4_active_vir_con]
 	call ww_full_window
 	jmp short conin_valid_con__wait_key
 
-xios_handle_vir_con_switch:		; 00000597 (XIOS4 virtuel konsol omskifter)
+; Væk virtuel konsol-omskifter via RTM-flag 18h ('{'-tast).
+xios_handle_vir_con_switch:		; XIOS4 virtuel konsol omskifter
 	cmp byte ptr cs:[xios4_vir_con_mode], 1
 	jc xios_handle_vir_con_switch__skip_switch
 	call ccb_check_background_active
@@ -435,10 +446,11 @@ xios_handle_vir_con_switch:		; 00000597 (XIOS4 virtuel konsol omskifter)
 xios_handle_vir_con_switch__skip_switch:
 	jmp near ptr conin_valid_con__wait_key
 ELSE
-xios_handle_con_switch_key:		; 07D2D
+; 1-konsol: konsol-/vinduesskift er no-op, fortsæt tasteløkke.
+xios_handle_con_switch_key:
 	jmp short conin_valid_con__wait_key
 
-xios_handle_vir_con_switch:		; 07D2F
+xios_handle_vir_con_switch:
 	jmp near ptr conin_valid_con__wait_key
 ENDIF
 
@@ -450,65 +462,65 @@ vmenu_retry_delay:			; Fælles retur til menu-genopfriskning
 ; Reference: Piccoline Programmer's Guide v2, §4.3 Skærmtrimning (p. 50-54)
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=60
 ; -----------------------------------------------------------------------------
-vmenu_display_menu_entry:		; 07D35 / 000005C7
+vmenu_display_menu_entry:		; / 000005C7
 	mov al, 0FFh
-	xchg byte ptr cs:[vmenu_active_flag], al	; 07D37
+	xchg byte ptr cs:[vmenu_active_flag], al
 	cmp al, 0FFh
 	je vmenu_retry_delay
-	mov word ptr cs:[vmenu_saved_bx], bx	; 07D40
-	mov byte ptr cs:[vmenu_active_flag], al	; 07D45
+	mov word ptr cs:[vmenu_saved_bx], bx
+	mov byte ptr cs:[vmenu_active_flag], al
 	mov bp, es
 	push cx
 	push ds
 	pop es
-	mov di, offset vmenu_line_render_buffer	; 07D4E
+	mov di, offset vmenu_line_render_buffer
 	push di
 	mov ax, 0820h			; Tegn+attribut: char=0x20 (mellemrum), attr=0x08
 	mov cx, 50h			; 80 tegn/linje
 	rep stosw
 	pop di
-	mov si, offset xios_vmenu_title	; 07D5B (vmenu titeltekst)
+	mov si, offset xios_vmenu_title	; vmenu titeltekst
 	lodsb
 	call vmenu_render_string
 
-vmenu_display_menu_entry__restart_items:	; 07D62
-	mov si, offset vmenu_item_table	; 07D62 (pointer til menupunkt-tabel)
+vmenu_display_menu_entry__restart_items:
+	mov si, offset vmenu_item_table	; pointer til menupunkt-tabel
 
-vmenu_display_menu_entry__next_item:	; 07D65
+vmenu_display_menu_entry__next_item:
 	lodsw
-	or ax, ax			; 07D66
+	or ax, ax
 	je vmenu_display_menu_entry__restart_items
 	xchg di, ax
 	push si
 	push di
 	mov si, word ptr [di - 4]
 	lodsb
-	mov di, offset vmenu_line_render_buf_mid	; 07D71
+	mov di, offset vmenu_line_render_buf_mid
 	call vmenu_render_string
 	mov cx, 14h
 	mov al, 20h
 	rep stosw
 	pop di
-	mov bx, word ptr cs:[xios4_cur_window_ptr]	; 07D7F
+	mov bx, word ptr cs:[xios4_cur_window_ptr]
 	mov si, word ptr [di - 6]
 	mov bl, byte ptr [bx + si]
-	xor bh, bh			; 07D89
+	xor bh, bh
 	shl bx, 1
 	pop si
 	jmp short vmenu_display_menu_entry__show_value
 
-vmenu_display_menu_entry__wrap_value_zero:	; 07D90
-	xor bx, bx			; 07D90
+vmenu_display_menu_entry__wrap_value_zero:
+	xor bx, bx
 
-vmenu_display_menu_entry__show_value:	; 07D92
+vmenu_display_menu_entry__show_value:
 	mov ax, word ptr [bx + di]
-	or ax, ax			; 07D94
+	or ax, ax
 	je vmenu_display_menu_entry__wrap_value_zero
 	push si
 	push di
-	mov si, ax			; 07D9A
+	mov si, ax
 	mov al, byte ptr [di - 7]
-	mov di, offset vmenu_line_render_buf_end	; 07D9F
+	mov di, offset vmenu_line_render_buf_end
 	call vmenu_render_string
 	mov cx, 8
 	mov al, 20h
@@ -526,21 +538,21 @@ vmenu_display_menu_entry__show_value:	; 07D92
 	mov ax, word ptr cs:[kbd_char_buffer]
 	cmp ax, 0FF7Dh
 	je vmenu_display_menu_entry__apply_item_and_exit
-	cmp ax, word ptr 1Bh		; 07DC7  3D 1B 00
+	cmp ax, word ptr 1Bh
 	je vmenu_display_menu_entry__next_item
-	cmp ax, word ptr 0Dh		; 07DCC  3D 0D 00
+	cmp ax, word ptr 0Dh
 	je vmenu_display_menu_entry__apply_item_next
-	cmp ax, word ptr 20h		; 07DD1  3D 20 00
+	cmp ax, word ptr 20h
 	jne vmenu_display_menu_entry__show_value
 	inc bx
 	inc bx
 	jmp near ptr vmenu_display_menu_entry__show_value
 
-vmenu_display_menu_entry__apply_item_next:	; 07DDB
+vmenu_display_menu_entry__apply_item_next:
 	call vmenu_exec_action
 	jmp near ptr vmenu_display_menu_entry__next_item
 
-vmenu_display_menu_entry__apply_item_and_exit:	; 07DE1
+vmenu_display_menu_entry__apply_item_and_exit:
 	call vmenu_exec_action
 	mov es, bp
 	mov cx, 0FFFFh
@@ -548,43 +560,49 @@ vmenu_display_menu_entry__apply_item_and_exit:	; 07DE1
 	pop cx
 	jmp near ptr io_conin
 
-vmenu_exec_action:			; 07DF0
+; Kald valgt menupunkts handler-rutine (index = BX/2 -> AX) på aktiv CCB.
+vmenu_exec_action:
 	shr bx, 1
 	xchg bx, ax
 	push si
-	mov bx, word ptr cs:[xios4_cur_window_ptr]	; 07DF4
+	mov bx, word ptr cs:[xios4_cur_window_ptr]
 	call word ptr [di - 2]
 	pop si
 	ret
 
-vmenu_render_string:			; 07DFE
+; Skriv længde-præfikset streng (AL=længde, SI=tekst) med grøn/normal attr 08h til DI.
+vmenu_render_string:
 	cbw
 	xchg cx, ax
 	mov ah, 8
 
-vmenu_render_string__char_loop:		; 07E02
+vmenu_render_string__char_loop:
 	lodsb
 	stosw
 	loop vmenu_render_string__char_loop
 	ret
 
+; VMenu punkt 1: skift markørblink og opdatér 82730-registre.
 vmenu_action_item_1:
 	mov byte ptr [bx + CCB_BLINK_FLAG], al
-	jmp near ptr crt_load_cursor_hardware_regs	; 07E0A
+	jmp near ptr crt_load_cursor_hardware_regs
 
+; VMenu punkt 2: sæt markørhøjde (AL = startlinje, bundlinje = 0Ah).
 vmenu_action_item_2:
-	mov ch, al			; 07E0D
+	mov ch, al
 	mov cl, 0Ah
 
-vmenu_set_cursor_lines:			; 07E11
+vmenu_set_cursor_lines:
 	mov word ptr [bx + CCB_CURSOR_LINES], cx
-	jmp near ptr crt_load_cursor_hardware_regs	; 07E14
+	jmp near ptr crt_load_cursor_hardware_regs
 
+; VMenu punkt 3: vælg rulningsmodus / alternativt tegnsæt.
 vmenu_action_item_3:
 	mov byte ptr [bx + CCB_SCROLL_MODE], al
-	mov byte ptr cs:[xios_crt_font_alt_flag], al	; 07E1A
+	mov byte ptr cs:[xios_crt_font_alt_flag], al
 	ret
 
+; VMenu punkt 4: skift videomodus på aktiv CCB.
 vmenu_action_item_4:
 	mov byte ptr [bx + CCB_VIDEO_MODE], al
 	ret
@@ -595,7 +613,7 @@ vmenu_action_item_4:
 vmenu_action_item_5:
 	push bx
 	push cx
-	xor ah, ah			; 07E25
+	xor ah, ah
 	mov bx, offset ccb_console_0	; Konsol 0 CCB
 	mov byte ptr [bx + CCB_BLANK_TIMEOUT], al
 IF NUM_VIR_CONS EQ 4
@@ -606,14 +624,14 @@ IF NUM_VIR_CONS EQ 4
 	mov bx, offset ccb_console_3	; Konsol 3 CCB
 	mov byte ptr [bx + CCB_BLANK_TIMEOUT], al
 ENDIF
-	mov bx, ax			; 07E2E
+	mov bx, ax
 	mov cl, 4
 	shl bx, cl
-	sub bx, ax			; 07E34 (bx = al * 15)
+	sub bx, ax			; bx = al * 15
 	mov cl, 2
 	shl bx, cl			; bx = al * 60 (sekunder i timeout)
-	mov word ptr cs:[crt_blank_timeout_sec], bx	; 07E3A
-	mov word ptr cs:[crt_blank_countdown], bx	; 07E3F
+	mov word ptr cs:[crt_blank_timeout_sec], bx
+	mov word ptr cs:[crt_blank_countdown], bx
 	pop cx
 	pop bx
 	ret

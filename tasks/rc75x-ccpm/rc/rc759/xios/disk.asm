@@ -72,7 +72,7 @@ XIOS SEGMENT BYTE PUBLIC 'CODE'
 ; =============================================================================
 io_seldsk:
 	mov ax, 0
-	mov al, cl			; 0991E
+	mov al, cl
 	mov bx, offset fdc_drive_unit_map
 	xlat byte ptr [bx]
 	cmp al, 0
@@ -85,88 +85,89 @@ io_seldsk:
 	and word ptr cs:[fdc_active_drive_mask], dx
 	jmp near ptr io_seldsk__dph_found
 
-io_seldsk__calc_dph_offset:		; 0993B
+io_seldsk__calc_dph_offset:
 	mov dx, 1
 	shl dx, cl
 	or word ptr cs:[fdc_active_drive_mask], dx
 
-io_seldsk__dph_found:			; 09945
+io_seldsk__dph_found:
 	and al, (NOT FDC_CTRL_PRECOMP_EN) AND 0FFh	; sluk forhåndskomp.
-	mov ah, al			; 09947
+	mov ah, al
 	and al, 0F0h
-	mov al, ah			; 0994B
+	mov al, ah
 	mov bx, offset fdc_dpb_drive_a
-	mov ch, cl			; 09950
+	mov ch, cl
 	je io_seldsk__check_logged_in
 	mov cl, 4
 	shr al, cl
 	mov bx, offset fdc_dpb_drive_b
 
-io_seldsk__check_logged_in:		; 0995B
+io_seldsk__check_logged_in:
 	dec al
 	mov cl, 11h
-	mul cl				; 0995F
-	add ax, bx			; 09961
+	mul cl
+	add ax, bx
 	push ax
-	mov cl, ch			; 09964
+	mov cl, ch
 	mov bx, offset dph_drive_a
 	mov al, 14h
-	mul cl				; 0996B
-	add bx, ax			; 0996D
+	mul cl
+	add bx, ax
 	pop ax
 	mov word ptr [bx + 8], ax
-	mov ax, bx			; 09973
+	mov ax, bx
 	ret
 
-io_seldsk__seldsk_error:		; 09976
-	mov bx, ax			; 09976
+io_seldsk__seldsk_error:
+	mov bx, ax
 	ret
 
+; DRI XIOS fn (IO_READ): læs sektorer fra floppy, M-disk eller Winchester via DMA.
 io_read:
-	mov bp, sp			; 09979
+	mov bp, sp
 	mov al, 1
 	cmp byte ptr [bp + 0Fh], 0
 	jne io_read__read_start
 	ret
 
-io_read__read_start:			; 09984
+io_read__read_start:
 	mov al, byte ptr [bp + 0Eh]
 	mov bx, offset fdc_stats_read_ops
 	call fdc_inc_stats_counter
 	mov al, byte ptr [bp + 0Eh]
-	mov cl, al			; 09990
+	mov cl, al
 	mov bx, offset fdc_drive_unit_map
 	xlat byte ptr [bx]
 	cmp al, 0
 	jne io_read__read_dma_loop
 	mov al, 1
-	mov bl, al			; 0999C
+	mov bl, al
 	ret
 
-io_read__read_dma_loop:			; 0999F
+io_read__read_dma_loop:
 	cmp al, FDC_UNIT_MDISK		; M-disk enhedstype → direkte overførsel
 	je io_read__read_done
 	cmp al, FDC_UNIT_WDISK		; Winchester → næste sektor
 	je io_read__read_next_sector
 	jmp near ptr io_read__read_transfer_done
 
-io_read__read_done:			; 099AA
+io_read__read_done:
 	jmp near ptr fdc_dma_buf_loop
 
-io_read__read_next_sector:		; 099AD
+io_read__read_next_sector:
 	jmp near ptr fdc_dma_alt_buf_loop
 
-io_read__read_transfer_done:		; 099B0
+io_read__read_transfer_done:
 	mov byte ptr cs:[fdc_rw_flags], 8
 	and byte ptr cs:[fdc_rw_flags], al
 	and al, (NOT FDC_CTRL_PRECOMP_EN) AND 0FFh	; sluk forhåndskomp.
 	push ax
 	mov bx, offset dph_drive_a
 	mov al, 14h
-	mul cl				; 099C3
-	add ax, bx			; 099C5
+	mul cl
+	add ax, bx
 	mov word ptr cs:[fdc_cur_dpb_ptr], ax
-	mov si, ax			; 099CB
+	mov si, ax
 	mov bx, word ptr [si + 8]
 	mov ax, word ptr [bx]
 	mov word ptr cs:[fdc_cur_spt], ax
@@ -184,12 +185,12 @@ io_read__read_transfer_done:		; 099B0
 	mov bx, 2
 	mov byte ptr cs:[fdc_retry_counter], 0Ah
 
-io_read__read_error_lookup:		; 09A04
+io_read__read_error_lookup:
 	call word ptr cs:[bx + fdc_op_jump_table]
 	cmp byte ptr cs:[fdc_read_error_code], 0
 	je io_read__read_error_exit
 
-io_read__read_retry_step:		; 09A11
+io_read__read_retry_step:
 	cmp byte ptr cs:[fdc_retry_counter], 0Ah
 	jae io_read__read_status_ok
 	mov al, byte ptr [bp + 0Eh]
@@ -198,61 +199,62 @@ io_read__read_retry_step:		; 09A11
 	inc byte ptr cs:[fdc_retry_counter]
 	jmp short io_read__read_retry_step
 
-io_read__read_status_ok:		; 09A29
+io_read__read_status_ok:
 	mov al, byte ptr [bp + 0Eh]
 	mov bx, offset fdc_stats_read_errors
 	call fdc_inc_stats_counter
 
-io_read__read_error_exit:		; 09A32
+io_read__read_error_exit:
 	mov al, byte ptr cs:[fdc_read_error_code]
-	mov bl, al			; 09A36
+	mov bl, al
 	ret
 
+; DRI XIOS fn (IO_WRITE): skriv sektorer til floppy, M-disk eller Winchester via DMA.
 io_write:
-	mov bp, sp			; 09A39
+	mov bp, sp
 	mov al, 1
 	cmp byte ptr [bp + 0Fh], 0
 	jne io_write__write_start
 	ret
 
-io_write__write_start:			; 09A44
+io_write__write_start:
 	mov al, byte ptr [bp + 0Eh]
 	mov bx, offset fdc_stats_write_ops
 	call fdc_inc_stats_counter
 	mov al, byte ptr [bp + 0Eh]
-	mov cl, al			; 09A50
+	mov cl, al
 	mov bx, offset fdc_drive_unit_map
 	xlat byte ptr [bx]
 	cmp al, 0
 	jne io_write__write_dma_loop
 	mov al, 1
-	mov bl, al			; 09A5C
+	mov bl, al
 	ret
 
-io_write__write_dma_loop:		; 09A5F
+io_write__write_dma_loop:
 	cmp al, 0C0h
 	je io_write__write_done
 	cmp al, 0D0h
 	je io_write__write_next_sector
 	jmp near ptr io_write__write_transfer_done
 
-io_write__write_done:			; 09A6A
+io_write__write_done:
 	jmp near ptr fdc_dma_buf_next
 
-io_write__write_next_sector:		; 09A6D
+io_write__write_next_sector:
 	jmp near ptr fdc_dma_alt_buf_done
 
-io_write__write_transfer_done:		; 09A70
+io_write__write_transfer_done:
 	mov byte ptr cs:[fdc_rw_flags], 8
 	and byte ptr cs:[fdc_rw_flags], al
 	and al, (NOT FDC_CTRL_PRECOMP_EN) AND 0FFh	; sluk forhåndskomp.
 	push ax
 	mov bx, offset dph_drive_a
 	mov al, 14h
-	mul cl				; 09A83
-	add ax, bx			; 09A85
+	mul cl
+	add ax, bx
 	mov word ptr cs:[fdc_cur_dpb_ptr], ax
-	mov si, ax			; 09A8B
+	mov si, ax
 	mov bx, word ptr [si + 8]
 	mov ax, word ptr [bx]
 	mov word ptr cs:[fdc_cur_spt], ax
@@ -270,12 +272,12 @@ io_write__write_transfer_done:		; 09A70
 	mov bx, 2
 	mov byte ptr cs:[fdc_retry_counter], 0Ah
 
-io_write__write_error_lookup:		; 09AC4
+io_write__write_error_lookup:
 	call word ptr cs:[bx + fdc_op_jump_table]
 	cmp byte ptr cs:[fdc_write_error_code], 0
 	je io_write__write_error_exit
 
-io_write__write_retry_step:		; 09AD1
+io_write__write_retry_step:
 	cmp byte ptr cs:[fdc_retry_counter], 0Ah
 	jae io_write__write_status_ok
 	mov al, byte ptr [bp + 0Eh]
@@ -284,21 +286,23 @@ io_write__write_retry_step:		; 09AD1
 	inc byte ptr cs:[fdc_retry_counter]
 	jmp short io_write__write_retry_step
 
-io_write__write_status_ok:		; 09AE9
+io_write__write_status_ok:
 	mov al, byte ptr [bp + 0Eh]
 	mov bx, offset fdc_stats_write_errors
 	call fdc_inc_stats_counter
 
-io_write__write_error_exit:		; 09AF2
+io_write__write_error_exit:
 	mov al, byte ptr cs:[fdc_write_error_code]
-	mov bl, al			; 09AF6
+	mov bl, al
 	ret
 
 fdc_op_jump_table       dw fdc_exec_op_init
+; DRI XIOS fn (IO_FLUSHBUF): no-op (returnerer AL=0, succes).
 io_flushbuf:
-	xor al, al			; 09AFB
+	xor al, al
 	ret
 
+; Start næste disk-I/O-operation: vælg drev og forbered sektortransfer.
 fdc_exec_op_init:
 	inc word ptr [bp + 0Ah]
 	mov byte ptr cs:[fdc_op_in_progress], 1
@@ -306,16 +310,16 @@ fdc_exec_op_init:
 	call fdc_select_drive_unit
 	mov byte ptr cs:[fdc_multi_track_flag], 0
 
-fdc_exec_prep_command:			; 09B13
+fdc_exec_prep_command:
 	mov ax, word ptr cs:[fdc_cur_spt]
 	sub ax, word ptr [bp + 0Ah]
 	inc ax
 	mov dl, byte ptr [bp + 0Fh]
-	xor dh, dh			; 09B1E
-	cmp ax, dx			; 09B20
+	xor dh, dh
+	cmp ax, dx
 	jae fdc_exec_prep_command__prep_retry
 	mov word ptr cs:[fdc_sectors_to_transfer], ax
-	sub dx, ax			; 09B28
+	sub dx, ax
 	push dx
 	call fdc_exec_command_check
 	pop dx
@@ -326,34 +330,34 @@ fdc_exec_prep_command:			; 09B13
 	inc byte ptr cs:[fdc_multi_track_flag]
 	jmp near ptr fdc_exec_prep_command
 
-fdc_exec_prep_command__prep_retry:	; 09B44
+fdc_exec_prep_command__prep_retry:
 	mov word ptr cs:[fdc_sectors_to_transfer], dx
 	call fdc_exec_command_check
 
-fdc_exec_prep_command__prep_exit:	; 09B4C
+fdc_exec_prep_command__prep_exit:
 	mov ah, byte ptr [bp + 0Eh]
 	call fdc_load_drive_timing_byte
 	mov byte ptr cs:[fdc_op_in_progress], 0
 	ret
 
-fdc_exec_command_check:			; 09B59
+fdc_exec_command_check:
 	call xios_fdc_test_busy
 	jae fdc_exec_command_check__check_drive_config
 	call fdc_set_error_flags
 	ret
 
-fdc_exec_command_check__check_drive_config:	; 09B62
+fdc_exec_command_check__check_drive_config:
 	mov ax, 1
 	mov cl, byte ptr [bp + 0Eh]
 	shl ax, cl
 	and ax, word ptr cs:[fdc_active_drive_mask]
 	jne fdc_exec_command_check__drive_ready_check
 	mov bl, byte ptr [bp + 0Eh]
-	xor bh, bh			; 09B74
+	xor bh, bh
 	cmp byte ptr cs:[bx + fdc_drive_cur_cyl_table], 0FFh
 	jne fdc_exec_command_check__send_fdc_cmd_byte
 
-fdc_exec_command_check__drive_ready_check:	; 09B7E
+fdc_exec_command_check__drive_ready_check:
 	not ax
 	and word ptr cs:[fdc_active_drive_mask], ax
 	call xios_fdc_restore_track0
@@ -361,7 +365,7 @@ fdc_exec_command_check__drive_ready_check:	; 09B7E
 	call fdc_set_error_flags
 	ret
 
-fdc_exec_command_check__send_fdc_cmd_byte:	; 09B8E
+fdc_exec_command_check__send_fdc_cmd_byte:
 	cmp byte ptr cs:[fdc_multi_track_flag], 0
 	jne fdc_exec_command_check__check_result_bytes
 	mov ax, word ptr cs:[fdc_sectors_to_transfer]
@@ -374,7 +378,7 @@ fdc_exec_command_check__send_fdc_cmd_byte:	; 09B8E
 	call fdc_set_error_flags
 	ret
 
-fdc_exec_command_check__check_result_bytes:	; 09BB0
+fdc_exec_command_check__check_result_bytes:
 	mov ax, word ptr cs:[fdc_sectors_remaining]
 	mov cl, byte ptr cs:[fdc_cur_sector_shift]
 	add cl, 7
@@ -391,13 +395,13 @@ fdc_exec_command_check__check_result_bytes:	; 09BB0
 	test word ptr [bp + 0Ch], 1
 	jne fdc_exec_command_check__calc_result_length
 
-fdc_exec_command_check__read_result_status:	; 09BE9
+fdc_exec_command_check__read_result_status:
 	call xios_fdc_step_in
 	jae fdc_exec_command_check__calc_result_length
 	call fdc_set_error_flags
 	ret
 
-fdc_exec_command_check__calc_result_length:	; 09BF2
+fdc_exec_command_check__calc_result_length:
 	mov byte ptr cs:[fdc_cmd_byte_count], 1
 	mov byte ptr cs:[fdc_sector_size_code], 0
 	mov bx, 0FEFFh
@@ -417,7 +421,7 @@ fdc_exec_command_check__calc_result_length:	; 09BF2
 	je fdc_exec_command_check__result_transfer_loop
 	inc byte ptr cs:[fdc_cmd_byte_count]
 
-fdc_exec_command_check__result_transfer_loop:	; 09C34
+fdc_exec_command_check__result_transfer_loop:
 	mov byte ptr cs:[fdc_density_flag], 0
 	test word ptr [bp + 0Ch], 1
 	je fdc_exec_command_check__result_check_status
@@ -425,10 +429,10 @@ fdc_exec_command_check__result_transfer_loop:	; 09C34
 	jne fdc_exec_command_check__result_check_status
 	mov byte ptr cs:[fdc_density_flag], 2
 
-fdc_exec_command_check__result_check_status:	; 09C4F
+fdc_exec_command_check__result_check_status:
 	mov cx, 0Ah
 
-fdc_exec_command_check__result_success:	; 09C52
+fdc_exec_command_check__result_success:
 	push cx
 	cmp cx, 5
 	jne fdc_exec_command_check__cmd_exec_retry
@@ -439,19 +443,19 @@ fdc_exec_command_check__result_success:	; 09C52
 	call fdc_set_error_flags
 	ret
 
-fdc_exec_command_check__cmd_exec_retry:	; 09C65
+fdc_exec_command_check__cmd_exec_retry:
 	cli
 	call fdc_seek_track_zero
 	sti
-	xor al, al			; 09C6A
+	xor al, al
 	call fdc_wait_dma_channel_ready
-	xor al, al			; 09C6F
+	xor al, al
 	call xios_dma_chan_ctrl
 	mov ah, 4
-	xor al, al			; 09C76
+	xor al, al
 	call xios_dma_mask_reg
 	mov si, offset fdc_dma_descriptor_block
-	xor al, al			; 09C7E
+	xor al, al
 	call fdc_send_dma_param_block
 	cmp word ptr cs:[fdc_dma_command_word], 0AE66h
 	jne fdc_exec_command_check__cmd_retry_delay
@@ -463,7 +467,7 @@ fdc_exec_command_check__cmd_exec_retry:	; 09C65
 	jb fdc_exec_command_check__recalibrate_drive
 	jmp near ptr fdc_exec_command_check__error_flag_set
 
-fdc_exec_command_check__cmd_retry_delay:	; 09C9F
+fdc_exec_command_check__cmd_retry_delay:
 	call xios_fdc_read_track_reg
 	mov al, 0
 	call fdc_release_dma_channel
@@ -472,7 +476,7 @@ fdc_exec_command_check__cmd_retry_delay:	; 09C9F
 	jb fdc_exec_command_check__recalibrate_drive
 	jmp near ptr fdc_exec_command_check__error_flag_set
 
-fdc_exec_command_check__recalibrate_drive:	; 09CB2
+fdc_exec_command_check__recalibrate_drive:
 	mov al, byte ptr [bp + 0Eh]
 	call fdc_inc_stats_counter
 	inc byte ptr cs:[fdc_retry_counter]
@@ -481,67 +485,71 @@ fdc_exec_command_check__recalibrate_drive:	; 09CB2
 	je fdc_exec_command_check__exec_error_exit
 	jmp near ptr fdc_exec_command_check__result_success
 
-fdc_exec_command_check__error_flag_set:	; 09CC4
+fdc_exec_command_check__error_flag_set:
 	pop cx
 	clc
 	ret
 
-fdc_exec_command_check__exec_error_exit:	; 09CC7
+fdc_exec_command_check__exec_error_exit:
 	stc
 	ret
 
-fdc_set_error_flags:			; 09CC9
+; Sæt både læse- og skrivefejlkode til 1 og returner CF=1.
+fdc_set_error_flags:
 	mov byte ptr cs:[fdc_read_error_code], 1
 	mov byte ptr cs:[fdc_write_error_code], 1
 	stc
 	ret
 
-fdc_inc_stats_counter:			; 09CD7
-	mov cl, al			; 09CD7
+; Tæl 16-bit diskstatistik-tæller i tabel BX op for drev AL.
+fdc_inc_stats_counter:
+	mov cl, al
 	mov ax, 1
 	shl ax, cl
 	test word ptr cs:[fdc_drive_ready_mask], ax
 	je fdc_inc_stats_counter__ret
 	shl cl, 1
-	xor ch, ch			; 09CE7
-	mov si, cx			; 09CE9
+	xor ch, ch
+	mov si, cx
 	inc word ptr [bx + si]
-fdc_inc_stats_counter__ret:		; 09CED
+fdc_inc_stats_counter__ret:
 	ret
 
-fdc_clear_stats_counters:		; 09CEE
+; Opdatér WD2797-fejlstatistik-tællere ud fra satte bits i fdc_status_reg_0.
+fdc_clear_stats_counters:
 	mov cl, byte ptr [bp + 0Eh]
-	mov al, cl			; 09CF1
+	mov al, cl
 	mov ax, 1
 	shl ax, cl
 	test word ptr cs:[fdc_drive_ready_mask], ax
 	je fdc_clear_stats_counters__stats_done
 	shl cl, 1
-	xor ch, ch			; 09D01
-	mov si, cx			; 09D03
+	xor ch, ch
+	mov si, cx
 	mov cx, 8
 	mov al, 1
 
-fdc_clear_stats_counters__stats_clear_loop:	; 09D0A
+fdc_clear_stats_counters__stats_clear_loop:
 	test byte ptr cs:[fdc_status_reg_0], al
 	je fdc_clear_stats_counters__stats_next_entry
 	inc word ptr [bx + si]
 
-fdc_clear_stats_counters__stats_next_entry:	; 09D13
+fdc_clear_stats_counters__stats_next_entry:
 	add si, 4
 	shl al, 1
 	loop fdc_clear_stats_counters__stats_clear_loop
 
-fdc_clear_stats_counters__stats_done:	; 09D1A
+fdc_clear_stats_counters__stats_done:
 	ret
 
-fdc_select_drive_unit:			; 09D1B
+; Reserver delt FDC, tænd motor/vælg fysisk drev AH og nulstil motor-timeout.
+fdc_select_drive_unit:
 	cli
 	push ax
 	call dpc_reserve_fdc
 	pop ax
 	sti
-	mov cl, ah			; 09D22
+	mov cl, ah
 	mov ch, 2
 	shl ch, cl
 	and ch, byte ptr cs:[fdc_active_drive_fcr]
@@ -550,27 +558,28 @@ fdc_select_drive_unit:			; 09D1B
 	je fdc_select_drive_unit__drive_unit_selected
 	shl al, 1
 
-fdc_select_drive_unit__drive_unit_selected:	; 09D36
+fdc_select_drive_unit__drive_unit_selected:
 	cli
 	mov byte ptr cs:[fdc_motor_timeout_counter], 0
 	sti
-	or al, ah			; 09D3E
+	or al, ah
 	mov ah, byte ptr cs:[fdc_active_drive_fcr]
 	and ah, (NOT FDC_CTRL_DRIVE_B) AND 0FFh	; vælg drev A
-	or al, ah			; 09D48
+	or al, ah
 	mov byte ptr cs:[fdc_active_drive_fcr], al
 
-fdc_fcr_setup:				; 09D4E
+; Skriv FCR-register AL til PORT_FDC_CTRL og vent motor-opstart hvis den var slukket.
+fdc_fcr_setup:
 	mov dx, PORT_FDC_CTRL
 	out dx, al
 	cmp ch, 0
 	jne fdc_fcr_setup__ret
 	mov dx, 3Ch
 	mov cl, RTM_SVC_SLEEP
-	pusha				; 09D5C  60
+	pusha
 	call rtm_process_svc_call
-	popa				; 09D60  61
-fdc_fcr_setup__ret:			; 09D61
+	popa
+fdc_fcr_setup__ret:
 	ret
 
 ; -----------------------------------------------------------------------------
@@ -596,7 +605,7 @@ fdc_motor_timeout_tick:
 	mov ah, 1
 	call fdc_deselect_drive_unit
 
-fdc_motor_timeout_tick__motor_off_check:	; 09D89
+fdc_motor_timeout_tick__motor_off_check:
 	mov byte ptr cs:[xt_door], 0FFh
 	mov di, offset dph_drive_a
 	mov byte ptr [di + 5], 0FFh
@@ -604,23 +613,25 @@ fdc_motor_timeout_tick__motor_off_check:	; 09D89
 	mov byte ptr [di + 5], 0FFh
 	mov byte ptr cs:[xios_fdc_reserve_flag], 0FFh
 
-fdc_motor_timeout_tick__motor_timeout_exit:	; 09DA3
+fdc_motor_timeout_tick__motor_timeout_exit:
 	ret
 
-fdc_deselect_drive_unit:		; 09DA4
+; Sluk motor for drev AH (0=A, 1=B) i fdc_active_drive_fcr og PORT_FDC_CTRL.
+fdc_deselect_drive_unit:
 	mov al, (NOT FDC_CTRL_MOTOR_A) AND 0FFh	; sluk motor A
 	and ah, 1
 	je fdc_deselect_drive_unit__deselect_port_write
 	mov al, (NOT FDC_CTRL_MOTOR_B) AND 0FFh	; sluk motor B
 
-fdc_deselect_drive_unit__deselect_port_write:	; 09DAD
+fdc_deselect_drive_unit__deselect_port_write:
 	and al, byte ptr cs:[fdc_active_drive_fcr]
 	mov byte ptr cs:[fdc_active_drive_fcr], al
 	mov dx, PORT_FDC_CTRL
 	out dx, al
 	ret
 
-fdc_load_drive_timing_byte:		; 09DBB
+; Genindlæs floppy motor-timeout fra NVRAM (NVM_FLOPPY_TIMEOUT).
+fdc_load_drive_timing_byte:
 	cli
 	mov bx, offset xios_nvram_table
 	mov al, byte ptr [bx + NVM_FLOPPY_TIMEOUT]
@@ -628,11 +639,12 @@ fdc_load_drive_timing_byte:		; 09DBB
 	sti
 	ret
 
-fdc_recalibrate_all_drives:		; 09DC8
+; Periodisk dør-/ready-tjek for drev A og B (hvis ingen FDC-operation er aktiv).
+fdc_recalibrate_all_drives:
 	cmp byte ptr cs:[fdc_op_in_progress], 1
 	je fdc_fcr_write_direct
 
-fdc_seek_track_zero:			; 09DD0
+fdc_seek_track_zero:
 	test byte ptr cs:[fdc_drive_unit_map], 0Fh
 	je fdc_seek_track_zero__seek_drive_b
 	mov di, offset dph_drive_a
@@ -641,7 +653,7 @@ fdc_seek_track_zero:			; 09DD0
 	mov ah, 2
 	call xios_fdc_select_drive
 
-fdc_seek_track_zero__seek_drive_b:	; 09DE6
+fdc_seek_track_zero__seek_drive_b:
 	test byte ptr cs:[fdc_drive_b_unit_map], 0Fh
 	je fdc_seek_track_zero__seek_zero_done
 	mov di, offset dph_drive_b
@@ -650,17 +662,18 @@ fdc_seek_track_zero__seek_drive_b:	; 09DE6
 	mov ah, 4
 	call xios_fdc_select_drive
 
-fdc_seek_track_zero__seek_zero_done:	; 09DFC
+fdc_seek_track_zero__seek_zero_done:
 	mov al, byte ptr cs:[fdc_active_drive_fcr]
 
-fdc_fcr_write:				; 09E00
+fdc_fcr_write:
 	mov dx, PORT_FDC_CTRL
 	out dx, al
 
-fdc_fcr_write_direct:			; 09E04
+fdc_fcr_write_direct:
 	ret
 
-xios_fdc_select_drive:			; 09E05
+; Tjek drev-ready for et valgt drev (AH=motor-bitmask) og sæt xt_door ved skift.
+xios_fdc_select_drive:
 	test al, ah
 	je xios_fdc_select_drive__ret
 	mov dx, PORT_FDC_CTRL
@@ -672,47 +685,48 @@ xios_fdc_select_drive:			; 09E05
 	mov byte ptr cs:[xt_door], 0FFh
 	mov byte ptr [di + 5], 0FFh
 	xor byte ptr cs:[fdc_active_drive_fcr], ah
-xios_fdc_select_drive__ret:		; 09E24
+xios_fdc_select_drive__ret:
 	ret
 
-fdc_set_motor_enable:			; 09E25
+; Genstart motor på aktivt drev og rekalibrer til spor 0 (Restore 0Ch).
+fdc_set_motor_enable:
 	mov ah, (NOT FDC_CTRL_MOTOR_A) AND 0FFh	; sluk motor A
 	cmp byte ptr [bp + 0Eh], 0
 	je fdc_set_motor_enable__motor_enable_port_write
 	mov ah, (NOT FDC_CTRL_MOTOR_B) AND 0FFh	; sluk motor B
 
-fdc_set_motor_enable__motor_enable_port_write:	; 09E2F
+fdc_set_motor_enable__motor_enable_port_write:
 	mov al, byte ptr cs:[fdc_active_drive_fcr]
 	mov dx, PORT_FDC_CTRL
-	and al, ah			; 09E36
+	and al, ah
 	out dx, al
 	not ah
-	or al, ah			; 09E3B
+	or al, ah
 	out dx, al
 	mov dx, 3Ch
 	mov cl, RTM_SVC_SLEEP
-	pusha				; 09E43  60
+	pusha
 	call rtm_process_svc_call
-	popa				; 09E47  61
+	popa
 
-xios_fdc_restore_track0:		; 09E48
+xios_fdc_restore_track0:
 	mov dx, PORT_FDC_CMD
 	mov al, 0Ch
 	out dx, al
 	call fdc_wait
-	xor bh, bh			; 09E51
+	xor bh, bh
 	test byte ptr cs:[fdc_status_reg_0], 4
 	mov bl, byte ptr [bp + 0Eh]
 	mov byte ptr cs:[bx + fdc_drive_cur_cyl_table], 0
 	jne xios_fdc_restore_track0__seek_retry
 	mov byte ptr cs:[bx + fdc_drive_cur_cyl_table], 0FFh
 
-xios_fdc_restore_track0__seek_retry:	; 09E6A
+xios_fdc_restore_track0__seek_retry:
 	clc
 	test byte ptr cs:[fdc_status_reg_0], FDC_ST_SEEK_ERR
 	je xios_fdc_restore_track0__ret
 	stc
-xios_fdc_restore_track0__ret:		; 09E74
+xios_fdc_restore_track0__ret:
 	ret
 
 ; -----------------------------------------------------------------------------
@@ -724,23 +738,23 @@ xios_fdc_restore_track0__ret:		; 09E74
 fdc_seek_track:
 	mov cx, 3
 
-fdc_seek_track__seek_to_cylinder:	; 09E78
+fdc_seek_track__seek_to_cylinder:
 	push cx
 	mov bl, byte ptr [bp + 0Eh]
-	xor bh, bh			; 09E7C
+	xor bh, bh
 	mov al, byte ptr cs:[bx + fdc_drive_cur_cyl_table]
 	cmp al, 0FFh
 	je fdc_seek_track__seek_direction_out
 	mov dx, PORT_FDC_TRACK
 	out dx, al
 
-fdc_seek_track__seek_direction_out:	; 09E8B
+fdc_seek_track__seek_direction_out:
 	mov ax, word ptr [bp + 0Ch]
 	and byte ptr cs:[fdc_rw_flags], 8
 	jne fdc_seek_track__seek_step_loop
 	shr ax, 1
 
-fdc_seek_track__seek_step_loop:		; 09E98
+fdc_seek_track__seek_step_loop:
 	mov dx, PORT_FDC_DATA
 	out dx, al
 	push ax
@@ -748,7 +762,7 @@ fdc_seek_track__seek_step_loop:		; 09E98
 	mov dx, PORT_FDC_CMD
 	out dx, al
 	call fdc_wait
-	xor bh, bh			; 09EA6
+	xor bh, bh
 	pop ax
 	mov bl, byte ptr [bp + 0Eh]
 	mov byte ptr cs:[bx + fdc_drive_cur_cyl_table], al
@@ -762,15 +776,16 @@ fdc_seek_track__seek_step_loop:		; 09E98
 	pop cx
 	loop fdc_seek_track__seek_to_cylinder
 	stc
-fdc_seek_track__ret:			; 09EC9
+fdc_seek_track__ret:
 	ret
 
-xios_fdc_step_in:			; 09ECA
+; Send WD2797 Step-In (5Ch) og rekalibrer ved søgefejl.
+xios_fdc_step_in:
 	mov al, 5Ch
 	mov dx, PORT_FDC_CMD
 	out dx, al
 	call fdc_wait
-	xor bh, bh			; 09ED3
+	xor bh, bh
 	mov bl, byte ptr [bp + 0Eh]
 	inc byte ptr cs:[bx + fdc_drive_cur_cyl_table]
 	test byte ptr cs:[fdc_status_reg_0], FDC_ST_ERR_MASK
@@ -779,10 +794,11 @@ xios_fdc_step_in:			; 09ECA
 	mov byte ptr cs:[bx + fdc_drive_cur_cyl_table], 0FFh
 	call xios_fdc_restore_track0
 	call fdc_seek_track
-xios_fdc_step_in__ret:			; 09EF2
+xios_fdc_step_in__ret:
 	ret
 
-xios_fdc_cmd_read_sector:		; 09EF3
+; Send WD2797 Read Sector (88h) eller vilkårlig kommando AL og afvent ISR.
+xios_fdc_cmd_read_sector:
 	mov ax, word ptr [bp + 0Ah]
 	mov dx, PORT_FDC_SECTOR
 	out dx, al
@@ -790,13 +806,14 @@ xios_fdc_cmd_read_sector:		; 09EF3
 	or al, byte ptr cs:[fdc_density_flag]
 	or al, byte ptr cs:[fdc_sector_size_code]
 
-fdc_send_cmd:				; 09F06
+fdc_send_cmd:
 	mov dx, PORT_FDC_CMD
 	out dx, al
 	call fdc_wait
 	ret
 
-xios_fdc_read_track_reg:		; 09F0E
+; Send WD2797 Write Sector (A8h) med precomp afhængigt af spor >= 42 (2Ah).
+xios_fdc_read_track_reg:
 	mov ah, byte ptr cs:[fdc_active_drive_fcr]
 	and ah, 0EFh
 	mov dx, PORT_FDC_TRACK
@@ -805,8 +822,8 @@ xios_fdc_read_track_reg:		; 09F0E
 	jb xios_fdc_read_track_reg__read_track_wait
 	or ah, 10h
 
-xios_fdc_read_track_reg__read_track_wait:	; 09F21
-	mov al, ah			; 09F21
+xios_fdc_read_track_reg__read_track_wait:
+	mov al, ah
 	mov byte ptr cs:[fdc_active_drive_fcr], al
 	mov dx, PORT_FDC_CTRL
 	out dx, al
@@ -825,7 +842,8 @@ xios_fdc_read_track_reg__read_track_wait:	; 09F21
 	out dx, al
 	ret
 
-fdc_wait:				; 09F4D
+; Sæt venteflag og sov på RTM-timer til FDC ISR vækker flag 8.
+fdc_wait:
 	mov byte ptr cs:[fdc_wait_flag], 1
 	mov dx, 8
 	call rtm_timer_wait
@@ -850,7 +868,7 @@ fdc_transfer_isr:
 	out dx, al
 	mov cx, 9
 
-fdc_transfer_isr__transfer_complete:	; 09F70
+fdc_transfer_isr__transfer_complete:
 	loop fdc_transfer_isr__transfer_complete
 	in al, dx
 	mov dx, PORT_PCB_DMA0_CNT
@@ -863,20 +881,22 @@ fdc_transfer_isr__transfer_complete:	; 09F70
 	mov dx, 8
 	call rtm_set_flag
 
-fdc_transfer_isr__transfer_error:	; 09F92
+fdc_transfer_isr__transfer_error:
 	jmp near ptr xios_isr_exit_dispatch
 
-xios_fdc_test_busy:			; 09F95
+; Test om WD2797 er optaget eller ikke klar (CF=1 hvis busy/not-ready).
+xios_fdc_test_busy:
 	mov dx, PORT_FDC_CMD
 	in al, dx
 	and al, 81h
 	clc
 	je xios_fdc_test_busy__ret
 	stc
-xios_fdc_test_busy__ret:		; 09F9F
+xios_fdc_test_busy__ret:
 	ret
 
-fdc_check_status_register:		; 09FA0
+; Kontrollér FDC læse-status og DMA-resttæller; tæl fejl op ved fejl (CF=1).
+fdc_check_status_register:
 	mov byte ptr cs:[fdc_read_error_code], 0
 	mov al, byte ptr cs:[fdc_status_reg_0]
 	test al, 0BFh
@@ -886,14 +906,15 @@ fdc_check_status_register:		; 09FA0
 	clc
 	ret
 
-fdc_check_status_register__status_error_lookup:	; 09FB8
+fdc_check_status_register__status_error_lookup:
 	mov bx, offset fdc_stats_seek_errors
 	call fdc_clear_stats_counters
 	inc byte ptr cs:[fdc_read_error_code]
 	stc
 	ret
 
-fdc_check_completion_status:		; 09FC5
+; Kontrollér FDC skrive-status (skrivebeskyttet -> kode 2, anden fejl -> kode 1).
+fdc_check_completion_status:
 	mov byte ptr cs:[fdc_write_error_code], 0
 	mov al, byte ptr cs:[fdc_status_reg_0]
 	test al, 0FFh
@@ -903,7 +924,7 @@ fdc_check_completion_status:		; 09FC5
 	clc
 	ret
 
-fdc_check_completion_status__completion_error_lookup:	; 09FDD
+fdc_check_completion_status__completion_error_lookup:
 	mov bx, offset fdc_stats_recal_errors
 	call fdc_clear_stats_counters
 	mov byte ptr cs:[fdc_write_error_code], 1
@@ -912,33 +933,36 @@ fdc_check_completion_status__completion_error_lookup:	; 09FDD
 	je fdc_check_completion_status__completion_status_exit
 	mov byte ptr cs:[fdc_write_error_code], 2
 
-fdc_check_completion_status__completion_status_exit:	; 09FF7
+fdc_check_completion_status__completion_status_exit:
 	stc
 	ret
 
-int28_fn_05_recalibrate:		; 09FF9
+; INT 28h fn 5: Rekalibrer drev til spor 0.
+int28_fn_05_recalibrate:
 	mov byte ptr cs:[fdc_op_in_progress], 1
-	mov bp, sp			; 09FFF
+	mov bp, sp
 	mov ah, byte ptr [bp + 14h]
 	call fdc_select_drive_unit
 	mov al, 0Ch
 	and al, (NOT FDC_CTRL_MOTOR_B) AND 0FFh	; sluk motor B
 
-fdc_read_path:				; 0A00B
+fdc_read_path:
 	mov dx, PORT_FDC_CMD
 	out dx, al
 	call fdc_wait
 	jmp near ptr fdc_track_rw_common_exit
 
-int28_fn_06_reserved:			; 0A015
+; INT 28h fn 6-7 (reserveret): tom stub.
+int28_fn_06_reserved:
 	ret
 
-int28_fn_07_reserved:			; 0A016
+int28_fn_07_reserved:
 	ret
 
-int28_fn_08_step_in:			; 0A017
+; INT 28h fn 8: Step ét spor ind (5Ch).
+int28_fn_08_step_in:
 	mov byte ptr cs:[fdc_op_in_progress], 1
-	mov bp, sp			; 0A01D
+	mov bp, sp
 	mov ah, byte ptr [bp + 14h]
 	call fdc_select_drive_unit
 	mov al, 5Ch
@@ -948,22 +972,24 @@ int28_fn_08_step_in:			; 0A017
 	call fdc_wait
 	jmp near ptr fdc_track_rw_common_exit
 
-int28_fn_09_step_out:			; 0A033
+; INT 28h fn 9 (reserveret): tom stub.
+int28_fn_09_step_out:
 	ret
 
-int28_fn_10_write_track:		; 0A034
+; INT 28h fn 10: Skriv råt spor via DMA (formatér/Write Track 0F4h).
+int28_fn_10_write_track:
 	mov byte ptr cs:[fdc_op_in_progress], 1
-	mov bp, sp			; 0A03A
+	mov bp, sp
 	mov ax, word ptr [bp + 0Ch]
 	mov bx, word ptr [bp + 0Ah]
 	call fdc_calc_phys_address_pair
 	mov word ptr cs:[fdc_dma_command_word], 76A6h
-	xor al, al			; 0A04C
+	xor al, al
 	call fdc_wait_dma_channel_ready
-	xor al, al			; 0A051
+	xor al, al
 	call xios_dma_chan_ctrl
 	mov ah, 4
-	xor al, al			; 0A058
+	xor al, al
 	call xios_dma_mask_reg
 	mov ah, byte ptr [bp + 14h]
 	call fdc_select_drive_unit
@@ -972,7 +998,7 @@ int28_fn_10_write_track:		; 0A034
 	jae int28_fn_10_write_track__write_track_prep
 	jmp near ptr int28_fn_10_write_track__write_track_done
 
-int28_fn_10_write_track__write_track_prep:	; 0A071
+int28_fn_10_write_track__write_track_prep:
 	mov ax, word ptr [bp + 0Eh]
 	mov dx, PORT_FDC_DATA
 	mov si, offset fdc_dma_descriptor_block
@@ -984,40 +1010,41 @@ int28_fn_10_write_track__write_track_prep:	; 0A071
 	je int28_fn_10_write_track__write_track_status
 	mov byte ptr cs:[fdc_density_flag], 2
 
-int28_fn_10_write_track__write_track_status:	; 0A09B
+int28_fn_10_write_track__write_track_status:
 	mov si, offset fdc_dma_descriptor_block
-	xor al, al			; 0A09E
+	xor al, al
 	call fdc_send_dma_param_block
 	mov al, 0F4h
 	call xios_fdc_send_cmd_wait
 
-int28_fn_10_write_track__write_track_done:	; 0A0A8
-	xor al, al			; 0A0A8
+int28_fn_10_write_track__write_track_done:
+	xor al, al
 	call fdc_release_dma_channel
 	jmp near ptr fdc_track_rw_common_exit
 
-xios_fdc_send_cmd_wait:			; 0A0B0
+xios_fdc_send_cmd_wait:
 	mov dl, byte ptr [bp + 12h]
 	shl dl, 1
-	or al, dl			; 0A0B5
+	or al, dl
 	mov dx, PORT_FDC_CMD
 	out dx, al
 	call fdc_wait
 	ret
 
-int28_fn_11_read_track:			; 0A0BF
+; INT 28h fn 11: Læs råt spor via DMA (Read Track 0E4h).
+int28_fn_11_read_track:
 	mov byte ptr cs:[fdc_op_in_progress], 1
-	mov bp, sp			; 0A0C5
+	mov bp, sp
 	mov ax, word ptr [bp + 0Ch]
 	mov bx, word ptr [bp + 0Ah]
 	call fdc_calc_phys_address_pair
 	mov word ptr cs:[fdc_dma_command_word], 0AE66h
-	xor al, al			; 0A0D7
+	xor al, al
 	call fdc_wait_dma_channel_ready
-	xor al, al			; 0A0DC
+	xor al, al
 	call xios_dma_chan_ctrl
 	mov ah, 4
-	xor al, al			; 0A0E3
+	xor al, al
 	call xios_dma_mask_reg
 	mov ah, byte ptr [bp + 14h]
 	call fdc_select_drive_unit
@@ -1026,7 +1053,7 @@ int28_fn_11_read_track:			; 0A0BF
 	jae int28_fn_11_read_track__read_track_prep
 	jmp near ptr int28_fn_11_read_track__read_track_done
 
-int28_fn_11_read_track__read_track_prep:	; 0A0FC
+int28_fn_11_read_track__read_track_prep:
 	mov ax, word ptr [bp + 0Eh]
 	mov dx, PORT_FDC_DATA
 	mov si, offset fdc_dma_descriptor_block
@@ -1038,132 +1065,141 @@ int28_fn_11_read_track__read_track_prep:	; 0A0FC
 	je int28_fn_11_read_track__read_track_status
 	mov byte ptr cs:[fdc_density_flag], 2
 
-int28_fn_11_read_track__read_track_status:	; 0A126
+int28_fn_11_read_track__read_track_status:
 	mov si, offset fdc_dma_descriptor_block
-	xor al, al			; 0A129
+	xor al, al
 	call fdc_send_dma_param_block
 	mov al, 0E4h
 	call xios_fdc_send_cmd_wait
 
-int28_fn_11_read_track__read_track_done:	; 0A133
-	xor al, al			; 0A133
+int28_fn_11_read_track__read_track_done:
+	xor al, al
 	call fdc_release_dma_channel
 	jmp near ptr fdc_track_rw_common_exit
 	ret
 
-fdc_track_rw_common_exit:		; 0A13C
+; Fælles afslutning for INT 28h spor-operationer: genindlæs motor-timer og frigiv flag.
+fdc_track_rw_common_exit:
 	mov ah, byte ptr [bp + 14h]
 	call fdc_load_drive_timing_byte
 	mov al, byte ptr cs:[fdc_status_reg_0]
 	mov byte ptr cs:[fdc_op_in_progress], 0
 	ret
 
-int28_fn_13_disk_stats:			; 0A14D
+; INT 28h fn 13: Returner ES:AX -> diskstatistik-tællere (fdc_stats_read_ops).
+int28_fn_13_disk_stats:
 	mov es, word ptr cs:[xios_sysdat_segment_val]
 	mov ax, offset fdc_stats_read_ops
 	ret
 
-int28_fn_14_reserved:			; 0A156
+; INT 28h fn 14 (reserveret): tom stub.
+int28_fn_14_reserved:
 	ret
 
-fdc_dma_buf_seg         db 00h, 00h	; 0A157  ..
+fdc_dma_buf_seg         db 00h, 00h	; ..
 
-fdc_dma_buf_loop:			; 0A159
+; M-disk læsning: kopiér CX*64 ord fra RAM-disk segment til callers buffer.
+fdc_dma_buf_loop:
 	call fdc_calc_dma_buffer_offset
 	push es
 	les di, dword ptr [bp + 6]
-	xor si, si			; 0A160
+	xor si, si
 	push ds
 	mov ds, bx
 	rep movsw
 	pop ds
 	pop es
-	xor ax, ax			; 0A169
+	xor ax, ax
 	ret
 
-fdc_dma_buf_next:			; 0A16C
+; M-disk skrivning: kopiér CX*64 ord fra callers buffer til RAM-disk segment.
+fdc_dma_buf_next:
 	call fdc_calc_dma_buffer_offset
 	push es
 	mov es, bx
-	xor di, di			; 0A172
+	xor di, di
 	push ds
 	lds si, dword ptr [bp + 6]
 	rep movsw
 	pop ds
 	pop es
-	xor ax, ax			; 0A17C
+	xor ax, ax
 	ret
 
-fdc_calc_dma_buffer_offset:		; 0A17F
+; Beregn M-diskens fysiske segment BX og ord-antal CX ud fra spor/sektor.
+fdc_calc_dma_buffer_offset:
 	mov bx, word ptr [bp + 0Ch]
 	mov cl, 3
 	shl bx, cl
 	mov cx, word ptr [bp + 0Ah]
-	add bx, cx			; 0A189
+	add bx, cx
 	mov cl, 3
 	shl bx, cl
 	add bx, word ptr cs:[fdc_dma_buf_seg]
 	mov cx, 40h
 	mov al, byte ptr [bp + 0Fh]
-	xor ah, ah			; 0A19A
-	mul cx				; 0A19C
-	mov cx, ax			; 0A19E
+	xor ah, ah
+	mul cx
+	mov cx, ax
 	cld
 	ret
 
-fdc_mdisk_dma_seg       db 00h		; 0A1A2  .
+fdc_mdisk_dma_seg       db 00h		; .
 	inc ax
 
-fdc_dma_alt_buf_loop:			; 0A1A4
+; Winchester / alternativ RAM-buffer læsning (kopiér CX*64 ord).
+fdc_dma_alt_buf_loop:
 	call fdc_calc_dma_alt_buffer_offset
 	push es
 	les di, dword ptr [bp + 6]
-	xor si, si			; 0A1AB
+	xor si, si
 	push ds
 	mov ds, bx
 
-fdc_dma_alt_buf_loop__alt_buf_next:	; 0A1B0
+fdc_dma_alt_buf_loop__alt_buf_next:
 	mov ax, word ptr [si]
 	lodsw
 	stosw
 	loop fdc_dma_alt_buf_loop__alt_buf_next
 	pop ds
 	pop es
-	xor ax, ax			; 0A1B8
+	xor ax, ax
 	ret
 
-fdc_dma_alt_buf_done:			; 0A1BB
+; Winchester skrivning: ikke understøttet i denne sti (returnerer fejl AX=1).
+fdc_dma_alt_buf_done:
 	mov ax, 1
 	ret
 
-fdc_calc_dma_alt_buffer_offset:		; 0A1BF
+fdc_calc_dma_alt_buffer_offset:
 	mov bx, word ptr [bp + 0Ch]
 	mov cl, 3
 	shl bx, cl
 	mov cx, word ptr [bp + 0Ah]
-	add bx, cx			; 0A1C9
+	add bx, cx
 	mov cl, 3
 	shl bx, cl
 	add bx, word ptr cs:[fdc_mdisk_dma_seg]
 	mov cx, 40h
 	mov al, byte ptr [bp + 0Fh]
-	xor ah, ah			; 0A1DA
-	mul cx				; 0A1DC
-	mov cx, ax			; 0A1DE
+	xor ah, ah
+	mul cx
+	mov cx, ax
 	cld
 	ret
 
-fdc_setup_dma_transfer_size:		; 0A1E2
+; Udfyld 12-byte 80186 DMA-descriptorblok (kilde, destination, antal, kontrolord).
+fdc_setup_dma_transfer_size:
 	mov cl, byte ptr cs:[fdc_cur_sector_shift]
 	add cl, 7
 	shl ax, cl
 
-fdc_setup_dma_descriptor:		; 0A1EC
+fdc_setup_dma_descriptor:
 	mov word ptr [si + 8], ax
 	mov ax, word ptr cs:[fdc_dma_command_word]
 	mov word ptr [si + 0Ah], ax
 	mov bl, byte ptr cs:[fdc_dma_phys_addr_high]
-	xor bh, bh			; 0A1FB
+	xor bh, bh
 	cmp ax, 0AE66h
 	mov ax, word ptr cs:[fdc_dma_phys_addr_low]
 	je fdc_setup_dma_descriptor__descriptor_direct
@@ -1173,36 +1209,38 @@ fdc_setup_dma_descriptor:		; 0A1EC
 	mov word ptr [si + 6], ax
 	ret
 
-fdc_setup_dma_descriptor__descriptor_direct:	; 0A214
+fdc_setup_dma_descriptor__descriptor_direct:
 	mov word ptr [si], bx
 	mov word ptr [si + 2], ax
 	mov word ptr [si + 4], 0
 	mov word ptr [si + 6], dx
 	ret
 
-fdc_calc_phys_address_pair:		; 0A222
+; Omregn segment:offset AX:BX til 20-bit fysisk DMA-adresse i fdc_dma_phys_addr_*.
+fdc_calc_phys_address_pair:
 	mov cl, 4
 	rol ax, cl
-	mov ch, al			; 0A226
+	mov ch, al
 	and al, 0F0h
-	add ax, bx			; 0A22A
+	add ax, bx
 	adc ch, 0
 	and ch, 0Fh
 	mov word ptr cs:[fdc_dma_phys_addr_low], ax
 	mov byte ptr cs:[fdc_dma_phys_addr_high], ch
 	ret
 
-fdc_send_dma_param_block:		; 0A23C
+; Skriv 6-words DMA-parameterblok SI til 80186 DMA kanal 0 (AL=0) eller 1 (AL=1).
+fdc_send_dma_param_block:
 	cli
 	mov di, offset fdc_dma_ch0_ctrl_block
 	test al, 1
 	je fdc_send_dma_param_block__send_dma_ch1
 	mov di, offset fdc_dma_ch1_ctrl_block
 
-fdc_send_dma_param_block__send_dma_ch1:	; 0A247
+fdc_send_dma_param_block__send_dma_ch1:
 	mov cx, 6
 
-fdc_send_dma_param_block__dma_send_param_loop:	; 0A24A
+fdc_send_dma_param_block__dma_send_param_loop:
 	mov dx, word ptr [di]
 	mov ax, word ptr [si]
 	out dx, ax
@@ -1214,50 +1252,53 @@ fdc_send_dma_param_block__dma_send_param_loop:	; 0A24A
 	sti
 	ret
 
-fdc_wait_dma_channel_ready:		; 0A257
+; Anmod om RTM MX-lås på DMA kanal 0 eller 1 før overførsel.
+fdc_wait_dma_channel_ready:
 	mov dx, offset xios_mx_dma0_msg
-	or al, al			; 0A25A
+	or al, al
 	je fdc_wait_dma_channel_ready__dma_channel_wait_call
 	mov dx, offset xios_mx_dma1_msg
 
-fdc_wait_dma_channel_ready__dma_channel_wait_call:	; 0A261
-	pusha				; 0A261  60
+fdc_wait_dma_channel_ready__dma_channel_wait_call:
+	pusha
 	mov cl, RTM_SVC_MX_REQUEST
 	call rtm_process_svc_call
-	popa				; 0A267  61
+	popa
 	cli
 	mov ah, 1
-	mov cl, al			; 0A26B
+	mov cl, al
 	shl ah, cl
 	xor byte ptr cs:[fdc_dma_channel_mask], ah
 	sti
 	ret
 
-fdc_release_dma_channel:		; 0A276
+; Frigiv RTM MX-lås på DMA kanal 0 eller 1 efter overførsel.
+fdc_release_dma_channel:
 	cli
 	mov ah, 1
-	mov cl, al			; 0A279
+	mov cl, al
 	shl ah, cl
 	or byte ptr cs:[fdc_dma_channel_mask], ah
 	mov dx, offset xios_mx_dma0_msg
-	or al, al			; 0A285
+	or al, al
 	je fdc_release_dma_channel__dma_release_ch1
 	mov dx, offset xios_mx_dma1_msg
 
-fdc_release_dma_channel__dma_release_ch1:	; 0A28C
-	pusha				; 0A28C  60
+fdc_release_dma_channel__dma_release_ch1:
+	pusha
 	mov cl, RTM_SVC_MX_RELEASE
 	call rtm_process_svc_call
-	popa				; 0A292  61
+	popa
 	sti
 	ret
 
-xios_dma_chan_ctrl:			; 0A295
+; Styr DMA-kanalvalg og maskering via PPI Control / Port C.
+xios_dma_chan_ctrl:
 	or al, 0Ah
 	out PORT_PPI_CTRL, al
 	ret
 
-xios_dma_mask_reg:			; 0A29A
+xios_dma_mask_reg:
 	cli
 	mov ch, 0F3h
 	cmp al, 0
@@ -1266,26 +1307,27 @@ xios_dma_mask_reg:			; 0A29A
 	mov cl, 3
 	shl ah, cl
 
-xios_dma_mask_reg__mask_reg_wait:	; 0A2A7
+xios_dma_mask_reg__mask_reg_wait:
 	in al, PORT_PPI_PORTC
-	and al, ch			; 0A2A9
-	or al, ah			; 0A2AB
+	and al, ch
+	or al, ah
 	out PORT_PPI_PORTC, al
 	sti
 	ret
 
+; FDC/DMA afbrydelses-stubs: nulstiller FDC-kommando hvis aktiv og sender PCB EOI.
 fdc_int10_handler:
 	push dx
 	mov word ptr cs:[fdc_isr_saved_ax], ax
 	cmp byte ptr cs:[fdc_op_in_progress], 1
 	jne fdc_isr_chain_next
 
-fdc_isr:				; 0A2BE
+fdc_isr:
 	mov dx, PORT_FDC_CMD
 	mov al, 0D8h
 	out dx, al
 
-fdc_isr_chain_next:			; 0A2C4
+fdc_isr_chain_next:
 	pop dx
 	mov ax, word ptr cs:[fdc_isr_saved_ax]
 fdc_int11_handler:
@@ -1424,12 +1466,13 @@ fdc_dpb_m_param         dw 0000h	; dsm (overskrives af INIT efter RAM-test)
 	db 67 dup (0)			; CSV/ALV buffer-plads
 fdc_dirbcb_drive_a      db 15 dup (0)
 fdc_dtabcb_drive_a      db 15 dup (0)
+; NMI-handler: gemmer alle CPU-registre i IVT-området 0x0200 og resetter via diag-hook.
 xios_nmi_handler:
 	mov es, word ptr cs:[xios_auxin_es]
 	mov word ptr es:[8], offset xios_auxin_handler
 	mov word ptr cs:[xios_auxin_ds], ds
 	mov word ptr cs:[xios_auxin_bx], bx
-	xor bx, bx			; 0A787
+	xor bx, bx
 	mov ds, bx
 	mov bx, 200h
 	mov word ptr [bx], ax
@@ -1437,11 +1480,11 @@ xios_nmi_handler:
 	mov word ptr [bx + 4], cx
 	mov cx, 0Ah
 
-xios_nmi_handler__nmi_check_port:	; 0A799
+xios_nmi_handler__nmi_check_port:
 	push cx
 	mov cx, 0FFFFh
 
-xios_nmi_handler__nmi_exit:		; 0A79D
+xios_nmi_handler__nmi_exit:
 	loop xios_nmi_handler__nmi_exit
 	pop cx
 	loop xios_nmi_handler__nmi_check_port

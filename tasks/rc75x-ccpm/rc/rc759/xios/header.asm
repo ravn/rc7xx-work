@@ -116,6 +116,8 @@ ENDIF
 ; SYSDAT Reservation Prefix (3072 bytes / 0C00h)
 ; Ulinket template, som udfyldes af GENCCPM under systemgenerering.
 ; -----------------------------------------------------------------------------
+; SYSDAT-præfiks (0x0000–0x0BFF): XIOS deler segment med SYSDAT ved link-tid;
+; disse felter spejler de relevante DRI SYSDAT-offsets i fælles segment.
 xios_code_base:
 xios_prefix:
   db 38h dup (0)
@@ -155,8 +157,8 @@ sysdat_err_intercept_seg dw 0
 ;   SW1400_CCP_M86_3_1_PICCOLINE_XIOS_Release_3_0.pdf
 ; =============================================================================
 
-	jmp near ptr xios_init_entry	; 00000000 / 077A0
-	jmp near ptr xios_fn_dispatch_entry	; 077A3
+	jmp near ptr xios_init_entry
+	jmp near ptr xios_fn_dispatch_entry
 
 xios_sysdat_segment_val:
 IFDEF CCPM_SYS
@@ -199,13 +201,14 @@ ELSE
 	dw XT_ALLOC_PARAS		; xt_alloc (unlinked bufferplads: 500 paras i XIOS1, 1280 paras i XIOS4)
 ENDIF
 
+; Fælles indgang for alle DRI XIOS-funktioner (AL = funktionsnr., retf til caller).
 xios_fn_dispatch_entry:
 	cld
-	cbw				; 077DB
+	cbw
 	shl al, 1
 	xchg bx, ax
 	call word ptr cs:[bx + xios_function_table]
-	mov bx, ax			; 077E4
+	mov bx, ax
 	retf
 
 ; =============================================================================
@@ -261,8 +264,8 @@ int28h_dispatcher:
 	mov ds, word ptr cs:[xios_sysdat_segment_val]
 	mov bx, word ptr cs:[sysdat_rlr]
 	mov es, word ptr [bx + PD_UDA]
-	xor bx, bx			; 0783F
-	mov bl, al			; 07841
+	xor bx, bx
+	mov bl, al
 	shl bx, 1
 	call word ptr cs:[bx + 0CACh]
 	pop ds
@@ -329,17 +332,20 @@ int28h_jump_table       dw int28_fn_00_graphics_mode	; Func  0: Changes console 
 	dw int28_fn_52_def_font		; Func 52: Define font in font RAM (Manual p. 211)
 	dw int28_fn_53_version		; Func 53: Get XIOS version (Manual p. 212)
 
-int28_stub_ret:				; 078B8
+; Fælles tom stub for ubenyttede/reserverede INT 28h-funktioner.
+int28_stub_ret:
 	ret
 
-int28_fn_53_version:			; 078B9
+; INT 28h fn 53: Returner XIOS-version (AX=8523h -> CCP/M-86 v2.3, BX=0206h).
+int28_fn_53_version:
 	mov ax, 8523h			; CCPM-86 version: 0x85xx = Concurrent flag, 0x23 = v2.3 i BCD (år 1985)
 	mov bx, 206h			; BX: supplerende version/revision-information
 	ret
 
 ; RTM supervisor call-numre (CL-parameter til rtm_process_svc_call):
 
-rtm_set_flag:				; 078C0
+; Sæt RTM-hændelsesflag DX (gentager hvis flaget allerede er sat, CL=2Ah).
+rtm_set_flag:
 	push dx
 	mov cl, RTM_SVC_SET_FLAG	; sæt RTM hændelse-flag DX
 	call xios_rtm_svc_call
@@ -348,18 +354,21 @@ rtm_set_flag:				; 078C0
 	je rtm_set_flag__ret
 	cmp cl, 2Ah
 	je rtm_set_flag
-rtm_set_flag__ret:			; 078D0
+rtm_set_flag__ret:
 	ret
 
-rtm_timer_wait:				; 078D1
+; Vent DX timer-ticks via RTM; falder igennem til rtm_process_svc_call.
+rtm_timer_wait:
 	mov cl, RTM_SVC_TIMER_WAIT	; vent DX timer-ticks
 
-rtm_process_svc_call:			; 078D3
+; Hent aktuel proces' UDA-segment i ES og kald RTM-service CL i SYSDAT.
+rtm_process_svc_call:
 	mov bx, word ptr cs:[sysdat_rlr]
 	mov es, word ptr cs:[bx + PD_UDA]
 
-xios_rtm_svc_call:			; 078DC
-	xor ch, ch			; 078DC
+; Kald RTM-service CL med DS=SYSDAT-segment.
+xios_rtm_svc_call:
+	xor ch, ch
 	mov ds, word ptr cs:[xios_sysdat_segment_val]
 	call dword ptr cs:[xios_sysdat_entry_val]
 	ret
@@ -373,10 +382,7 @@ xios_rtm_svc_call:			; 078DC
 ; Piccoline Programmer's Guide v2, §2.2
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=22
 ; =============================================================================
-
-
-
-ccb_table:				; 078E9 — xt_ccb
+ccb_table:				; — xt_ccb
 ccb_0:	DRI_CCB 0, 0FFFFh, 0000h,       0010h, ccb_1	; Konsol 0: forgrund, aktiv
 ccb_1:	DRI_CCB 1, 0FFFFh, CSM_BACKGROUND, 0010h, ccb_2	; Konsol 1: baggrund
 ccb_2:	DRI_CCB 2, 0FFFFh, CSM_BACKGROUND, 0010h, ccb_3	; Konsol 2: baggrund
@@ -387,7 +393,7 @@ ccb_6:	DRI_CCB 0, 0000h, 0000h,       0000h, ccb_7	; Ubrugt
 ccb_7:	DRI_CCB 0, 0000h, 0000h,       0000h, ccb_8	; Ubrugt
 ccb_8:	DRI_CCB 0, 0000h, 0000h,       0000h, 0	; Slut på CCB-kæde
 
-lcb_table:				; 07A75 — xt_lcb
+lcb_table:				; — xt_lcb
 lcb_0:	DRI_LCB				; List device 0
 lcb_1:	DRI_LCB				; List device 1
 lcb_2:	DRI_LCB				; List device 2

@@ -92,15 +92,15 @@ XIOS SEGMENT BYTE PUBLIC 'CODE'
 ; INT 28H Function 30 — Optical mouse driver interface (Manual p. 205)
 ; CL=1: Initialisér mus; CL=2: Deinitialiser; CL=3: Status
 ;   CL=3 retur: AL=0 intet / AL=1 knap (AH=tegn) / AL=2 bevæget (BX=Δx, CX=Δy)
-int28_fn_30_mouse:			; 094A0
+int28_fn_30_mouse:
 	cmp cl, 4
 	jb int28_fn_30_mouse__mouse_service_loop
-	xor al, al			; 094A5
+	xor al, al
 	ret
 
-int28_fn_30_mouse__mouse_service_loop:	; 094A8
-	mov bl, cl			; 094A8
-	xor bh, bh			; 094AA
+int28_fn_30_mouse__mouse_service_loop:
+	mov bl, cl
+	xor bh, bh
 	shl bx, 1
 	jmp word ptr cs:[bx + mouse_jump_table]
 
@@ -115,29 +115,34 @@ mouse_delta_y           dw 0000h	; Delta Y siden sidst (rå bevægelses-tæller)
 mouse_state             dw 0000h	; Museknap-status (bit 0=venstre, bit 1=højre)
 mouse_step_x            dw 0000h	; Musetrinstørrelse X (skalering)
 mouse_step_y            dw 0000h	; Musetrinstørrelse Y (skalering)
+; Mus underfunktion 0 (reset): returner AL=0FFh.
 mouse_fn_reset:
 	mov al, 0FFh
 	ret
 
+; Mus underfunktion (no-op).
 mouse_fn_nop:
 	ret
 
+; Mus underfunktion (init): nulstil 5-byte pakketæller og læs/nulstil delta.
 mouse_fn_init:
 	mov byte ptr cs:[mouse_counter], 5
+; Læs og nulstil akkumuleret musestatus/delta atomisk (AX=knapper, BX=dX, CX=dY).
 mouse_fn_read:
 	pushf
 	cli
-	xor ax, ax			; 094D4
-	xor bx, bx			; 094D6
-	xor cx, cx			; 094D8
+	xor ax, ax
+	xor bx, bx
+	xor cx, cx
 	xchg word ptr cs:[mouse_pos_x], ax
 	xchg word ptr cs:[mouse_delta_x], bx
 	xchg word ptr cs:[mouse_delta_y], cx
 	popf
 	ret
 
-mouse_process_packet_byte:		; 094EB
-	mov ah, al			; 094EB
+; Dekod én modtaget seriel musepakke-byte i AL (5-byte Microsoft/Mouse Systems-protokol).
+mouse_process_packet_byte:
+	mov ah, al
 	cmp byte ptr cs:[mouse_counter], 5
 	jne mouse_process_packet_byte__mouse_delta_loop
 	and ah, 0F8h
@@ -149,7 +154,7 @@ mouse_process_packet_byte:		; 094EB
 	mov word ptr cs:[mouse_state], 2
 	jmp short mouse_process_packet_byte__store_mouse_state
 
-mouse_process_packet_byte__check_mouse_active:	; 0950C
+mouse_process_packet_byte__check_mouse_active:
 	cmp word ptr cs:[mouse_state], 1
 	je mouse_process_packet_byte__ignore_mouse_packet
 	mov ah, 20h
@@ -160,22 +165,22 @@ mouse_process_packet_byte__check_mouse_active:	; 0950C
 	jne mouse_process_packet_byte__set_mouse_motion
 	inc ah
 
-mouse_process_packet_byte__set_mouse_motion:	; 09522
+mouse_process_packet_byte__set_mouse_motion:
 	mov al, 1
 	mov word ptr cs:[mouse_state], ax
 
-mouse_process_packet_byte__store_mouse_state:	; 09528
+mouse_process_packet_byte__store_mouse_state:
 	dec byte ptr cs:[mouse_counter]
 
-mouse_process_packet_byte__ignore_mouse_packet:	; 0952D
+mouse_process_packet_byte__ignore_mouse_packet:
 	ret
 
-mouse_process_packet_byte__mouse_delta_loop:	; 0952E
-	mov ah, al			; 0952E
+mouse_process_packet_byte__mouse_delta_loop:
+	mov ah, al
 	and ah, 0F8h
 	cmp ah, 80h
 	je mouse_process_packet_byte__mouse_ret
-	cbw				; 09538
+	cbw
 	mov bl, byte ptr cs:[mouse_counter]
 	dec bl
 	je mouse_process_packet_byte__mouse_motion_event
@@ -186,15 +191,15 @@ mouse_process_packet_byte__mouse_delta_loop:	; 0952E
 	mov word ptr cs:[mouse_step_x], ax
 	jmp short mouse_process_packet_byte__store_mouse_state
 
-mouse_process_packet_byte__mouse_delta_y_calc:	; 09550
+mouse_process_packet_byte__mouse_delta_y_calc:
 	mov word ptr cs:[mouse_step_y], ax
 	jmp short mouse_process_packet_byte__store_mouse_state
 
-mouse_process_packet_byte__mouse_delta_y_accum:	; 09556
+mouse_process_packet_byte__mouse_delta_y_accum:
 	add word ptr cs:[mouse_step_x], ax
 	jmp short mouse_process_packet_byte__store_mouse_state
 
-mouse_process_packet_byte__mouse_motion_event:	; 0955D
+mouse_process_packet_byte__mouse_motion_event:
 	add ax, word ptr cs:[mouse_step_y]
 	add word ptr cs:[mouse_delta_y], ax
 	mov ax, word ptr cs:[mouse_step_x]
@@ -204,7 +209,7 @@ mouse_process_packet_byte__mouse_motion_event:	; 0955D
 	mov byte ptr cs:[mouse_counter], 5
 	ret
 
-mouse_process_packet_byte__mouse_ret:	; 0957F
+mouse_process_packet_byte__mouse_ret:
 	mov byte ptr cs:[mouse_counter], 5
 	jmp near ptr mouse_process_packet_byte
 
@@ -213,7 +218,7 @@ mouse_process_packet_byte__mouse_ret:	; 0957F
 ; Reference: Piccoline Programmer's Guide v2, §4.3 Skærmtrimning (p. 50-54)
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=60
 ; -----------------------------------------------------------------------------
-crt_check_screen_blank_tick:		; 09588
+crt_check_screen_blank_tick:
 	mov bx, word ptr cs:[xios4_cur_window_ptr]
 	cmp byte ptr [bx + CCB_BLANK_TIMEOUT], 0
 	je crt_check_screen_blank_tick__ret
@@ -230,10 +235,11 @@ crt_check_screen_blank_tick:		; 09588
 	xor byte ptr cs:[crt_line_buf_toggle], 80h
 	mov word ptr cs:[crt_cursor_col_cache], 0FFFFh
 	mov word ptr [bx + CCB_ESC_HANDLER], offset crt_esc_dispatch_reset
-crt_check_screen_blank_tick__ret:	; 095CA
+crt_check_screen_blank_tick__ret:
 	ret
 
-crt_unblank_screen:			; 095CB
+; Genopret skærm efter skærmblanking og nulstil inaktivitetsnedtæller.
+crt_unblank_screen:
 	push bx
 	mov bx, word ptr cs:[xios4_cur_window_ptr]
 	cmp byte ptr [bx + CCB_BLANK_TIMEOUT], 0
@@ -241,7 +247,7 @@ crt_unblank_screen:			; 095CB
 	pop bx
 	ret
 
-crt_unblank_screen__reset_countdown:	; 095DA
+crt_unblank_screen__reset_countdown:
 	mov bx, word ptr cs:[crt_blank_timeout_sec]
 	mov word ptr cs:[crt_blank_countdown], bx
 	push dx
@@ -257,15 +263,16 @@ crt_blank_timeout_sec   dw 0384h	; Standard: 15 minutter (900 sekunder / 0x0384)
 crt_blank_countdown     dw 0384h	; Løbende nedtæller i sekunder
 crt_is_blanked_flag     db 00h		; 0xFF hvis skærmen er blanked/slukket
 
-xios_crt_trigger_ca:			; 09601
+; Send 82730 Channel Attention (CA) med status=1 og afvent fuldført kommando.
+xios_crt_trigger_ca:
 	mov al, 1
 	mov word ptr cs:[crt_82730_cb_status], ax
 
-crt_post_cmd_wait:			; 09607
+crt_post_cmd_wait:
 	mov dx, PORT_CRT_CA
 	out dx, al
 
-crt_post_cmd_wait__cmd_ready:		; 0960B
+crt_post_cmd_wait__cmd_ready:
 	cmp byte ptr cs:[crt_82730_cb_status], al
 	je crt_post_cmd_wait__cmd_ready
 	mov word ptr cs:[crt_82730_cb_status], 900h
@@ -273,30 +280,33 @@ crt_post_cmd_wait__cmd_ready:		; 0960B
 	mov dx, word ptr cs:[xios_sysdat_segment_ptr]
 	jmp short crt_dma_store_phys_desc
 
-crt_dma_make_phys_desc:			; 09621
+; Omregn CS:AX til 20-bit fysisk DMA-adresse og gem 32-bit descriptor ved ES:DI.
+crt_dma_make_phys_desc:
 	mov dx, cs
 
-crt_dma_store_phys_desc:		; 09623
+crt_dma_store_phys_desc:
 	cld
 	call crt_calc_20bit_phys_addr
 	mov dx, cs
 	mov es, dx
 	stosw
-	mov ax, cx			; 0962C
+	mov ax, cx
 	stosw
 	ret
 
-crt_calc_20bit_phys_addr:		; 09630
+; Beregn 20-bit fysisk adresse af DX:AX -> CX (high nibble) + AX (low 16 bit).
+crt_calc_20bit_phys_addr:
 	mov cl, 4
 	rol dx, cl
-	mov cx, dx			; 09634
-	and cx, word ptr 0Fh		; 09636  81 E1 0F 00
+	mov cx, dx
+	and cx, word ptr 0Fh
 	and dl, 0F0h
-	add ax, dx			; 0963D
+	add ax, dx
 	adc cx, 0
 	ret
 
-palette_init_default_colors:		; 09643
+; Initialiser standardfarve-/monokrompalet i CCB BX.
+palette_init_default_colors:
 	cmp byte ptr cs:[xios_is_color_display], 0FFh
 	je palette_init_default_colors__mono_palette_done
 	push es
@@ -310,7 +320,7 @@ palette_init_default_colors:		; 09643
 	pop es
 	ret
 
-palette_init_default_colors__mono_palette_done:	; 09660
+palette_init_default_colors__mono_palette_done:
 	mov al, byte ptr cs:[xios_default_fg_color]
 	mov ah, byte ptr cs:[xios_default_bg_color]
 	mov word ptr [bx + CCB_PALETTE], ax
@@ -324,7 +334,8 @@ mouse_cursor_char_table:		; 32 bytes IRGB-palet-opslagstabel til mus-cursor over
 	; Anden 16 bytes: overlay-palet for baggrundsblanding ved cursor-display
 	db 0Ch, 0C0h, 00h, 0Ch, 0Ch, 0Ch, 0CCh, 0Ch, 0C0h, 0C0h, 0CCh, 0Ch, 0C0h, 0C0h, 0C0h, 0CCh
 
-palette_translate_mono_color:		; 09694
+; Oversæt farvepalet-byte i AL til monokrom gråtoneværdi hvis monokrom fuldskærm.
+palette_translate_mono_color:
 	cmp byte ptr cs:[xios_is_color_display], 0FFh
 	je palette_translate_mono_color__ret
 	test byte ptr [bx + CCB_FLAGS], CCB_FLG_WINDOW
@@ -342,15 +353,16 @@ palette_translate_mono_color:		; 09694
 	pop cx
 	pop di
 	pop es
-palette_translate_mono_color__ret:	; 096B7
+palette_translate_mono_color__ret:
 	ret
 
-palette_load_hardware_regs:		; 096B8
+; Skriv CCB BX's 16 paletregistre til hardware-paletten (PORT_PALETTE_BASE).
+palette_load_hardware_regs:
 	lea si, [bx + CCB_PALETTE]
 	mov dx, PORT_PALETTE_BASE
 	mov cx, 10h
 
-palette_load_hardware_regs__load_next_reg:	; 096C2
+palette_load_hardware_regs__load_next_reg:
 	lodsb
 	call palette_translate_mono_color
 	out dx, al
@@ -362,7 +374,8 @@ palette_load_hardware_regs__load_next_reg:	; 096C2
 	loop palette_load_hardware_regs__load_next_reg
 	ret
 
-crt_load_cursor_hardware_regs:		; 096CF
+; Overfør scanlinje- og tekstmodus-parametre fra aktiv CCB BX til 82730 og trigger CA.
+crt_load_cursor_hardware_regs:
 	test byte ptr [bx + CCB_FLAGS], CCB_FLG_INACTIVE
 	jne crt_load_cursor_hardware_regs__ret
 	mov al, byte ptr [bx + CCB_SCAN_CTRL]
@@ -373,7 +386,7 @@ crt_load_cursor_hardware_regs:		; 096CF
 	mov word ptr cs:[crt_82730_text_mode_params], cx
 	mov ah, 4
 	call xios_crt_trigger_ca
-crt_load_cursor_hardware_regs__ret:	; 096F0
+crt_load_cursor_hardware_regs__ret:
 	ret
 
 ; =============================================================================

@@ -52,72 +52,73 @@ XIOS SEGMENT BYTE PUBLIC 'CODE'
 ; Entry:  AL=26, CX=max bytes to read, DX=input buffer offset, [SP+0]=buffer segment
 ; Return: AL=0 ok / 1 CRC err / 2 no data / 3 no leader / 4 wrong rec# / 5 EOF
 ;         CX=bytes read, DX=next byte offset; AH, BX undefined; stack unchanged
-int28_fn_26_cas_read_hdr:		; 0C6B6 (Båndoptager læs filhoved)
+int28_fn_26_cas_read_hdr:		; Båndoptager læs filhoved
 	call stack_swap_context
-	mov bx, dx			; 0C6B9
-	mov word ptr cs:[xios_cas_block_num], 0	; 0C6BB  mov word [cs:0x5b13], 0
+	mov bx, dx
+	mov word ptr cs:[xios_cas_block_num], 0
 	mov byte ptr cs:[xios_cas_state], 1
 	mov word ptr cs:[xios_cas_byte_count], cx
 	call cas_stop_motor_and_timer
-	xchg bx, dx			; 0C6D0  87 DA
-	xchg bx, cx			; 0C6D2  87 D9
+	xchg bx, dx
+	xchg bx, cx
 	ret
 
 ; INT 28H Function 27 — Write file header on cassette tape (Manual p. 202)
 ; Entry:  AL=27, CX=bytes to write, DX=output buffer offset, [SP+0]=buffer segment
 ; Return: AX,CX=0, BX undefined, DX=next byte offset; stack unchanged
-int28_fn_27_cas_write_hdr:		; 0C6D5 (Båndoptager skriv filhoved)
+int28_fn_27_cas_write_hdr:		; Båndoptager skriv filhoved
 	call stack_swap_context
-	mov bx, dx			; 0C6D8
-	mov word ptr cs:[xios_cas_block_num], 0	; 0C6DA  mov word [cs:0x5b13], 0
+	mov bx, dx
+	mov word ptr cs:[xios_cas_block_num], 0
 	mov word ptr cs:[xios_cas_byte_count], cx
 	mov byte ptr cs:[xios_cas_state], 1
 	call cas_write_leader_and_header
-	mov dx, bx			; 0C6EF
+	mov dx, bx
 	ret
 
 ; INT 28H Function 28 — Read next data record from cassette tape (Manual p. 203)
 ; Entry:  AL=28, CX=max bytes to read, DX=input buffer offset, [SP+0]=buffer segment
 ; Return: AL=0 ok / 1 CRC err / 2 no data / 3 no leader / 4 wrong rec# / 5 EOF
 ;         CX=bytes read, DX=next byte offset; AH, BX undefined; stack unchanged
-int28_fn_28_cas_read_data:		; 0C6F2 (Båndoptager læs datablok)
+int28_fn_28_cas_read_data:		; Båndoptager læs datablok
 	call stack_swap_context
-	mov bx, dx			; 0C6F5
+	mov bx, dx
 	mov byte ptr cs:[xios_cas_state], 2
 	inc word ptr cs:[xios_cas_block_num]
 	mov word ptr cs:[xios_cas_byte_count], cx
 	call cas_stop_motor_and_timer
-	xchg bx, dx			; 0C70A  87 DA
-	xchg bx, cx			; 0C70C  87 D9
+	xchg bx, dx
+	xchg bx, cx
 	ret
 
 ; INT 28H Function 29 — Write next data record on cassette tape (Manual p. 204)
 ; Entry:  AL=29, CX=bytes to write, DX=output buffer offset, [SP+0]=buffer segment
 ; Return: AX,CX=0, BX undefined, DX=next byte offset; stack unchanged
-int28_fn_29_cas_write_data:		; 0C70F (Båndoptager skriv datablok)
+int28_fn_29_cas_write_data:		; Båndoptager skriv datablok
 	call stack_swap_context
-	mov bx, dx			; 0C712
+	mov bx, dx
 	mov byte ptr cs:[xios_cas_state], 2
 	mov word ptr cs:[xios_cas_byte_count], cx
 	inc word ptr cs:[xios_cas_block_num]
 	call cas_write_leader_and_header
-	mov dx, bx			; 0C727
+	mov dx, bx
 	ret
 
 ; INT 28H Function 40 — Write end of file record on cassette tape (Manual p. 208)
 ; Entry:  AL=40
 ; Return: AX=0
-int28_fn_40_cas_write_eof:		; 0C72A (Båndoptager skriv EOF-blok)
+int28_fn_40_cas_write_eof:		; Båndoptager skriv EOF-blok
 	call stack_swap_context
-	mov bx, dx			; 0C72D
+	mov bx, dx
 	mov byte ptr cs:[xios_cas_state], 3
-	mov word ptr cs:[xios_cas_byte_count], 0	; 0C735  mov word [cs:0x5b11], 0
+	mov word ptr cs:[xios_cas_byte_count], 0
 	inc word ptr cs:[xios_cas_block_num]
 	call cas_write_leader_and_header
-	mov dx, bx			; 0C744
+	mov dx, bx
 	ret
 
-cas_stop_motor_and_timer:		; 0C747
+; Stop kassettebåndmotor, synkroniser RTC til SYSDAT og re-enable interrupts.
+cas_stop_motor_and_timer:
 	cli
 	push bx
 	push cx
@@ -135,35 +136,35 @@ cas_stop_motor_and_timer:		; 0C747
 	mov ax, 1
 	out PORT_PPI_CTRL, ax
 
-cas_stop_motor_and_timer__cas_stop_poll:	; 0C768
+cas_stop_motor_and_timer__cas_stop_poll:
 	in al, PORT_PPI_PORTA
 	and al, 1
 	mov byte ptr cs:[xios_cas_last_bit], al
 	mov dx, 3F7Ah
 
-cas_stop_motor_and_timer__cas_stop_turn_off:	; 0C773
+cas_stop_motor_and_timer__cas_stop_turn_off:
 	dec dx
 	jne cas_stop_motor_and_timer__cas_stop_check_motor
 	jmp near ptr cas_stop_motor_and_timer__cas_read_record_type_check
 
-cas_stop_motor_and_timer__cas_stop_check_motor:	; 0C779
+cas_stop_motor_and_timer__cas_stop_check_motor:
 	call cas_read_bit_period
 	jcxz cas_stop_motor_and_timer__cas_stop_turn_off
 	mov cx, 512h
 	mov dx, 465h
 
-cas_stop_motor_and_timer__cas_stop_done:	; 0C784
+cas_stop_motor_and_timer__cas_stop_done:
 	push cx
 	call cas_read_bit_period
-	or cx, cx			; 0C788
+	or cx, cx
 	pop cx
 	je cas_stop_motor_and_timer__cas_stop_poll
-	cmp dx, bx			; 0C78D
+	cmp dx, bx
 	jcxz cas_stop_motor_and_timer__cas_read_header_loop
 	jae cas_stop_motor_and_timer__cas_stop_poll
 	loop cas_stop_motor_and_timer__cas_stop_done
 
-cas_stop_motor_and_timer__cas_read_header_loop:	; 0C795
+cas_stop_motor_and_timer__cas_read_header_loop:
 	jb cas_stop_motor_and_timer__cas_stop_done
 	call cas_read_bit_period
 	call cas_read_byte
@@ -175,7 +176,7 @@ cas_stop_motor_and_timer__cas_read_header_loop:	; 0C795
 	pop cx
 	pop bx
 	call cas_read_byte
-	mov ah, al			; 0C7AE
+	mov ah, al
 	call cas_read_byte
 	cmp ax, word ptr cs:[xios_cas_block_num]
 	mov al, 4
@@ -183,21 +184,21 @@ cas_stop_motor_and_timer__cas_read_header_loop:	; 0C795
 	jne cas_stop_motor_and_timer__cas_read_hdr_done
 	pop ax
 	call cas_read_byte
-	mov ah, al			; 0C7C1
+	mov ah, al
 	call cas_read_byte
-	cmp ax, cx			; 0C7C6
+	cmp ax, cx
 	jae cas_stop_motor_and_timer__cas_read_record_block
-	mov cx, ax			; 0C7CA
+	mov cx, ax
 
-cas_stop_motor_and_timer__cas_read_record_block:	; 0C7CC
+cas_stop_motor_and_timer__cas_read_record_block:
 	push cx
 
-cas_stop_motor_and_timer__cas_read_record_retry:	; 0C7CD
+cas_stop_motor_and_timer__cas_read_record_retry:
 	mov ax, 0
-	mov word ptr cs:[xios_cas_timeout_counter], 0FFFFh	; 0C7D0  mov word [cs:0x5b0a], 0xffff
+	mov word ptr cs:[xios_cas_timeout_counter], 0FFFFh
 	mov dx, PORT_NVRAM_BASE
 
-cas_stop_motor_and_timer__cas_read_record_loop:	; 0C7DA
+cas_stop_motor_and_timer__cas_read_record_loop:
 	call cas_read_byte
 	jb cas_stop_motor_and_timer__cas_read_error_eof
 	jcxz cas_stop_motor_and_timer__cas_read_record_next
@@ -205,56 +206,56 @@ cas_stop_motor_and_timer__cas_read_record_loop:	; 0C7DA
 	inc bx
 	dec cx
 
-cas_stop_motor_and_timer__cas_read_record_next:	; 0C7E5
+cas_stop_motor_and_timer__cas_read_record_next:
 	dec dx
 	jg cas_stop_motor_and_timer__cas_read_record_loop
 	call cas_read_byte
-	mov ah, al			; 0C7EB
+	mov ah, al
 	call cas_read_byte
 	not ax
-	cmp word ptr cs:[xios_cas_timeout_counter], 1D0Fh	; 0C7F2  cmp word [cs:0x5b0a], 0x1d0f
+	cmp word ptr cs:[xios_cas_timeout_counter], 1D0Fh
 	mov al, 0
 	jne cas_stop_motor_and_timer__cas_read_crc_error
 	jcxz cas_stop_motor_and_timer__cas_read_success_ret
 	jmp near ptr cas_stop_motor_and_timer__cas_read_record_retry
 
-cas_stop_motor_and_timer__cas_read_error_eof:	; 0C802
+cas_stop_motor_and_timer__cas_read_error_eof:
 	mov al, 1
 
-cas_stop_motor_and_timer__cas_read_crc_error:	; 0C804
+cas_stop_motor_and_timer__cas_read_crc_error:
 	inc al
 
-cas_stop_motor_and_timer__cas_read_success_ret:	; 0C806
+cas_stop_motor_and_timer__cas_read_success_ret:
 	pop dx
-	sub dx, cx			; 0C807
+	sub dx, cx
 	push ax
 	test al, 3
 	jne cas_stop_motor_and_timer__cas_read_hdr_done
 	call cas_read_byte
 	jmp near ptr cas_stop_motor_and_timer__cas_read_hdr_done
 
-cas_stop_motor_and_timer__cas_read_data_record:	; 0C814
+cas_stop_motor_and_timer__cas_read_data_record:
 	dec si
 	je cas_stop_motor_and_timer__cas_read_record_type_check
 	jmp near ptr cas_stop_motor_and_timer__cas_stop_poll
 
-cas_stop_motor_and_timer__cas_read_record_type_check:	; 0C81A
+cas_stop_motor_and_timer__cas_read_record_type_check:
 	mov al, 3
 	jmp near ptr cas_stop_motor_and_timer__cas_read_hdr_crc_ok
 
-cas_stop_motor_and_timer__cas_read_valid_header:	; 0C81F
+cas_stop_motor_and_timer__cas_read_valid_header:
 	cmp byte ptr cs:[xios_cas_state], 1
 	je cas_stop_motor_and_timer__cas_read_data_record
 	mov al, 5
 
-cas_stop_motor_and_timer__cas_read_hdr_crc_ok:	; 0C829
+cas_stop_motor_and_timer__cas_read_hdr_crc_ok:
 	pop si
 	pop cx
 	pop bx
-	sub dx, dx			; 0C82C
+	sub dx, dx
 	push ax
 
-cas_stop_motor_and_timer__cas_read_hdr_done:	; 0C82F
+cas_stop_motor_and_timer__cas_read_hdr_done:
 	mov ax, 3
 	out PORT_PPI_CTRL, ax
 	pop ax
@@ -264,13 +265,14 @@ cas_stop_motor_and_timer__cas_read_hdr_done:	; 0C82F
 	sti
 	ret
 
-cas_read_byte:				; 0C83E
+; Læs 1 byte (8 bit) fra kassettebånd via kant-perioder og opdatér CRC (CF=1 ved fejl).
+cas_read_byte:
 	push bx
 	push cx
 	push ax
 	mov cl, 8
 
-cas_read_byte__cas_read_bits_loop:	; 0C843
+cas_read_byte__cas_read_bits_loop:
 	push cx
 	call cas_read_bit_period
 	jcxz cas_read_byte__cas_read_bit_done
@@ -278,7 +280,7 @@ cas_read_byte__cas_read_bits_loop:	; 0C843
 	call cas_read_bit_period
 	pop ax
 	jcxz cas_read_byte__cas_read_bit_done
-	add bx, ax			; 0C850
+	add bx, ax
 	cmp bx, 8CAh
 	cmc
 	lahf
@@ -289,41 +291,43 @@ cas_read_byte__cas_read_bits_loop:	; 0C843
 	dec cl
 	jne cas_read_byte__cas_read_bits_loop
 	pop ax
-	mov al, ch			; 0C864
+	mov al, ch
 	clc
 
-cas_read_byte__cas_read_bit_one:	; 0C867
+cas_read_byte__cas_read_bit_one:
 	pop cx
 	pop bx
 	ret
 
-cas_read_byte__cas_read_bit_done:	; 0C86A
+cas_read_byte__cas_read_bit_done:
 	pop cx
 	pop ax
 	stc
 	jmp near ptr cas_read_byte__cas_read_bit_one
 
-cas_read_bit_period:			; 0C870
+; Mål tid mellem to flanker på kassette-indgang (PPI Port A bit 0) via Timer 0 -> BX.
+cas_read_bit_period:
 	mov cx, 190h
 	mov ah, byte ptr cs:[xios_cas_last_bit]
 
-cas_read_bit_period__wait_edge:		; 0C878
+cas_read_bit_period__wait_edge:
 	in al, PORT_PPI_PORTA
 	and al, 1
-	cmp al, ah			; 0C87C
+	cmp al, ah
 	loope cas_read_bit_period__wait_edge
 	mov byte ptr cs:[xios_cas_last_bit], al
 	push dx
 	mov dx, PORT_PCB_T0_CNT
 	in ax, dx
 	pop dx
-	mov bx, ax			; 0C88A
+	mov bx, ax
 	mov ax, word ptr cs:[xios_cas_buf_ptr]
 	mov word ptr cs:[xios_cas_buf_ptr], bx
-	sub bx, ax			; 0C895
+	sub bx, ax
 	ret
 
-cas_write_leader_and_header:		; 0C898
+; Skriv synk-leader, blokhoved, datablokke og CRC til kassettebånd via Timer 0.
+cas_write_leader_and_header:
 	cli
 	push bx
 	push cx
@@ -340,7 +344,7 @@ cas_write_leader_and_header:		; 0C898
 	out PORT_PPI_CTRL, ax
 	mov cx, 7E8h
 
-cas_write_leader_and_header__cas_write_leader_pulses:	; 0C8B8
+cas_write_leader_and_header__cas_write_leader_pulses:
 	stc
 	call cas_write_bit
 	loop cas_write_leader_and_header__cas_write_leader_pulses
@@ -354,73 +358,74 @@ cas_write_leader_and_header__cas_write_leader_pulses:	; 0C8B8
 	je cas_write_leader_and_header__cas_write_error_exit
 	mov ax, word ptr cs:[xios_cas_block_num]
 	push ax
-	xchg ah, al			; 0C8D4  86 E0
+	xchg ah, al
 	call cas_write_byte
 	pop ax
 	call cas_write_byte
 	mov ax, word ptr cs:[xios_cas_byte_count]
 	push ax
-	xchg ah, al			; 0C8E2  86 E0
+	xchg ah, al
 	call cas_write_byte
 	pop ax
 	call cas_write_byte
 	pop cx
 	pop bx
 
-cas_write_leader_and_header__cas_write_block_loop:	; 0C8ED
-	mov word ptr cs:[xios_cas_timeout_counter], 0FFFFh	; 0C8ED  mov word [cs:0x5b0a], 0xffff
+cas_write_leader_and_header__cas_write_block_loop:
+	mov word ptr cs:[xios_cas_timeout_counter], 0FFFFh
 	mov dx, PORT_NVRAM_BASE
 
-cas_write_leader_and_header__cas_write_byte_loop:	; 0C8F7
+cas_write_leader_and_header__cas_write_byte_loop:
 	mov al, byte ptr [bx]
 	call cas_write_byte
 	jcxz cas_write_leader_and_header__cas_write_next_byte
 	inc bx
 	dec cx
 
-cas_write_leader_and_header__cas_write_next_byte:	; 0C900
+cas_write_leader_and_header__cas_write_next_byte:
 	dec dx
 	jg cas_write_leader_and_header__cas_write_byte_loop
 	mov ax, word ptr cs:[xios_cas_timeout_counter]
 	not ax
 	push ax
-	xchg ah, al			; 0C90A  86 E0
+	xchg ah, al
 	call cas_write_byte
 	pop ax
 	call cas_write_byte
-	or cx, cx			; 0C913
+	or cx, cx
 	jne cas_write_leader_and_header__cas_write_block_loop
 	push cx
 	mov cx, 20h
 
-cas_write_leader_and_header__cas_write_trailer_bits:	; 0C91B
+cas_write_leader_and_header__cas_write_trailer_bits:
 	stc
 	call cas_write_bit
 	loop cas_write_leader_and_header__cas_write_trailer_bits
 	pop cx
 	jmp near ptr cas_write_leader_and_header__cas_write_finish_ports
 
-cas_write_leader_and_header__cas_write_error_exit:	; 0C925
+cas_write_leader_and_header__cas_write_error_exit:
 	pop cx
 	pop bx
 
-cas_write_leader_and_header__cas_write_finish_ports:	; 0C927
+cas_write_leader_and_header__cas_write_finish_ports:
 	mov ax, 0
 	out PORT_PPI_CTRL, ax
 	mov ax, 3
 	out PORT_PPI_CTRL, ax
-	sub ax, ax			; 0C931
+	sub ax, ax
 	call rtc_sync_sysdat_clock
 	sti
 	ret
 
-cas_write_byte:				; 0C938
+; Skriv 1 byte (MSB først) til kassettebånd og opdatér løbende CRC.
+cas_write_byte:
 	push cx
 	push ax
-	mov ch, al			; 0C93A
+	mov ch, al
 	mov cl, 8
 
-cas_write_byte__cas_write_bits_loop:	; 0C93E
+cas_write_byte__cas_write_bits_loop:
 	rcl ch, 1
 	pushf
 	call cas_write_bit
@@ -432,35 +437,36 @@ cas_write_byte__cas_write_bits_loop:	; 0C93E
 	pop cx
 	ret
 
-cas_write_bit:				; 0C94F
+; Moduler 1 bit (CF=1 -> 1-puls, CF=0 -> 0-puls) via PCB Timer 0 MAXA/MAXB.
+cas_write_bit:
 	mov ax, 5DCh
 	jb cas_write_bit__cas_write_bit_zero
 	mov ax, 2EEh
 
-cas_write_bit__cas_write_bit_zero:	; 0C957
+cas_write_bit__cas_write_bit_zero:
 	push dx
 	push ax
 
-cas_write_bit__cas_write_bit_toggle:	; 0C959
+cas_write_bit__cas_write_bit_toggle:
 	mov dx, PORT_PCB_T0_CON
 	in ax, dx
-	and ax, word ptr 20h		; 0C95D  25 20 00
+	and ax, word ptr 20h
 	je cas_write_bit__cas_write_bit_toggle
 	in ax, dx
-	and ax, word ptr 0FFDFh		; 0C963  25 DF FF
+	and ax, word ptr 0FFDFh
 	out dx, ax
 	pop ax
 	push ax
 	mov dx, PORT_PCB_T0_MAXA
 	out dx, ax
 
-cas_write_bit__cas_write_bit_done:	; 0C96D
+cas_write_bit__cas_write_bit_done:
 	mov dx, PORT_PCB_T0_CON
 	in ax, dx
-	and ax, word ptr 20h		; 0C971  25 20 00
+	and ax, word ptr 20h
 	je cas_write_bit__cas_write_bit_done
 	in ax, dx
-	and ax, word ptr 0FFDFh		; 0C977  25 DF FF
+	and ax, word ptr 0FFDFh
 	out dx, ax
 	pop ax
 	mov dx, PORT_PCB_T0_MAXB
@@ -468,7 +474,8 @@ cas_write_bit__cas_write_bit_done:	; 0C96D
 	pop dx
 	ret
 
-cas_calc_crc_step:			; 0C982
+; Opdatér 16-bit CRC (polynomium 0x0810) for én bit i CF.
+cas_calc_crc_step:
 	mov ax, word ptr cs:[xios_cas_timeout_counter]
 	rcr ax, 1
 	rcl ax, 1
@@ -477,26 +484,28 @@ cas_calc_crc_step:			; 0C982
 	xor ax, 810h
 	stc
 
-cas_calc_crc_step__cas_crc_done:	; 0C991
+cas_calc_crc_step__cas_crc_done:
 	rcl ax, 1
 	mov word ptr cs:[xios_cas_timeout_counter], ax
 	ret
 
-cas_delay_motor_settle:			; 0C998
+; Tænd kassettemotor (PPI bit 1) og vent fast opstartsforsinkelse.
+cas_delay_motor_settle:
 	mov ax, 2
 	out PORT_PPI_CTRL, ax
 	mov bl, 96h
 
-cas_delay_motor_settle__cas_delay_loop:	; 0C99F
+cas_delay_motor_settle__cas_delay_loop:
 	mov cx, 0FA0h
 
-cas_delay_motor_settle__cas_delay_inner_loop:	; 0C9A2
+cas_delay_motor_settle__cas_delay_inner_loop:
 	loop cas_delay_motor_settle__cas_delay_inner_loop
 	dec bl
 	jne cas_delay_motor_settle__cas_delay_loop
 	ret
 
-rtc_sync_sysdat_clock:			; 0C9A9
+; Læs sekund/minut/time fra RTC og opdatér SYSDAT's TOD-felter.
+rtc_sync_sysdat_clock:
 	push dx
 	push ax
 	push es
@@ -519,7 +528,8 @@ rtc_sync_sysdat_clock:			; 0C9A9
 	pop dx
 	ret
 
-stack_swap_context:			; 0C9D9
+; Hent callers DS-segment fra stakken og bevar returadresse/BX (bruges af INT 28h fn 26-29).
+stack_swap_context:
 	pop ax
 	pop bx
 	pop ds
@@ -528,14 +538,15 @@ stack_swap_context:			; 0C9D9
 	push ax
 	ret
 
-xios_prn_reserve_flag   db 00h		; 0C9E0 (CS:5E40)
-xios_prn_reserve_timer  db 00h		; 0C9E1 (CS:5E41)
-xios_fdc_reserve_flag   db 00h		; 0C9E2 (CS:5E42)
-xios_prn_client_mode    db 00h		; 0C9E3 (CS:5E43)
-xios_fdc_client_mode    db 00h		; 0C9E4 (CS:5E44)
-xios_prn_pending_flag   db 00h		; 0C9E5 (CS:5E45)
+xios_prn_reserve_flag   db 00h
+xios_prn_reserve_timer  db 00h
+xios_fdc_reserve_flag   db 00h
+xios_prn_client_mode    db 00h
+xios_fdc_client_mode    db 00h
+xios_prn_pending_flag   db 00h
 
-vmenu_clear_line_buffer:		; 0C9E6
+; Skriv besked (CS:SI længde-præfikset) til 80-tegns statuslinje-buffer og vis den.
+vmenu_clear_line_buffer:
 	push es
 	mov di, offset vmenu_line_buffer
 	push di
@@ -546,7 +557,7 @@ vmenu_clear_line_buffer:		; 0C9E6
 	mov al, 20h
 	rep stosb
 	lodsb
-	mov cl, al			; 0C9F6
+	mov cl, al
 	pop di
 	rep movsb
 	pop cx
@@ -558,7 +569,7 @@ vmenu_clear_line_buffer:		; 0C9E6
 ; INT 28H Function 41 — Reserve/release DPC parallel interface (Manual p. 209)
 ; Entry: AL=41, AH=1 (reserver) eller AH=2 (frigiv)
 ; Return: Undefined
-int28_fn_41_dpc_parallel:		; 0CA03 (Reserver/frigiv DPC interface)
+int28_fn_41_dpc_parallel:		; Reserver/frigiv DPC interface
 	push ax
 	push es
 	call int28_fn_04_get_autoconfig
@@ -572,7 +583,8 @@ int28_fn_41_dpc_parallel:		; 0CA03 (Reserver/frigiv DPC interface)
 	jne dpc_prn_reserve_wait
 	mov byte ptr cs:[xios_prn_client_mode], 0FFh
 
-dpc_reserve_printer:			; 0CA1E
+; Reserver delt DPC-printer; venter via RTM flag 2 og viser statuslinje hvis optaget.
+dpc_reserve_printer:
 	mov dx, PORT_PRN_RESERVE
 	mov al, 0FFh
 	out dx, al
@@ -600,7 +612,7 @@ dpc_reserve_printer:			; 0CA1E
 	mov cx, 0FFFFh
 	call io_statline
 
-dpc_reserve_printer__prn_reserve_poll:	; 0CA54
+dpc_reserve_printer__prn_reserve_poll:
 	cmp byte ptr cs:[xios_prn_pending_flag], 0FFh
 	mov byte ptr cs:[xios_prn_pending_flag], 0
 	mov byte ptr cs:[xios_prn_reserve_flag], 0FFh
@@ -608,21 +620,24 @@ dpc_reserve_printer__prn_reserve_poll:	; 0CA54
 	jne dpc_reserve_printer__prn_reserve_ok
 	ret
 
-dpc_reserve_printer__prn_reserve_ok:	; 0CA6F
-	xor ax, ax			; 0CA6F
+dpc_reserve_printer__prn_reserve_ok:
+	xor ax, ax
 	ret
 
-dpc_prn_reserve_wait:			; 0CA72
+; Håndter AH=2 (frigiv klient-reservation af DPC-printer); ellers fejl -1.
+dpc_prn_reserve_wait:
 	cmp ah, 2
 	jne dpc_prn_reserve_done
 	mov byte ptr cs:[xios_prn_client_mode], 0
 	ret
 
-dpc_prn_reserve_done:			; 0CA7E
+; Returner AX=0FFFFh ved ukendt underfunktion eller manglende delt hardware.
+dpc_prn_reserve_done:
 	mov ax, 0FFFFh
 	ret
 
-dpc_release_printer:			; 0CA82
+; Frigiv DPC-printeren når nedtælleren udløber (hvis ikke klient-låst).
+dpc_release_printer:
 	cmp byte ptr cs:[xios_prn_reserve_flag], 0FFh
 	jne dpc_release_printer__ret
 	cmp byte ptr cs:[xios_prn_reserve_timer], 0
@@ -635,7 +650,7 @@ dpc_release_printer__release:
 	je dpc_release_printer__ret
 	mov dx, PORT_PRN_RELEASE
 	out dx, al
-	xor ax, ax			; 0CAA6
+	xor ax, ax
 	mov byte ptr cs:[xios_prn_reserve_flag], 0
 	mov byte ptr cs:[xios_prn_reserve_timer], 0
 dpc_release_printer__ret:
@@ -644,7 +659,7 @@ dpc_release_printer__ret:
 ; INT 28H Function 42 — Reserve/release shared disk (Manual p. 209)
 ; Entry: AL=42, AH=1 (reserver) eller AH=2 (frigiv)
 ; Return: Undefined
-int28_fn_42_shared_disk:		; 0CAB5 (Reserver/frigiv delt disk)
+int28_fn_42_shared_disk:		; Reserver/frigiv delt disk
 	push ax
 	push es
 	call int28_fn_04_get_autoconfig
@@ -658,7 +673,8 @@ int28_fn_42_shared_disk:		; 0CAB5 (Reserver/frigiv delt disk)
 	jne shared_disk_client_mode
 	mov byte ptr cs:[xios_fdc_client_mode], 0FFh
 
-dpc_reserve_fdc:			; 0CAD1
+; Reserver delt DPC-diskettecontroller (FDC); venter via RTM flag 1 hvis optaget.
+dpc_reserve_fdc:
 	mov byte ptr cs:[xios_fdc_reserve_flag], 0
 	mov dx, PORT_FDC_RESERVE
 	mov al, 0FFh
@@ -685,20 +701,23 @@ dpc_reserve_fdc:			; 0CAD1
 	call rtm_process_svc_call
 	mov cx, 0FFFFh
 	call io_statline
-dpc_reserve_fdc__ret:			; 0CB07
+dpc_reserve_fdc__ret:
 	ret
 
-shared_disk_client_mode:		; 0CB08
+; Håndter AH=2 (frigiv klient-reservation af delt disk); ellers fejl -1.
+shared_disk_client_mode:
 	cmp ah, 2
 	jne shared_disk_error_ret
 	mov byte ptr cs:[xios_fdc_client_mode], 0
 	ret
 
-shared_disk_error_ret:			; 0CB14
+; Returner AX=0FFFFh ved fejl i delt disk-kald.
+shared_disk_error_ret:
 	mov ax, 0FFFFh
 	ret
 
-dpc_check_fdc_release:			; 0CB18
+; Frigiv delt FDC hvis reserveret og ingen åbne netværks-/låse-enheder blokerer.
+dpc_check_fdc_release:
 	cmp byte ptr cs:[xios_fdc_reserve_flag], 0FFh
 	jne dpc_check_fdc_release__ret
 	cmp byte ptr cs:[xios_fdc_client_mode], 0FFh
@@ -714,7 +733,8 @@ dpc_check_fdc_release__release:
 dpc_check_fdc_release__ret:
 	ret
 
-dpc_release_shared_devices:		; 0CB3C
+; Periodisk oprydning: frigiv både delt FDC og delt printer hvis klar.
+dpc_release_shared_devices:
 	call dpc_check_fdc_release
 	call dpc_release_printer
 	ret

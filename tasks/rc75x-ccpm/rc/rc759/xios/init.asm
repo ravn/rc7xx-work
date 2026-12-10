@@ -99,7 +99,8 @@ XIOS SEGMENT BYTE PUBLIC 'CODE'
     EXTRN xios_tick_isr:NEAR
     EXTRN xios_timer_isr:NEAR
 
-rtc_read_current_date_time:		; 0BC39
+; Læs aktuel tid og dato (sek/min/time/måned/dag) fra MM58167A RTC til SYSDAT og CS.
+rtc_read_current_date_time:
 	push es
 	mov ax, word ptr cs:[xios_sysdat_segment_val]
 	mov es, ax
@@ -124,16 +125,18 @@ rtc_read_current_date_time:		; 0BC39
 	pop es
 	ret
 
-bcd_to_binary_byte:			; 0BC7B
-	mov ah, al			; 0BC7B
+; Konverter BCD-byte i AL til binær værdi i AL.
+bcd_to_binary_byte:
+	mov ah, al
 	and ah, 0F0h
 	mov cl, 4
 	shr ah, cl
 	and al, 0Fh
-	aad 10				; 0BC86
+	aad 10
 	ret
 
-rtc_set_current_date_time:		; 0BC89
+; Læs aktuel tid, dag og ugedag fra MM58167A RTC til SYSDAT og CS.
+rtc_set_current_date_time:
 	push es
 	mov ax, word ptr cs:[xios_sysdat_segment_val]
 	mov es, ax
@@ -159,17 +162,18 @@ rtc_set_current_date_time:		; 0BC89
 	pop es
 	ret
 
-nvram_read_byte:			; 0BCCD
+; Skriv byte CL til NVRAM (bank AH, offset AL) og opdatér NVRAM-checksum i bank 0 byte 0.
+nvram_read_byte:
 	push dx
 	push bx
 	push cx
 	push ax
 	call nvram_write_byte
-	mov bl, al			; 0BCD4
+	mov bl, al
 	mov ah, 0
 	mov al, 0
 	call nvram_write_byte
-	mov bh, al			; 0BCDD
+	mov bh, al
 	pop ax
 	push ax
 	call ppi_set_nvram_bank
@@ -177,29 +181,29 @@ nvram_read_byte:			; 0BCCD
 	mov dx, PORT_NVRAM_BASE
 	shl al, 1
 	shl al, 1
-	xor ah, ah			; 0BCEC
-	add dx, ax			; 0BCEE
+	xor ah, ah
+	add dx, ax
 	pop cx
 	push cx
-	mov al, cl			; 0BCF2
+	mov al, cl
 	mov cl, 4
 	shr al, cl
 	out dx, al
 	pop cx
-	mov al, cl			; 0BCFA
+	mov al, cl
 	and al, 0Fh
 	add dx, 2
 	out dx, al
-	sub bl, cl			; 0BD02
-	add bh, bl			; 0BD04
+	sub bl, cl
+	add bh, bl
 	mov ah, 0
 	call ppi_set_nvram_bank
 	mov dx, PORT_NVRAM_BASE
-	mov al, bh			; 0BD0E
+	mov al, bh
 	mov cl, 4
 	shr al, cl
 	out dx, al
-	mov al, bh			; 0BD15
+	mov al, bh
 	and al, 0Fh
 	add dx, 2
 	out dx, al
@@ -207,7 +211,8 @@ nvram_read_byte:			; 0BCCD
 	pop dx
 	ret
 
-nvram_write_byte:			; 0BD20
+; Læs NVRAM-byte (bank AH, offset AL -> returværdi i AL via to 4-bit nibbles).
+nvram_write_byte:
 	push dx
 	push cx
 	push ax
@@ -216,30 +221,33 @@ nvram_write_byte:			; 0BD20
 	pop ax
 	shl al, 1
 	shl al, 1
-	xor ah, ah			; 0BD2E
-	add dx, ax			; 0BD30
+	xor ah, ah
+	add dx, ax
 	in al, dx
 	add dx, 2
-	xchg ah, al			; 0BD36  86 E0
+	xchg ah, al
 	in al, dx
 	mov cl, 4
 	shl ah, cl
 	and al, 0Fh
-	or al, ah			; 0BD3F
+	or al, ah
 	pop cx
 	pop dx
 	ret
 
-ppi_set_nvram_bank:			; 0BD44
+; Vælg NVRAM-bank (2-bit banknummer i AH -> PPI Port C bit 4..5).
+ppi_set_nvram_bank:
 	mov dx, PORT_PPI_PORTC
 	in al, dx
 	and al, 0CFh
 	mov cl, 4
 	shl ah, cl
-	or al, ah			; 0BD4E
+	or al, ah
 	out dx, al
 	ret
 
+; XIOS-initialisering (kaldt fra BIOS/boot ved far-jump i header): sætter hardware, ISR-vektorer,
+; diske, serielle porte, skærm/82730, M-disk og udskriver boot-banner.
 xios_init_entry:
 	cli
 	cld
@@ -249,7 +257,7 @@ xios_init_entry:
 	push ds
 	pop es
 	push ds
-	xor ax, ax			; 0BD62
+	xor ax, ax
 	mov ds, ax
 	mov cx, 30h
 	cld
@@ -260,10 +268,10 @@ xios_init_entry:
 	mov bh, 3
 	mov cx, 20h
 
-xios_init_entry__init_check_mem_size:	; 0BD77
+xios_init_entry__init_check_mem_size:
 	push ax
 	call nvram_write_byte
-	add bl, al			; 0BD7B
+	add bl, al
 	pop ax
 	inc al
 	loop xios_init_entry__init_check_mem_size
@@ -277,7 +285,7 @@ xios_init_entry__init_check_mem_size:	; 0BD77
 	mov bx, offset xios_nvram_table
 	mov ax, 0
 
-xios_init_entry__init_check_nvram:	; 0BD98
+xios_init_entry__init_check_nvram:
 	push ax
 	call nvram_write_byte
 	mov byte ptr [bx], al
@@ -291,21 +299,21 @@ xios_init_entry__init_check_nvram:	; 0BD98
 	cmp ah, 4
 	jne xios_init_entry__init_check_nvram
 
-xios_init_entry__init_read_rtc_clock:	; 0BDAF
+xios_init_entry__init_read_rtc_clock:
 	mov ah, 3
 	call ppi_set_nvram_bank
 	mov bx, offset xios_autoconfig_table
 	and byte ptr [bx + AUTOCONF_SYS_TYPE], (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
 	cmp byte ptr [bx + AUTOCONF_SYS_TYPE], AUTOCONF_SYS_RC759
 	jne xios_init_entry__init_zero_bss_buffers
-	xor ax, ax			; 0BDC1
+	xor ax, ax
 	push ds
 	pop es
 	mov di, offset rtc_saved_timer_params
 	mov cx, 3
 	mov bx, offset rtc_timer_params
 
-xios_init_entry__init_copy_timer_params:	; 0BDCE
+xios_init_entry__init_copy_timer_params:
 	mov si, word ptr [bx]
 	push ds
 	mov ds, ax
@@ -316,19 +324,19 @@ xios_init_entry__init_copy_timer_params:	; 0BDCE
 	inc bx
 	loop xios_init_entry__init_copy_timer_params
 
-xios_init_entry__init_zero_bss_buffers:	; 0BDDA
-	xor ax, ax			; 0BDDA
-	mov di, ax			; 0BDDC
+xios_init_entry__init_zero_bss_buffers:
+	xor ax, ax
+	mov di, ax
 	mov es, ax
 	mov bx, cs
 	mov ax, offset xios_int3_padding	; Start af int3 padding
 	mov cl, 4
 	shr ax, cl
-	add bx, ax			; 0BDE9
-	xor ax, ax			; 0BDEB
+	add bx, ax
+	xor ax, ax
 	mov cx, 100h
 
-xios_init_entry__init_bss_clear_loop:	; 0BDF0
+xios_init_entry__init_bss_clear_loop:
 	stosw
 	inc ax
 	xchg bx, ax
@@ -339,12 +347,12 @@ xios_init_entry__init_bss_clear_loop:	; 0BDF0
 	and byte ptr [bx + AUTOCONF_SYS_TYPE], (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
 	cmp byte ptr [bx + AUTOCONF_SYS_TYPE], AUTOCONF_SYS_RC759
 	jne xios_init_entry__init_next_ccb_ptr
-	xor ax, ax			; 0BE04
+	xor ax, ax
 	mov es, ax
 	mov cx, 3
 	mov bx, offset rtc_timer_params
 
-xios_init_entry__init_setup_sysdat_ptrs:	; 0BE0E
+xios_init_entry__init_setup_sysdat_ptrs:
 	mov di, word ptr [bx]
 	movsw
 	movsw
@@ -352,7 +360,7 @@ xios_init_entry__init_setup_sysdat_ptrs:	; 0BE0E
 	inc bx
 	loop xios_init_entry__init_setup_sysdat_ptrs
 
-xios_init_entry__init_next_ccb_ptr:	; 0BE16
+xios_init_entry__init_next_ccb_ptr:
 	mov bx, offset xios_autoconfig_table
 	and byte ptr [bx + AUTOCONF_SYS_TYPE], (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
 	cmp byte ptr [bx + AUTOCONF_SYS_TYPE], AUTOCONF_SYS_RC759
@@ -361,85 +369,85 @@ xios_init_entry__init_next_ccb_ptr:	; 0BE16
 	mov di, 0Ch
 	mov ax, offset xios_int3_handler
 	stosw
-	mov ax, bx			; 0BE2C
+	mov ax, bx
 	stosw
 
-xios_init_entry__init_dph_tables:	; 0BE2F
+xios_init_entry__init_dph_tables:
 	mov bx, cs
 	mov di, 8
 	mov ax, offset xios_nmi_handler
 	stosw
-	mov ax, bx			; 0BE38
+	mov ax, bx
 	stosw
 	mov di, IVT_IRQ2
 	mov ax, offset fdc_int10_handler
 	stosw
-	mov ax, bx			; 0BE42
+	mov ax, bx
 	stosw
 	mov di, IVT_IRQ3
 	mov ax, offset fdc_int11_handler
 	stosw
-	mov ax, bx			; 0BE4C
+	mov ax, bx
 	stosw
 	mov di, IVT_IRQ5
 	mov ax, offset xios_serial_isr
 	stosw
-	mov ax, bx			; 0BE56
+	mov ax, bx
 	stosw
 	mov di, IVT_IRQ7
 	mov ax, offset xios_timer_isr
 	stosw
-	mov ax, bx			; 0BE60
+	mov ax, bx
 	stosw
 	mov di, IVT_INT20
 	mov ax, offset fdc_transfer_isr
 	stosw
-	mov ax, bx			; 0BE6A
+	mov ax, bx
 	stosw
 	mov di, 84h
 	mov ax, 0EF3h
 	stosw
-	mov ax, bx			; 0BE74
+	mov ax, bx
 	stosw
 	mov di, IVT_INT23
 	mov ax, offset xios_tick_isr
 	stosw
-	mov ax, bx			; 0BE7E
+	mov ax, bx
 	stosw
 	mov di, IVT_INT22
 	mov ax, offset xios_crt_isr
 	stosw
-	mov ax, bx			; 0BE88
+	mov ax, bx
 	stosw
 	mov di, 90h
 	mov ax, 105Ah
 	stosw
-	mov ax, bx			; 0BE92
+	mov ax, bx
 	stosw
 	mov di, 98h
 	mov ax, offset prn_strobe_isr
 	stosw
-	mov ax, bx			; 0BE9C
+	mov ax, bx
 	stosw
 	mov di, 9Ch
 	mov ax, offset prn_strobe_isr
 	stosw
-	mov ax, bx			; 0BEA6
+	mov ax, bx
 	stosw
 	mov di, 388h
 	mov ax, offset diag_fast_movsb_iret
 	stosw
-	mov ax, bx			; 0BEB0
+	mov ax, bx
 	stosw
 	mov di, 38Ch
 	mov ax, offset diag_fast_movsw_iret
 	stosw
-	mov ax, bx			; 0BEBA
+	mov ax, bx
 	stosw
 	mov di, 0A0h
 	mov ax, 0C91h
 	stosw
-	mov ax, bx			; 0BEC4
+	mov ax, bx
 	stosw
 	mov word ptr cs:[xios_hook_sec_seg], cs
 	mov word ptr cs:[xios_hook_timer_seg], cs
@@ -452,15 +460,15 @@ xios_init_entry__init_dph_tables:	; 0BE2F
 	call rtc_read_current_date_time
 	jmp short xios_init_entry__init_date_loop
 
-xios_init_entry__init_format_date_str:	; 0BEE6
+xios_init_entry__init_format_date_str:
 	mov dx, PORT_RTC_ADDR
 	mov al, RTC_REG_MONTH
 	mov ah, 0C4h
 	call rtc_write_reg
 	call rtc_set_current_date_time
 
-xios_init_entry__init_date_loop:	; 0BEF3
-	mov word ptr cs:[rtc_day_of_year], 0	; 0BEF3  mov word [cs:0x5067], 0
+xios_init_entry__init_date_loop:
+	mov word ptr cs:[rtc_day_of_year], 0
 	mov bx, offset xios_nvram_table
 	mov al, byte ptr [bx + NVM_CURRENT_YEAR]
 	call bcd_to_binary_byte
@@ -474,49 +482,49 @@ xios_init_entry__init_date_loop:	; 0BEF3
 	mov al, byte ptr cs:[rtc_cur_year]
 	call binary_to_bcd_byte
 	mov byte ptr [bx + NVM_CURRENT_YEAR], al
-	mov cl, al			; 0BF25
+	mov cl, al
 	mov ah, 0
 	mov al, 18h
 	call nvram_read_byte
 
-xios_init_entry__init_check_rtc_month:	; 0BF2E
+xios_init_entry__init_check_rtc_month:
 	mov al, byte ptr cs:[rtc_cur_month]
 	call binary_to_bcd_byte
-	mov cl, al			; 0BF35
+	mov cl, al
 	mov ah, 0
 	mov al, 17h
 	call nvram_read_byte
 
-xios_init_entry__init_calc_leap_days:	; 0BF3E
+xios_init_entry__init_calc_leap_days:
 	mov ax, 4Eh
 
-xios_init_entry__init_leap_year_loop:	; 0BF41
+xios_init_entry__init_leap_year_loop:
 	cmp al, byte ptr cs:[rtc_cur_year]
 	je xios_init_entry__init_calc_month_days
 	test al, 3
 	je xios_init_entry__init_leap_add_day
-	add word ptr cs:[rtc_day_of_year], 16Dh	; 0BF4C  add word [cs:0x5067], 0x16d
+	add word ptr cs:[rtc_day_of_year], 16Dh
 	inc ax
 	jmp short xios_init_entry__init_leap_year_loop
 
-xios_init_entry__init_leap_add_day:	; 0BF56
-	add word ptr cs:[rtc_day_of_year], 16Eh	; 0BF56  add word [cs:0x5067], 0x16e
+xios_init_entry__init_leap_add_day:
+	add word ptr cs:[rtc_day_of_year], 16Eh
 	inc ax
 	jmp short xios_init_entry__init_leap_year_loop
 
-xios_init_entry__init_calc_month_days:	; 0BF60
+xios_init_entry__init_calc_month_days:
 	test byte ptr cs:[rtc_cur_year], 3
 	je xios_init_entry__init_check_february
 	mov byte ptr cs:[rtc_is_leap_year], 0
 	jmp short xios_init_entry__init_february_leap
 
-xios_init_entry__init_check_february:	; 0BF70
+xios_init_entry__init_check_february:
 	mov byte ptr cs:[rtc_is_leap_year], 0FFh
 
-xios_init_entry__init_february_leap:	; 0BF76
+xios_init_entry__init_february_leap:
 	mov bx, 1
 
-xios_init_entry__init_add_month_days:	; 0BF79
+xios_init_entry__init_add_month_days:
 	cmp bl, byte ptr cs:[rtc_cur_month]
 	je xios_init_entry__init_day_of_month
 	cmp byte ptr cs:[rtc_is_leap_year], 0FFh
@@ -524,18 +532,18 @@ xios_init_entry__init_add_month_days:	; 0BF79
 	mov al, byte ptr cs:[bx + rtc_days_in_month_norm]
 	jmp short xios_init_entry__init_add_odd_days
 
-xios_init_entry__init_check_odd_days:	; 0BF8F
+xios_init_entry__init_check_odd_days:
 	mov al, byte ptr cs:[bx + rtc_days_in_month_leap]
 
-xios_init_entry__init_add_odd_days:	; 0BF94
-	xor ah, ah			; 0BF94
+xios_init_entry__init_add_odd_days:
+	xor ah, ah
 	add word ptr cs:[rtc_day_of_year], ax
 	inc bx
 	jmp short xios_init_entry__init_add_month_days
 
-xios_init_entry__init_day_of_month:	; 0BF9E
+xios_init_entry__init_day_of_month:
 	mov al, byte ptr cs:[rtc_cur_day]
-	xor ah, ah			; 0BFA2
+	xor ah, ah
 	add ax, word ptr cs:[rtc_day_of_year]
 	push es
 	mov es, word ptr cs:[xios_sysdat_segment_val]
@@ -544,21 +552,21 @@ xios_init_entry__init_day_of_month:	; 0BF9E
 	mov dx, PORT_PCB_T0_MAXA
 	in ax, dx
 	mov si, offset diag_dummy_isr_chain
-	cmp ax, word ptr 1Ah		; 0BFBB  3D 1A 00
+	cmp ax, word ptr 1Ah
 	je xios_init_entry__init_check_hour_ticks
 	mov si, offset diag_dummy_isr_timer
 
-xios_init_entry__init_check_hour_ticks:	; 0BFC3
+xios_init_entry__init_check_hour_ticks:
 	mov word ptr cs:[diag_timer_isr_ptr], si
 	call crt_init_hardware_display
 	mov bx, offset xios_autoconfig_table
 	and byte ptr [bx + AUTOCONF_SYS_TYPE], (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
 	cmp byte ptr [bx + AUTOCONF_SYS_TYPE], AUTOCONF_SYS_RC759
 	jne xios_init_entry__init_check_min_ticks
-	mov word ptr cs:[xios_mx_low_mem_reserve], 18h	; 0BFD8  mov word [cs:0x593d], 0x18
+	mov word ptr cs:[xios_mx_low_mem_reserve], 18h
 	jmp short xios_init_entry__init_check_min_ticks
 
-xios_init_entry__init_check_min_ticks:	; 0BFE1
+xios_init_entry__init_check_min_ticks:
 	mov bx, offset xios_nvram_table
 	cmp byte ptr [bx + 33h], 1
 	jne xios_init_entry__init_sec_ticks_done
@@ -569,7 +577,7 @@ xios_init_entry__init_check_min_ticks:	; 0BFE1
 	in al, dx
 	mov byte ptr [bx + 1Eh], al
 
-xios_init_entry__init_sec_ticks_done:	; 0BFF9
+xios_init_entry__init_sec_ticks_done:
 	mov es, word ptr cs:[rtc_time_buf_seg]
 	mov cl, RTM_SVC_MX_INIT
 	mov dx, offset xios_mx_sound_qcb
@@ -624,7 +632,8 @@ xios_init_entry__init_sec_ticks_done:	; 0BFF9
 	call rtm_process_svc_call
 	mov al, byte ptr cs:[fdc_active_drive_fcr]
 
-fdc_dma_scroll_cmd:			; 0C08A
+; Skriv FDC-kontrolbyte AL, ryd evt. status/printer-lås og markér aktive diskettedrev.
+fdc_dma_scroll_cmd:
 	mov dx, PORT_FDC_CTRL
 	out dx, al
 	mov dx, PORT_FDC_CMD
@@ -635,7 +644,7 @@ fdc_dma_scroll_cmd:			; 0C08A
 	mov cl, byte ptr [bx + AUTOCONF_NUM_FLOPPIES]
 	mov bx, 0
 
-fdc_dma_scroll_cmd__dma_scroll_cmd_poll:	; 0C09F
+fdc_dma_scroll_cmd__dma_scroll_cmd_poll:
 	cmp cl, 0
 	je fdc_dma_scroll_cmd__dma_scroll_cmd_done
 	mov byte ptr cs:[bx + fdc_drive_unit_map], 1
@@ -643,7 +652,7 @@ fdc_dma_scroll_cmd__dma_scroll_cmd_poll:	; 0C09F
 	dec cl
 	jmp short fdc_dma_scroll_cmd__dma_scroll_cmd_poll
 
-fdc_dma_scroll_cmd__dma_scroll_cmd_done:	; 0C0AF
+fdc_dma_scroll_cmd__dma_scroll_cmd_done:
 	mov bx, offset xios_autoconfig_table
 	les di, dword ptr [bx]
 	mov ax, es
@@ -651,7 +660,7 @@ fdc_dma_scroll_cmd__dma_scroll_cmd_done:	; 0C0AF
 	shl ax, cl
 	mov cl, 0Ah
 	shr di, cl
-	add ax, di			; 0C0BE
+	add ax, di
 	mov word ptr cs:[xios_mx_mem_avail], ax
 	mov bx, word ptr cs:[xios_mx_low_mem_reserve]
 	sub word ptr cs:[xios_mx_mem_avail], bx
@@ -661,33 +670,33 @@ fdc_dma_scroll_cmd__dma_scroll_cmd_done:	; 0C0AF
 	call boot_print_str
 	mov bx, offset xios_autoconfig_table
 	mov al, byte ptr [bx + AUTOCONF_NUM_FLOPPIES]
-	xor ah, ah			; 0C0E0
-	or al, al			; 0C0E2
+	xor ah, ah
+	or al, al
 	je fdc_dma_scroll_cmd__init_mdisk_alloc_buffers
 	cmp al, 1
 	jne fdc_dma_scroll_cmd__init_mdisk_check_size
 	mov bx, offset fdc_drive_unit_map
 	mov byte ptr [bx + 1], 0
 
-fdc_dma_scroll_cmd__init_mdisk_check_size:	; 0C0F1
+fdc_dma_scroll_cmd__init_mdisk_check_size:
 	mov di, offset boot_msg_floppy_drives
 	call boot_format_dec
 	mov si, offset boot_msg_floppy_drives
 	call boot_print_str
 
-fdc_dma_scroll_cmd__init_mdisk_alloc_buffers:	; 0C0FD
+fdc_dma_scroll_cmd__init_mdisk_alloc_buffers:
 	jmp near ptr fdc_dma_scroll_cmd__init_mdisk_setup_dpb
 	mov bx, offset xios_autoconfig_table
 	mov al, byte ptr cs:[rtc_time_buf_val]
 	sub al, byte ptr [bx + AUTOCONF_NUM_FLOPPIES]
 	je fdc_dma_scroll_cmd__init_mdisk_setup_dpb
-	xor ah, ah			; 0C10C
+	xor ah, ah
 	mov di, offset boot_msg_winchester_drives
 	call boot_format_dec
 	mov si, offset boot_msg_winchester_drives
 	call boot_print_str
 
-fdc_dma_scroll_cmd__init_mdisk_setup_dpb:	; 0C11A
+fdc_dma_scroll_cmd__init_mdisk_setup_dpb:
 	mov bx, offset xios_nvram_table
 	mov al, byte ptr [bx + CCB_CON_IDX]
 	mov byte ptr cs:[sysdat_srchdisk], al
@@ -698,18 +707,18 @@ fdc_dma_scroll_cmd__init_mdisk_setup_dpb:	; 0C11A
 	mov bh, 0
 	mov cl, 6
 	shl bx, cl
-	sub ax, bx			; 0C138
+	sub ax, bx
 	mov bx, word ptr cs:[sysdat_endseg]
 	mov cl, 6
 	shr bx, cl
 	add bx, 40h
-	cmp ax, bx			; 0C146
+	cmp ax, bx
 	ja fdc_dma_scroll_cmd__init_mdisk_avail_mem
 	mov si, offset boot_msg_mdisk_low_mem
 	call boot_print_str
 	jmp near ptr fdc_dma_scroll_cmd__init_mdisk_exit
 
-fdc_dma_scroll_cmd__init_mdisk_avail_mem:	; 0C153
+fdc_dma_scroll_cmd__init_mdisk_avail_mem:
 	mov word ptr cs:[xios_mx_mem_avail], ax
 	push es
 	mov cl, 6
@@ -717,9 +726,9 @@ fdc_dma_scroll_cmd__init_mdisk_avail_mem:	; 0C153
 	mov word ptr cs:[fdc_dma_buf_seg], ax
 	mov bx, offset xios_nvram_table
 	mov al, byte ptr [bx + NVM_MDISK_SIZE]
-	or al, al			; 0C166
+	or al, al
 	je fdc_dma_scroll_cmd__init_mdisk_done
-	xor ah, ah			; 0C16A
+	xor ah, ah
 	mov cl, 6
 	shl ax, cl
 	dec ax
@@ -734,25 +743,25 @@ fdc_dma_scroll_cmd__init_mdisk_avail_mem:	; 0C153
 	mov byte ptr [bx + 0Ch], FDC_UNIT_MDISK	; M-disk enhed for drev 12 (0xC)
 	mov ax, word ptr cs:[fdc_dma_buf_seg]
 	mov es, ax
-	xor di, di			; 0C195
+	xor di, di
 	mov ax, 0E5E5h
 	cmp word ptr es:[di], ax
 	je fdc_dma_scroll_cmd__init_mdisk_done
 	mov cx, 2000h
 	rep stosw
 
-fdc_dma_scroll_cmd__init_mdisk_done:	; 0C1A4
+fdc_dma_scroll_cmd__init_mdisk_done:
 	pop es
 
-fdc_dma_scroll_cmd__init_mdisk_exit:	; 0C1A5
+fdc_dma_scroll_cmd__init_mdisk_exit:
 	mov cx, 10h
 
-fdc_dma_scroll_cmd__init_calc_disk_buffers:	; 0C1A8
+fdc_dma_scroll_cmd__init_calc_disk_buffers:
 	push cx
 	dec cl
 	mov dl, 0
 	call io_seldsk
-	or bx, bx			; 0C1B0
+	or bx, bx
 	je fdc_dma_scroll_cmd__init_alloc_dtabcb_loop
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
 	mov word ptr [bx + 0Ah], ax
@@ -765,7 +774,7 @@ fdc_dma_scroll_cmd__init_calc_disk_buffers:	; 0C1A8
 	mov word ptr [bx + 0Ah], 0
 	jmp short fdc_dma_scroll_cmd__init_data_buffer_loop
 
-fdc_dma_scroll_cmd__init_dir_buffer_loop:	; 0C1CF
+fdc_dma_scroll_cmd__init_dir_buffer_loop:
 	push bx
 	mov bx, word ptr [bx + 8]
 	mov ax, word ptr [bx + 7]
@@ -775,7 +784,7 @@ fdc_dma_scroll_cmd__init_dir_buffer_loop:	; 0C1CF
 	add word ptr cs:[xios_mx_alloc_ptr], ax
 	pop bx
 
-fdc_dma_scroll_cmd__init_data_buffer_loop:	; 0C1E1
+fdc_dma_scroll_cmd__init_data_buffer_loop:
 	push bx
 	mov bx, word ptr [bx + 8]
 	mov ax, word ptr [bx + 7]
@@ -803,16 +812,16 @@ fdc_dma_scroll_cmd__init_data_buffer_loop:	; 0C1E1
 	shl ax, 1
 	add word ptr cs:[xios_mx_alloc_ptr], ax
 
-fdc_dma_scroll_cmd__init_alloc_dtabcb_loop:	; 0C220
+fdc_dma_scroll_cmd__init_alloc_dtabcb_loop:
 	pop cx
 	dec cx
 	je fdc_dma_scroll_cmd__init_alloc_dtabcb_entry
 	jmp near ptr fdc_dma_scroll_cmd__init_calc_disk_buffers
 
-fdc_dma_scroll_cmd__init_alloc_dtabcb_entry:	; 0C227
+fdc_dma_scroll_cmd__init_alloc_dtabcb_entry:
 	mov bx, offset xios_autoconfig_table
 	mov dl, byte ptr cs:[rtc_time_buf_val]
-	mov word ptr cs:[xios_mx_mem_limit], 420h	; 0C22F  mov word [cs:0x594f], 0x420
+	mov word ptr cs:[xios_mx_mem_limit], 420h
 	mov bx, offset xios_nvram_table
 	mov cl, byte ptr [bx + NVM_DISK_BUFFERS]
 	mov ch, 0
@@ -822,24 +831,24 @@ fdc_dma_scroll_cmd__init_alloc_dtabcb_entry:	; 0C227
 	shr bx, cl
 	pop cx
 	mov ax, word ptr cs:[xios_mx_mem_avail]
-	sub ax, bx			; 0C24D
-	sub ax, word ptr 40h		; 0C24F  2D 40 00
+	sub ax, bx
+	sub ax, word ptr 40h
 
-fdc_dma_scroll_cmd__init_dtabcb_next:	; 0C252
-	cmp cx, ax			; 0C252
+fdc_dma_scroll_cmd__init_dtabcb_next:
+	cmp cx, ax
 	jb fdc_dma_scroll_cmd__init_dtabcb_check_limit
 	dec cx
 	jmp short fdc_dma_scroll_cmd__init_dtabcb_next
 
-fdc_dma_scroll_cmd__init_dtabcb_check_limit:	; 0C259
-	cmp cl, dl			; 0C259
+fdc_dma_scroll_cmd__init_dtabcb_check_limit:
+	cmp cl, dl
 	jb fdc_dma_scroll_cmd__init_dtabcb_set_limit
 	jmp short fdc_dma_scroll_cmd__init_dtabcb_store_alloc
 
-fdc_dma_scroll_cmd__init_dtabcb_set_limit:	; 0C25F
-	mov cl, dl			; 0C25F
+fdc_dma_scroll_cmd__init_dtabcb_set_limit:
+	mov cl, dl
 
-fdc_dma_scroll_cmd__init_dtabcb_store_alloc:	; 0C261
+fdc_dma_scroll_cmd__init_dtabcb_store_alloc:
 	sub word ptr cs:[xios_mx_mem_avail], cx
 	mov ax, word ptr cs:[xios_mx_mem_avail]
 	push cx
@@ -851,10 +860,10 @@ fdc_dma_scroll_cmd__init_dtabcb_store_alloc:	; 0C261
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
 	mov word ptr [bx], ax
 	mov byte ptr [bx + 2], cl
-	or cl, cl			; 0C280
+	or cl, cl
 	je fdc_dma_scroll_cmd__init_alloc_done
 
-fdc_dma_scroll_cmd__init_check_free_ptr:	; 0C284
+fdc_dma_scroll_cmd__init_check_free_ptr:
 	push ax
 	mov ax, word ptr cs:[xios_mx_free_ptr]
 	sub ax, word ptr cs:[xios_mx_alloc_ptr]
@@ -862,11 +871,11 @@ fdc_dma_scroll_cmd__init_check_free_ptr:	; 0C284
 	pop ax
 	jb fdc_dma_scroll_cmd__init_alloc_error
 	add word ptr cs:[xios_mx_alloc_ptr], 10h
-	mov bx, ax			; 0C29C
-	mov di, bx			; 0C29E
+	mov bx, ax
+	mov di, bx
 	push cx
 	mov cx, 8
-	xor ax, ax			; 0C2A4
+	xor ax, ax
 	push ds
 	pop es
 	rep stosw
@@ -879,15 +888,15 @@ fdc_dma_scroll_cmd__init_check_free_ptr:	; 0C284
 	mov word ptr [bx + 0Ch], ax
 	loop fdc_dma_scroll_cmd__init_check_free_ptr
 
-fdc_dma_scroll_cmd__init_alloc_error:	; 0C2C4
+fdc_dma_scroll_cmd__init_alloc_error:
 	mov word ptr [bx + 0Ch], 0
 
-fdc_dma_scroll_cmd__init_alloc_done:	; 0C2C9
+fdc_dma_scroll_cmd__init_alloc_done:
 	mov bx, offset fdc_dtabcb_drive_a
 	sub byte ptr [bx + 2], cl
 	mov al, byte ptr [bx + 2]
-	xor ah, ah			; 0C2D2
-	or ax, ax			; 0C2D4
+	xor ah, ah
+	or ax, ax
 	je fdc_dma_scroll_cmd__init_setup_sio_buffers
 	mov di, offset boot_msg_data_buffers
 	call boot_format_dec
@@ -898,7 +907,7 @@ fdc_dma_scroll_cmd__init_alloc_done:	; 0C2C9
 	mov word ptr [bx], ax
 	mov cl, 0
 
-fdc_dma_scroll_cmd__init_alloc_next_dtabcb:	; 0C2EF
+fdc_dma_scroll_cmd__init_alloc_next_dtabcb:
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
 	add ax, 410h
 	cmp ax, word ptr cs:[xios_mx_free_ptr]
@@ -908,35 +917,35 @@ fdc_dma_scroll_cmd__init_alloc_next_dtabcb:	; 0C2EF
 	mov byte ptr [bx], 0FFh
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
 	mov word ptr [bx + 0Ah], ax
-	add word ptr cs:[xios_mx_alloc_ptr], 400h	; 0C312  add word [cs:0x5941], 0x400
+	add word ptr cs:[xios_mx_alloc_ptr], 400h
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
 	mov word ptr [bx + 0Ch], ax
 	inc cl
 	jmp short fdc_dma_scroll_cmd__init_alloc_next_dtabcb
 
-fdc_dma_scroll_cmd__init_print_buffer_stats:	; 0C324
+fdc_dma_scroll_cmd__init_print_buffer_stats:
 	mov word ptr [bx + 0Ch], 0
 	mov bx, offset fdc_dirbcb_drive_a
 	mov byte ptr [bx + 2], cl
-	mov al, cl			; 0C32F
-	xor ah, ah			; 0C331
+	mov al, cl
+	xor ah, ah
 	mov di, offset boot_msg_dir_buffers
 	call boot_format_dec
 	mov si, offset boot_msg_dir_buffers
 	call boot_print_str
 
-fdc_dma_scroll_cmd__init_setup_sio_buffers:	; 0C33F
+fdc_dma_scroll_cmd__init_setup_sio_buffers:
 	mov ax, word ptr cs:[xios_mx_mem_avail]
 	mov cl, 6
 	shl ax, cl
-	sub ax, word ptr 10h		; 0C347  2D 10 00
+	sub ax, word ptr 10h
 	mov word ptr cs:[sio_chan_a_ctrl_block], ax
-	mov word ptr cs:[sio_chan_a_rx_buf_size], 100h	; 0C34E  mov word [cs:0x405a], 0x100
-	mov word ptr cs:[sio_chan_a_tx_buf_size], 100h	; 0C355  mov word [cs:0x4060], 0x100
-	sub ax, word ptr 1		; 0C35C  2D 01 00
+	mov word ptr cs:[sio_chan_a_rx_buf_size], 100h
+	mov word ptr cs:[sio_chan_a_tx_buf_size], 100h
+	sub ax, word ptr 1
 	mov word ptr cs:[sio_chan_b_rx_buf_ptr], ax
-	mov word ptr cs:[sio_chan_b_rx_buf_size], 10h	; 0C363  mov word [cs:0x4064], 0x10
-	mov word ptr cs:[sio_chan_b_tx_buf_size], 10h	; 0C36A  mov word [cs:0x406a], 0x10
+	mov word ptr cs:[sio_chan_b_rx_buf_size], 10h
+	mov word ptr cs:[sio_chan_b_tx_buf_size], 10h
 	push ax
 	mov cl, 6
 	shr ax, cl
@@ -944,32 +953,32 @@ fdc_dma_scroll_cmd__init_setup_sio_buffers:	; 0C33F
 	pop cx
 	mov bx, 5Ah
 
-fdc_dma_scroll_cmd__init_chain_sysdat_dtabs:	; 0C37E
-	mov si, bx			; 0C37E
+fdc_dma_scroll_cmd__init_chain_sysdat_dtabs:
+	mov si, bx
 	mov bx, word ptr [bx]
 	test bx, bx
 	je fdc_dma_scroll_cmd__init_finish_sysdat
 	mov ax, word ptr [bx + 2]
 	add ax, word ptr [bx + 4]
-	cmp ax, cx			; 0C38C
+	cmp ax, cx
 	jbe fdc_dma_scroll_cmd__init_chain_sysdat_dtabs
 	mov ax, word ptr [bx + 2]
-	sub cx, ax			; 0C393
+	sub cx, ax
 	jbe fdc_dma_scroll_cmd__init_dtab_check_next
 	mov word ptr [bx + 4], cx
 	mov si, word ptr [bx]
 	test si, si
 	je fdc_dma_scroll_cmd__init_finish_sysdat
 	mov word ptr [bx], 0
-	mov bx, si			; 0C3A4
+	mov bx, si
 	jmp short fdc_dma_scroll_cmd__init_dtab_chain_entry
 
-fdc_dma_scroll_cmd__init_dtab_check_next:	; 0C3A8
+fdc_dma_scroll_cmd__init_dtab_check_next:
 	mov word ptr [si], 0
-	mov si, bx			; 0C3AC
+	mov si, bx
 
-fdc_dma_scroll_cmd__init_dtab_chain_entry:	; 0C3AE
-	mov di, bx			; 0C3AE
+fdc_dma_scroll_cmd__init_dtab_chain_entry:
+	mov di, bx
 	mov bx, word ptr [bx]
 	test bx, bx
 	jne fdc_dma_scroll_cmd__init_dtab_chain_entry
@@ -977,37 +986,37 @@ fdc_dma_scroll_cmd__init_dtab_chain_entry:	; 0C3AE
 	mov word ptr cs:[sysdat_mdul], si
 	mov word ptr [di], ax
 
-fdc_dma_scroll_cmd__init_finish_sysdat:	; 0C3C1
+fdc_dma_scroll_cmd__init_finish_sysdat:
 	mov ax, word ptr cs:[xios_mx_mem_avail]
 	mov bx, word ptr cs:[sysdat_endseg]
 	mov cl, 6
 	shr bx, cl
-	sub ax, bx			; 0C3CE
+	sub ax, bx
 	mov di, offset boot_msg_user_memory
 	call boot_format_dec
 	mov si, offset boot_msg_user_memory
 	call boot_print_str
-	xor ax, ax			; 0C3DC
+	xor ax, ax
 	or ax, word ptr cs:[xios_boot_fpu_lan_flag]
 	mov ax, 0A0h
 	je fdc_dma_scroll_cmd__init_sysdat_done
-	xor ax, ax			; 0C3E8
+	xor ax, ax
 	mov es, ax
 	mov di, 94h
 	mov ax, offset diag_err_intercept_entry
 	stosw
 	mov ax, cs
 	stosw
-	mov word ptr cs:[sysdat_openvec], 0	; 0C3F6
-	mov word ptr cs:[sysdat_int_vec], 0	; 0C3FD
-	mov word ptr cs:[sysdat_abort_vec], 94h	; 0C404
+	mov word ptr cs:[sysdat_openvec], 0
+	mov word ptr cs:[sysdat_int_vec], 0
+	mov word ptr cs:[sysdat_abort_vec], 94h
 	mov word ptr cs:[sysdat_err_intercept_seg], cs
-	mov word ptr cs:[sysdat_err_intercept], offset diag_err_intercept_entry	; 0C410  mov word [cs:sysdat_err_intercept], 0x46c0
+	mov word ptr cs:[sysdat_err_intercept], offset diag_err_intercept_entry
 	mov si, offset boot_msg_crlf_fpu
 	call boot_print_str
 	mov ax, 80h
 
-fdc_dma_scroll_cmd__init_sysdat_done:	; 0C420
+fdc_dma_scroll_cmd__init_sysdat_done:
 	push ax
 	mov bx, offset xios_autoconfig_table
 	cmp byte ptr [bx + AUTOCONF_LAN_INSTALLED], 0FFh
@@ -1015,7 +1024,7 @@ fdc_dma_scroll_cmd__init_sysdat_done:	; 0C420
 	mov si, offset boot_msg_crlf_lan
 	call boot_print_str
 
-fdc_dma_scroll_cmd__init_banner_exit:	; 0C430
+fdc_dma_scroll_cmd__init_banner_exit:
 	mov dx, PORT_PCB_IMR
 	mov ax, 41h
 	out dx, ax
@@ -1024,12 +1033,13 @@ fdc_dma_scroll_cmd__init_banner_exit:	; 0C430
 	out dx, ax
 	retf
 
-xios_boot_fpu_lan_flag  dw 0000h	; 0C43D  FPU / LAN boot-flag (CS:589D)
+xios_boot_fpu_lan_flag  dw 0000h	; FPU / LAN boot-flag (CS:589D)
 
-boot_print_str:				; 0C43F
-	xor dl, dl			; 0C43F
+; Udskriv NUL-termineret streng ved DS:SI til konsol 0 via io_conout.
+boot_print_str:
+	xor dl, dl
 
-boot_print_str__loop:			; 0C441
+boot_print_str__loop:
 	mov cl, byte ptr [si]
 	test cl, cl
 	je boot_print_str__done
@@ -1041,26 +1051,28 @@ boot_print_str__loop:			; 0C441
 	inc si
 	jmp short boot_print_str__loop
 
-boot_print_str__done:			; 0C451
+boot_print_str__done:
 	ret
 
-binary_to_bcd_byte:			; 0C452
+; Konverter binær byte i AL (0..99) til BCD i AL.
+binary_to_bcd_byte:
 	push dx
 	push bx
 	push cx
-	xor dx, dx			; 0C455
-	xor ah, ah			; 0C457
+	xor dx, dx
+	xor ah, ah
 	mov bx, 0Ah
-	idiv bx				; 0C45C
+	idiv bx
 	mov cl, 4
 	shl al, cl
-	or al, dl			; 0C462
+	or al, dl
 	pop cx
 	pop bx
 	pop dx
 	ret
 
-boot_format_dec:			; 0C468
+; Formatér 16-bit heltal AX som 5-cifret ASCII-decimaltal ved [DI] via 10^n-tabel.
+boot_format_dec:
 	push cx
 	push bx
 	push dx
@@ -1068,29 +1080,29 @@ boot_format_dec:			; 0C468
 	push di
 	mov si, 0
 
-boot_format_dec__div_loop:		; 0C470
-	sub dx, dx			; 0C470
-	idiv word ptr cs:[si + xios_mx_div_table]	; 0C472
+boot_format_dec__div_loop:
+	sub dx, dx
+	idiv word ptr cs:[si + xios_mx_div_table]
 	mov bl, 30h
-	add al, bl			; 0C479
+	add al, bl
 	mov byte ptr [di], al
 	inc si
 	inc si
 	inc di
-	mov ax, dx			; 0C480
+	mov ax, dx
 	cmp si, 0Ah
 	jne boot_format_dec__div_loop
 	mov cx, 5
 	pop di
 
-boot_format_dec__suppress_zeros:	; 0C48B
+boot_format_dec__suppress_zeros:
 	cmp byte ptr [di], '0'
 	jne boot_format_dec__done
 	mov byte ptr [di], ' '
 	inc di
 	loop boot_format_dec__suppress_zeros
 
-boot_format_dec__done:			; 0C496
+boot_format_dec__done:
 	pop si
 	pop dx
 	pop bx
