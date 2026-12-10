@@ -100,3 +100,16 @@ som `ccpm.sys` (bd26-merger-kopien er PATCHED — brug den aldrig).
   skermlog i scratch/tmp/cpgennet-probe/manual.log). 10x-feld (AGENTS-sikret
   wrapper havde -nothrottle) fik brugeren til at lobe tor — hold -nothrottle
   UDE af interaktive koversler.
+
+## STATUS 2026-12-10 (Route A realiseret offline — byte-exact er nu revisions-arbejde)
+- HELE kaeden (GENCCPM, rcgennet, rcaddnet) koerer OFFLINE under emu2-cpm86; se
+  `tasks/memory/reference_netvedl_offline_emu2_chain_2026_12_09.md` for opskrifter.
+- rcaddnet-verifikation: samme 5-region-edit-struktur paa baade bd67-base OG egen
+  GENCCPM-base (b_net1) -> mergeren er paavist den aegte.
+- +6656-B-deltaet var FORKERTE MODUL-REVISIONER i arbejdsdir, ikke menu-svar.
+  Fabriks-basen (orc[:0x18e80]) er 100% dækket af 256-B-blokke fra dist (398/398).
+- Noegle-revisioner: sup.con = sw1400-v1.2 (7936 B!), netdrv.rsp = genccpm-kit
+  (17664 B, IKKE rr3.1's 17792 B), bdos/cio/mem = v2.3-disk2, xios1 = genccpm-kit.
+- work2/ (korrekte revisioner, RSP: tmp759,pin759,vout,netdrv) -> 93696 B; mangler
+  ~7936 B hale (scroll/MXdma0 + RSP-partitionspadding) -> naeste koersel MED
+  clock.rsp+scroll.rsp (rr3.1-d2). Invertering af oraklet er vejslut (flag-checks).

@@ -1,6 +1,6 @@
 ---
 name: netvedl-offline-emu2-chain-2026-12-09
-description: HELE NETVEDL-kæden (rcgennet/rcaddnet/GENCCPM) kører OFFLINE under emu2-cpm86; præcise opskrifter, RCADDNET's 5-region-merge-struktur, +6656-B-delta-anatomi, og hvad der mangler for byte-exact ccpm1r.sys
+description: HELE NETVEDL-kæden (rcgennet/rcaddnet/GENCCPM) kører OFFLINE under emu2-cpm86; præcise opskrifter, RCADDNET's 5-region-merge-struktur; +6656-delta = forkerte modul-revisioner — fabriks-basen 100% dækket af dist-blokke; work2-recept + næste skridt mod byte-exact ccpm1r.sys
 metadata:
   type: reference
 ---
@@ -20,10 +20,20 @@ metadata:
 4. sidste 32 B før EOF erstattes + **payload append ved EOF** (DRNET-indhold + RCNIOS; 21152 B for bd67-base)
 Resten af basen KOPIERES VERBATIM. Res for bd67-base: OK, output 123136 B = ORAKEL-STØRRELSE (md5 afvig 196df2f5).
 
-**Invertering af oraklet** (forsøg): orc[:0x18e80] = factory-base minus payload; men de 4 in-place-regioner indeholder rcaddnet's SKREVN — gendannelse fra bd67-base giver "NETDRV.RSP mangler" (forskellig NETDRV-revision), fra oraklet "allerede indstillet". Ægte factory-base kræver GENCCPM-reproduktion.
-
 **GENCCPM offline**: fuld menu via pipede svar (se [[reference_netvedl_screen_drive_2026_12_09]] for svar-rækken; xios.con MÅ eksistere). Resultater: b_plain (stdkonf-RSP'er) 75904 ≈ fabrik ccpm1.sys 77568; b_net1 (+6 RSP incl netdrv, label "Netbruger-system med 1 konsol") 95360; bd67 CCPM.SYS/factory-base 102016 (=+6656/13 sider).
 
-**+6656-deltaet (ikke løst)**: block-diff b_net1 vs bd67-base = 164 spredte 16-B-replaces mods 164 equal-runs — IKKE ét kontigt +6656-insert; indholdet afviger overalt (modul-revisioner?). DVs.: orakel vs bd67-base pre-merge = STORE equal-regions → **GENCCPM er byte-deterministisk fra modulerne**, og bd67's base deler 0x100-0x6b00 byte-identisk med oraklet. Næste skridt = enumerér oraklets RSP-liste (navnetabel) + genfind hvilke RSP/moduler der fylder de manglende 13 sider. Diskbuffers-undermenuen (A/B/M "fixed" i XIOS) er IKKE kilden.
+**+6656-deltaet — LØST som modul-revisioner (2026-12-10)**: block-diff b_net1 vs bd67-base viste 164 spredte diffs = FORKERTE MODUL-REVISIONER i work/, ikke menu-svar. Nøglefacit: **fabriks-basen (orc[:0x18e80]) er 100% dækket af 256-B-blokke fra dist-filer (398/398 blokke, 452 kandidater)** — den er rekonstruerbar fra eksisterende filer.
+
+**Tilskrivning (blok-match-count, work2/ bygget i scratch/tmp/cpgennet-probe/work2/)**: `sup.con` = **sw1400-v1.2/ (7936 B)** IKKE genccpm-kit's 5632 B (51 blk vs 20); `bdos.con`/`cio.con`/`mem.con` = sw1400-v2.3/disk2 (99/63/65 blk, +1 over kit/rr3.1 — næsten identiske revisioner); `xios1.con` = genccpm-kit (132 blk, 25728 B); `netdrv.rsp` = **genccpm-kit 17664 B** (79 blk) IKKE rr3.1-d2's 17792 B (56 blk); `tmp759.rsp` kit (25); `rtm.con` (70) `sysdat.con` (55) `vout.rsp` (55) kit==rr3.1; `pin759.rsp` rr3.1-d2 (6 blk); `pin.rsp` kit (9 blk). clock/scroll (640 B) usynlige i 256-B-histogrammen, men oraklets hale-region 0x16800-0x18f00 (~7936 B) indeholder 'SCROLL  ' + 'MXdma0  ' = **scroll.rsp's rr3.1-d2-revision bærer MXdma0** — scroll/clock hører sandsynligvis til i fabriks-basen; 640 B fylder ~7936 pga. RSP-partitionspadding.
+
+**work2-kørsel (2026-12-10)**: svar = verb=y / dest=a: / delete=y / sysparams (standard) / osstart=48 / blank / oslabel / "Netbruger-system med 1 konsol" / blank / rsps / exclude=* / include=tmp759.rsp,pin759.rsp,vout.rsp,netdrv.rsp / blank / mem / d=1 / a=2000,d000,400 (SEPARAT linje) / blank / gensys → ccpm.sys **93696 B** (load map: Code 48, Data 6CC, Tables CFF, RSPs FAA, XIOS-buf 1719, End 190D). Mod factory base 102016 mangler netop ~7936-B hale-regionen (scroll/padding) — kørsel MED clock+scroll er næste trin.
+
+**Præcis oslabel fra oraklet** (0x1620): `Netbruger-system med 1 konsol` (CRLF, derefter "$").
+
+**Næste skridt (konkret)**: (1) work2-kørsel med include=...,clock.rsp,scroll.rsp (rr3.1-d2) og sammenlign md5(base) vs orc[:0x18e80]; (2) `emu2 rcaddnet.cmd <base> out.sys` → md5 vs oraklet; (3) præg: sammenlign md5 mod præbyggede .SYS i rr3.1-d2 (ccpm/ccpm1/ccpm4) og sw1400r3.1-d3 (ccpm1r/1s/1rs/4s/4rs) FØR own gen-build.
+
+**Aritmetik (var delvist tilfældig — brug den ikke som sandhed)**: 102016 = 95360 − 640(clock) − 640(scroll) + 7936(sup v1.2) passede, men den reelle størrelse bestemmes af revisions-sæt + RSP-liste + partitions-padding, jf. work2.
+
+**Invertering af oraklet (vejslutter)**: fjern payload (orc[:0x18e80]) alene → "allerede indstillet"; genopret 4 in-place-regioner fra bd67-base → "NETDRV.RSP mangler" (NETDRV-check læser de regioner, og bd67's NETDRV-revision skiller). "Allerede indstillet"-flagets placering er ukendt — VEJ LUKKET; GENCCPM-reproduktion er den eneste vej.
 
 **Relateret**: [[reference_cpaddnet_merge_trace_state_2026_12_09]] (DR cpaddnet-spor), [[reference_netvedl_screen_drive_2026_12_09]] (menu-model), plan `tasks/rc75x-ccpm/plan-cpaddnet-byte-exact-2026-12-09.md`.
