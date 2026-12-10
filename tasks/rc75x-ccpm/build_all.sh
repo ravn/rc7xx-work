@@ -120,12 +120,6 @@ build_xios_variant() {
     (
         cd "$TMP_DIR"
         "$EMU2" link86.cmd "${outname}=${link_list} [DATA[ORIGIN[0]]]" > /dev/null
-        for f in [xX][iI][oO][sS]"$ncons".[cC][mM][dD]; do
-            if [ -f "$f" ] && [ "$f" != "${lower}.cmd" ]; then
-                mv -f "$f" "${lower}.cmd"
-            fi
-            break
-        done
     )
 
     if cmp -s "$TMP_DIR/${lower}.cmd" "$oracle"; then
@@ -170,12 +164,6 @@ do
     (
         cd "$TMP_DIR"
         "$EMU2" link86.cmd "${modname}.RSP=${modname} [DATA[ORIGIN[0]]]" > /dev/null
-        for f in [!a-z]*.[rR][sS][pP] [a-z]*.[rR][sS][pP]; do
-            if [ -f "$f" ] && [ "$(echo "$f" | tr "[:upper:]" "[:lower:]")" = "${name}.rsp" ]; then
-                [ "$f" != "${name}.rsp" ] && mv -f "$f" "${name}.rsp"
-                break
-            fi
-        done
     )
 
     out="$TMP_DIR/${name}.rsp"
@@ -208,10 +196,6 @@ DRI_V23=1 DRI_OUT_DIR="$TMP_DIR/dri_v23" "$SCRIPT_DIR/dri/build_dri.sh" > /dev/n
 (
     cd "$TMP_DIR"
     "$EMU2" link86.cmd "PIN_SYS.RSP=PIN_SYS [DATA[ORIGIN[0]]]" > /dev/null
-    for f in [pP][iI][nN]_[sS][yY][sS].[rR][sS][pP]; do
-        [ -f "$f" ] && [ "$f" != "pin_sys.rsp" ] && mv -f "$f" "pin_sys.rsp"
-        break
-    done
 )
 
 prep_genccpm_dir() {
@@ -233,10 +217,6 @@ prep_genccpm_dir() {
     (
         cd "$gc_dir"
         "$EMU2" genccpm.cmd < "$SCRIPT_DIR/configs/$konf_file" > /dev/null 2>&1 || true
-        for f in [cC][cC][pP][mM].[sS][yY][sS]; do
-            [ -f "$f" ] && [ "$f" != "ccpm.sys" ] && mv -f "$f" "ccpm.sys"
-            break
-        done
     )
 }
 
@@ -286,12 +266,9 @@ build_drnet() {
     local def_file="$2"
     (
         cd "$CPGEN_DIR"
-        rm -f [dD][rR][nN][eE][tT].[cC][mM][dD]
+        rm -f drnet.cmd
         tr -d '\r' < "$SCRIPT_DIR/dri/con/$def_file" | "$EMU2" cpgennet.cmd > /dev/null 2>&1 || true
-        for f in [dD][rR][nN][eE][tT].[cC][mM][dD]; do
-            [ -f "$f" ] && cp "$f" "$TMP_DIR/drnet_${tag}.cmd"
-            break
-        done
+        [ -f drnet.cmd ] && cp drnet.cmd "$TMP_DIR/drnet_${tag}.cmd"
     )
 }
 
@@ -322,10 +299,6 @@ build_and_verify_net_sys() {
         (
             cd "$merge_dir"
             "$EMU2" cpaddnet.cmd < /dev/null > /dev/null 2>&1 || true
-            for f in [cC][cC][pP][mM].[sS][yY][sS]; do
-                [ -f "$f" ] && [ "$f" != "ccpm.sys" ] && mv -f "$f" "ccpm.sys"
-                break
-            done
         )
     fi
 
