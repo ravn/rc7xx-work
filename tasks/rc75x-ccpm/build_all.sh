@@ -93,7 +93,6 @@ echo ""
 echo "--- [2/4] Bygger RC759 XIOS moduler (UASM + LINK-86 v1.4) ---"
 
 XIOS_DIR="$SCRIPT_DIR/rc/rc759/xios"
-XIOS_MODULES=(header keyboard display window mouse disk serial rtc init cassette crtdata)
 
 build_xios_variant() {
     local ncons="$1"
@@ -102,24 +101,15 @@ build_xios_variant() {
     local lower
     lower="$(echo "$outname" | tr '[:upper:]' '[:lower:]')"
 
-    local objs=()
-    for mod in "${XIOS_MODULES[@]}"; do
-        local up
-        up="$(echo "$mod" | tr '[:lower:]' '[:upper:]')"
-        (
-            cd "$XIOS_DIR"
-            "$UASM" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
-                -Fo="$TMP_DIR/${up}.OBJ" "${mod}.asm"
-        )
-        objs+=("$up")
-    done
-
-    local link_list
-    link_list="$(IFS=,; echo "${objs[*]}")"
+    (
+        cd "$XIOS_DIR"
+        "$UASM" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
+            -Fo="$TMP_DIR/${outname}.OBJ" "xios.asm"
+    )
 
     (
         cd "$TMP_DIR"
-        "$EMU2" link86.cmd "${outname}=${link_list} [DATA[ORIGIN[0]]]" > /dev/null
+        "$EMU2" link86.cmd "${outname}=${outname} [DATA[ORIGIN[0]]]" > /dev/null
     )
 
     if cmp -s "$TMP_DIR/${lower}.cmd" "$oracle"; then

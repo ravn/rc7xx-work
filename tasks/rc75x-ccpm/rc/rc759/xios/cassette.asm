@@ -2,52 +2,6 @@
 ; RC759 Piccoline XIOS — Modul CASSETTE: Kassettebånd-driver, RTC-synk & DPC Reserve/Release
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC dpc_release_shared_devices
-PUBLIC dpc_reserve_fdc
-PUBLIC dpc_reserve_printer
-PUBLIC int28_fn_26_cas_read_hdr
-PUBLIC int28_fn_27_cas_write_hdr
-PUBLIC int28_fn_28_cas_read_data
-PUBLIC int28_fn_29_cas_write_data
-PUBLIC int28_fn_40_cas_write_eof
-PUBLIC int28_fn_41_dpc_parallel
-PUBLIC int28_fn_42_shared_disk
-PUBLIC xios_fdc_reserve_flag
-PUBLIC xios_prn_pending_flag
-PUBLIC xios_prn_reserve_flag
-PUBLIC xios_prn_reserve_timer
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-    ASSUME CS:XIOS_GRP, DS:XIOS_GRP
-    EXTRN int28_fn_04_get_autoconfig:NEAR
-    EXTRN io_statline:NEAR
-    EXTRN rtc_read_reg:NEAR
-    EXTRN rtm_process_svc_call:NEAR
-    EXTRN sysdat_nlstdev:BYTE
-    EXTRN sysdat_rlr:WORD
-    EXTRN vmenu_line_buffer:BYTE
-    EXTRN xios_cas_block_num:BYTE
-    EXTRN xios_cas_buf_ptr:BYTE
-    EXTRN xios_cas_byte_count:BYTE
-    EXTRN xios_cas_last_bit:BYTE
-    EXTRN xios_cas_state:BYTE
-    EXTRN xios_cas_timeout_counter:BYTE
-    EXTRN xios_msg_shared_fdc:NEAR
-    EXTRN xios_msg_shared_prn:NEAR
-    EXTRN xios_sysdat_segment_val:NEAR
-
 ; INT 28H Function 26 — Read file header record from cassette tape (Manual p. 202)
 ; Entry:  AL=26, CX=max bytes to read, DX=input buffer offset, [SP+0]=buffer segment
 ; Return: AL=0 ok / 1 CRC err / 2 no data / 3 no leader / 4 wrong rec# / 5 EOF
@@ -739,5 +693,3 @@ dpc_release_shared_devices:
 	call dpc_release_printer
 	ret
 
-XIOS ENDS
-END

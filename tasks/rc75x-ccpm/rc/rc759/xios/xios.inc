@@ -13,12 +13,13 @@ ENDIF
 ; =============================================================================
 ; Parametre for XIOS1 og XIOS4
 ; =============================================================================
+ZORDER_LIST_SIZE EQU (1 SHL NUM_VIR_CONS)	; 2^N kombinationer (2 i XIOS1, 16 i XIOS4)
+CON_STATE_BUF_SIZE EQU 01C8h		; 456 bytes pr. konsol-tilstandsbuffer
+
 IF NUM_VIR_CONS EQ 4
 	XT_ALLOC_PARAS EQU 0500h	; 1280 paragraffer unlinked bufferplads til 4 konsoller
-	ZORDER_LIST_SIZE EQU 16		; 2^4 = 16 kombinationer for 4 konsoller
 ELSE
 	XT_ALLOC_PARAS EQU 01F4h	; 500 paragraffer unlinked bufferplads til 1 konsol
-	ZORDER_LIST_SIZE EQU 2		; 2^1 = 2 kombinationer for 1 konsol
 ENDIF
 
 ; =============================================================================

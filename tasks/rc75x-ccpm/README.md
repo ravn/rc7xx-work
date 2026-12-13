@@ -44,8 +44,9 @@ tasks/rc75x-ccpm/
 │   └── tools/                   # DRI værktøjer (ASM86, RASM86, LINK86, GENCMD, GENCCPM)
 └── rc/                          # Regnecentralen maskinspecifikke moduler
     ├── rc759/                   # RC759 Piccoline
-    │   ├── xios/                # Modulær UASM XIOS-kildetekst (11 moduler + 2 .inc)
+    │   ├── xios/                # UASM XIOS-kildetekst (xios.asm samler 11 INCLUDE-filer + 2 .inc)
     │   │   ├── build_uasm.sh    # Bygger og verificerer XIOS1.CON & XIOS4.CON via UASM + LINK-86
+    │   │   ├── xios.asm         # Hovedfil (INCLUDE af de 11 del-filer til én OMF-objektfil)
     │   │   ├── header.asm       # XIOS header, entry, dispatch-tabeller & DRI CCB/LCB
     │   │   ├── keyboard.asm     # Tastatur-ISR, konsol-status/input & skærmtrimning-menu
     │   │   ├── display.asm      # Skærmdriver, ESC-sekvenser & i82730 CRTC

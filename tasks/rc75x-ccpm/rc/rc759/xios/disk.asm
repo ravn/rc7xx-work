@@ -2,65 +2,6 @@
 ; RC759 Piccoline XIOS — Modul DISK: Floppydisk (WD2797), M-disk, Winchester & DPH/DPB/BCB
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC dph_drive_a
-PUBLIC dph_drive_b
-PUBLIC dph_drive_m
-PUBLIC fdc_active_drive_fcr
-PUBLIC fdc_dirbcb_drive_a
-PUBLIC fdc_dma_buf_seg
-PUBLIC fdc_dpb_m_param
-PUBLIC fdc_drive_unit_map
-PUBLIC fdc_dtabcb_drive_a
-PUBLIC fdc_int10_handler
-PUBLIC fdc_int11_handler
-PUBLIC fdc_motor_timeout_tick
-PUBLIC fdc_recalibrate_all_drives
-PUBLIC fdc_transfer_isr
-PUBLIC int28_fn_05_recalibrate
-PUBLIC int28_fn_06_reserved
-PUBLIC int28_fn_07_reserved
-PUBLIC int28_fn_08_step_in
-PUBLIC int28_fn_09_step_out
-PUBLIC int28_fn_10_write_track
-PUBLIC int28_fn_11_read_track
-PUBLIC int28_fn_13_disk_stats
-PUBLIC int28_fn_14_reserved
-PUBLIC io_flushbuf
-PUBLIC io_read
-PUBLIC io_seldsk
-PUBLIC io_write
-PUBLIC xios_nmi_handler
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-    ASSUME CS:XIOS_GRP, DS:XIOS_GRP
-    EXTRN crt_82730_cb_status:BYTE
-    EXTRN dpc_reserve_fdc:NEAR
-    EXTRN eoi_helper:NEAR
-    EXTRN rtm_process_svc_call:NEAR
-    EXTRN rtm_set_flag:NEAR
-    EXTRN rtm_timer_wait:NEAR
-    EXTRN xios_diag_enter_menu:NEAR
-    EXTRN xios_fdc_reserve_flag:BYTE
-    EXTRN xios_isr_exit_dispatch:NEAR
-    EXTRN xios_mx_dma0_msg:NEAR
-    EXTRN xios_mx_dma1_msg:NEAR
-    EXTRN xios_nvram_table:BYTE
-    EXTRN xios_switch_to_priv_stack:NEAR
-    EXTRN xios_sysdat_segment_val:NEAR
-    EXTRN xt_door:BYTE
-
 ; =============================================================================
 ; Sektion 5: Floppydisk Driver (Fælles for XIOS1 og XIOS4)
 ; DRI disk I/O struktur: DRI xios.a86 p. 66-83 (Disk I/O + Disk I/O Data)
@@ -1518,6 +1459,3 @@ xios_auxin_es           dw 0000h	; Gemt ES ved auxin ISR-entry
 xios_auxin_handler:
 	iret
 
-
-XIOS ENDS
-END

@@ -2,86 +2,6 @@
 ; RC759 Piccoline XIOS — Modul MOUSE: Optisk mus, Skærmblanking, Palet, XIOS CCB & Tastaturtabeller
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC ccb_console_0
-PUBLIC crt_blank_countdown
-PUBLIC crt_blank_timeout_sec
-PUBLIC crt_calc_20bit_phys_addr
-PUBLIC crt_check_screen_blank_tick
-PUBLIC crt_dma_make_phys_desc
-PUBLIC crt_dma_store_phys_desc
-PUBLIC crt_is_blanked_flag
-PUBLIC crt_load_cursor_hardware_regs
-PUBLIC crt_unblank_screen
-PUBLIC int28_fn_30_mouse
-PUBLIC kbd_ctrl_translate_table
-PUBLIC kbd_shift_translate_table
-PUBLIC kbd_translate_table
-PUBLIC mouse_process_packet_byte
-PUBLIC palette_init_default_colors
-PUBLIC palette_load_hardware_regs
-PUBLIC palette_translate_mono_color
-PUBLIC window_zorder_list
-PUBLIC xios4_active_vir_con
-PUBLIC xios4_cur_window_ptr
-PUBLIC xios4_vir_con_mode
-PUBLIC xios4_vir_con_mode_p2
-PUBLIC xios4_window_clip_flag
-PUBLIC xios_ccb_table
-PUBLIC xios_crt_50hz_60hz_flag
-PUBLIC xios_crt_font_alt_flag
-PUBLIC xios_crt_trigger_ca
-PUBLIC xios_default_bg_color
-PUBLIC xios_default_fg_color
-PUBLIC xios_font_height_scanlines
-PUBLIC xios_graphics_gcb_offset
-PUBLIC xios_graphics_gcb_segment
-PUBLIC xios_graphics_owner_con
-PUBLIC xios_graphics_saved_buf_seg
-PUBLIC xios_is_color_display
-PUBLIC xios_scroll_ccb_ptr
-PUBLIC xios_scroll_dir_up_flag
-PUBLIC xios_scroll_line_save_buf
-PUBLIC xios_scroll_param_block
-PUBLIC xios_scroll_row_end
-PUBLIC xios_scroll_row_start
-PUBLIC xios_scroll_step_counter
-PUBLIC xios_scroll_temp_offset
-PUBLIC xios_sysdat_segment_ptr
-PUBLIC xios_vram_active_page
-PUBLIC xios_vram_back_page
-PUBLIC xios_vram_base_seg
-IF NUM_VIR_CONS EQ 4
-    PUBLIC ccb_console_1
-    PUBLIC ccb_console_2
-    PUBLIC ccb_console_3
-ENDIF
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-    ASSUME CS:XIOS_GRP, DS:XIOS_GRP
-    EXTRN crt_82730_cb_status:BYTE
-    EXTRN crt_82730_text_al0_params:WORD
-    EXTRN crt_82730_text_drm_params:WORD
-    EXTRN crt_82730_text_mode_params:WORD
-    EXTRN crt_char_handler:NEAR
-    EXTRN crt_cursor_col_cache:BYTE
-    EXTRN crt_dma_line_table_entry:WORD
-    EXTRN crt_esc_dispatch_reset:NEAR
-    EXTRN crt_line_buf_toggle:WORD
-    EXTRN crt_swap_active_line_buffers:NEAR
-    EXTRN crt_update_cursor_dispatch:NEAR
-
 ; =============================================================================
 ; Sektion 4B: Fælles Mus- og CRT-driver (CS:2980..2BD0 / CS:2B43..2D93)
 ; Optisk mus (INT 28H Func 30): Piccoline Programmer's Guide v2, Appendix A (p. 205)
@@ -407,25 +327,23 @@ window_zorder_list      db ZORDER_LIST_SIZE dup (0)
 
 
 ccb_console_0:
-IF NUM_VIR_CONS EQ 1
-	def_ccb 0, 1, 0D49h, 0008h, 4D8Ch
-ELSE
-	def_ccb 0, 1, 0D49h, 0008h, 58E7h
+	def_ccb 0, 1, 0D49h, 0008h, xios_saved_fkeys_buf + CON_STATE_BUF_SIZE
+IF NUM_VIR_CONS EQ 4
 ccb_console_1:
-	def_ccb 1, 2, 0D75h, 1208h, 5AAFh
+	def_ccb 1, 2, 0D75h, 1208h, xios_saved_fkeys_buf + 2 * CON_STATE_BUF_SIZE
 ccb_console_2:
-	def_ccb 2, 4, 0DA1h, 1208h, 5C77h
+	def_ccb 2, 4, 0DA1h, 1208h, xios_saved_fkeys_buf + 3 * CON_STATE_BUF_SIZE
 ccb_console_3:
-	def_ccb 3, 8, 0DCDh, 1208h, 5E3Fh
+	def_ccb 3, 8, 0DCDh, 1208h, xios_saved_fkeys_buf + 4 * CON_STATE_BUF_SIZE
 ENDIF
 
 xios_sysdat_segment_ptr dw 0000h	; SYSDAT-segmentadresse (sættes ved boot fra SYSDAT TOD-block)
 
 xios_ccb_table:
-IF NUM_VIR_CONS EQ 1
-	dw ccb_console_0, ccb_console_0, ccb_console_0, ccb_console_0
-ELSE
+IF NUM_VIR_CONS EQ 4
 	dw ccb_console_0, ccb_console_1, ccb_console_2, ccb_console_3
+ELSE
+	dw ccb_console_0, ccb_console_0, ccb_console_0, ccb_console_0
 ENDIF
 
 xios_is_color_display   db 00h		; 0=monokrom/grøn skærm, 0xFF=farveskærm (sættes af hardware-detektion)
@@ -474,7 +392,3 @@ kbd_ctrl_translate_table db KBD_KEY_NONE, 09h, KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY
 	db KBD_KEY_DEL, KBD_KEY_HOME, KBD_KEY_NUMENT, KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE, KBD_KEY_NUMDOT, 0F1h, 0F2h, 0F3h
 	db KBD_KEY_PGUP, 0F0h, KBD_KEY_NONE
 
-
-
-XIOS ENDS
-END

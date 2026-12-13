@@ -2,89 +2,6 @@
 ; RC759 Piccoline XIOS — Modul KEYBOARD: Tastatur-ISR, Konsol-status/input & Skærmtrimning-menu
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC conin_valid_con
-PUBLIC crt_timer_flag
-PUBLIC crt_vsync_counter
-PUBLIC fkey_get_str_ptr
-PUBLIC int28_fn_15_reserved
-PUBLIC io_conin
-PUBLIC io_const
-PUBLIC kbd_char_buffer
-PUBLIC kbd_event_flag
-PUBLIC kbd_lock_state
-PUBLIC kbd_prefix_char
-PUBLIC kbd_prefix_flag
-PUBLIC key_scan_code_table
-PUBLIC vmenu_action_item_1
-PUBLIC vmenu_action_item_2
-PUBLIC vmenu_action_item_3
-PUBLIC vmenu_action_item_4
-PUBLIC vmenu_action_item_5
-PUBLIC vmenu_set_cursor_lines
-IF NUM_VIR_CONS EQ 4
-    PUBLIC kbd_con_dest
-ENDIF
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-    ASSUME CS:XIOS_GRP, DS:XIOS_GRP
-    EXTRN ccb_console_0:NEAR
-    EXTRN crt_82730_cb_status:BYTE
-    EXTRN crt_blank_countdown:WORD
-    EXTRN crt_blank_timeout_sec:WORD
-    EXTRN crt_is_blanked_flag:BYTE
-    EXTRN crt_load_cursor_hardware_regs:NEAR
-    EXTRN crt_unblank_screen:NEAR
-    EXTRN eoi_helper:NEAR
-    EXTRN get_cur_process_ccb:NEAR
-    EXTRN io_auxout_loop:NEAR
-    EXTRN io_statline:NEAR
-    EXTRN io_statline_clear:NEAR
-    EXTRN kbd_ctrl_translate_table:BYTE
-    EXTRN kbd_shift_translate_table:BYTE
-    EXTRN kbd_translate_table:BYTE
-    EXTRN mouse_process_packet_byte:NEAR
-    EXTRN rtm_delay_1_tick:NEAR
-    EXTRN rtm_set_flag:NEAR
-    EXTRN rtm_timer_wait:NEAR
-    EXTRN screen_dump_to_printer:NEAR
-    EXTRN sio_check_rx_status:NEAR
-    EXTRN vmenu_active_flag:BYTE
-    EXTRN vmenu_item_table:WORD
-    EXTRN vmenu_line_render_buf_end:BYTE
-    EXTRN vmenu_line_render_buf_mid:BYTE
-    EXTRN vmenu_line_render_buffer:BYTE
-    EXTRN vmenu_saved_bx:WORD
-    EXTRN xios4_cur_window_ptr:WORD
-    EXTRN xios_crt_font_alt_flag:BYTE
-    EXTRN xios_diag_enter_menu:NEAR
-    EXTRN xios_hook_timer_off:WORD
-    EXTRN xios_isr_exit_dispatch:NEAR
-    EXTRN xios_switch_to_priv_stack:NEAR
-    EXTRN xios_vmenu_title:BYTE
-    EXTRN xt_tick:BYTE
-IF NUM_VIR_CONS EQ 4
-    EXTRN ccb_check_background_active:NEAR
-    EXTRN ccb_console_1:NEAR
-    EXTRN ccb_console_2:NEAR
-    EXTRN ccb_console_3:NEAR
-    EXTRN sysdat_dispatcher:WORD
-    EXTRN ww_full_window:NEAR
-    EXTRN xios4_active_vir_con:BYTE
-    EXTRN xios4_vir_con_mode:BYTE
-ENDIF
-
 ; -----------------------------------------------------------------------------
 ; Sektion 3A: Tastatur-ISR, CRT-ISR, Konsol-status og Konsol-input (CS:0EF4..118D)
 ; Fælles implementering for XIOS1 og XIOS4 (666 bytes kode & datatabeller)
@@ -636,8 +553,3 @@ ENDIF
 	pop bx
 	ret
 
-
-
-
-XIOS ENDS
-END

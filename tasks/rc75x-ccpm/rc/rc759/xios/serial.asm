@@ -2,60 +2,6 @@
 ; RC759 Piccoline XIOS — Modul SERIAL: Seriel I/O (SIO/AUX), Netværksprinter & Centronics/DPC
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC int28_fn_18_reserved
-PUBLIC int28_fn_25_reserved
-PUBLIC io_auxin
-PUBLIC io_auxout
-PUBLIC io_auxout_loop
-PUBLIC io_conout_aux_route
-PUBLIC io_list
-PUBLIC io_listst
-PUBLIC io_poll
-PUBLIC prn_strobe_isr
-PUBLIC sio_chan_a_ctrl_block
-PUBLIC sio_chan_a_rx_buf_size
-PUBLIC sio_chan_a_tx_buf_size
-PUBLIC sio_chan_b_rx_buf_ptr
-PUBLIC sio_chan_b_rx_buf_size
-PUBLIC sio_chan_b_tx_buf_size
-PUBLIC sio_check_rx_status
-PUBLIC xios_crt_isr
-PUBLIC xios_serial_isr
-PUBLIC xios_timer_isr
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-    ASSUME CS:XIOS_GRP, DS:XIOS_GRP
-    EXTRN boot_msg_printer_retry:NEAR
-    EXTRN con_puts:NEAR
-    EXTRN crt_timer_flag:BYTE
-    EXTRN dpc_reserve_printer:NEAR
-    EXTRN eoi_helper:NEAR
-    EXTRN rtm_process_svc_call:NEAR
-    EXTRN rtm_set_flag:NEAR
-    EXTRN rtm_timer_wait:NEAR
-    EXTRN sysdat_rlr:WORD
-    EXTRN xios_isr_exit_dispatch:NEAR
-    EXTRN xios_isr_exit_iret:NEAR
-    EXTRN xios_nvram_table:BYTE
-    EXTRN xios_prn_pending_flag:BYTE
-    EXTRN xios_prn_reserve_flag:BYTE
-    EXTRN xios_prn_reserve_timer:BYTE
-    EXTRN xios_switch_to_priv_stack:NEAR
-    EXTRN xios_sysdat_segment_val:NEAR
-    EXTRN xt_nccbs:BYTE
-
 ; DRI XIOS fn (IO_AUXIN): returner EOF (1Ah) for standard AUX.
 io_auxin:
 	mov al, 1Ah
@@ -845,6 +791,3 @@ xios_crt_isr:
 	call rtm_set_flag
 	jmp near ptr xios_isr_exit_dispatch
 
-
-XIOS ENDS
-END

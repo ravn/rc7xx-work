@@ -295,45 +295,41 @@ PORT_PCB_DMA1_CON       equ 0FFDAh	; DMA 1 Control word register
 ;   db_dk 'Blåbærgrød på Rømø'
 ; -----------------------------------------------------------------------------
 db_dk MACRO str_arg
-    LOCAL pos, slen, skip_next
+    LOCAL pos, slen
     slen SIZESTR <str_arg>
     pos = 2
-    skip_next = 0
     WHILE pos LT slen
-        IF skip_next
-            skip_next = 0
-        ELSE
-            _dk_ch1 SUBSTR <str_arg>, pos, 1
-            IF (pos + 1) LT slen
-                _dk_pair SUBSTR <str_arg>, pos, 2
-                IFIDN _dk_pair, <æ>
-                    db 07Bh
-                    skip_next = 1
-                ELSEIFIDN _dk_pair, <ø>
-                    db 07Ch
-                    skip_next = 1
-                ELSEIFIDN _dk_pair, <å>
-                    db 07Dh
-                    skip_next = 1
-                ELSEIFIDN _dk_pair, <Æ>
-                    db 05Bh
-                    skip_next = 1
-                ELSEIFIDN _dk_pair, <Ø>
-                    db 05Ch
-                    skip_next = 1
-                ELSEIFIDN _dk_pair, <Å>
-                    db 05Dh
-                    skip_next = 1
-                ELSE
-                    _dk_stmt CATSTR <db '>, _dk_ch1, <'>
-                    %_dk_stmt
-                ENDIF
+        _dk_ch1 SUBSTR <str_arg>, pos, 1
+        IF (pos + 1) LT slen
+            _dk_pair SUBSTR <str_arg>, pos, 2
+            IFIDN _dk_pair, <æ>
+                db 07Bh
+                pos = pos + 2
+            ELSEIFIDN _dk_pair, <ø>
+                db 07Ch
+                pos = pos + 2
+            ELSEIFIDN _dk_pair, <å>
+                db 07Dh
+                pos = pos + 2
+            ELSEIFIDN _dk_pair, <Æ>
+                db 05Bh
+                pos = pos + 2
+            ELSEIFIDN _dk_pair, <Ø>
+                db 05Ch
+                pos = pos + 2
+            ELSEIFIDN _dk_pair, <Å>
+                db 05Dh
+                pos = pos + 2
             ELSE
                 _dk_stmt CATSTR <db '>, _dk_ch1, <'>
                 %_dk_stmt
+                pos = pos + 1
             ENDIF
+        ELSE
+            _dk_stmt CATSTR <db '>, _dk_ch1, <'>
+            %_dk_stmt
+            pos = pos + 1
         ENDIF
-        pos = pos + 1
     ENDM
 ENDM
 
@@ -344,32 +340,11 @@ ENDM
 ;   db_pstr 'Venter på fælles skriver'  ->  db 24, "Venter p} f{lles skriver"
 ; -----------------------------------------------------------------------------
 db_pstr MACRO str_arg
-    LOCAL pos, slen, cnt, pair
-    slen SIZESTR <str_arg>
-    pos = 2
-    cnt = 0
-    WHILE pos LT slen
-        cnt = cnt + 1
-        IF (pos + 1) LT slen
-            pair SUBSTR <str_arg>, pos, 2
-            IFIDN pair, <æ>
-                pos = pos + 1
-            ELSEIFIDN pair, <ø>
-                pos = pos + 1
-            ELSEIFIDN pair, <å>
-                pos = pos + 1
-            ELSEIFIDN pair, <Æ>
-                pos = pos + 1
-            ELSEIFIDN pair, <Ø>
-                pos = pos + 1
-            ELSEIFIDN pair, <Å>
-                pos = pos + 1
-            ENDIF
-        ENDIF
-        pos = pos + 1
-    ENDM
-    db cnt
+    LOCAL _pstr_start, _pstr_end
+    db (_pstr_end - _pstr_start)
+_pstr_start:
     db_dk str_arg
+_pstr_end:
 ENDM
 
 ENDIF					; _HARDWARE_INC_

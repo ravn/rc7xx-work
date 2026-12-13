@@ -2,47 +2,6 @@
 ; RC759 Piccoline XIOS — Modul CRTDATA: 82730 Command Block, MPTR-tabeller, Linjebuffere & GCB
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC crt_82730_buf1_hdr
-PUBLIC crt_82730_buf2_hdr
-PUBLIC crt_82730_buf_tail_desc
-PUBLIC crt_82730_cb_status
-PUBLIC crt_82730_dpb_desc_table
-PUBLIC crt_82730_gfx_timing_block
-PUBLIC crt_82730_line_desc_table
-PUBLIC crt_82730_text_al0_params
-PUBLIC crt_82730_text_drm_params
-PUBLIC crt_82730_text_mode_params
-PUBLIC crt_82730_text_timing_block
-PUBLIC crt_cursor_col_cache
-PUBLIC crt_dma_desc_attr_ptr
-PUBLIC crt_dma_desc_block
-PUBLIC crt_dma_desc_buf_ptr
-PUBLIC crt_dma_desc_count
-PUBLIC crt_dma_line_buf_0
-PUBLIC crt_dma_line_buf_1
-PUBLIC crt_dma_line_table_entry
-PUBLIC crt_line_buf_toggle
-PUBLIC vmenu_line_render_buf_end
-PUBLIC vmenu_line_render_buf_mid
-PUBLIC vmenu_line_render_buffer
-PUBLIC xios_crt_font_ptr
-PUBLIC xios_crt_mode_line_table
-PUBLIC xios_int3_padding
-PUBLIC xios_vmenu_line_offsets
-
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
 crt_82730_cb_status     db 01h, 03h	; 82730 CB: byte[0]=0x01 (START DISPLAY kommandobyte), byte[1]=0x03 (parameter)
 crt_line_buf_toggle     dw 0000h	; Aktiv linjebuffer-selektor (0=buf0, skifter ved opdatering)
 	dw 0050h			; Linjebuffer-bredde = 80 tegn
@@ -141,12 +100,7 @@ vmenu_screen_line_table:
 ; efterfulgt af tabel over konsollernes custom font far-pointere
 xios_crt_font_ptr       dw 0000h	; = xios_crt_font_rom_ptr (default font far-pointer, 0xFFF8:0000) ; Offset i Boot-ROM
 	dw 0FFF8h			; Segment 0xFFF8 (fysisk 0xFFF80 i EPROM)
-xios_crt_custom_font_ptrs dw 0000h, 0000h	; Konsol 0/1 custom font far pointer (offset, seg)
-IF NUM_VIR_CONS EQ 4
-	dw 6 dup (0000h)		; Konsol 2..3 custom font far pointers
-ENDIF
+xios_crt_custom_font_ptrs dw (NUM_VIR_CONS * 2) dup (0000h)	; Custom font far pointers (2 words pr. konsol)
 
 xios_int3_padding       db 256 dup (0CCh)	; int3 padding
 
-XIOS_CB ENDS
-END

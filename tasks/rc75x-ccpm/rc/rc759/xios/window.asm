@@ -2,70 +2,6 @@
 ; RC759 Piccoline XIOS — Modul WINDOW: Funktion 16..24, Konsolskift & Vinduesmanager
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC ccb_acquire_all_locks
-PUBLIC ccb_acquire_lock
-PUBLIC ccb_release_all_locks
-PUBLIC crt_calc_screen_offset
-PUBLIC get_ccb_by_index
-PUBLIC io_auxist
-PUBLIC io_setblank
-PUBLIC rtm_delay_1_tick
-PUBLIC window_check_point_inside
-PUBLIC window_draw_title
-PUBLIC window_repaint_contents
-PUBLIC window_update_clipped_flag
-PUBLIC window_zorder_lookup
-PUBLIC window_zorder_promote_top
-PUBLIC window_zorder_update_table
-PUBLIC xios_clip_repaint_windows
-IF NUM_VIR_CONS EQ 4
-    PUBLIC ww_cursor_view
-    PUBLIC ww_full_window
-    PUBLIC ww_new_window
-    PUBLIC ww_switch_display
-    PUBLIC ww_wrap_column
-ENDIF
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-    ASSUME CS:XIOS_GRP, DS:XIOS_GRP
-    EXTRN ccb_console_0:NEAR
-    EXTRN rtm_process_svc_call:NEAR
-    EXTRN sysdat_rlr:WORD
-    EXTRN window_zorder_list:BYTE
-    EXTRN xios4_vir_con_mode_p2:BYTE
-    EXTRN xios4_window_clip_flag:BYTE
-    EXTRN xios_ccb_table:NEAR
-    EXTRN xios_is_color_display:BYTE
-    EXTRN xios_sysdat_segment_ptr:WORD
-IF NUM_VIR_CONS EQ 1
-    EXTRN boot_msg_single_con_no_wm:NEAR
-    EXTRN con_puts:NEAR
-ENDIF
-IF NUM_VIR_CONS EQ 4
-    EXTRN crt_switch_active_window:NEAR
-    EXTRN crt_update_cursor_dispatch:NEAR
-    EXTRN kbd_char_buffer:BYTE
-    EXTRN kbd_con_dest:WORD
-    EXTRN rtm_set_flag:NEAR
-    EXTRN sysdat_dispatcher:WORD
-    EXTRN xios4_clip_map:BYTE
-    EXTRN xios4_cur_window_ptr:WORD
-    EXTRN xios4_vir_con_mode:BYTE
-    EXTRN xios_boot_banner:NEAR
-ENDIF
-
 ; =============================================================================
 ; Sektion 4A: Funktion 16..24, Konsolskift & Vinduesmanager
 ; Reference: Piccoline Programmer's Guide v2, Appendix A (p. 199-201)
@@ -806,6 +742,3 @@ window_draw_title__draw_title_chars_loop:
 window_draw_title__title_done:
 	ret
 
-
-XIOS ENDS
-END

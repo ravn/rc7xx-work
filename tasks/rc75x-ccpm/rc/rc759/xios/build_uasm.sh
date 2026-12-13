@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Byg XIOS1.CON og XIOS4.CON fra 11 selvstændige UASM-moduler + DRI LINK-86 v1.4
+# Byg XIOS1.CON og XIOS4.CON fra xios.asm (samler 11 INCLUDE-filer) + DRI LINK-86 v1.4
 # og verificér byte-identitet mod distributionsoraklerne.
 set -euo pipefail
 
@@ -25,8 +25,6 @@ EMU2="${EMU2:-$ROOT_DIR/emu2-cpm86/emu2}"
 LINK86="$CCPM_DIR/dri/tools/link86.cmd"
 DIST_KIT="$CCPM_DIR/dist/genccpm-kit"
 
-MODULES=(header keyboard display window mouse disk serial rtc init cassette crtdata)
-
 if [ ! -x "$UASM" ]; then
     echo "FEJL: uasm ikke fundet ved $UASM" >&2
     exit 1
@@ -48,25 +46,16 @@ build_variant() {
     local outname="$2"
     local oracle="$3"
 
-    echo "=== Bygger ${outname}.CON (NUM_VIR_CONS=${ncons}) af ${#MODULES[@]} UASM-moduler + LINK-86 ==="
-    local objs=()
-    for mod in "${MODULES[@]}"; do
-        local up
-        up="$(echo "$mod" | tr '[:lower:]' '[:upper:]')"
-        (
-            cd "$SCRIPT_DIR"
-            "$UASM" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
-                -Fo="$TMP_DIR/${up}.OBJ" "${mod}.asm"
-        )
-        objs+=("$up")
-    done
-
-    local link_list
-    link_list="$(IFS=,; echo "${objs[*]}")"
+    echo "=== Bygger ${outname}.CON (NUM_VIR_CONS=${ncons}) via xios.asm + LINK-86 ==="
+    (
+        cd "$SCRIPT_DIR"
+        "$UASM" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
+            -Fo="$TMP_DIR/${outname}.OBJ" "xios.asm"
+    )
 
     (
         cd "$TMP_DIR"
-        "$EMU2" link86.cmd "${outname}=${link_list} [DATA[ORIGIN[0]]]" > /dev/null
+        "$EMU2" link86.cmd "${outname}=${outname} [DATA[ORIGIN[0]]]" > /dev/null
         local lower
         lower="$(echo "$outname" | tr '[:upper:]' '[:lower:]')"
         for f in [xX][iI][oO][sS]"$ncons".[cC][mM][dD]; do

@@ -180,3 +180,19 @@ RC759 Piccoline bruger 7-bit ISO-646-DK i stedet for standard US-ASCII:
 | `Ø` | U+00D8 | `0x5C` | `\` |
 | `Å` | U+00C5 | `0x5D` | `]` |
 
+
+---
+
+## LINK-86 v1.4 (OMF -> CP/M-86 `.CON` / `.CMD` / `.RSP`)
+
+DRI's linker `link86.cmd` (afviklet under `emu2-cpm86/emu2`) konverterer Intel OMF `.OBJ`-filer fra `UASM -omf` til eksekverbare CP/M-86 `.CMD`/`.CON`/`.RSP`-filer med 128-byte CMD-header, segmentgruppering og `WORD`-alignment:
+
+```sh
+"$EMU2" link86.cmd "XIOS1=XIOS1 [DATA[ORIGIN[0]]]"
+"$EMU2" link86.cmd "BDOS.CON = BDOS [DATA[ORIGIN[0]]]"
+"$EMU2" link86.cmd "CLOCK.RSP=CLOCK [DATA[ORIGIN[0]]]"
+```
+
+* **`[DATA[ORIGIN[0]]]`**: Placerer data-/kodegruppen på offset 0 i outputfilen.
+* **Filendelser**: Som standard skriver `LINK-86` en `.CMD`-fil, medmindre outputnavnet eksplicit angiver `.CON` eller `.RSP` (eller scriptet omdøber `.cmd` bagefter).
+* **Flere vs. ét objektmodul**: Når kilden er opdelt i flere separat assemblerede `.OBJ`-moduler (som tidligere i XIOS med 11 moduler), kræver `LINK-86` eksplicit `PUBLIC`/`EXTRN` for alle tværgående symboler (tidligere 341 `PUBLIC`, 435 `EXTRN` og 9 betingede `PUBLIC`/`EXTRN`-blokke). Ved i stedet at samle filerne med `INCLUDE` i én hovedfil (`xios.asm`) og linke én enkelt `XIOS1.OBJ`/`XIOS4.OBJ` bevares samme `XIOS_GRP`-gruppering og `WORD`-alignment af `XIOS_CB` uden `PUBLIC`/`EXTRN`-boilerplate.

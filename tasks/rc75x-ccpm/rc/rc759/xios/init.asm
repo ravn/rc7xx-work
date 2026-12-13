@@ -2,103 +2,6 @@
 ; RC759 Piccoline XIOS — Modul INIT: RTC/NVRAM I/O, xios_init_entry & RTM Kø-/MX-deskriptorer
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC xios_cas_block_num
-PUBLIC xios_cas_buf_ptr
-PUBLIC xios_cas_byte_count
-PUBLIC xios_cas_last_bit
-PUBLIC xios_cas_state
-PUBLIC xios_cas_timeout_counter
-PUBLIC xios_init_entry
-PUBLIC xios_mx_dma0_msg
-PUBLIC xios_mx_dma1_msg
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-    ASSUME CS:XIOS_GRP, DS:XIOS_GRP
-    EXTRN boot_msg_crlf_fpu:BYTE
-    EXTRN boot_msg_crlf_lan:BYTE
-    EXTRN boot_msg_data_buffers:NEAR
-    EXTRN boot_msg_dir_buffers:NEAR
-    EXTRN boot_msg_floppy_drives:NEAR
-    EXTRN boot_msg_main_memory:NEAR
-    EXTRN boot_msg_mdisk_kbytes:NEAR
-    EXTRN boot_msg_mdisk_low_mem:NEAR
-    EXTRN boot_msg_user_memory:NEAR
-    EXTRN boot_msg_winchester_drives:NEAR
-    EXTRN crt_init_hardware_display:NEAR
-    EXTRN diag_dummy_isr_chain:WORD
-    EXTRN diag_dummy_isr_timer:WORD
-    EXTRN diag_err_intercept_entry:NEAR
-    EXTRN diag_fast_movsb_iret:NEAR
-    EXTRN diag_fast_movsw_iret:NEAR
-    EXTRN diag_timer_isr_ptr:WORD
-    EXTRN fdc_active_drive_fcr:BYTE
-    EXTRN fdc_dirbcb_drive_a:BYTE
-    EXTRN fdc_dma_buf_seg:BYTE
-    EXTRN fdc_dpb_m_param:WORD
-    EXTRN fdc_drive_unit_map:BYTE
-    EXTRN fdc_dtabcb_drive_a:BYTE
-    EXTRN fdc_int10_handler:NEAR
-    EXTRN fdc_int11_handler:NEAR
-    EXTRN fdc_transfer_isr:NEAR
-    EXTRN int28_fn_50_isbx_reset:NEAR
-    EXTRN io_conout:NEAR
-    EXTRN io_seldsk:NEAR
-    EXTRN prn_strobe_isr:NEAR
-    EXTRN rtc_cur_day:BYTE
-    EXTRN rtc_cur_month:BYTE
-    EXTRN rtc_cur_year:BYTE
-    EXTRN rtc_day_of_year:WORD
-    EXTRN rtc_days_in_month_leap:BYTE
-    EXTRN rtc_days_in_month_norm:BYTE
-    EXTRN rtc_is_leap_year:BYTE
-    EXTRN rtc_read_reg:NEAR
-    EXTRN rtc_saved_timer_params:BYTE
-    EXTRN rtc_time_buf_seg:WORD
-    EXTRN rtc_time_buf_val:BYTE
-    EXTRN rtc_timer_params:BYTE
-    EXTRN rtc_write_reg:NEAR
-    EXTRN rtm_process_svc_call:NEAR
-    EXTRN sio_chan_a_ctrl_block:WORD
-    EXTRN sio_chan_a_rx_buf_size:BYTE
-    EXTRN sio_chan_a_tx_buf_size:WORD
-    EXTRN sio_chan_b_rx_buf_ptr:WORD
-    EXTRN sio_chan_b_rx_buf_size:BYTE
-    EXTRN sio_chan_b_tx_buf_size:BYTE
-    EXTRN sysdat_abort_vec:WORD
-    EXTRN sysdat_endseg:WORD
-    EXTRN sysdat_err_intercept:WORD
-    EXTRN sysdat_err_intercept_seg:WORD
-    EXTRN sysdat_int_vec:WORD
-    EXTRN sysdat_mdul:WORD
-    EXTRN sysdat_openvec:WORD
-    EXTRN sysdat_srchdisk:BYTE
-    EXTRN sysdat_tempdisk:BYTE
-    EXTRN xios_autoconfig_table:DWORD
-    EXTRN xios_boot_banner:NEAR
-    EXTRN xios_crt_isr:NEAR
-    EXTRN xios_hook_sec_seg:NEAR
-    EXTRN xios_hook_timer_seg:NEAR
-    EXTRN xios_int3_handler:NEAR
-    EXTRN xios_int3_padding:BYTE
-    EXTRN xios_nmi_handler:NEAR
-    EXTRN xios_nvram_table:BYTE
-    EXTRN xios_serial_isr:NEAR
-    EXTRN xios_sysdat_segment_val:NEAR
-    EXTRN xios_tick_isr:NEAR
-    EXTRN xios_timer_isr:NEAR
-
 ; Læs aktuel tid og dato (sek/min/time/måned/dag) fra MM58167A RTC til SYSDAT og CS.
 rtc_read_current_date_time:
 	push es
@@ -1120,11 +1023,7 @@ xios_mx_mem_free        dw 0000h	; Antal ledige bytes i XIOS dynamisk hukommelse
 xios_mx_low_mem_reserve dw 0000h	; Antal bytes reserveret til lav-hukommelse (sættes ved boot)
 xios_mx_mem_avail       dw 0000h	; Tilgængelig hukommelse udover reserve (mem_free - low_mem_reserve)
 xios_mx_alloc_ptr:			; Start på XIOS dynamisk hukommelsesallokering (efter XIOS-data)
-IF NUM_VIR_CONS EQ 4
-	dw 6007h			; XIOS4: 0x6007 = 24583 (offset i 29440-byte XIOS4.CON)
-ELSE
-	dw 4F54h			; XIOS1: 0x4F54 = 20308 (offset i 25728-byte XIOS1.CON)
-ENDIF
+	dw xios_saved_fkeys_buf + (NUM_VIR_CONS + 1) * CON_STATE_BUF_SIZE	; 4F54h (XIOS1) / 6007h (XIOS4)
 xios_mx_free_ptr        dw xios_mx_mem_free
 xios_mx_div_table       dw 10000, 1000, 100, 10, 1	; Divisorer til decimal-output (5 × word)
 xios_mx_mem_limit       db 00h, 00h	; Øvre grænse for hukommelsesallokering (segment-par, 0=ingen grænse)
@@ -1151,5 +1050,3 @@ xios_cas_byte_count     db 00h, 00h	; Antal bytes overført i akt. blok
 xios_cas_block_num      db 00h, 00h	; Aktuel bloknummer på båndet
 xios_cas_state          db 01h		; Båndtilstand: 1=klar/initialiseret
 
-XIOS ENDS
-END

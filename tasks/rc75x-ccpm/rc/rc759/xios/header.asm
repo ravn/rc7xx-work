@@ -2,116 +2,6 @@
 ; RC759 Piccoline XIOS — Modul HEADER: XIOS Header, Entry, Dispatch-tabeller & DRI CCB/LCB
 ; =============================================================================
 
-.186
-OPTION CASEMAP:NONE
-
-INCLUDE hardware.inc
-INCLUDE xios.inc
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-XIOS ENDS
-XIOS_CB SEGMENT WORD PUBLIC 'CODE'
-XIOS_CB ENDS
-XIOS_GRP GROUP XIOS, XIOS_CB
-
-PUBLIC rtm_process_svc_call
-PUBLIC rtm_set_flag
-PUBLIC rtm_timer_wait
-PUBLIC sysdat_abort_vec
-PUBLIC sysdat_dispatcher
-PUBLIC sysdat_endseg
-PUBLIC sysdat_err_intercept
-PUBLIC sysdat_err_intercept_seg
-PUBLIC sysdat_int_vec
-PUBLIC sysdat_mdul
-PUBLIC sysdat_nlstdev
-PUBLIC sysdat_openvec
-PUBLIC sysdat_rlr
-PUBLIC sysdat_srchdisk
-PUBLIC sysdat_tempdisk
-PUBLIC xios_sysdat_segment_val
-PUBLIC xt_alloc
-PUBLIC xt_door
-PUBLIC xt_nccbs
-PUBLIC xt_tick
-
-XIOS SEGMENT BYTE PUBLIC 'CODE'
-    ASSUME CS:XIOS_GRP, DS:XIOS_GRP
-    EXTRN dph_drive_a:WORD
-    EXTRN dph_drive_b:WORD
-    EXTRN dph_drive_m:WORD
-    EXTRN int28_fn_00_graphics_mode:NEAR
-    EXTRN int28_fn_01_char_mode:NEAR
-    EXTRN int28_fn_02_scroll_step:NEAR
-    EXTRN int28_fn_03_get_nvram:NEAR
-    EXTRN int28_fn_04_get_autoconfig:NEAR
-    EXTRN int28_fn_05_recalibrate:NEAR
-    EXTRN int28_fn_06_reserved:NEAR
-    EXTRN int28_fn_07_reserved:NEAR
-    EXTRN int28_fn_08_step_in:NEAR
-    EXTRN int28_fn_09_step_out:NEAR
-    EXTRN int28_fn_10_write_track:NEAR
-    EXTRN int28_fn_11_read_track:NEAR
-    EXTRN int28_fn_12_sound:NEAR
-    EXTRN int28_fn_13_disk_stats:NEAR
-    EXTRN int28_fn_14_reserved:NEAR
-    EXTRN int28_fn_15_reserved:NEAR
-    EXTRN int28_fn_18_reserved:NEAR
-    EXTRN int28_fn_19_timer:NEAR
-    EXTRN int28_fn_20_def_alt_char:NEAR
-    EXTRN int28_fn_21_get_disp_list:NEAR
-    EXTRN int28_fn_22_set_disp_list:NEAR
-    EXTRN int28_fn_23_isbx_status:NEAR
-    EXTRN int28_fn_24_isbx_init:NEAR
-    EXTRN int28_fn_25_reserved:BYTE
-    EXTRN int28_fn_26_cas_read_hdr:NEAR
-    EXTRN int28_fn_27_cas_write_hdr:NEAR
-    EXTRN int28_fn_28_cas_read_data:NEAR
-    EXTRN int28_fn_29_cas_write_data:NEAR
-    EXTRN int28_fn_30_mouse:NEAR
-    EXTRN int28_fn_31_palette:NEAR
-    EXTRN int28_fn_32_reserved:NEAR
-    EXTRN int28_fn_33_reserved:NEAR
-    EXTRN int28_fn_34_reserved:NEAR
-    EXTRN int28_fn_35_write_str:NEAR
-    EXTRN int28_fn_36_cursor_pos:NEAR
-    EXTRN int28_fn_37_get_attr:NEAR
-    EXTRN int28_fn_38_set_attr:NEAR
-    EXTRN int28_fn_39_update_screen:NEAR
-    EXTRN int28_fn_40_cas_write_eof:NEAR
-    EXTRN int28_fn_41_dpc_parallel:NEAR
-    EXTRN int28_fn_42_shared_disk:NEAR
-    EXTRN int28_fn_50_isbx_reset:NEAR
-    EXTRN int28_fn_51_get_font:NEAR
-    EXTRN int28_fn_52_def_font:NEAR
-    EXTRN io_auxin:NEAR
-    EXTRN io_auxist:NEAR
-    EXTRN io_auxout:NEAR
-    EXTRN io_conin:NEAR
-    EXTRN io_conout:NEAR
-    EXTRN io_const:NEAR
-    EXTRN io_flushbuf:NEAR
-    EXTRN io_list:NEAR
-    EXTRN io_listst:NEAR
-    EXTRN io_poll:NEAR
-    EXTRN io_read:NEAR
-    EXTRN io_seldsk:NEAR
-    EXTRN io_setblank:NEAR
-    EXTRN io_statline:NEAR
-    EXTRN io_switch:NEAR
-    EXTRN io_write:NEAR
-    EXTRN xios_init_entry:NEAR
-IF NUM_VIR_CONS EQ 4
-    EXTRN ww_cursor_view:NEAR
-    EXTRN ww_full_window:NEAR
-    EXTRN ww_key:NEAR
-    EXTRN ww_new_window:NEAR
-    EXTRN ww_pointer:NEAR
-    EXTRN ww_statline:NEAR
-    EXTRN ww_switch_display:NEAR
-    EXTRN ww_wrap_column:NEAR
-ENDIF
-
 ; -----------------------------------------------------------------------------
 ; SYSDAT Reservation Prefix (3072 bytes / 0C00h)
 ; Ulinket template, som udfyldes af GENCCPM under systemgenerering.
@@ -161,15 +51,9 @@ sysdat_err_intercept_seg dw 0
 	jmp near ptr xios_fn_dispatch_entry
 
 xios_sysdat_segment_val:
-IFDEF CCPM_SYS
-	dw 06FAh			; SYSDAT segment (sat af GENCCPM)
-xios_sysdat_entry_val   dw 0003h	; SYSDAT entry offset (sat af GENCCPM)
-xios_sup_para_base_val  dw 0048h	; Supervisor paragraph base (sat af GENCCPM)
-ELSE
 	dw 0000h			; SYSDAT segment (unlinked, sat af CCP/M loader ved CS:0C06)
 xios_sysdat_entry_val   dw 0000h	; SYSDAT entry offset (unlinked, sat af loader ved CS:0C08)
 xios_sup_para_base_val  dw 0000h	; Supervisor paragraph base (unlinked, ved CS:0C0A)
-ENDIF
 
 ; ===========================================================================
 ; SYSDAT:0x0C0C — DRI struct xios_table (XIOS HEADER)
@@ -195,11 +79,7 @@ xt_dphtab               dw dph_drive_a	; Drev A (Floppy 0 DPH)
 	dw dph_drive_m			; Drev M (Memory Disk / M-Disk DPH)
 	dw 0000h, 0000h, 0000h		; Drev N, O, P
 xt_alloc:
-IFDEF CCPM_SYS
-	dw 132Dh			; Allokeret bufferplads i CCPM.SYS
-ELSE
 	dw XT_ALLOC_PARAS		; xt_alloc (unlinked bufferplads: 500 paras i XIOS1, 1280 paras i XIOS4)
-ENDIF
 
 ; Fælles indgang for alle DRI XIOS-funktioner (AL = funktionsnr., retf til caller).
 xios_fn_dispatch_entry:
@@ -398,5 +278,3 @@ lcb_0:	DRI_LCB				; List device 0
 lcb_1:	DRI_LCB				; List device 1
 lcb_2:	DRI_LCB				; List device 2
 
-XIOS ENDS
-END
