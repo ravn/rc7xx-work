@@ -46,7 +46,7 @@ mouse_fn_nop:
 
 ; Mus underfunktion (init): nulstil 5-byte pakketæller og læs/nulstil delta.
 mouse_fn_init:
-	mov byte ptr cs:[mouse_counter], 5
+	mov cs:[mouse_counter], 5
 ; Læs og nulstil akkumuleret musestatus/delta atomisk (AX=knapper, BX=dX, CX=dY).
 mouse_fn_read:
 	pushf
@@ -54,16 +54,16 @@ mouse_fn_read:
 	xor ax, ax
 	xor bx, bx
 	xor cx, cx
-	xchg word ptr cs:[mouse_pos_x], ax
-	xchg word ptr cs:[mouse_delta_x], bx
-	xchg word ptr cs:[mouse_delta_y], cx
+	xchg cs:[mouse_pos_x], ax
+	xchg cs:[mouse_delta_x], bx
+	xchg cs:[mouse_delta_y], cx
 	popf
 	ret
 
 ; Dekod én modtaget seriel musepakke-byte i AL (5-byte Microsoft/Mouse Systems-protokol).
 mouse_process_packet_byte:
 	mov ah, al
-	cmp byte ptr cs:[mouse_counter], 5
+	cmp cs:[mouse_counter], 5
 	jne mouse_process_packet_byte__mouse_delta_loop
 	and ah, 0F8h
 	cmp ah, 80h
@@ -71,11 +71,11 @@ mouse_process_packet_byte:
 	not al
 	and al, 7
 	jne mouse_process_packet_byte__check_mouse_active
-	mov word ptr cs:[mouse_state], 2
+	mov cs:[mouse_state], 2
 	jmp short mouse_process_packet_byte__store_mouse_state
 
 mouse_process_packet_byte__check_mouse_active:
-	cmp word ptr cs:[mouse_state], 1
+	cmp cs:[mouse_state], 1
 	je mouse_process_packet_byte__ignore_mouse_packet
 	mov ah, 20h
 	test al, 4
@@ -87,10 +87,10 @@ mouse_process_packet_byte__check_mouse_active:
 
 mouse_process_packet_byte__set_mouse_motion:
 	mov al, 1
-	mov word ptr cs:[mouse_state], ax
+	mov cs:[mouse_state], ax
 
 mouse_process_packet_byte__store_mouse_state:
-	dec byte ptr cs:[mouse_counter]
+	dec cs:[mouse_counter]
 
 mouse_process_packet_byte__ignore_mouse_packet:
 	ret
@@ -101,36 +101,36 @@ mouse_process_packet_byte__mouse_delta_loop:
 	cmp ah, 80h
 	je mouse_process_packet_byte__mouse_ret
 	cbw
-	mov bl, byte ptr cs:[mouse_counter]
+	mov bl, cs:[mouse_counter]
 	dec bl
 	je mouse_process_packet_byte__mouse_motion_event
 	dec bl
 	je mouse_process_packet_byte__mouse_delta_y_accum
 	dec bl
 	je mouse_process_packet_byte__mouse_delta_y_calc
-	mov word ptr cs:[mouse_step_x], ax
+	mov cs:[mouse_step_x], ax
 	jmp short mouse_process_packet_byte__store_mouse_state
 
 mouse_process_packet_byte__mouse_delta_y_calc:
-	mov word ptr cs:[mouse_step_y], ax
+	mov cs:[mouse_step_y], ax
 	jmp short mouse_process_packet_byte__store_mouse_state
 
 mouse_process_packet_byte__mouse_delta_y_accum:
-	add word ptr cs:[mouse_step_x], ax
+	add cs:[mouse_step_x], ax
 	jmp short mouse_process_packet_byte__store_mouse_state
 
 mouse_process_packet_byte__mouse_motion_event:
-	add ax, word ptr cs:[mouse_step_y]
-	add word ptr cs:[mouse_delta_y], ax
-	mov ax, word ptr cs:[mouse_step_x]
-	add word ptr cs:[mouse_delta_x], ax
-	mov ax, word ptr cs:[mouse_state]
-	mov word ptr cs:[mouse_pos_x], ax
-	mov byte ptr cs:[mouse_counter], 5
+	add ax, cs:[mouse_step_y]
+	add cs:[mouse_delta_y], ax
+	mov ax, cs:[mouse_step_x]
+	add cs:[mouse_delta_x], ax
+	mov ax, cs:[mouse_state]
+	mov cs:[mouse_pos_x], ax
+	mov cs:[mouse_counter], 5
 	ret
 
 mouse_process_packet_byte__mouse_ret:
-	mov byte ptr cs:[mouse_counter], 5
+	mov cs:[mouse_counter], 5
 	jmp near ptr mouse_process_packet_byte
 
 ; -----------------------------------------------------------------------------
@@ -139,16 +139,16 @@ mouse_process_packet_byte__mouse_ret:
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=60
 ; -----------------------------------------------------------------------------
 crt_check_screen_blank_tick:
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	cmp [bx].XIOS_CCB.blank_timeout, 0
 	je crt_check_screen_blank_tick__ret
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	jne crt_check_screen_blank_tick__ret
-	cmp byte ptr cs:[crt_is_blanked_flag], 0FFh
+	cmp cs:[crt_is_blanked_flag], 0FFh
 	je crt_check_screen_blank_tick__ret
-	dec word ptr cs:[crt_blank_countdown]
+	dec cs:[crt_blank_countdown]
 	jne crt_check_screen_blank_tick__ret
-	mov byte ptr cs:[crt_is_blanked_flag], 0FFh
+	mov cs:[crt_is_blanked_flag], 0FFh
 	call crt_swap_active_line_buffers
 	mov ax, offset crt_dma_line_table_entry
 	call crt_dma_make_phys_desc
@@ -161,22 +161,22 @@ crt_check_screen_blank_tick__ret:
 ; Genopret skærm efter skærmblanking og nulstil inaktivitetsnedtæller.
 crt_unblank_screen:
 	push bx
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	cmp [bx].XIOS_CCB.blank_timeout, 0
 	jne crt_unblank_screen__reset_countdown
 	pop bx
 	ret
 
 crt_unblank_screen__reset_countdown:
-	mov bx, word ptr cs:[crt_blank_timeout_sec]
-	mov word ptr cs:[crt_blank_countdown], bx
+	mov bx, cs:[crt_blank_timeout_sec]
+	mov cs:[crt_blank_countdown], bx
 	push dx
 	xor byte ptr cs:[crt_line_buf_toggle], 80h
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	call crt_update_cursor_dispatch
 	pop dx
 	pop bx
-	mov byte ptr cs:[crt_is_blanked_flag], 0
+	mov cs:[crt_is_blanked_flag], 0
 	ret
 
 crt_blank_timeout_sec   dw 0384h	; Standard: 15 minutter (900 sekunder / 0x0384)
@@ -193,11 +193,11 @@ crt_post_cmd_wait:
 	out dx, al
 
 crt_post_cmd_wait__cmd_ready:
-	cmp byte ptr cs:[crt_82730_cb_status], al
+	cmp cs:[crt_82730_cb_status], al
 	je crt_post_cmd_wait__cmd_ready
 	mov word ptr cs:[crt_82730_cb_status], 900h
 	ret
-	mov dx, word ptr cs:[xios_sysdat_segment_ptr]
+	mov dx, cs:[xios_sysdat_segment_ptr]
 	jmp short crt_dma_store_phys_desc
 
 ; Omregn CS:AX til 20-bit fysisk DMA-adresse og gem 32-bit descriptor ved ES:DI.
@@ -227,7 +227,7 @@ crt_calc_20bit_phys_addr:
 
 ; Initialiser standardfarve-/monokrompalet i CCB BX.
 palette_init_default_colors:
-	cmp byte ptr cs:[xios_is_color_display], 0FFh
+	cmp cs:[xios_is_color_display], 0FFh
 	je palette_init_default_colors__mono_palette_done
 	push es
 	push ds
@@ -241,8 +241,8 @@ palette_init_default_colors:
 	ret
 
 palette_init_default_colors__mono_palette_done:
-	mov al, byte ptr cs:[xios_default_fg_color]
-	mov ah, byte ptr cs:[xios_default_bg_color]
+	mov al, cs:[xios_default_fg_color]
+	mov ah, cs:[xios_default_bg_color]
 	mov word ptr [bx].XIOS_CCB.palette, ax
 	mov [bx].XIOS_CCB.palette_size, 2
 	ret
@@ -256,7 +256,7 @@ mouse_cursor_char_table:		; 32 bytes IRGB-palet-opslagstabel til mus-cursor over
 
 ; Oversæt farvepalet-byte i AL til monokrom gråtoneværdi hvis monokrom fuldskærm.
 palette_translate_mono_color:
-	cmp byte ptr cs:[xios_is_color_display], 0FFh
+	cmp cs:[xios_is_color_display], 0FFh
 	je palette_translate_mono_color__ret
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	jne palette_translate_mono_color__ret
@@ -269,7 +269,7 @@ palette_translate_mono_color:
 	mov cx, 10h
 	repne scasb
 	add di, 0Fh
-	mov al, byte ptr [di]
+	mov al, [di]
 	pop cx
 	pop di
 	pop es
@@ -303,7 +303,7 @@ crt_load_cursor_hardware_regs:
 	mov al, [bx].XIOS_CCB.blink_flag
 	mov byte ptr cs:[crt_82730_text_drm_params], al
 	mov cx, word ptr [bx].XIOS_CCB.cursor_lines
-	mov word ptr cs:[crt_82730_text_mode_params], cx
+	mov cs:[crt_82730_text_mode_params], cx
 	mov ah, 4
 	call xios_crt_trigger_ca
 crt_load_cursor_hardware_regs__ret:

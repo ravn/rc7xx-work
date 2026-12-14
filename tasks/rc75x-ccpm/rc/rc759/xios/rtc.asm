@@ -21,7 +21,7 @@ int28_fn_04_get_autoconfig:
 int28_fn_32_reserved:
 	pushf
 	cli
-	mov word ptr cs:[xios_hook_timer_off], dx
+	mov cs:[xios_hook_timer_off], dx
 	mov word ptr cs:[xios_hook_timer_seg], cx
 	popf
 	ret
@@ -31,7 +31,7 @@ int28_fn_33_reserved:
 	pushf
 	cli
 	mov ax, offset xios_hook_far_ret
-	mov word ptr cs:[xios_hook_timer_off], ax
+	mov cs:[xios_hook_timer_off], ax
 	mov word ptr cs:[xios_hook_timer_seg], cs
 	popf
 	ret
@@ -40,14 +40,14 @@ int28_fn_33_reserved:
 int28_fn_34_reserved:
 	pushf
 	cli
-	mov word ptr cs:[xios_hook_sec_off], dx
+	mov cs:[xios_hook_sec_off], dx
 	mov word ptr cs:[xios_hook_sec_seg], cx
 	popf
 	ret
 	pushf
 	cli
 	mov ax, offset xios_hook_far_ret
-	mov word ptr cs:[xios_hook_sec_off], ax
+	mov cs:[xios_hook_sec_off], ax
 	mov word ptr cs:[xios_hook_sec_seg], cs
 	popf
 	ret
@@ -68,9 +68,9 @@ xios_hook_sec_seg:
 ; System-tick ISR (60 Hz / 1-sekunds tæller): opdaterer 32-bit tick-tæller og falder ind i rtc_1sec_isr.
 xios_tick_isr:
 	call xios_switch_to_priv_stack
-	inc word ptr cs:[xios_tick_low]
+	inc cs:[xios_tick_low]
 	jne rtc_1sec_isr
-	inc word ptr cs:[xios_tick_high]
+	inc cs:[xios_tick_high]
 
 ; -----------------------------------------------------------------------------
 ; Realtidsur (RTC) 1-Sekunds Afbrydelsesrutine (IR3 / Vektor 0x8C)
@@ -81,7 +81,7 @@ xios_tick_isr:
 ; - Signalerer CCP/M-86 Flag 2 ("Second"), som opdaterer systemtid og tidsstyring.
 ; -----------------------------------------------------------------------------
 rtc_1sec_isr:
-	mov byte ptr cs:[crt_vsync_counter], 0
+	mov cs:[crt_vsync_counter], 0
 	call crt_check_screen_blank_tick
 	call fdc_motor_timeout_tick
 	call fdc_recalibrate_all_drives
@@ -126,9 +126,9 @@ eoi_helper:
 
 ; Skift fra brugerens stak til XIOS' private ISR-stak og gem registre (DS=SYSDAT).
 xios_switch_to_priv_stack:
-	pop word ptr cs:[xios_tick_subcount]
-	mov word ptr cs:[xios_saved_ss], ss
-	mov word ptr cs:[xios_saved_sp], sp
+	pop cs:[xios_tick_subcount]
+	mov cs:[xios_saved_ss], ss
+	mov cs:[xios_saved_sp], sp
 	push cs
 	pop ss
 	mov sp, offset xios_saved_stack_guard
@@ -143,8 +143,8 @@ xios_isr_exit_dispatch:
 	popa
 	pop es
 	pop ds
-	mov ss, word ptr cs:[xios_saved_ss]
-	mov sp, word ptr cs:[xios_saved_sp]
+	mov ss, cs:[xios_saved_ss]
+	mov sp, cs:[xios_saved_sp]
 	jmp dword ptr cs:[sysdat_dispatcher]
 
 ; Afslut ISR ved at gendanne stak/registre og returnere med IRET.
@@ -152,8 +152,8 @@ xios_isr_exit_iret:
 	popa
 	pop es
 	pop ds
-	mov ss, word ptr cs:[xios_saved_ss]
-	mov sp, word ptr cs:[xios_saved_sp]
+	mov ss, cs:[xios_saved_ss]
+	mov sp, cs:[xios_saved_sp]
 	iret
 	db 96 dup (0)			; 0AF5E..0AFBD ISR-stakskift guard-område
 xios_saved_stack_guard  dw 0000h	; ISR stakskift-markør (overskrevet ved stak-swap, kontrolleret ved retur)
@@ -235,9 +235,9 @@ io_bus_delay__delay_loop:
 
 ; INT 28h fn 19: returner 32-bit tick-tæller (DX:AX/BX) og VSYNC-deltæller (CX).
 int28_fn_19_timer:
-	mov dx, word ptr cs:[xios_tick_high]
-	mov ax, word ptr cs:[xios_tick_low]
-	mov cl, byte ptr cs:[crt_vsync_counter]
+	mov dx, cs:[xios_tick_high]
+	mov ax, cs:[xios_tick_low]
+	mov cl, cs:[crt_vsync_counter]
 	xor ch, ch
 	mov bx, ax
 	ret
@@ -292,7 +292,7 @@ int28_fn_50_isbx_reset:
 ; Formatér iSBX351-konfigurations-/fejlpost i diag_err_record_buf (AL=0 -> fra NVRAM).
 diag_format_error_record:
 	mov di, offset diag_err_record_buf
-	mov byte ptr [di], al
+	mov [di], al
 	mov bx, offset xios_nvram_table
 	or al, al
 	jne diag_format_error_record__diag_format_custom
@@ -303,50 +303,50 @@ diag_format_error_record:
 	and al, 0F0h
 	mov cl, 4
 	shr al, cl
-	mov byte ptr [di + 3], al
+	mov [di + 3], al
 	and ah, 0Fh
-	mov byte ptr [di + 4], ah
+	mov [di + 4], ah
 	mov byte ptr [di + 5], 4
 	mov byte ptr [di + 6], 4
 	mov al, [bx].NVRAM.chan_b_stop_parity
-	mov byte ptr [di + 7], al
+	mov [di + 7], al
 	mov byte ptr [di + 8], 5
 	mov al, [bx].NVRAM.chan_b_rts_initial
-	mov byte ptr [di + 9], al
+	mov [di + 9], al
 	mov byte ptr [di + 0Ah], 1
 	mov al, [bx].NVRAM.chan_b_wr1
-	mov byte ptr [di + 0Bh], al
+	mov [di + 0Bh], al
 	mov byte ptr [di + 0Ch], 3
 	mov al, [bx].NVRAM.chan_b_char_bits
-	mov byte ptr [di + 0Dh], al
+	mov [di + 0Dh], al
 	ret
 
 diag_format_error_record__diag_format_custom:
 	mov al, [bx].NVRAM.isbx_baud_mode
 	mov ah, al
 	and al, 0Fh
-	mov byte ptr [di + 1], al
+	mov [di + 1], al
 	mov byte ptr [di + 2], 0
 	and ah, 0F0h
 	mov cl, 4
 	shr ah, cl
-	mov byte ptr [di + 3], ah
-	mov byte ptr [di + 4], ah
+	mov [di + 3], ah
+	mov [di + 4], ah
 	mov byte ptr [di + 5], 5
 	mov byte ptr [di + 6], 4
 	mov al, [bx].NVRAM.stop_parity
-	mov byte ptr [di + 7], al
+	mov [di + 7], al
 	mov byte ptr [di + 8], 5
 	mov al, [bx].NVRAM.rts_initial
-	mov byte ptr [di + 9], al
+	mov [di + 9], al
 	mov byte ptr [di + 0Ah], 2
 	mov byte ptr [di + 0Bh], 40h
 	mov byte ptr [di + 0Ch], 1
 	mov al, [bx].NVRAM.chan_a_wr1
-	mov byte ptr [di + 0Dh], al
+	mov [di + 0Dh], al
 	mov byte ptr [di + 0Eh], 3
 	mov al, [bx].NVRAM.char_bits
-	mov byte ptr [di + 0Fh], al
+	mov [di + 0Fh], al
 	ret
 
 diag_err_record_buf     db 16 dup (0)	; ................
@@ -358,13 +358,13 @@ int28_fn_24_isbx_init:
 	mov bp, sp
 	add bp, 2
 	les di, dword ptr [bp].INT28_FRAME.buf_off
-	mov cl, byte ptr es:[di]
+	mov cl, es:[di]
 	mov dl, es:[di].ISBX_INIT_PARM.xon_xoff
 	call int28_fn_18_reserved
 	mov bl, es:[di].ISBX_INIT_PARM.baud_idx
 	xor bh, bh
 	shl bx, 1
-	mov ax, word ptr cs:[bx + diag_dummy_isr_stub]
+	mov ax, cs:[bx + diag_dummy_isr_stub]
 	push ax
 	mov dx, PORT_ISBX_MCS1_06
 	mov al, 0B6h
@@ -390,9 +390,9 @@ isbx_init_skip_drives:
 
 ; Initialiser iSBX351 seriel multimodul ud fra boot-parametre (ES:DI, CX poster).
 xios_init:
-	mov al, byte ptr es:[di]
+	mov al, es:[di]
 	inc di
-	mov ah, byte ptr es:[di]
+	mov ah, es:[di]
 	inc di
 	cmp al, 3
 	jne xios_init__init_fdc_drives
@@ -513,8 +513,8 @@ diag_abort_hook_target  dw 0000h, 0FFFFh	; 80186 reset far-pointer (FFFF:0000)
 diag_err_intercept_entry:
 	push ds
 	mov ds, word ptr cs:[xios_sysdat_segment_val]
-	mov word ptr cs:[xios_saved_ss], ss
-	mov word ptr cs:[xios_saved_sp], sp
+	mov cs:[xios_saved_ss], ss
+	mov cs:[xios_saved_sp], sp
 	mov ss, word ptr cs:[xios_sysdat_segment_val]
 	mov sp, offset xios_saved_stack_guard
 	push ax
@@ -522,11 +522,11 @@ diag_err_intercept_entry:
 	push si
 	xor ax, ax
 	call eoi_helper
-	mov bx, word ptr cs:[sysdat_openvec]
+	mov bx, cs:[sysdat_openvec]
 	test bx, bx
 	je diag_err_intercept_entry__diag_hook_ret
 	mov si, offset diag_err_status_buf
-	mov al, byte ptr [si + 2]
+	mov al, [si + 2]
 	test al, 3Ah
 	jne diag_err_intercept_entry__diag_hook_ret
 	and [bx].PROC_DESC.flag, word ptr 0FFFDh
@@ -537,8 +537,8 @@ diag_err_intercept_entry__diag_hook_ret:
 	pop si
 	pop bx
 	pop ax
-	mov ss, word ptr cs:[xios_saved_ss]
-	mov sp, word ptr cs:[xios_saved_sp]
+	mov ss, cs:[xios_saved_ss]
+	mov sp, cs:[xios_saved_sp]
 	pop ds
 	iret
 
@@ -549,7 +549,7 @@ xios_int3_handler:
 	mov ax, cs
 	mov es, ax
 	mov ds, ax
-	mov si, word ptr cs:[sysdat_rlr]
+	mov si, cs:[sysdat_rlr]
 	mov bp, [si].PROC_DESC.uda
 	lea si, [si].PROC_DESC.proc_name
 	mov di, offset xios_diag_slot_process
@@ -570,7 +570,7 @@ xios_int3_handler:
 	mov si, offset xios_diag_str_interrupt
 	mov es, bp
 	call con_puts
-	mov bx, word ptr cs:[sysdat_rlr]
+	mov bx, cs:[sysdat_rlr]
 	and [bx].PROC_DESC.flag, 0FDFDh
 	mov cx, RTM_SVC_PROC_READY
 	mov dx, 0FFFFh
@@ -651,7 +651,8 @@ vmenu_buf_status_flags  db 3 dup (00h)
 vmenu_buf_prn_status    db 5 dup (00h)
 	db " "
 xios_vmenu_str_printer  db "Skriver="
-vmenu_buf_prn_num       db 00h, 00h, " "	; Skriver-nummer buffer: 2 ASCII-cifre + mellemrum separator
+vmenu_buf_prn_num       dw 0000h	; Skriver-nummer buffer: 2 ASCII-cifre
+	db " "				; Mellemrum separator
 vmenu_buf_kbd_lock      db 4 dup (00h)
 	db " "
 xios_vmenu_str_time     db "00:00:00 "
@@ -787,14 +788,14 @@ crt_mode_switch:
 	pop ax
 	mov di, offset crt_82730_buf2_hdr
 	call crt_dma_make_phys_desc
-	mov ax, word ptr cs:[xios_vram_base_seg]
+	mov ax, cs:[xios_vram_base_seg]
 	mov es, ax
 	xor di, di
 	mov cx, 4000h
 	mov ax, 0FFh
 	rep stosw
 	push ds
-	mov ax, word ptr cs:[xios_vram_base_seg]
+	mov ax, cs:[xios_vram_base_seg]
 	mov es, ax
 	lds bx, dword ptr cs:[xios_crt_font_ptr]
 	lds si, dword ptr [bx]
@@ -809,7 +810,7 @@ crt_mode_switch__upload_font_loop:
 	mov al, 0FFh
 
 crt_mode_switch__upload_font_scanlines:
-	mov ah, byte ptr [si]
+	mov ah, [si]
 	stosw
 	inc si
 	loop crt_mode_switch__upload_font_scanlines
@@ -848,8 +849,8 @@ crt_mode_switch__upload_font_scanlines:
 	mov bx, offset xios_autoconfig_table
 	test [bx].AUTOCONF.monitor_type, 1
 	jne crt_mode_switch__clear_vmenu_item
-	mov byte ptr cs:[xios_is_color_display], 0FFh
-	mov byte ptr cs:[xios_default_fg_color], 38h
+	mov cs:[xios_is_color_display], 0FFh
+	mov cs:[xios_default_fg_color], 38h
 	mov bx, offset xios_nvram_table
 	mov al, [bx].NVRAM.default_fg_color
 	mov cl, 4
@@ -859,18 +860,18 @@ crt_mode_switch__upload_font_scanlines:
 	mov al, 60h
 
 crt_mode_switch__set_default_bg_color:
-	mov byte ptr cs:[xios_default_bg_color], al
+	mov cs:[xios_default_bg_color], al
 	jmp short crt_mode_switch__setup_crt_scanlines
 
 crt_mode_switch__clear_vmenu_item:
-	mov word ptr cs:[vmenu_item_table + 8], 0
+	mov cs:[vmenu_item_table + 8], 0
 
 crt_mode_switch__setup_crt_scanlines:
 	mov bx, offset xios_nvram_table
 	mov al, [bx].AUTOCONF.num_floppies
 	mov dl, al
 	and al, 1
-	mov byte ptr cs:[xios_crt_50hz_60hz_flag], al
+	mov cs:[xios_crt_50hz_60hz_flag], al
 	mov cl, 4
 	shr dl, cl
 	dec dl
@@ -879,20 +880,20 @@ crt_mode_switch__setup_crt_scanlines:
 	mov dl, 9
 
 crt_mode_switch__store_font_height:
-	mov byte ptr cs:[xios_font_height_scanlines], dl
+	mov cs:[xios_font_height_scanlines], dl
 	mov al, 0Ah
 	mov ah, 9
 	sub ah, dl
-	mov word ptr cs:[crt_82730_text_mode_params], ax
+	mov cs:[crt_82730_text_mode_params], ax
 	mov al, 0
 	test [bx].NVRAM.scroll_mode, 0F0h
 	je crt_mode_switch__setup_screen_width
 	mov al, 1
 
 crt_mode_switch__setup_screen_width:
-	mov byte ptr cs:[xios_crt_font_alt_flag], al
+	mov cs:[xios_crt_font_alt_flag], al
 	mov dx, word ptr cs:[xt_alloc]
-	mov word ptr cs:[xios_sysdat_segment_ptr], dx
+	mov cs:[xios_sysdat_segment_ptr], dx
 	mov es, dx
 	mov cx, NUM_VIR_CONS
 	mov bx, offset ccb_console_0	; Konsol 0 CCB
@@ -905,7 +906,7 @@ crt_mode_switch__setup_screen_done:
 	mov [bx].XIOS_CCB.line_table, di
 
 crt_mode_switch__init_crt_controller:
-	mov word ptr [bx + si], di
+	mov [bx + si], di
 	push cx
 	mov cx, 50h
 	mov ax, 820h
@@ -917,16 +918,16 @@ crt_mode_switch__init_crt_controller:
 	loop crt_mode_switch__init_crt_controller
 	push di
 	call palette_init_default_colors
-	mov al, byte ptr cs:[xios_default_bg_color]
+	mov al, cs:[xios_default_bg_color]
 	mov [bx].XIOS_CCB.char_attr, al
 	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_ATTR_DIRTY
 	shr al, 4
 	mov [bx].XIOS_CCB.video_mode, al
-	mov al, byte ptr cs:[xios_crt_font_alt_flag]
+	mov al, cs:[xios_crt_font_alt_flag]
 	mov [bx].XIOS_CCB.scroll_mode, al
-	mov al, byte ptr cs:[xios_crt_50hz_60hz_flag]
+	mov al, cs:[xios_crt_50hz_60hz_flag]
 	mov [bx].XIOS_CCB.blink_flag, al
-	mov ax, word ptr cs:[crt_82730_text_mode_params]
+	mov ax, cs:[crt_82730_text_mode_params]
 	mov word ptr [bx].XIOS_CCB.cursor_lines, ax
 	pop di
 	add bx, CCB_SIZEOF
@@ -966,7 +967,7 @@ crt_mode_switch__init_palette_loop:
 	rep movsb
 
 crt_mode_switch__init_done:
-	cmp byte ptr cs:[crt_82730_cb_status], 1
+	cmp cs:[crt_82730_cb_status], 1
 	je crt_mode_switch__init_done
 	mov ah, 4
 	call xios_crt_trigger_ca

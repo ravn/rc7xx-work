@@ -15,10 +15,10 @@ IF NUM_VIR_CONS EQ 4
 xios4_fn_19_auxist:
 	cmp cl, 3
 	jnc xios4_fn_19_auxist__send_char_msg
-	mov byte ptr cs:[xios4_vir_con_mode], cl
+	mov cs:[xios4_vir_con_mode], cl
 	cmp cl, 2
 	jz xios4_fn_19_auxist__exit
-	mov word ptr cs:[kbd_con_dest], 5
+	mov cs:[kbd_con_dest], 5
 
 xios4_fn_19_auxist__send_char_msg:
 	mov al, dl
@@ -54,7 +54,7 @@ ww_new_window:
 	call window_clamp_to_screen	; tjek vinduesgrænser
 	call xios4_clip_setup		; genberegn klippekort
 	pop es
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	call crt_switch_active_window
 	ret
 
@@ -105,11 +105,11 @@ ELSE
 	push dx
 	push cs
 	pop ds
-	mov si, word ptr cs:[sysdat_rlr]
+	mov si, cs:[sysdat_rlr]
 	mov es, [si].PROC_DESC.uda
 	mov si, offset boot_msg_single_con_no_wm
 	call con_puts
-	mov si, word ptr cs:[sysdat_rlr]
+	mov si, cs:[sysdat_rlr]
 	mov es, [si].PROC_DESC.uda
 	mov [si].PROC_DESC.flag, 0
 	mov cx, RTM_SVC_PROC_READY
@@ -243,11 +243,11 @@ window_zorder_promote_top:
 	dec di
 
 window_zorder_promote_top__shift_zorder_loop:
-	mov al, byte ptr [di + 1]
-	mov byte ptr [di], al
+	mov al, [di + 1]
+	mov [di], al
 	inc di
 	loop window_zorder_promote_top__shift_zorder_loop
-	mov byte ptr [di], dl
+	mov [di], dl
 
 ; Genopbyg Z-order opslagstabel (16 bitmask-kombinationer -> øverste konsol).
 window_zorder_update_table:
@@ -259,7 +259,7 @@ window_zorder_update_table:
 window_zorder_update_table__test_zorder_bit:
 	test ah, al
 	je window_zorder_update_table__next_zorder_entry
-	mov byte ptr [di], dl
+	mov [di], dl
 
 window_zorder_update_table__next_zorder_entry:
 	inc ah
@@ -306,7 +306,7 @@ xios4_clip_setup:
 	mov al, [bx].XIOS_CCB.con_mask
 	not al
 xios4_clip_setup__clear_plane_loop:
-	and byte ptr es:[di], al
+	and es:[di], al
 	inc di
 	loop xios4_clip_setup__clear_plane_loop
 	mov dx, word ptr [bx].XIOS_CCB.win_left
@@ -339,7 +339,7 @@ xios4_clip_setup__rect_row_loop:
 	push di
 	push cx
 xios4_clip_setup__rect_col_loop:
-	or byte ptr [di], al
+	or [di], al
 	inc di
 	dec cl
 	jnz xios4_clip_setup__rect_col_loop
@@ -389,7 +389,7 @@ rtm_delay_1_tick:
 	push es
 	mov cl, RTM_SVC_SLEEP
 	mov dx, 1
-	mov bx, word ptr cs:[sysdat_rlr]
+	mov bx, cs:[sysdat_rlr]
 	mov es, [bx].PROC_DESC.uda
 	call rtm_process_svc_call
 	pop es
@@ -404,15 +404,15 @@ IF NUM_VIR_CONS EQ 4
 xios4_clip_calc_visible_spans:
 	push bx
 	mov si, offset xios_boot_banner
-	mov byte ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v2], 3
+	mov cs:[xios4_clip_calc_visible_spans__xios4_clip_v2], 3
 xios4_clip_calc_visible_spans__console_loop:
-	mov dl, byte ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
+	mov dl, cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
 	call get_ccb_by_index
 	mov [bx].XIOS_CCB.span_list_ptr, si
 	mov dx, word ptr [bx].XIOS_CCB.win_left
 	mov cx, word ptr [bx].XIOS_CCB.rows
 xios4_clip_calc_visible_spans__row_loop:
-	mov word ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v1], 0FFFFh
+	mov cs:[xios4_clip_calc_visible_spans__xios4_clip_v1], 0FFFFh
 	push bx
 	push cx
 	push dx
@@ -422,7 +422,7 @@ xios4_clip_calc_visible_spans__row_loop:
 	add di, offset xios4_clip_map
 	mov cx, word ptr [bx].XIOS_CCB.cols
 xios4_clip_calc_visible_spans__col_scan_loop:
-	mov al, byte ptr es:[di]
+	mov al, es:[di]
 	mov dx, di
 	repe scasb
 	jz xios4_clip_calc_visible_spans__check_zorder_match
@@ -432,22 +432,22 @@ xios4_clip_calc_visible_spans__check_zorder_match:
 	mov bx, di
 	sub bx, dx
 	call window_zorder_lookup
-	cmp al, byte ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
+	cmp al, cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
 	jnz xios4_clip_calc_visible_spans__next_span
-	cmp dx, word ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v1]
+	cmp dx, cs:[xios4_clip_calc_visible_spans__xios4_clip_v1]
 	jz xios4_clip_calc_visible_spans__accum_run_length
-	mov byte ptr [si], bl
+	mov [si], bl
 	inc si
-	mov word ptr [si], bp
+	mov [si], bp
 	inc si
 	inc si
 	jmp short xios4_clip_calc_visible_spans__store_run_length
 
 xios4_clip_calc_visible_spans__accum_run_length:
-	add byte ptr [si - 3], bl
+	add [si - 3], bl
 xios4_clip_calc_visible_spans__store_run_length:
 	add dx, bx
-	mov word ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v1], dx
+	mov cs:[xios4_clip_calc_visible_spans__xios4_clip_v1], dx
 xios4_clip_calc_visible_spans__next_span:
 	add bp, bx
 	test cx, cx
@@ -460,7 +460,7 @@ xios4_clip_calc_visible_spans__next_span:
 	jna xios4_clip_calc_visible_spans__row_loop
 	mov byte ptr [si], 0
 	inc si
-	dec byte ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
+	dec cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
 	jns xios4_clip_calc_visible_spans__console_loop
 	pop bx
 	ret
@@ -472,15 +472,15 @@ xios_clip_repaint_windows:
 	call near ptr xios4_clip_calc_visible_spans
 	push es
 	mov si, offset xios4_clip_map
-	mov es, word ptr cs:[xios_sysdat_segment_ptr]
+	mov es, cs:[xios_sysdat_segment_ptr]
 	xor di, di
 	mov cx, CLIP_MAP_SIZE
 	mov ax, 820h
 	mov dl, 0Fh
 xios_clip_repaint_windows__blank_hidden_cells_loop:
-	test byte ptr [si], dl
+	test [si], dl
 	jnz xios_clip_repaint_windows__advance_cell
-	mov word ptr es:[di], ax
+	mov es:[di], ax
 xios_clip_repaint_windows__advance_cell:
 	inc di
 	inc di
@@ -491,7 +491,7 @@ xios_clip_repaint_windows__advance_cell:
 xios_clip_repaint_windows__redraw_consoles_loop:
 	push si
 	push cx
-	mov dl, byte ptr [si]
+	mov dl, [si]
 	call get_ccb_by_index
 	call window_draw_borders
 	call window_repaint_contents
@@ -511,14 +511,14 @@ ENDIF
 
 ; Kopiér synlige spans fra CCB BX's virtuelle skærmbuffer til fysisk skærmram.
 window_repaint_contents:
-	test byte ptr cs:[xios4_window_clip_flag], 0FFh
+	test cs:[xios4_window_clip_flag], 0FFh
 	jne window_repaint_contents__repaint_ret
 	call window_calc_tracking_offset
 	shl dx, 1
 	mov si, [bx].XIOS_CCB.span_list_ptr
 	push ds
 	push es
-	mov ax, word ptr cs:[xios_sysdat_segment_ptr]
+	mov ax, cs:[xios_sysdat_segment_ptr]
 	mov ds, ax
 	mov es, ax
 
@@ -537,7 +537,7 @@ window_repaint_contents__render_scanlines_loop:
 	shl ax, 1
 	push si
 	xchg si, ax
-	mov si, word ptr cs:[bx + si]
+	mov si, cs:[bx + si]
 	xor dh, dh
 	shl dx, 1
 	add si, dx
@@ -550,7 +550,7 @@ window_repaint_contents__render_scanlines_loop:
 window_repaint_contents__advance_scanline_block:
 	test byte ptr cs:[bx].XIOS_CCB.flags, 2
 	je window_repaint_contents__line_done
-	cmp byte ptr cs:[xios_is_color_display], 0FFh
+	cmp cs:[xios_is_color_display], 0FFh
 	jne window_repaint_contents__line_done
 
 window_repaint_contents__render_next_block:
@@ -582,7 +582,7 @@ window_draw_borders:
 	mov cx, word ptr [bx].XIOS_CCB.cols
 	dec dh
 	js window_draw_borders__bottom_border
-	mov byte ptr cs:[xios_char_mode_byte], 0ACh
+	mov cs:[xios_char_mode_byte], 0ACh
 	mov ax, 0CCBCh
 	call window_draw_horiz_border
 
@@ -591,7 +591,7 @@ window_draw_borders__bottom_border:
 	inc dh
 	cmp dh, byte ptr [bx].XIOS_CCB.scroll_bottom
 	je window_draw_borders__left_border
-	mov byte ptr cs:[xios_char_mode_byte], 0D0h
+	mov cs:[xios_char_mode_byte], 0D0h
 	mov ax, 0DAD5h
 	call window_draw_horiz_border
 
@@ -635,7 +635,7 @@ window_draw_horiz_border:
 window_draw_horiz_border__draw_horiz_chars_loop:
 	add dl, cl
 	dec dl
-	cmp byte ptr cs:[xios_char_mode_byte], 0ACh
+	cmp cs:[xios_char_mode_byte], 0ACh
 	jne window_draw_horiz_border__right_corner
 	push ax
 	push cx
@@ -657,7 +657,7 @@ window_draw_horiz_border__draw_horiz_chars_loop:
 	jbe window_draw_horiz_border__title_left_corner
 
 window_draw_horiz_border__right_corner:
-	mov al, byte ptr cs:[xios_char_mode_byte]
+	mov al, cs:[xios_char_mode_byte]
 
 window_draw_horiz_border__right_corner_draw:
 	call xios_clip_draw_char
@@ -697,7 +697,7 @@ xios_char_mode_byte     db 0
 xios_clip_draw_char:
 IF NUM_VIR_CONS EQ 4
 	push ax
-	mov al, byte ptr cs:[si + xios4_clip_map]
+	mov al, cs:[si + xios4_clip_map]
 	inc si
 	call window_zorder_lookup
 	cmp al, [bx].XIOS_CCB.con_idx
@@ -718,9 +718,9 @@ ELSE
 ENDIF
 ; Tegn 8-tegns vinduestitel fra aktuel proces' navn i SYSDAT-XIOS_CCB.
 window_draw_title:
-	mov es, word ptr cs:[xios_sysdat_segment_ptr]
+	mov es, cs:[xios_sysdat_segment_ptr]
 	mov si, [bx].XIOS_CCB.dri_ccb_sysdat
-	mov si, word ptr [si]
+	mov si, [si]
 	test si, si
 	je window_draw_title__title_done
 	lea bp, [si].DRI_CCB_T.c_mimic

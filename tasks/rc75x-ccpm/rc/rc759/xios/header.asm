@@ -142,7 +142,7 @@ ENDIF
 int28h_dispatcher:
 	push ds
 	mov ds, word ptr cs:[xios_sysdat_segment_val]
-	mov bx, word ptr cs:[sysdat_rlr]
+	mov bx, cs:[sysdat_rlr]
 	mov es, [bx].PROC_DESC.uda
 	xor bx, bx
 	mov bl, al
@@ -243,7 +243,7 @@ rtm_timer_wait:
 
 ; Hent aktuel proces' UDA-segment i ES og kald RTM-service CL i SYSDAT.
 rtm_process_svc_call:
-	mov bx, word ptr cs:[sysdat_rlr]
+	mov bx, cs:[sysdat_rlr]
 	mov es, cs:[bx].PROC_DESC.uda
 
 ; Kald RTM-service CL med DS=SYSDAT-segment.

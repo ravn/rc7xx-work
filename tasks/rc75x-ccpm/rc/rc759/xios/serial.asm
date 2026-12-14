@@ -13,7 +13,7 @@ io_auxout:
 
 ; Læs tegn fra udvidet konsol/AUX-enhed DL (SIO eller NetConI-kø).
 io_auxout_loop:
-	cmp dl, byte ptr cs:[xt_nccbs]
+	cmp dl, cs:[xt_nccbs]
 	jb io_auxout_loop__aux_output_wait
 	mov al, 1Ah
 	ret
@@ -42,14 +42,14 @@ net_auxin_init:
 	pop bx
 	test ax, ax
 	je net_auxin_init__aux_fn_poll
-	mov word ptr cs:[xios_aux_state_word], offset net_auxin_ret
+	mov cs:[xios_aux_state_word], offset net_auxin_ret
 	ret
 
 net_auxin_init__aux_fn_poll:
-	mov word ptr cs:[xios_aux_state_word], offset net_auxin_poll
+	mov cs:[xios_aux_state_word], offset net_auxin_poll
 ; Hent næste tegn fra NetConI-køen via RTM_SVC_MX_REQUEST (flush net-printer først).
 net_auxin_poll:
-	cmp byte ptr cs:[net_prn_buf_len], 0
+	cmp cs:[net_prn_buf_len], 0
 	je net_auxin_poll__aux_fn_exit
 	call printer_wait_completion
 
@@ -96,7 +96,7 @@ sio_auxin_read_char__aux_ret_done:
 	mov si, [bx].SIO_CHAN.rx_head
 	push es
 	mov es, [bx].SIO_CHAN.rx_buf_seg
-	mov al, byte ptr es:[si]
+	mov al, es:[si]
 	pop es
 	mov ah, 0
 	inc [bx].SIO_CHAN.rx_head
@@ -129,7 +129,7 @@ sio_check_rx_status__ret:
 
 ; Rut konsol-output til udvidet AUX/netværksprinter for enhed DL.
 io_conout_aux_route:
-	cmp dl, byte ptr cs:[xt_nccbs]
+	cmp dl, cs:[xt_nccbs]
 	jb io_conout_aux_route__aux_route_wait
 	ret
 
@@ -160,18 +160,18 @@ net_prn_init:
 	pop bx
 	test ax, ax
 	je net_prn_init__prn_fn_wait
-	mov word ptr cs:[xios_prn_state_word], offset net_prn_ret
+	mov cs:[xios_prn_state_word], offset net_prn_ret
 	ret
 
 net_prn_init__prn_fn_wait:
-	mov word ptr cs:[xios_prn_state_word], offset net_prn_write_char
+	mov cs:[xios_prn_state_word], offset net_prn_write_char
 ; Bufferér tegn CL i netværksprinter-linjebuffer; flush ved CR eller 127 tegn.
 net_prn_write_char:
-	mov bl, byte ptr cs:[net_prn_buf_len]
+	mov bl, cs:[net_prn_buf_len]
 	xor bh, bh
-	mov byte ptr cs:[bx + net_prn_line_buf], cl
+	mov cs:[bx + net_prn_line_buf], cl
 	inc bx
-	mov byte ptr cs:[net_prn_buf_len], bl
+	mov cs:[net_prn_buf_len], bl
 	cmp cl, 0Dh
 	je printer_wait_completion
 	cmp bx, 7Fh
@@ -183,7 +183,7 @@ printer_wait_completion:
 	mov dx, offset net_prn_queue_desc
 	mov cl, RTM_SVC_MX_RELEASE
 	call rtm_process_svc_call
-	mov byte ptr cs:[net_prn_buf_len], 0
+	mov cs:[net_prn_buf_len], 0
 	ret
 
 net_prn_buf_len         db 00h		; Antal tegn i netværksprinter-linjebuffer
@@ -213,7 +213,7 @@ xios_prn_isr__prn_isr_eoi:
 	mov si, [bx].SIO_CHAN.tx_tail
 	push es
 	mov es, [bx].SIO_CHAN.tx_buf_seg
-	mov byte ptr es:[si], cl
+	mov es:[si], cl
 	pop es
 	inc [bx].SIO_CHAN.tx_tail
 	mov ax, [bx].SIO_CHAN.tx_buf_size
@@ -231,7 +231,7 @@ xios_prn_isr__prn_isr_done:
 int28_fn_25_reserved    db 2Eh, 3Ah, 16h	; ; 0A9FE  .:.
 
 int28_fn_25_reserved__reserved_fn_exit:
-	adc cl, byte ptr [si]
+	adc cl, [si]
 	jae int28_fn_25_reserved__ret
 	mov bl, dl
 	sub bl, 4
@@ -327,7 +327,7 @@ sio_tx_byte_from_buffer__sio_tx_done:
 	mov si, [bx].SIO_CHAN.tx_head
 	push es
 	mov es, [bx].SIO_CHAN.tx_buf_seg
-	mov al, byte ptr es:[si]
+	mov al, es:[si]
 	pop es
 	inc [bx].SIO_CHAN.tx_head
 	mov dx, [bx].SIO_CHAN.tx_buf_size
@@ -418,14 +418,14 @@ xios_sio_isr_rx_check__sio_isr_rx_poll:
 xios_sio_isr_rx_check__sio_isr_rx_signal:
 	cmp [bx].SIO_CHAN.rx_free, 0
 	ja xios_sio_isr_rx_check__sio_isr_done
-	inc byte ptr cs:[crt_timer_flag]
+	inc cs:[crt_timer_flag]
 	jmp short xios_sio_isr_rx_check__sio_isr_rx_read
 
 xios_sio_isr_rx_check__sio_isr_done:
 	mov si, [bx].SIO_CHAN.rx_tail
 	push es
 	mov es, [bx].SIO_CHAN.rx_buf_seg
-	mov byte ptr es:[si], al
+	mov es:[si], al
 	pop es
 	inc [bx].SIO_CHAN.rx_tail
 	mov ax, [bx].SIO_CHAN.rx_buf_size
@@ -541,7 +541,7 @@ io_list:
 	push dx
 	push cs
 	pop ds
-	mov si, word ptr cs:[sysdat_rlr]
+	mov si, cs:[sysdat_rlr]
 	mov es, [si].PROC_DESC.uda
 	mov si, offset boot_msg_printer_retry
 	call con_puts
@@ -557,7 +557,7 @@ io_list:
 	push es
 	push cs
 	pop ds
-	mov bx, word ptr cs:[sysdat_rlr]
+	mov bx, cs:[sysdat_rlr]
 	mov es, [bx].PROC_DESC.uda
 	mov cx, RTM_SVC_PROC_READY
 	call rtm_process_svc_call
@@ -576,8 +576,8 @@ io_list__list_out_done:
 	cmp dl, 2
 	jne prn_dpc_done
 	cli
-	cmp byte ptr cs:[xios_prn_reserve_flag], 0FFh
-	mov byte ptr cs:[xios_prn_reserve_timer], 0Ah
+	cmp cs:[xios_prn_reserve_flag], 0FFh
+	mov cs:[xios_prn_reserve_timer], 0Ah
 	sti
 	je prn_dpc_out
 	push cx
@@ -616,7 +616,7 @@ prn_dpc_out:
 	mov al, 5
 
 prn_dpc_out__prn_dpc_poll:
-	mov byte ptr cs:[xios_prn_reserve_timer], al
+	mov cs:[xios_prn_reserve_timer], al
 	pop ds
 	sti
 	jmp near ptr prn_centronics_poll
@@ -664,9 +664,9 @@ io_listst:
 	je floppy_status_signal
 	cmp dl, 2
 	jne floppy_status_wait
-	cmp byte ptr cs:[xios_prn_reserve_flag], 0FFh
+	cmp cs:[xios_prn_reserve_flag], 0FFh
 	je floppy_status_check
-	mov byte ptr cs:[xios_prn_pending_flag], 0FFh
+	mov cs:[xios_prn_pending_flag], 0FFh
 	call dpc_reserve_printer
 	cli
 	push ds
@@ -678,7 +678,7 @@ io_listst:
 	mov al, 5
 
 io_listst__listst_poll_ret:
-	mov byte ptr cs:[xios_prn_reserve_timer], al
+	mov cs:[xios_prn_reserve_timer], al
 	pop ds
 	sti
 

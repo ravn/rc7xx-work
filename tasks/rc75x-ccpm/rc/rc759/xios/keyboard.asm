@@ -11,7 +11,7 @@
 
 kbd_handler:				; / 000002F3
 	call xios_switch_to_priv_stack	; Skift til intern XIOS stak
-	cmp byte ptr cs:[crt_is_blanked_flag], 0FFh	; Skærm slukket / blanked pga. inaktivitet?
+	cmp cs:[crt_is_blanked_flag], 0FFh	; Skærm slukket / blanked pga. inaktivitet?
 	jne kbd_handler__kbd_not_disabled
 	call crt_unblank_screen		; Væk skærmen igen
 
@@ -20,38 +20,38 @@ kbd_handler__kbd_not_disabled:
 	pop es
 	call eoi_helper			; Send EOI til 8259 PIC
 	in al, PORT_KBD_DATA		; Læs scancode fra tastatur-port (0x20)
-	mov byte ptr cs:[kbd_raw_scancode], al	; Gem rå scancode
-	cmp byte ptr cs:[kbd_prefix_flag], 0FFh
+	mov cs:[kbd_raw_scancode], al	; Gem rå scancode
+	cmp cs:[kbd_prefix_flag], 0FFh
 	jne kbd_handler__check_mouse_packet
 	test al, KBD_RELEASE_BIT
 	jne kbd_handler__check_scancode_valid
-	mov byte ptr cs:[kbd_prefix_flag], 0
+	mov cs:[kbd_prefix_flag], 0
 	mov bx, offset kbd_translate_table	; kbd_translate_table
 	xlat byte ptr [bx]
-	mov byte ptr cs:[kbd_prefix_char], al
+	mov cs:[kbd_prefix_char], al
 	mov dx, 13h
 	call rtm_set_flag
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__check_mouse_packet:
-	cmp byte ptr cs:[kbd_alt_flag], 0FFh
+	cmp cs:[kbd_alt_flag], 0FFh
 	jne kbd_handler__check_mouse_prefix
-	mov byte ptr cs:[kbd_alt_flag], 0
+	mov cs:[kbd_alt_flag], 0
 	call mouse_process_packet_byte
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__check_mouse_prefix:
 	cmp al, KBD_SCAN_ALT OR KBD_RELEASE_BIT	; Alt key-up scancode (0xE3)
 	jne kbd_handler__check_diag_keys
-	mov byte ptr cs:[kbd_alt_flag], 0FFh
+	mov cs:[kbd_alt_flag], 0FFh
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__check_diag_keys:
 	cmp al, 0Eh
 	jne kbd_handler__check_scancode_valid
-	test byte ptr cs:[kbd_shift_state], KBD_SHIFT_CTRL
+	test cs:[kbd_shift_state], KBD_SHIFT_CTRL
 	je kbd_handler__check_scancode_valid
-	test byte ptr cs:[kbd_shift_state], KBD_SHIFT_ALT
+	test cs:[kbd_shift_state], KBD_SHIFT_ALT
 	je kbd_handler__check_scancode_valid
 	mov bx, offset crt_82730_cb_status
 	jmp near ptr xios_diag_enter_menu
@@ -72,7 +72,7 @@ kbd_handler__check_special_keys:
 	mov bx, offset kbd_special_keys_table
 
 kbd_handler__special_keys_loop:
-	cmp al, byte ptr [bx]
+	cmp al, [bx]
 	jne kbd_handler__next_special_key
 	jmp near ptr kbd_handler__handle_special_modifier
 
@@ -80,17 +80,17 @@ kbd_handler__next_special_key:
 	shl ah, 1
 	inc bx
 	loop kbd_handler__special_keys_loop
-	mov al, byte ptr cs:[kbd_raw_scancode]
+	mov al, cs:[kbd_raw_scancode]
 	or al, al
 	jns kbd_handler__translate_normal_key
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__translate_normal_key:
 	mov bx, offset kbd_ctrl_translate_table	; kbd_shift_translate_table
-	test byte ptr cs:[kbd_shift_state], KBD_SHIFT_CTRL
+	test cs:[kbd_shift_state], KBD_SHIFT_CTRL
 	jne kbd_handler__do_translate
 	mov bx, offset kbd_shift_translate_table	; kbd_ctrl_translate_table
-	test byte ptr cs:[kbd_shift_state], KBD_SHIFT_SHIFTS
+	test cs:[kbd_shift_state], KBD_SHIFT_SHIFTS
 	jne kbd_handler__do_translate
 	mov bx, offset kbd_translate_table	; kbd_translate_table
 
@@ -99,8 +99,8 @@ kbd_handler__do_translate:
 	cmp al, 0FFh
 	je kbd_handler__exit
 	cbw
-	mov byte ptr cs:[kbd_char_buffer_hi], ah
-	test byte ptr cs:[kbd_lock_state], KBD_LOCK_CAPS
+	mov cs:[kbd_char_buffer_hi], ah
+	test cs:[kbd_lock_state], KBD_LOCK_CAPS
 	je kbd_handler__check_alt_modifier
 	cmp al, '~'
 	ja kbd_handler__check_alt_modifier
@@ -116,7 +116,7 @@ kbd_handler__toggle_caps_case:
 
 kbd_handler__check_alt_modifier:
 	and al, 7Fh
-	test byte ptr cs:[kbd_shift_state], KBD_SHIFT_ALT
+	test cs:[kbd_shift_state], KBD_SHIFT_ALT
 	je kbd_handler__store_char
 	test ah, ah
 	jns kbd_handler__set_alt_bit
@@ -130,11 +130,11 @@ kbd_handler__set_alt_bit:
 	or al, KBD_RELEASE_BIT		; marker som key-release-tegn
 
 kbd_handler__store_char:
-	mov byte ptr cs:[kbd_char_buffer], al
-	mov dx, word ptr cs:[kbd_con_dest]
+	mov cs:[kbd_char_buffer], al
+	mov dx, cs:[kbd_con_dest]
 	cmp dx, 18h
 	jne kbd_handler__send_char_event
-	mov byte ptr cs:[kbd_event_flag], 0FFh
+	mov cs:[kbd_event_flag], 0FFh
 
 kbd_handler__send_char_event:
 	call rtm_set_flag
@@ -145,21 +145,21 @@ kbd_handler__exit:
 kbd_handler__handle_special_modifier:
 	cmp al, 28h
 	je kbd_handler__handle_caps_lock
-	test byte ptr cs:[kbd_raw_scancode], KBD_RELEASE_BIT
+	test cs:[kbd_raw_scancode], KBD_RELEASE_BIT
 	je kbd_handler__set_shift_modifier
 	not ah
-	and byte ptr cs:[kbd_shift_state], ah
+	and cs:[kbd_shift_state], ah
 	jmp short kbd_handler__done_modifier
 
 kbd_handler__set_shift_modifier:
-	or byte ptr cs:[kbd_shift_state], ah
+	or cs:[kbd_shift_state], ah
 	jmp short kbd_handler__done_modifier
 
 kbd_handler__handle_caps_lock:
-	test byte ptr cs:[kbd_raw_scancode], KBD_RELEASE_BIT
+	test cs:[kbd_raw_scancode], KBD_RELEASE_BIT
 	jne kbd_handler__done_modifier
-	xor byte ptr cs:[kbd_lock_state], ah
-	cmp byte ptr cs:[vmenu_active_flag], 0FFh
+	xor cs:[kbd_lock_state], ah
+	cmp cs:[vmenu_active_flag], 0FFh
 	je kbd_handler__done_modifier
 	call io_statline_clear
 
@@ -197,25 +197,25 @@ crt_init_irst_ca:
 	out dx, ax
 	mov dx, PORT_CRT_CA
 	out dx, ax
-	inc byte ptr cs:[crt_vsync_counter]
-	cmp byte ptr cs:[crt_timer_flag], 0
+	inc cs:[crt_vsync_counter]
+	cmp cs:[crt_timer_flag], 0
 	je crt_init_irst_ca__check_system_tick
 	mov dx, PORT_PCB_T1_CON
-	cmp byte ptr cs:[crt_timer_divider], 0
+	cmp cs:[crt_timer_divider], 0
 	jne crt_init_irst_ca__dec_timer_divider
-	mov byte ptr cs:[crt_timer_divider], 8
+	mov cs:[crt_timer_divider], 8
 	mov ax, 0C003h
 	out dx, ax
 
 crt_init_irst_ca__dec_timer_divider:
-	dec byte ptr cs:[crt_timer_divider]
+	dec cs:[crt_timer_divider]
 	jne crt_init_irst_ca__check_system_tick
 	mov ax, 0C002h
 	out dx, ax
-	dec byte ptr cs:[crt_timer_flag]
+	dec cs:[crt_timer_flag]
 
 crt_init_irst_ca__check_system_tick:
-	cmp byte ptr cs:[xt_tick], 0
+	cmp cs:[xt_tick], 0
 	je crt_init_irst_ca__call_timer_hook
 	mov dx, 1
 	call rtm_set_flag
@@ -274,7 +274,7 @@ io_conin:
 
 ; Håndter aktiv virtuel konsol-input: venter på tast, tolker specialtaster ('{'/'}'/'~') og F-taster.
 conin_valid_con:
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	cmp [bx].XIOS_CCB.esc_param_cnt, 0
 	jne conin_valid_con__read_fkey_char
 
@@ -283,8 +283,8 @@ conin_valid_con__wait_key:
 	mov dx, 5
 	call rtm_timer_wait
 	pop bx
-	mov ax, word ptr cs:[crt_blank_timeout_sec]
-	mov word ptr cs:[crt_blank_countdown], ax	; genindlæs inaktivitetsnedtæller
+	mov ax, cs:[crt_blank_timeout_sec]
+	mov cs:[crt_blank_countdown], ax	; genindlæs inaktivitetsnedtæller
 	mov ax, word ptr cs:[kbd_char_buffer]
 	test ah, ah
 	je conin_valid_con__ret
@@ -343,20 +343,20 @@ conin_valid_con__read_fkey_char:
 IF NUM_VIR_CONS EQ 4
 ; Skift aktivt vindue til fuld skærm for nuværende virtuelle konsol ('z'-tast).
 xios_handle_con_switch_key:		; XIOS4 konsol switch-tast
-	mov dl, byte ptr cs:[xios4_active_vir_con]
+	mov dl, cs:[xios4_active_vir_con]
 	call ww_full_window
 	jmp short conin_valid_con__wait_key
 
 ; Væk virtuel konsol-omskifter via RTM-flag 18h ('{'-tast).
 xios_handle_vir_con_switch:		; XIOS4 virtuel konsol omskifter
-	cmp byte ptr cs:[xios4_vir_con_mode], 1
+	cmp cs:[xios4_vir_con_mode], 1
 	jc xios_handle_vir_con_switch__skip_switch
 	call ccb_check_background_active
 	jnz xios_handle_vir_con_switch__skip_switch
-	mov byte ptr cs:[xios4_vir_con_mode], 2
+	mov cs:[xios4_vir_con_mode], 2
 	mov dx, 18h
-	mov word ptr cs:[kbd_con_dest], dx
-	mov byte ptr cs:[kbd_event_flag], 0FFh
+	mov cs:[kbd_con_dest], dx
+	mov cs:[kbd_event_flag], 0FFh
 	call rtm_set_flag
 	pushf
 	call dword ptr cs:[sysdat_dispatcher]
@@ -381,11 +381,11 @@ vmenu_retry_delay:			; Fælles retur til menu-genopfriskning
 ; -----------------------------------------------------------------------------
 vmenu_display_menu_entry:		; / 000005C7
 	mov al, 0FFh
-	xchg byte ptr cs:[vmenu_active_flag], al
+	xchg cs:[vmenu_active_flag], al
 	cmp al, 0FFh
 	je vmenu_retry_delay
-	mov word ptr cs:[vmenu_saved_bx], bx
-	mov byte ptr cs:[vmenu_active_flag], al
+	mov cs:[vmenu_saved_bx], bx
+	mov cs:[vmenu_active_flag], al
 	mov bp, es
 	push cx
 	push ds
@@ -410,7 +410,7 @@ vmenu_display_menu_entry__next_item:
 	xchg di, ax
 	push si
 	push di
-	mov si, word ptr [di - 4]
+	mov si, [di - 4]
 	lodsb
 	mov di, offset vmenu_line_render_buf_mid
 	call vmenu_render_string
@@ -418,9 +418,9 @@ vmenu_display_menu_entry__next_item:
 	mov al, 20h
 	rep stosw
 	pop di
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
-	mov si, word ptr [di - 6]
-	mov bl, byte ptr [bx + si]
+	mov bx, cs:[xios4_cur_window_ptr]
+	mov si, [di - 6]
+	mov bl, [bx + si]
 	xor bh, bh
 	shl bx, 1
 	pop si
@@ -430,19 +430,19 @@ vmenu_display_menu_entry__wrap_value_zero:
 	xor bx, bx
 
 vmenu_display_menu_entry__show_value:
-	mov ax, word ptr [bx + di]
+	mov ax, [bx + di]
 	or ax, ax
 	je vmenu_display_menu_entry__wrap_value_zero
 	push si
 	push di
 	mov si, ax
-	mov al, byte ptr [di - 7]
+	mov al, [di - 7]
 	mov di, offset vmenu_line_render_buf_end
 	call vmenu_render_string
 	mov cx, 8
 	mov al, 20h
 	rep stosw
-	mov dx, word ptr cs:[kbd_con_dest]
+	mov dx, cs:[kbd_con_dest]
 	push bx
 	mov es, bp
 	call rtm_timer_wait
@@ -482,7 +482,7 @@ vmenu_exec_action:
 	shr bx, 1
 	xchg bx, ax
 	push si
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	call word ptr [di - 2]
 	pop si
 	ret
@@ -516,7 +516,7 @@ vmenu_set_cursor_lines:
 ; VMenu punkt 3: vælg rulningsmodus / alternativt tegnsæt.
 vmenu_action_item_3:
 	mov [bx].XIOS_CCB.scroll_mode, al
-	mov byte ptr cs:[xios_crt_font_alt_flag], al
+	mov cs:[xios_crt_font_alt_flag], al
 	ret
 
 ; VMenu punkt 4: skift videomodus på aktiv XIOS_CCB.
@@ -547,8 +547,8 @@ ENDIF
 	sub bx, ax			; bx = al * 15
 	mov cl, 2
 	shl bx, cl			; bx = al * 60 (sekunder i timeout)
-	mov word ptr cs:[crt_blank_timeout_sec], bx
-	mov word ptr cs:[crt_blank_countdown], bx
+	mov cs:[crt_blank_timeout_sec], bx
+	mov cs:[crt_blank_countdown], bx
 	pop cx
 	pop bx
 	ret

@@ -123,7 +123,7 @@ screen_dump_to_printer:
 
 screen_dump_to_printer__check_printer_status:
 	mov bx, [bx].XIOS_CCB.dri_ccb_sysdat
-	mov si, word ptr [bx]
+	mov si, [bx]
 	mov dl, [si].DRI_CCB_T.c_ext_24
 	push dx
 	mov cl, RTM_SVC_DEV_ACQUIRE
@@ -142,19 +142,19 @@ screen_dump_to_printer__check_printer_status:
 	je screen_dump_to_printer__show_error_msg
 	mov cl, 0Ch
 	call printer_out_char
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	mov cx, [bx].XIOS_CCB.scroll_bottom
-	test byte ptr cs:[xios4_window_clip_flag], 0FFh
+	test cs:[xios4_window_clip_flag], 0FFh
 	jne screen_dump_to_printer__print_row_loop
 	mov bx, offset xios_vmenu_line_offsets
 	mov cx, 18h
 
 screen_dump_to_printer__print_row_loop:
-	mov si, word ptr [bx]
+	mov si, [bx]
 	push bx
 	push cx
 	push ds
-	mov ds, word ptr cs:[xios_sysdat_segment_ptr]
+	mov ds, cs:[xios_sysdat_segment_ptr]
 	call printer_print_line
 	pop ds
 	pop cx
@@ -230,7 +230,7 @@ printer_out_char__do_output_char:
 ; Vent på eller poll næste tastatur-/vindues-event (CL=0FEh/0FFh/0) -> AX.
 ww_key:
 	xor ah, ah
-	mov al, byte ptr cs:[kbd_event_flag]
+	mov al, cs:[kbd_event_flag]
 	cmp cl, 0FEh
 	je ww_key_ret
 	jb ww_key__wait_key_event
@@ -240,7 +240,7 @@ ww_key:
 ww_key__wait_key_event:
 	mov dx, 18h
 	call rtm_timer_wait
-	mov byte ptr cs:[kbd_event_flag], 0
+	mov cs:[kbd_event_flag], 0
 	mov ax, word ptr cs:[kbd_char_buffer]
 
 ww_key_ret:
@@ -261,8 +261,8 @@ io_conout__valid_con:
 	shl bx, 1
 	mov bx, word ptr cs:[bx + xios_ccb_table]
 	call [bx].XIOS_CCB.esc_handler
-	mov ax, word ptr cs:[crt_blank_timeout_sec]
-	mov word ptr cs:[crt_blank_countdown], ax
+	mov ax, cs:[crt_blank_timeout_sec]
+	mov cs:[crt_blank_countdown], ax
 	pop es
 	ret
 
@@ -317,7 +317,7 @@ crt_char_handler__handle_bell_char:
 	jne crt_char_handler__handle_printable_char
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE
 	jne crt_char_handler__ret
-	inc byte ptr cs:[crt_timer_flag]
+	inc cs:[crt_timer_flag]
 crt_char_handler__ret:
 	ret
 
@@ -337,9 +337,9 @@ crt_char_handler__write_to_buffer:
 	mov di, [bx].XIOS_CCB.line_table
 	mov ch, [bx].XIOS_CCB.attr
 	push es
-	mov es, word ptr cs:[xios_sysdat_segment_ptr]
-	mov word ptr es:[di], cx
-	test byte ptr cs:[xios4_window_clip_flag], 0FFh
+	mov es, cs:[xios_sysdat_segment_ptr]
+	mov es:[di], cx
+	test cs:[xios4_window_clip_flag], 0FFh
 	jne crt_char_handler__advance_and_update_cursor
 	call ccb_acquire_lock
 	mov dh, byte ptr [bx].XIOS_CCB.col
@@ -351,7 +351,7 @@ crt_char_handler__write_to_buffer:
 	jb crt_char_handler__release_lock
 ; --- Chunk 3: Virtuel konsol-opslag for skærmposition (CS:14F6, +3 B) ---
 IF NUM_VIR_CONS EQ 4
-	mov al, byte ptr cs:[si + xios4_clip_map]	; Slå op i klippekort for skærmposition (0000093E)
+	mov al, cs:[si + xios4_clip_map]	; Slå op i klippekort for skærmposition (0000093E)
 ELSE
 	mov al, 1			; Konsol 0 er altid synlig og fuld skærm i XIOS1
 ENDIF
@@ -361,13 +361,13 @@ ENDIF
 	shl si, 1
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE
 	je crt_char_handler__store_char_data
-	cmp byte ptr cs:[xios_is_color_display], 0FFh
+	cmp cs:[xios_is_color_display], 0FFh
 	jne crt_char_handler__store_char_data
 	and ch, 87h
 	or ch, 8
 
 crt_char_handler__store_char_data:
-	mov word ptr es:[si], cx
+	mov es:[si], cx
 
 crt_char_handler__release_lock:
 	mov [bx].XIOS_CCB.active, 0
@@ -401,7 +401,7 @@ crt_cursor_advance_col:
 crt_cursor_col_zero:
 	mov si, [bx].XIOS_CCB.col
 	shl si, 1
-	mov si, word ptr [bx + si]
+	mov si, [bx + si]
 	mov [bx].XIOS_CCB.line_table, si
 	xor ax, ax
 
@@ -522,7 +522,7 @@ crt_esc_O_ins_char:
 	jne crt_esc_ret_stub
 	mov si, [bx].XIOS_CCB.col
 	shl si, 1
-	mov si, word ptr [bx + si]
+	mov si, [bx + si]
 	mov ax, [bx].XIOS_CCB.max_col
 	shl ax, 1
 	add si, ax
@@ -546,7 +546,7 @@ crt_line_shift_and_blank:
 	mov dx, [bx].XIOS_CCB.row
 	sub cx, dx
 	push es
-	mov es, word ptr cs:[xios_sysdat_segment_ptr]
+	mov es, cs:[xios_sysdat_segment_ptr]
 	rep movs word ptr es:[di], word ptr es:[si]
 	mov al, 20h
 	mov ah, [bx].XIOS_CCB.attr
@@ -745,7 +745,7 @@ crt_get_char_attr__scan_palette_entries:
 
 crt_get_char_attr__add_new_palette_entry:
 	inc dx
-	mov byte ptr [di], al
+	mov [di], al
 	inc [bx].XIOS_CCB.palette_size
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE
 	jne crt_get_char_attr__update_ccb_attr_byte
@@ -1027,7 +1027,7 @@ crt_esc_prog_fkey_id:
 ; Underhandler for funktionstast-definition: Gemmer tegn i funktionstast-buffer
 crt_esc_prog_fkey_chars:
 	mov si, word ptr [bx].XIOS_CCB.esc_param_fn
-	mov byte ptr [si], cl
+	mov [si], cl
 	inc si
 	mov word ptr [bx].XIOS_CCB.esc_param_fn, si
 	or cl, cl
@@ -1082,7 +1082,7 @@ crt_update_cursor:
 	mov di, [bx].XIOS_CCB.row
 	mov si, [bx].XIOS_CCB.col
 	shl si, 1
-	mov dx, word ptr [bx + si]
+	mov dx, [bx + si]
 	shl di, 1
 	add dx, di
 	mov [bx].XIOS_CCB.line_table, dx
@@ -1127,7 +1127,7 @@ crt_update_cursor_dispatch:
 crt_erase_to_eol_entry:
 	mov si, [bx].XIOS_CCB.col
 	shl si, 1
-	mov di, word ptr [bx + si]
+	mov di, [bx + si]
 	shr si, 1
 	add di, dx
 	add di, dx
@@ -1170,7 +1170,7 @@ crt_clear_line_loop:
 	jne crt_clear_line_loop
 
 crt_clear_line_repaint_check:
-	test byte ptr cs:[xios4_window_clip_flag], 0FFh
+	test cs:[xios4_window_clip_flag], 0FFh
 	jne crt_clear_line_repaint_check__ret
 	call window_repaint_contents
 crt_clear_line_repaint_check__ret:
@@ -1181,7 +1181,7 @@ crt_clear_single_line:
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	jne crt_clear_graphics_vram_line
 	shl si, 1
-	mov di, word ptr [bx + si]
+	mov di, [bx + si]
 	shr si, 1
 	mov cx, 50h
 
@@ -1195,7 +1195,7 @@ crt_fill_line_spaces__fill_line_words:
 	push es
 	mov ah, [bx].XIOS_CCB.attr
 	mov al, 20h
-	mov es, word ptr cs:[xios_sysdat_segment_ptr]
+	mov es, cs:[xios_sysdat_segment_ptr]
 	rep stosw
 	pop es
 	ret
@@ -1316,12 +1316,12 @@ crt_scroll_lock_and_refresh__start_soft_scroll:
 	push di
 	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_SCROLL_LOCK
 	call scroll_save_registers
-	mov byte ptr cs:[xios_scroll_dir_up_flag], 0FFh
+	mov cs:[xios_scroll_dir_up_flag], 0FFh
 	call rtm_wait_scroll_delay
-	mov byte ptr cs:[xios_scroll_dir_up_flag], 0
+	mov cs:[xios_scroll_dir_up_flag], 0
 	pop ax
-	mov byte ptr cs:[xios_scroll_step_counter], al
-	mov word ptr cs:[xios_scroll_ccb_ptr], bx
+	mov cs:[xios_scroll_step_counter], al
+	mov cs:[xios_scroll_ccb_ptr], bx
 	push bx
 	mov dx, 4
 	call rtm_set_flag
@@ -1335,7 +1335,7 @@ crt_scroll_lock_and_refresh__start_soft_scroll:
 ; Trin-handlere for blød rulning (kørt af SCROLL.RSP via INT 28h fn 2).
 crt_soft_scroll_step_up_start:
 	call scroll_restore_registers
-	inc word ptr cs:[xios_scroll_row_end]
+	inc cs:[xios_scroll_row_end]
 	push ax
 	call crt_clear_line_range
 	mov si, bx
@@ -1344,7 +1344,7 @@ crt_soft_scroll_step_up_start:
 	rep movsw
 	call scroll_shift_line_pointers
 	pop ax
-	mov di, word ptr cs:[xios_scroll_row_end]
+	mov di, cs:[xios_scroll_row_end]
 	add di, 3
 	mov cl, 1
 	jmp near ptr crt_scroll_dma_update_line
@@ -1359,7 +1359,7 @@ crt_soft_scroll_step_down_start:
 	rep movsw
 	call scroll_shift_line_pointers
 	pop ax
-	mov di, word ptr cs:[xios_scroll_row_start]
+	mov di, cs:[xios_scroll_row_start]
 	inc di
 	mov cl, 7
 
@@ -1370,7 +1370,7 @@ crt_scroll_dma_update_line:
 	shl di, 1
 	shl di, 1
 	add di, bx
-	mov dx, word ptr cs:[xios_sysdat_segment_ptr]
+	mov dx, cs:[xios_sysdat_segment_ptr]
 	call crt_dma_store_phys_desc
 	mov word ptr cs:[crt_cursor_col_cache], 0FFFFh
 	xor byte ptr cs:[crt_line_buf_toggle], 80h
@@ -1401,20 +1401,20 @@ scroll_restore_registers:
 	lodsw
 	mov bx, ax
 	lodsw
-	mov word ptr cs:[xios_scroll_row_start], ax
+	mov cs:[xios_scroll_row_start], ax
 	lodsw
-	mov word ptr cs:[xios_scroll_row_end], ax
-	mov si, word ptr [si]
-	mov ax, word ptr cs:[xios_scroll_temp_offset]
+	mov cs:[xios_scroll_row_end], ax
+	mov si, [si]
+	mov ax, cs:[xios_scroll_temp_offset]
 	ret
 
 scroll_shift_line_pointers:
 	mov cx, [bx].XIOS_CCB.scroll_bottom
-	mov dx, word ptr cs:[xios_scroll_row_end]
+	mov dx, cs:[xios_scroll_row_end]
 	sub cx, dx
 	shl cx, 1
 	push cx
-	mov cx, word ptr cs:[xios_scroll_row_start]
+	mov cx, cs:[xios_scroll_row_start]
 	sub dx, cx
 	shl dx, 1
 	push dx
@@ -1434,7 +1434,7 @@ scroll_shift_line_pointers:
 	pop cx
 	rep movsw
 	push bx
-	mov bx, word ptr cs:[xios_scroll_ccb_ptr]
+	mov bx, cs:[xios_scroll_ccb_ptr]
 	mov cx, [bx].XIOS_CCB.scroll_bottom
 	pop bx
 	jmp near ptr crt_refresh_tail_lines
@@ -1453,13 +1453,13 @@ crt_scroll_step_shift_dma:
 	mov cs:[bx].XIOS_CCB.char_attr, al
 	inc al
 	mov cs:[bx].XIOS_CCB.scroll_pixel, al
-	mov di, word ptr cs:[xios_scroll_row_start]
+	mov di, cs:[xios_scroll_row_start]
 	shl di, 1
 	shl di, 1
 	add di, bx
 	lea ax, [bx].XIOS_CCB.scroll_pixel
 	call crt_dma_make_phys_desc
-	mov di, word ptr cs:[xios_scroll_row_end]
+	mov di, cs:[xios_scroll_row_end]
 	inc di
 	inc di
 	shl di, 1
@@ -1485,7 +1485,7 @@ crt_soft_scroll_step_sub_lines:
 	ret
 
 crt_soft_scroll_step_finish_repaint:
-	mov bx, word ptr cs:[xios_scroll_ccb_ptr]
+	mov bx, cs:[xios_scroll_ccb_ptr]
 	mov cx, [bx].XIOS_CCB.scroll_bottom
 	push bx
 	mov bx, offset xios_scroll_line_save_buf
@@ -1496,8 +1496,8 @@ crt_soft_scroll_step_finish_repaint:
 	ret
 
 crt_soft_scroll_step_done:
-	mov bx, word ptr cs:[xios_scroll_ccb_ptr]
-	mov al, byte ptr cs:[xios_scroll_dir_up_flag]
+	mov bx, cs:[xios_scroll_ccb_ptr]
+	mov al, cs:[xios_scroll_dir_up_flag]
 	or al, al
 	jne crt_soft_scroll_step_done__ret
 	and byte ptr [bx].XIOS_CCB.flags, (NOT CCB_FLG_SCROLL_LOCK) AND 0FFh
@@ -1510,11 +1510,11 @@ crt_soft_scroll_step_done__ret:
 int28_fn_02_scroll_step:
 	push ds
 	pop es
-	mov bl, byte ptr cs:[xios_scroll_step_counter]
+	mov bl, cs:[xios_scroll_step_counter]
 	xor bh, bh
 	shl bx, 1
 	call word ptr cs:[bx + crt_state_jump_table]
-	inc byte ptr cs:[xios_scroll_step_counter]
+	inc cs:[xios_scroll_step_counter]
 	ret
 
 crt_state_jump_table:
@@ -1536,7 +1536,7 @@ crt_refresh_lines_loop:
 crt_refresh_lines_loop__store_line_desc:
 	push cx
 	lodsw
-	mov dx, word ptr cs:[xios_sysdat_segment_ptr]
+	mov dx, cs:[xios_sysdat_segment_ptr]
 	call crt_dma_store_phys_desc
 	pop cx
 	loop crt_refresh_lines_loop__store_line_desc
@@ -1568,7 +1568,7 @@ crt_swap_active_line_buffers__store_dest_reg:
 ; Tegn én 10-scanlinjers tegn-bitmap CL i grafik-VRAM ved række AX, kolonne DX.
 crt_render_char_bitmap:
 	mov bp, [bx].XIOS_CCB.flags
-	mov word ptr cs:[crt_state_flags], bp
+	mov cs:[crt_state_flags], bp
 	push bx
 	push ds
 	call vram_setup_page_segments
@@ -1577,7 +1577,7 @@ crt_render_char_bitmap:
 	mov cl, 5
 	shl bx, cl
 	call vram_calc_char_offset
-	cmp byte ptr cs:[crt_mode_ah], 2
+	cmp cs:[crt_mode_ah], 2
 	je crt_render_char_bitmap__check_medium_res_palette
 	mov bp, 1FFh
 	ror bp, cl
@@ -1588,12 +1588,12 @@ crt_render_char_bitmap__check_medium_res_palette:
 	jge crt_render_char_bitmap__setup_med_res_attr
 	mov bp, 3
 	ror bp, cl
-	mov byte ptr cs:[crt_screen_attr], 0FFh
+	mov cs:[crt_screen_attr], 0FFh
 	jmp short crt_render_char_bitmap__setup_scanline_count
 
 crt_render_char_bitmap__setup_med_res_attr:
 	mov bp, 3FFh
-	mov byte ptr cs:[crt_screen_attr], 0
+	mov cs:[crt_screen_attr], 0
 	ror bp, cl
 	shr cl, 1
 
@@ -1601,16 +1601,16 @@ crt_render_char_bitmap__setup_scanline_count:
 	mov ch, 0Ah
 
 crt_render_char_bitmap__scanline_loop:
-	mov ax, word ptr es:[bx]
-	test word ptr cs:[crt_state_flags], 400h	; 2E F7 06 CE 1F 00 04
+	mov ax, es:[bx]
+	test cs:[crt_state_flags], 400h	; 2E F7 06 CE 1F 00 04
 	je crt_render_char_bitmap__check_reverse_video
 	not ax
 
 crt_render_char_bitmap__check_reverse_video:
 	and ax, 0FE00h
-	cmp byte ptr cs:[crt_mode_ah], 2
+	cmp cs:[crt_mode_ah], 2
 	jne crt_render_char_bitmap__shift_and_mask_pixels
-	cmp byte ptr cs:[crt_screen_attr], 0
+	cmp cs:[crt_screen_attr], 0
 	je crt_render_char_bitmap__shift_and_mask_pixels
 	push cx
 	mov cx, 8
@@ -1620,23 +1620,23 @@ crt_render_char_bitmap__check_reverse_video:
 
 crt_render_char_bitmap__shift_and_mask_pixels:
 	ror ax, cl
-	cmp byte ptr cs:[crt_mode_ah], 2
+	cmp cs:[crt_mode_ah], 2
 	jne crt_render_char_bitmap__store_pixels_hires
-	cmp byte ptr cs:[crt_screen_attr], 0
+	cmp cs:[crt_screen_attr], 0
 	je crt_render_char_bitmap__store_pixels_medres
 
 crt_render_char_bitmap__store_pixels_hires:
-	mov dh, byte ptr [si]
-	mov dl, byte ptr [di]
+	mov dh, [si]
+	mov dl, [di]
 	and dx, bp
 	or dx, ax
-	mov byte ptr [si], dh
-	mov byte ptr [di], dl
+	mov [si], dh
+	mov [di], dl
 	jmp short crt_render_char_bitmap__next_scanline
 
 crt_render_char_bitmap__store_pixels_medres:
 	mov dx, bp
-	and byte ptr [si], dh
+	and [si], dh
 	and byte ptr [si + 200h], dl
 	push cx
 	mov cx, 4
@@ -1646,8 +1646,8 @@ crt_render_char_bitmap__store_pixels_medres:
 	call crt_bitmap_expand_pixels
 	pop ax
 	pop cx
-	or byte ptr [si], al
-	mov byte ptr [di], dh
+	or [si], al
+	mov [di], dh
 	or byte ptr [si + 200h], dl
 
 crt_render_char_bitmap__next_scanline:
@@ -1683,18 +1683,18 @@ crt_hide_cursor_graphics:
 	jne crt_cursor_graphics_ret
 	push ds
 	call vram_setup_page_segments
-	mov dx, word ptr cs:[crt_cursor_dx]
-	mov si, word ptr cs:[crt_cursor_si]
-	mov di, word ptr cs:[crt_cursor_di]
-	xor byte ptr [si], dh
-	cmp byte ptr cs:[crt_mode_ah], 2
+	mov dx, cs:[crt_cursor_dx]
+	mov si, cs:[crt_cursor_si]
+	mov di, cs:[crt_cursor_di]
+	xor [si], dh
+	cmp cs:[crt_mode_ah], 2
 	je crt_hide_cursor_graphics__cursor_hide_medres
-	xor byte ptr [di], dl
+	xor [di], dl
 	jmp short crt_hide_cursor_graphics__cursor_hide_done
 
 crt_hide_cursor_graphics__cursor_hide_medres:
-	xor byte ptr [di], dl
-	mov al, byte ptr cs:[crt_cursor_al]
+	xor [di], dl
+	mov al, cs:[crt_cursor_al]
 	xor byte ptr [si + 200h], al
 
 crt_hide_cursor_graphics__cursor_hide_done:
@@ -1718,12 +1718,12 @@ crt_draw_cursor_graphics:
 	call vram_calc_char_offset
 	add si, 12h
 	add di, 12h
-	cmp byte ptr cs:[crt_mode_ah], 2
+	cmp cs:[crt_mode_ah], 2
 	je crt_draw_cursor_graphics__cursor_draw_medres
 	mov dx, 0FE00h
 	ror dx, cl
-	xor byte ptr [si], dh
-	xor byte ptr [di], dl
+	xor [si], dh
+	xor [di], dl
 	jmp short crt_draw_cursor_graphics__cursor_save_positions
 
 crt_draw_cursor_graphics__cursor_draw_medres:
@@ -1732,15 +1732,15 @@ crt_draw_cursor_graphics__cursor_draw_medres:
 	xor al, al
 	shr dx, cl
 	shr ax, cl
-	xor byte ptr [si], dh
-	xor byte ptr [di], dl
+	xor [si], dh
+	xor [di], dl
 	xor byte ptr [si + 200h], al
-	mov byte ptr cs:[crt_cursor_al], al
+	mov cs:[crt_cursor_al], al
 
 crt_draw_cursor_graphics__cursor_save_positions:
-	mov word ptr cs:[crt_cursor_dx], dx
-	mov word ptr cs:[crt_cursor_si], si
-	mov word ptr cs:[crt_cursor_di], di
+	mov cs:[crt_cursor_dx], dx
+	mov cs:[crt_cursor_si], si
+	mov cs:[crt_cursor_di], di
 	pop ds
 	mov [bx].XIOS_CCB.active, 0
 	ret
@@ -1787,7 +1787,7 @@ vram_calc_char_offset:
 	mov si, ax
 	mov ax, 7
 	mul dx
-	cmp byte ptr cs:[crt_mode_ah], 2
+	cmp cs:[crt_mode_ah], 2
 	jne vram_calc_char_offset__calc_plane_offset
 	shl ax, 1
 
@@ -1815,8 +1815,8 @@ vram_setup_page_segments:
 	push ax
 	call ccb_acquire_lock
 	pop ax
-	mov es, word ptr cs:[xios_vram_active_page]
-	mov ds, word ptr cs:[xios_vram_back_page]
+	mov es, cs:[xios_vram_active_page]
+	mov ds, cs:[xios_vram_back_page]
 	ret
 
 ; CRT ESC-sekvens scratch-variable (gemt/genoprettet ved ESC-dispatch):
@@ -1831,7 +1831,7 @@ crt_screen_attr         db 00h		; Aktuel tegnattribut til næste skærmudskrift
 ; Opslagstegn AL i ESC-tabel DI (Pascal-længde først) og hop via jump-tabel SI.
 crt_dispatch_esc_char:
 	xor cx, cx
-	mov cl, byte ptr [di]
+	mov cl, [di]
 	inc di
 	inc cx
 	repne scasb
@@ -1842,20 +1842,20 @@ crt_dispatch_esc_char:
 
 ; DRI XIOS fn (IO_SWITCH): skift aktiv virtuel konsol til DL (omstiller grafik-/vinduesmodus og gentegner).
 io_switch:
-	cmp dl, byte ptr cs:[xios4_active_vir_con]
+	cmp dl, cs:[xios4_active_vir_con]
 	jne io_switch__check_active_window
 	ret
 
 io_switch__check_active_window:
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	call ccb_check_background_active
 	je io_switch__reset_crt_timer
 	ret
 
 io_switch__reset_crt_timer:
-	cmp byte ptr cs:[crt_timer_flag], 0
+	cmp cs:[crt_timer_flag], 0
 	je io_switch__acquire_locks_and_switch
-	mov byte ptr cs:[crt_timer_flag], 1
+	mov cs:[crt_timer_flag], 1
 
 io_switch__acquire_locks_and_switch:
 	call ccb_acquire_all_locks
@@ -1867,7 +1867,7 @@ io_switch__set_inactive_and_lookup:
 	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE
 	mov cl, [bx].XIOS_CCB.disp_mode
 	call get_ccb_by_index
-	mov word ptr cs:[xios4_cur_window_ptr], bx
+	mov cs:[xios4_cur_window_ptr], bx
 	and byte ptr [bx].XIOS_CCB.flags, (NOT CCB_FLG_INACTIVE) AND 0FFh
 	cmp cl, [bx].XIOS_CCB.disp_mode
 	je crt_switch_active_window
@@ -1876,7 +1876,7 @@ io_switch__set_inactive_and_lookup:
 
 io_switch__wait_gcb_semaphore:
 	mov al, 0FFh
-	xchg byte ptr es:[si], al
+	xchg es:[si], al
 	or al, al
 	je io_switch__switch_gcb_page
 	call rtm_delay_1_tick
@@ -1890,8 +1890,8 @@ io_switch__switch_gcb_page:
 	call crt_set_display_mode_timings
 	pop es
 	pop si
-	mov dx, word ptr cs:[xios_vram_back_page]
-	mov word ptr es:[si + 1], dx
+	mov dx, cs:[xios_vram_back_page]
+	mov es:[si + 1], dx
 	mov byte ptr es:[si], 0
 	pop es
 
@@ -1907,12 +1907,12 @@ crt_switch_active_window:
 	call window_update_clipped_flag
 	mov cx, [bx].XIOS_CCB.scroll_bottom
 	push bx
-	mov byte ptr cs:[xios4_window_clip_flag], 0FFh
+	mov cs:[xios4_window_clip_flag], 0FFh
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	jne crt_switch_active_window__refresh_screen_lines
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_CLIPPED
 	je crt_switch_active_window__refresh_screen_lines
-	mov byte ptr cs:[xios4_window_clip_flag], 0
+	mov cs:[xios4_window_clip_flag], 0
 	call xios_clip_repaint_windows
 	mov bx, offset xios_vmenu_line_offsets
 	mov cx, 18h
@@ -1948,7 +1948,7 @@ io_statline:
 
 io_statline__acquire_lock:
 	mov al, 0FFh
-	xchg byte ptr cs:[vmenu_active_flag], al
+	xchg cs:[vmenu_active_flag], al
 	cmp al, 0FFh
 	jne io_statline__setup_buffer
 	call rtm_delay_1_tick
@@ -1963,10 +1963,10 @@ io_statline__setup_buffer:
 	mov es, ax
 	mov al, 0FFh
 	jcxz io_statline__check_saved_mode
-	mov word ptr cs:[vmenu_saved_bx], cx
+	mov cs:[vmenu_saved_bx], cx
 
 io_statline__check_saved_mode:
-	cmp word ptr cs:[vmenu_saved_bx], -1
+	cmp cs:[vmenu_saved_bx], -1
 	je io_statline__render_default_line
 	jcxz io_statline__exit_pop
 	mov ds, dx
@@ -1987,18 +1987,18 @@ io_statline__render_default_line:
 	mov cx, offset xios_vmenu_str_time
 	sub cx, di
 	rep stosb
-	mov al, byte ptr cs:[xios4_active_vir_con]
+	mov al, cs:[xios4_active_vir_con]
 	add al, 30h
-	mov byte ptr cs:[vmenu_buf_con_num], al
-	mov word ptr cs:[vmenu_buf_prn_num], 2030h
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov cs:[vmenu_buf_con_num], al
+	mov cs:[vmenu_buf_prn_num], 2030h
+	mov bx, cs:[xios4_cur_window_ptr]
 	mov bx, [bx].XIOS_CCB.dri_ccb_sysdat
-	mov si, word ptr [bx]
+	mov si, [bx]
 	test si, si
 	je io_statline__check_status_bits
 	mov al, [si].DRI_CCB_T.c_ext_24
 	call vmenu_format_two_digits
-	mov word ptr cs:[vmenu_buf_prn_num], ax
+	mov cs:[vmenu_buf_prn_num], ax
 	lea si, [si].PROC_DESC.proc_name
 	mov di, offset vmenu_buf_process_name
 	mov cx, 4
@@ -2024,7 +2024,7 @@ io_statline__check_printer_status:
 	mov byte ptr [di + 2], '='
 	mov al, [bx].DRI_CCB_T.c_mimic
 	call vmenu_format_two_digits
-	mov word ptr [di + 3], ax
+	mov [di + 3], ax
 
 io_statline__select_window_opt_str:
 	mov si, offset xios_vmenu_opt_locked
@@ -2072,7 +2072,7 @@ io_statline__time_digits_loop:
 	stosw
 	inc di
 	loop io_statline__time_digits_loop
-	mov al, byte ptr cs:[kbd_lock_state]
+	mov al, cs:[kbd_lock_state]
 	test al, 20h
 	je io_statline__check_window_mode_flag
 	mov si, offset xios_vmenu_opt_lock
@@ -2081,12 +2081,12 @@ io_statline__time_digits_loop:
 	rep movsb
 
 io_statline__check_window_mode_flag:
-	cmp byte ptr cs:[xios4_vir_con_mode], 0
+	cmp cs:[xios4_vir_con_mode], 0
 	je io_statline__check_window_titles
-	mov byte ptr cs:[vmenu_buf_mode_flag], 7
+	mov cs:[vmenu_buf_mode_flag], 7
 
 io_statline__check_window_titles:
-	test byte ptr cs:[xios4_window_clip_flag], 0FFh
+	test cs:[xios4_window_clip_flag], 0FFh
 	jne io_statline__load_console_str
 	mov cx, NUM_VIR_CONS
 	mov si, offset xios_ccb_table
@@ -2119,7 +2119,7 @@ io_statline__output_char_loop:
 	xor al, al
 
 io_statline__release_and_exit:
-	mov byte ptr cs:[vmenu_active_flag], 0
+	mov cs:[vmenu_active_flag], 0
 	pop ds
 	pop es
 	ret
@@ -2171,7 +2171,7 @@ con_puts:
 	mov cl, al
 	pop di
 	rep movsb
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	call ccb_acquire_lock
 	call rtm_delay_1_tick
 	mov word ptr cs:[crt_cursor_col_cache], 0FFFFh
@@ -2185,8 +2185,8 @@ con_puts:
 	push ax
 	push bx
 	call io_statline
-	inc byte ptr cs:[crt_timer_flag]
-	mov byte ptr cs:[kbd_prefix_flag], 0FFh
+	inc cs:[crt_timer_flag]
+	mov cs:[kbd_prefix_flag], 0FFh
 	mov dx, 13h
 	call rtm_timer_wait
 	mov cx, 0FFFFh
@@ -2198,7 +2198,7 @@ con_puts:
 	mov [bx].XIOS_CCB.active, 0
 	call crt_update_cursor_dispatch
 	pop es
-	mov al, byte ptr cs:[kbd_prefix_char]
+	mov al, cs:[kbd_prefix_char]
 	ret
 
 ; INT 28h fn 0: skift aktiv konsol til grafikmodus (AH=modus) og allokér GCB ES:CX.
@@ -2206,9 +2206,9 @@ int28_fn_00_graphics_mode:
 	mov es, dx
 	xchg si, cx
 	call get_cur_process_ccb
-	cmp word ptr cs:[xios_graphics_gcb_segment], 0
+	cmp cs:[xios_graphics_gcb_segment], 0
 	je int28_fn_00_graphics_mode__check_window_mode
-	cmp dl, byte ptr cs:[xios_graphics_owner_con]
+	cmp dl, cs:[xios_graphics_owner_con]
 	je int28_fn_00_graphics_mode__check_window_mode
 	mov si, offset boot_msg_graphics_reserved
 	call con_puts
@@ -2220,17 +2220,17 @@ int28_fn_00_graphics_mode:
 int28_fn_00_graphics_mode__check_window_mode:
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	je int28_fn_00_graphics_mode__init_graphics_ccb
-	mov dx, word ptr cs:[xios_vram_back_page]
-	mov word ptr es:[si + 1], dx
+	mov dx, cs:[xios_vram_back_page]
+	mov es:[si + 1], dx
 	jmp near ptr int28_fn_00_graphics_mode__exit_ok
 
 int28_fn_00_graphics_mode__init_graphics_ccb:
-	mov byte ptr cs:[xios_graphics_owner_con], dl
-	mov word ptr cs:[xios_graphics_gcb_offset], si
-	mov word ptr cs:[xios_graphics_gcb_segment], es
-	mov dx, word ptr es:[si + 1]
-	mov word ptr cs:[xios_graphics_saved_buf_seg], dx
-	mov byte ptr cs:[crt_mode_ah], ah
+	mov cs:[xios_graphics_owner_con], dl
+	mov cs:[xios_graphics_gcb_offset], si
+	mov cs:[xios_graphics_gcb_segment], es
+	mov dx, es:[si + 1]
+	mov cs:[xios_graphics_saved_buf_seg], dx
+	mov cs:[crt_mode_ah], ah
 	mov dx, 4Fh
 	cmp ah, 2
 	jne int28_fn_00_graphics_mode__setup_screen_cols
@@ -2244,8 +2244,8 @@ int28_fn_00_graphics_mode__setup_screen_cols:
 	call rtm_delay_1_tick
 	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	mov [bx].XIOS_CCB.disp_mode, CCB_DISP_GFX
-	mov dx, word ptr cs:[xios_graphics_saved_buf_seg]
-	mov word ptr cs:[xios_vram_back_page], dx
+	mov dx, cs:[xios_graphics_saved_buf_seg]
+	mov cs:[xios_vram_back_page], dx
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE
 	jne int28_fn_00_graphics_mode__setup_display_list
 	mov ah, 3
@@ -2253,15 +2253,15 @@ int28_fn_00_graphics_mode__setup_screen_cols:
 	call crt_set_graphics_timings
 
 int28_fn_00_graphics_mode__setup_display_list:
-	mov es, word ptr cs:[xios_sysdat_segment_ptr]
+	mov es, cs:[xios_sysdat_segment_ptr]
 	xor si, si
 	mov dx, 0
-	cmp byte ptr cs:[crt_mode_ah], 1
+	cmp cs:[crt_mode_ah], 1
 	je int28_fn_00_graphics_mode__fill_display_list_loop
 	mov dx, 4000h
 
 int28_fn_00_graphics_mode__fill_display_list_loop:
-	mov di, word ptr [bx + si]
+	mov di, [bx + si]
 	mov ax, dx
 	mov cx, 23h
 
@@ -2277,30 +2277,30 @@ int28_fn_00_graphics_mode__fill_entry_words:
 	jb int28_fn_00_graphics_mode__fill_display_list_loop
 	mov word ptr es:[di], 8100h	; 82730: cmd=0x81 EOF (end of frame), param=0
 	mov ax, 0CCC0h
-	cmp byte ptr cs:[xios_is_color_display], 0FFh
+	cmp cs:[xios_is_color_display], 0FFh
 	jne int28_fn_00_graphics_mode__setup_palette
 	mov ax, 1240h
 
 int28_fn_00_graphics_mode__setup_palette:
-	cmp byte ptr cs:[crt_mode_ah], 2
+	cmp cs:[crt_mode_ah], 2
 	je int28_fn_00_graphics_mode__clear_vram_and_done
 	mov al, [bx].XIOS_CCB.video_mode
 	ror al, 4
 
 int28_fn_00_graphics_mode__clear_vram_and_done:
 	lea si, [bx].XIOS_CCB.palette
-	mov byte ptr [si], al
-	mov byte ptr [si + 8], ah
-	mov ax, word ptr cs:[xios_vram_back_page]
+	mov [si], al
+	mov [si + 8], ah
+	mov ax, cs:[xios_vram_back_page]
 	les si, dword ptr cs:[xios_graphics_gcb_offset]
-	mov word ptr es:[si + 1], ax
+	mov es:[si + 1], ax
 	mov es, ax
 	mov cx, 4000h
 	xor ax, ax
 	xor di, di
 	rep stosw
 	or [bx].XIOS_CCB.flags, CCB_FLG_CUR_OFF
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	call crt_switch_active_window
 
 int28_fn_00_graphics_mode__exit_ok:
@@ -2310,15 +2310,15 @@ int28_fn_00_graphics_mode__exit_ok:
 
 ; INT 28h fn 1: forlad grafikmodus og gendan standard tekstmodus/palet/font.
 int28_fn_01_char_mode:
-	cmp word ptr cs:[xios_graphics_gcb_segment], 0
+	cmp cs:[xios_graphics_gcb_segment], 0
 	je int28_fn_01_char_mode__ret
 	call get_cur_process_ccb
-	cmp dl, byte ptr cs:[xios_graphics_owner_con]
+	cmp dl, cs:[xios_graphics_owner_con]
 	jne int28_fn_01_char_mode__ret
 	les si, dword ptr cs:[xios_graphics_gcb_offset]
-	mov word ptr cs:[xios_graphics_gcb_segment], 0
-	mov ax, word ptr cs:[xios_graphics_saved_buf_seg]
-	mov word ptr es:[si + 1], ax
+	mov cs:[xios_graphics_gcb_segment], 0
+	mov ax, cs:[xios_graphics_saved_buf_seg]
+	mov es:[si + 1], ax
 	mov byte ptr es:[si], 0
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	je int28_fn_01_char_mode__ret
@@ -2343,7 +2343,7 @@ int28_fn_01_char_mode__restore_screen_size:
 	call crt_esc_E_cls
 	and [bx].XIOS_CCB.flags, (NOT CCB_FLG_CUR_OFF) AND 0FFFFh
 	call ccb_acquire_all_locks
-	mov bx, word ptr cs:[xios4_cur_window_ptr]
+	mov bx, cs:[xios4_cur_window_ptr]
 	call crt_switch_active_window
 
 int28_fn_01_char_mode__ret:
@@ -2351,7 +2351,7 @@ int28_fn_01_char_mode__ret:
 
 ; Slå aktuel kørende proces' CCB op i BX (DL = konsolnummer).
 get_cur_process_ccb:
-	mov bx, word ptr cs:[sysdat_rlr]
+	mov bx, cs:[sysdat_rlr]
 	mov dl, [bx].PROC_DESC.cns
 	jmp near ptr get_ccb_by_index
 
@@ -2361,21 +2361,21 @@ crt_set_display_mode_timings:
 	je crt_set_text_timings_and_flip
 
 crt_set_graphics_timings:
-	mov word ptr cs:[crt_dma_desc_count], 000Fh	; 16 scanlinjer/tegnrække (grafiktilstand, LPR=15)
-	mov word ptr cs:[crt_dma_desc_buf_ptr], 8723h	; 82730: cmd=0x87 LD_MAX_DMA_COUNT, param=0x23=35 (grafik)
+	mov cs:[crt_dma_desc_count], 000Fh	; 16 scanlinjer/tegnrække (grafiktilstand, LPR=15)
+	mov cs:[crt_dma_desc_buf_ptr], 8723h	; 82730: cmd=0x87 LD_MAX_DMA_COUNT, param=0x23=35 (grafik)
 	mov si, offset crt_82730_gfx_timing_block
 	jmp short crt_flip_page_and_copy
 
 crt_set_text_timings_and_flip:
-	mov word ptr cs:[crt_dma_desc_count], 0009h	; 10 scanlinjer/tegnrække (tekst, LPR=9)
-	mov word ptr cs:[crt_dma_desc_buf_ptr], 8750h	; 82730: cmd=0x87 LD_MAX_DMA_COUNT, param=0x50=80 (tekst)
+	mov cs:[crt_dma_desc_count], 0009h	; 10 scanlinjer/tegnrække (tekst, LPR=9)
+	mov cs:[crt_dma_desc_buf_ptr], 8750h	; 82730: cmd=0x87 LD_MAX_DMA_COUNT, param=0x50=80 (tekst)
 	mov si, offset crt_82730_text_timing_block
 
 crt_flip_page_and_copy:
-	mov ax, word ptr cs:[xios_vram_back_page]
-	mov dx, word ptr cs:[xios_vram_active_page]
-	mov word ptr cs:[xios_vram_active_page], ax
-	mov word ptr cs:[xios_vram_back_page], dx
+	mov ax, cs:[xios_vram_back_page]
+	mov dx, cs:[xios_vram_active_page]
+	mov cs:[xios_vram_active_page], ax
+	mov cs:[xios_vram_back_page], dx
 	push ds
 	push si
 	xor bp, bp
@@ -2386,7 +2386,7 @@ crt_flip_page_and_copy__copy_page_loop:
 	mov si, bp
 	xor di, di
 	mov ds, ax
-	mov es, word ptr cs:[xios_sysdat_segment_ptr]
+	mov es, cs:[xios_sysdat_segment_ptr]
 	call vram_copy_1k_words
 	mov si, bp
 	mov di, si
@@ -2395,7 +2395,7 @@ crt_flip_page_and_copy__copy_page_loop:
 	call vram_copy_1k_words
 	mov di, bp
 	xor si, si
-	mov ds, word ptr cs:[xios_sysdat_segment_ptr]
+	mov ds, cs:[xios_sysdat_segment_ptr]
 	mov es, dx
 	call vram_copy_1k_words
 	add bp, 800h
@@ -2428,7 +2428,7 @@ crt_copy_vram_page_1con:
 	push si
 	push di
 	push cx
-	mov ax, word ptr cs:[xios_vram_base_seg]
+	mov ax, cs:[xios_vram_base_seg]
 	mov ds, ax
 	mov es, ax
 	mov di, 2000h
@@ -2462,7 +2462,7 @@ int28_fn_35_write_str__write_str_loop:
 	pop si
 	pop cx
 	pop dx
-	mov es, word ptr cs:[xios_sysdat_segment_ptr]
+	mov es, cs:[xios_sysdat_segment_ptr]
 	mov ds, [bp].INT28_FRAME.caller_ds
 	xor ax, ax
 	xchg al, dh
@@ -2477,7 +2477,7 @@ int28_fn_35_write_str__write_str_advance_line:
 int28_fn_35_write_str__write_str_down:
 	mov di, bp
 	shl di, 1
-	mov di, word ptr cs:[bx + di]
+	mov di, cs:[bx + di]
 	add di, dx
 	add di, dx
 
@@ -2539,7 +2539,7 @@ vram_get_row_dest_ptr:
 	call get_cur_process_ccb
 	call ccb_acquire_lock
 	push bx
-	mov dx, word ptr cs:[xios_vram_active_page]
+	mov dx, cs:[xios_vram_active_page]
 	pop bx
 	ret
 
@@ -2612,7 +2612,7 @@ int28_fn_31_palette:
 	pop ds
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE
 	jne int28_fn_31_palette__ret
-	cmp byte ptr cs:[crt_mode_ah], 2
+	cmp cs:[crt_mode_ah], 2
 	jne int28_fn_31_palette__trigger_ca
 	mov ah, 3
 	call xios_crt_trigger_ca
@@ -2635,7 +2635,7 @@ ww_pointer_calc_coords:
 	mov ax, bx
 	push cs
 	pop es
-	mov dx, word ptr cs:[xios_sysdat_segment_ptr]
+	mov dx, cs:[xios_sysdat_segment_ptr]
 
 ww_pointer_store_coords:
 	ret
