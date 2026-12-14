@@ -67,15 +67,15 @@ io_seldsk__seldsk_error:
 io_read:
 	mov bp, sp
 	mov al, 1
-	cmp byte ptr [bp + 0Fh], 0
+	cmp [bp].DISK_IO_FRAME.mult_cnt, 0
 	jne io_read__read_start
 	ret
 
 io_read__read_start:
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	mov bx, offset fdc_stats_read_ops
 	call fdc_inc_stats_counter
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	mov cl, al
 	mov bx, offset fdc_drive_unit_map
 	xlat byte ptr [bx]
@@ -112,10 +112,10 @@ io_read__read_transfer_done:
 	mov bx, word ptr [si + 8]
 	mov ax, word ptr [bx]
 	mov word ptr cs:[fdc_cur_spt], ax
-	mov al, byte ptr [bx + NVM_RTS_INITIAL]
+	mov al, [bx].DPB.psh
 	mov byte ptr cs:[fdc_cur_sector_shift], al
-	mov ax, word ptr [bp + 8]
-	mov bx, word ptr [bp + 6]
+	mov ax, [bp].DISK_IO_FRAME.dma_seg
+	mov bx, [bp].DISK_IO_FRAME.dma_off
 	call fdc_calc_phys_address_pair
 	mov word ptr cs:[fdc_dma_command_word], 0AE66h
 	pop ax
@@ -134,14 +134,14 @@ io_read__read_error_lookup:
 io_read__read_retry_step:
 	cmp byte ptr cs:[fdc_retry_counter], 0Ah
 	jae io_read__read_status_ok
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	mov bx, offset fdc_stats_read_retries
 	call fdc_inc_stats_counter
 	inc byte ptr cs:[fdc_retry_counter]
 	jmp short io_read__read_retry_step
 
 io_read__read_status_ok:
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	mov bx, offset fdc_stats_read_errors
 	call fdc_inc_stats_counter
 
@@ -154,15 +154,15 @@ io_read__read_error_exit:
 io_write:
 	mov bp, sp
 	mov al, 1
-	cmp byte ptr [bp + 0Fh], 0
+	cmp [bp].DISK_IO_FRAME.mult_cnt, 0
 	jne io_write__write_start
 	ret
 
 io_write__write_start:
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	mov bx, offset fdc_stats_write_ops
 	call fdc_inc_stats_counter
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	mov cl, al
 	mov bx, offset fdc_drive_unit_map
 	xlat byte ptr [bx]
@@ -199,10 +199,10 @@ io_write__write_transfer_done:
 	mov bx, word ptr [si + 8]
 	mov ax, word ptr [bx]
 	mov word ptr cs:[fdc_cur_spt], ax
-	mov al, byte ptr [bx + NVM_RTS_INITIAL]
+	mov al, [bx].DPB.psh
 	mov byte ptr cs:[fdc_cur_sector_shift], al
-	mov ax, word ptr [bp + 8]
-	mov bx, word ptr [bp + 6]
+	mov ax, [bp].DISK_IO_FRAME.dma_seg
+	mov bx, [bp].DISK_IO_FRAME.dma_off
 	call fdc_calc_phys_address_pair
 	mov word ptr cs:[fdc_dma_command_word], 76A6h
 	pop ax
@@ -221,14 +221,14 @@ io_write__write_error_lookup:
 io_write__write_retry_step:
 	cmp byte ptr cs:[fdc_retry_counter], 0Ah
 	jae io_write__write_status_ok
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	mov bx, offset fdc_stats_write_retries
 	call fdc_inc_stats_counter
 	inc byte ptr cs:[fdc_retry_counter]
 	jmp short io_write__write_retry_step
 
 io_write__write_status_ok:
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	mov bx, offset fdc_stats_write_errors
 	call fdc_inc_stats_counter
 
@@ -245,17 +245,17 @@ io_flushbuf:
 
 ; Start næste disk-I/O-operation: vælg drev og forbered sektortransfer.
 fdc_exec_op_init:
-	inc word ptr [bp + 0Ah]
+	inc [bp].DISK_IO_FRAME.sector
 	mov byte ptr cs:[fdc_op_in_progress], 1
-	mov ah, byte ptr [bp + 0Eh]
+	mov ah, [bp].DISK_IO_FRAME.drive
 	call fdc_select_drive_unit
 	mov byte ptr cs:[fdc_multi_track_flag], 0
 
 fdc_exec_prep_command:
 	mov ax, word ptr cs:[fdc_cur_spt]
-	sub ax, word ptr [bp + 0Ah]
+	sub ax, [bp].DISK_IO_FRAME.sector
 	inc ax
-	mov dl, byte ptr [bp + 0Fh]
+	mov dl, [bp].DISK_IO_FRAME.mult_cnt
 	xor dh, dh
 	cmp ax, dx
 	jae fdc_exec_prep_command__prep_retry
@@ -265,9 +265,9 @@ fdc_exec_prep_command:
 	call fdc_exec_command_check
 	pop dx
 	jb fdc_exec_prep_command__prep_exit
-	mov byte ptr [bp + 0Fh], dl
-	mov word ptr [bp + 0Ah], 1
-	inc word ptr [bp + 0Ch]
+	mov [bp].DISK_IO_FRAME.mult_cnt, dl
+	mov [bp].DISK_IO_FRAME.sector, 1
+	inc [bp].DISK_IO_FRAME.track
 	inc byte ptr cs:[fdc_multi_track_flag]
 	jmp near ptr fdc_exec_prep_command
 
@@ -276,7 +276,7 @@ fdc_exec_prep_command__prep_retry:
 	call fdc_exec_command_check
 
 fdc_exec_prep_command__prep_exit:
-	mov ah, byte ptr [bp + 0Eh]
+	mov ah, [bp].DISK_IO_FRAME.drive
 	call fdc_load_drive_timing_byte
 	mov byte ptr cs:[fdc_op_in_progress], 0
 	ret
@@ -289,11 +289,11 @@ fdc_exec_command_check:
 
 fdc_exec_command_check__check_drive_config:
 	mov ax, 1
-	mov cl, byte ptr [bp + 0Eh]
+	mov cl, [bp].DISK_IO_FRAME.drive
 	shl ax, cl
 	and ax, word ptr cs:[fdc_active_drive_mask]
 	jne fdc_exec_command_check__drive_ready_check
-	mov bl, byte ptr [bp + 0Eh]
+	mov bl, [bp].DISK_IO_FRAME.drive
 	xor bh, bh
 	cmp byte ptr cs:[bx + fdc_drive_cur_cyl_table], 0FFh
 	jne fdc_exec_command_check__send_fdc_cmd_byte
@@ -333,7 +333,7 @@ fdc_exec_command_check__check_result_bytes:
 	call fdc_setup_dma_transfer_size
 	and byte ptr cs:[fdc_rw_flags], 8
 	jne fdc_exec_command_check__read_result_status
-	test word ptr [bp + 0Ch], 1
+	test [bp].DISK_IO_FRAME.track, 1
 	jne fdc_exec_command_check__calc_result_length
 
 fdc_exec_command_check__read_result_status:
@@ -348,7 +348,7 @@ fdc_exec_command_check__calc_result_length:
 	mov bx, 0FEFFh
 	mov si, offset fdc_dma_descriptor_block
 	and word ptr [si + 0Ah], bx
-	cmp byte ptr [bp + 0Fh], 1
+	cmp [bp].DISK_IO_FRAME.mult_cnt, 1
 	je fdc_exec_command_check__result_transfer_loop
 	mov byte ptr cs:[fdc_sector_size_code], 10h
 	inc byte ptr cs:[fdc_cmd_byte_count]
@@ -356,7 +356,7 @@ fdc_exec_command_check__calc_result_length:
 	mov si, offset fdc_dma_descriptor_block
 	or word ptr [si + 0Ah], bx
 	mov ax, word ptr cs:[fdc_cur_spt]
-	sub ax, word ptr [bp + 0Ah]
+	sub ax, [bp].DISK_IO_FRAME.sector
 	inc ax
 	cmp ax, word ptr cs:[fdc_sectors_to_transfer]
 	je fdc_exec_command_check__result_transfer_loop
@@ -364,7 +364,7 @@ fdc_exec_command_check__calc_result_length:
 
 fdc_exec_command_check__result_transfer_loop:
 	mov byte ptr cs:[fdc_density_flag], 0
-	test word ptr [bp + 0Ch], 1
+	test [bp].DISK_IO_FRAME.track, 1
 	je fdc_exec_command_check__result_check_status
 	and byte ptr cs:[fdc_rw_flags], 8
 	jne fdc_exec_command_check__result_check_status
@@ -418,7 +418,7 @@ fdc_exec_command_check__cmd_retry_delay:
 	jmp near ptr fdc_exec_command_check__error_flag_set
 
 fdc_exec_command_check__recalibrate_drive:
-	mov al, byte ptr [bp + 0Eh]
+	mov al, [bp].DISK_IO_FRAME.drive
 	call fdc_inc_stats_counter
 	inc byte ptr cs:[fdc_retry_counter]
 	pop cx
@@ -458,7 +458,7 @@ fdc_inc_stats_counter__ret:
 
 ; Opdatér WD2797-fejlstatistik-tællere ud fra satte bits i fdc_status_reg_0.
 fdc_clear_stats_counters:
-	mov cl, byte ptr [bp + 0Eh]
+	mov cl, [bp].DISK_IO_FRAME.drive
 	mov al, cl
 	mov ax, 1
 	shl ax, cl
@@ -536,7 +536,7 @@ fdc_motor_timeout_tick:
 	push bx
 	push ax
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + NVM_FLOPPY_TIMEOUT]
+	mov al, [bx].NVRAM.floppy_timeout
 	cmp al, 5
 	pop ax
 	pop bx
@@ -575,7 +575,7 @@ fdc_deselect_drive_unit__deselect_port_write:
 fdc_load_drive_timing_byte:
 	cli
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + NVM_FLOPPY_TIMEOUT]
+	mov al, [bx].NVRAM.floppy_timeout
 	mov byte ptr cs:[fdc_motor_timeout_counter], al
 	sti
 	ret
@@ -632,7 +632,7 @@ xios_fdc_select_drive__ret:
 ; Genstart motor på aktivt drev og rekalibrer til spor 0 (Restore 0Ch).
 fdc_set_motor_enable:
 	mov ah, (NOT FDC_CTRL_MOTOR_A) AND 0FFh	; sluk motor A
-	cmp byte ptr [bp + 0Eh], 0
+	cmp [bp].DISK_IO_FRAME.drive, 0
 	je fdc_set_motor_enable__motor_enable_port_write
 	mov ah, (NOT FDC_CTRL_MOTOR_B) AND 0FFh	; sluk motor B
 
@@ -657,7 +657,7 @@ xios_fdc_restore_track0:
 	call fdc_wait
 	xor bh, bh
 	test byte ptr cs:[fdc_status_reg_0], 4
-	mov bl, byte ptr [bp + 0Eh]
+	mov bl, [bp].DISK_IO_FRAME.drive
 	mov byte ptr cs:[bx + fdc_drive_cur_cyl_table], 0
 	jne xios_fdc_restore_track0__seek_retry
 	mov byte ptr cs:[bx + fdc_drive_cur_cyl_table], 0FFh
@@ -681,7 +681,7 @@ fdc_seek_track:
 
 fdc_seek_track__seek_to_cylinder:
 	push cx
-	mov bl, byte ptr [bp + 0Eh]
+	mov bl, [bp].DISK_IO_FRAME.drive
 	xor bh, bh
 	mov al, byte ptr cs:[bx + fdc_drive_cur_cyl_table]
 	cmp al, 0FFh
@@ -690,7 +690,7 @@ fdc_seek_track__seek_to_cylinder:
 	out dx, al
 
 fdc_seek_track__seek_direction_out:
-	mov ax, word ptr [bp + 0Ch]
+	mov ax, [bp].DISK_IO_FRAME.track
 	and byte ptr cs:[fdc_rw_flags], 8
 	jne fdc_seek_track__seek_step_loop
 	shr ax, 1
@@ -705,7 +705,7 @@ fdc_seek_track__seek_step_loop:
 	call fdc_wait
 	xor bh, bh
 	pop ax
-	mov bl, byte ptr [bp + 0Eh]
+	mov bl, [bp].DISK_IO_FRAME.drive
 	mov byte ptr cs:[bx + fdc_drive_cur_cyl_table], al
 	test byte ptr cs:[fdc_status_reg_0], FDC_ST_ERR_MASK
 	clc
@@ -727,7 +727,7 @@ xios_fdc_step_in:
 	out dx, al
 	call fdc_wait
 	xor bh, bh
-	mov bl, byte ptr [bp + 0Eh]
+	mov bl, [bp].DISK_IO_FRAME.drive
 	inc byte ptr cs:[bx + fdc_drive_cur_cyl_table]
 	test byte ptr cs:[fdc_status_reg_0], FDC_ST_ERR_MASK
 	clc
@@ -740,7 +740,7 @@ xios_fdc_step_in__ret:
 
 ; Send WD2797 Read Sector (88h) eller vilkårlig kommando AL og afvent ISR.
 xios_fdc_cmd_read_sector:
-	mov ax, word ptr [bp + 0Ah]
+	mov ax, [bp].DISK_IO_FRAME.sector
 	mov dx, PORT_FDC_SECTOR
 	out dx, al
 	mov al, 88h
@@ -768,7 +768,7 @@ xios_fdc_read_track_reg__read_track_wait:
 	mov byte ptr cs:[fdc_active_drive_fcr], al
 	mov dx, PORT_FDC_CTRL
 	out dx, al
-	mov ax, word ptr [bp + 0Ah]
+	mov ax, [bp].DISK_IO_FRAME.sector
 	mov dx, PORT_FDC_SECTOR
 	out dx, al
 	mov al, 0A8h
@@ -882,7 +882,7 @@ fdc_check_completion_status__completion_status_exit:
 int28_fn_05_recalibrate:
 	mov byte ptr cs:[fdc_op_in_progress], 1
 	mov bp, sp
-	mov ah, byte ptr [bp + 14h]
+	mov ah, [bp].INT28_FRAME.drive
 	call fdc_select_drive_unit
 	mov al, 0Ch
 	and al, (NOT FDC_CTRL_MOTOR_B) AND 0FFh	; sluk motor B
@@ -904,7 +904,7 @@ int28_fn_07_reserved:
 int28_fn_08_step_in:
 	mov byte ptr cs:[fdc_op_in_progress], 1
 	mov bp, sp
-	mov ah, byte ptr [bp + 14h]
+	mov ah, [bp].INT28_FRAME.drive
 	call fdc_select_drive_unit
 	mov al, 5Ch
 	and al, (NOT FDC_CTRL_MOTOR_B) AND 0FFh	; sluk motor B
@@ -921,8 +921,8 @@ int28_fn_09_step_out:
 int28_fn_10_write_track:
 	mov byte ptr cs:[fdc_op_in_progress], 1
 	mov bp, sp
-	mov ax, word ptr [bp + 0Ch]
-	mov bx, word ptr [bp + 0Ah]
+	mov ax, [bp].INT28_FRAME.buf_seg
+	mov bx, [bp].INT28_FRAME.buf_off
 	call fdc_calc_phys_address_pair
 	mov word ptr cs:[fdc_dma_command_word], 76A6h
 	xor al, al
@@ -932,7 +932,7 @@ int28_fn_10_write_track:
 	mov ah, 4
 	xor al, al
 	call xios_dma_mask_reg
-	mov ah, byte ptr [bp + 14h]
+	mov ah, [bp].INT28_FRAME.drive
 	call fdc_select_drive_unit
 	mov byte ptr cs:[fdc_write_error_code], 1
 	call xios_fdc_test_busy
@@ -940,14 +940,14 @@ int28_fn_10_write_track:
 	jmp near ptr int28_fn_10_write_track__write_track_done
 
 int28_fn_10_write_track__write_track_prep:
-	mov ax, word ptr [bp + 0Eh]
+	mov ax, [bp].INT28_FRAME.byte_count
 	mov dx, PORT_FDC_DATA
 	mov si, offset fdc_dma_descriptor_block
 	call fdc_setup_dma_descriptor
 	mov byte ptr cs:[fdc_sector_size_code], 0
 	mov byte ptr cs:[fdc_cmd_byte_count], 0
 	mov byte ptr cs:[fdc_density_flag], 0
-	cmp byte ptr [bp + 12h], 0
+	cmp [bp].INT28_FRAME.density, 0
 	je int28_fn_10_write_track__write_track_status
 	mov byte ptr cs:[fdc_density_flag], 2
 
@@ -964,7 +964,7 @@ int28_fn_10_write_track__write_track_done:
 	jmp near ptr fdc_track_rw_common_exit
 
 xios_fdc_send_cmd_wait:
-	mov dl, byte ptr [bp + 12h]
+	mov dl, [bp].INT28_FRAME.density
 	shl dl, 1
 	or al, dl
 	mov dx, PORT_FDC_CMD
@@ -976,8 +976,8 @@ xios_fdc_send_cmd_wait:
 int28_fn_11_read_track:
 	mov byte ptr cs:[fdc_op_in_progress], 1
 	mov bp, sp
-	mov ax, word ptr [bp + 0Ch]
-	mov bx, word ptr [bp + 0Ah]
+	mov ax, [bp].INT28_FRAME.buf_seg
+	mov bx, [bp].INT28_FRAME.buf_off
 	call fdc_calc_phys_address_pair
 	mov word ptr cs:[fdc_dma_command_word], 0AE66h
 	xor al, al
@@ -987,7 +987,7 @@ int28_fn_11_read_track:
 	mov ah, 4
 	xor al, al
 	call xios_dma_mask_reg
-	mov ah, byte ptr [bp + 14h]
+	mov ah, [bp].INT28_FRAME.drive
 	call fdc_select_drive_unit
 	mov byte ptr cs:[fdc_write_error_code], 1
 	call xios_fdc_test_busy
@@ -995,14 +995,14 @@ int28_fn_11_read_track:
 	jmp near ptr int28_fn_11_read_track__read_track_done
 
 int28_fn_11_read_track__read_track_prep:
-	mov ax, word ptr [bp + 0Eh]
+	mov ax, [bp].INT28_FRAME.byte_count
 	mov dx, PORT_FDC_DATA
 	mov si, offset fdc_dma_descriptor_block
 	call fdc_setup_dma_descriptor
 	mov byte ptr cs:[fdc_sector_size_code], 0
 	mov byte ptr cs:[fdc_cmd_byte_count], 0
 	mov byte ptr cs:[fdc_density_flag], 0
-	cmp byte ptr [bp + 12h], 0
+	cmp [bp].INT28_FRAME.density, 0
 	je int28_fn_11_read_track__read_track_status
 	mov byte ptr cs:[fdc_density_flag], 2
 
@@ -1021,7 +1021,7 @@ int28_fn_11_read_track__read_track_done:
 
 ; Fælles afslutning for INT 28h spor-operationer: genindlæs motor-timer og frigiv flag.
 fdc_track_rw_common_exit:
-	mov ah, byte ptr [bp + 14h]
+	mov ah, [bp].INT28_FRAME.drive
 	call fdc_load_drive_timing_byte
 	mov al, byte ptr cs:[fdc_status_reg_0]
 	mov byte ptr cs:[fdc_op_in_progress], 0
@@ -1043,7 +1043,7 @@ fdc_dma_buf_seg         db 00h, 00h	; ..
 fdc_dma_buf_loop:
 	call fdc_calc_dma_buffer_offset
 	push es
-	les di, dword ptr [bp + 6]
+	les di, dword ptr [bp].DISK_IO_FRAME.dma_off
 	xor si, si
 	push ds
 	mov ds, bx
@@ -1060,7 +1060,7 @@ fdc_dma_buf_next:
 	mov es, bx
 	xor di, di
 	push ds
-	lds si, dword ptr [bp + 6]
+	lds si, dword ptr [bp].DISK_IO_FRAME.dma_off
 	rep movsw
 	pop ds
 	pop es
@@ -1069,16 +1069,16 @@ fdc_dma_buf_next:
 
 ; Beregn M-diskens fysiske segment BX og ord-antal CX ud fra spor/sektor.
 fdc_calc_dma_buffer_offset:
-	mov bx, word ptr [bp + 0Ch]
+	mov bx, [bp].DISK_IO_FRAME.track
 	mov cl, 3
 	shl bx, cl
-	mov cx, word ptr [bp + 0Ah]
+	mov cx, [bp].DISK_IO_FRAME.sector
 	add bx, cx
 	mov cl, 3
 	shl bx, cl
 	add bx, word ptr cs:[fdc_dma_buf_seg]
 	mov cx, 40h
-	mov al, byte ptr [bp + 0Fh]
+	mov al, [bp].DISK_IO_FRAME.mult_cnt
 	xor ah, ah
 	mul cx
 	mov cx, ax
@@ -1092,7 +1092,7 @@ fdc_mdisk_dma_seg       db 00h		; .
 fdc_dma_alt_buf_loop:
 	call fdc_calc_dma_alt_buffer_offset
 	push es
-	les di, dword ptr [bp + 6]
+	les di, dword ptr [bp].DISK_IO_FRAME.dma_off
 	xor si, si
 	push ds
 	mov ds, bx
@@ -1113,16 +1113,16 @@ fdc_dma_alt_buf_done:
 	ret
 
 fdc_calc_dma_alt_buffer_offset:
-	mov bx, word ptr [bp + 0Ch]
+	mov bx, [bp].DISK_IO_FRAME.track
 	mov cl, 3
 	shl bx, cl
-	mov cx, word ptr [bp + 0Ah]
+	mov cx, [bp].DISK_IO_FRAME.sector
 	add bx, cx
 	mov cl, 3
 	shl bx, cl
 	add bx, word ptr cs:[fdc_mdisk_dma_seg]
 	mov cx, 40h
-	mov al, byte ptr [bp + 0Fh]
+	mov al, [bp].DISK_IO_FRAME.mult_cnt
 	xor ah, ah
 	mul cx
 	mov cx, ax

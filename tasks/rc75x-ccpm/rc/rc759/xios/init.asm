@@ -10,13 +10,13 @@ rtc_read_current_date_time:
 	mov bx, 0
 	mov al, RTC_REG_SEC
 	call rtc_read_reg
-	mov byte ptr es:[bx + SYSDAT_TOD_SEC], al
+	mov es:[bx].SYSDAT.tod_sec, al
 	mov al, RTC_REG_MIN
 	call rtc_read_reg
-	mov byte ptr es:[bx + SYSDAT_TOD_MIN], al
+	mov es:[bx].SYSDAT.tod_min, al
 	mov al, RTC_REG_HOUR
 	call rtc_read_reg
-	mov byte ptr es:[bx + SYSDAT_TOD_HR], al
+	mov es:[bx].SYSDAT.tod_hr, al
 	mov al, RTC_REG_MONTH
 	call rtc_read_reg
 	call bcd_to_binary_byte
@@ -46,14 +46,14 @@ rtc_set_current_date_time:
 	mov bx, 0
 	mov al, RTC_REG_SEC
 	call rtc_read_reg
-	mov byte ptr es:[bx + SYSDAT_TOD_SEC], al
+	mov es:[bx].SYSDAT.tod_sec, al
 	mov al, RTC_REG_MIN
 	call rtc_read_reg
-	mov byte ptr es:[bx + SYSDAT_TOD_MIN], al
+	mov es:[bx].SYSDAT.tod_min, al
 	mov al, RTC_REG_HOUR
 	call rtc_read_reg
 	and al, 7Fh
-	mov byte ptr es:[bx + SYSDAT_TOD_HR], al
+	mov es:[bx].SYSDAT.tod_hr, al
 	mov al, RTC_REG_DAY
 	call rtc_read_reg
 	call bcd_to_binary_byte
@@ -206,8 +206,8 @@ xios_init_entry__init_read_rtc_clock:
 	mov ah, 3
 	call ppi_set_nvram_bank
 	mov bx, offset xios_autoconfig_table
-	and byte ptr [bx + AUTOCONF_SYS_TYPE], (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
-	cmp byte ptr [bx + AUTOCONF_SYS_TYPE], AUTOCONF_SYS_RC759
+	and [bx].AUTOCONF.sys_type, (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
+	cmp [bx].AUTOCONF.sys_type, AUTOCONF_SYS_RC759
 	jne xios_init_entry__init_zero_bss_buffers
 	xor ax, ax
 	push ds
@@ -247,8 +247,8 @@ xios_init_entry__init_bss_clear_loop:
 	xchg bx, ax
 	loop xios_init_entry__init_bss_clear_loop
 	mov bx, offset xios_autoconfig_table
-	and byte ptr [bx + AUTOCONF_SYS_TYPE], (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
-	cmp byte ptr [bx + AUTOCONF_SYS_TYPE], AUTOCONF_SYS_RC759
+	and [bx].AUTOCONF.sys_type, (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
+	cmp [bx].AUTOCONF.sys_type, AUTOCONF_SYS_RC759
 	jne xios_init_entry__init_next_ccb_ptr
 	xor ax, ax
 	mov es, ax
@@ -265,8 +265,8 @@ xios_init_entry__init_setup_sysdat_ptrs:
 
 xios_init_entry__init_next_ccb_ptr:
 	mov bx, offset xios_autoconfig_table
-	and byte ptr [bx + AUTOCONF_SYS_TYPE], (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
-	cmp byte ptr [bx + AUTOCONF_SYS_TYPE], AUTOCONF_SYS_RC759
+	and [bx].AUTOCONF.sys_type, (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
+	cmp [bx].AUTOCONF.sys_type, AUTOCONF_SYS_RC759
 	je xios_init_entry__init_dph_tables
 	mov bx, cs
 	mov di, 0Ch
@@ -355,7 +355,7 @@ xios_init_entry__init_dph_tables:
 	mov word ptr cs:[xios_hook_sec_seg], cs
 	mov word ptr cs:[xios_hook_timer_seg], cs
 	mov bx, offset xios_autoconfig_table
-	cmp byte ptr [bx + AUTOCONF_RTC_PRESENT], 0FFh
+	cmp [bx].AUTOCONF.rtc_present, 0FFh
 	je xios_init_entry__init_format_date_str
 	mov ah, 4
 	mov al, RTC_REG_CTL
@@ -373,10 +373,10 @@ xios_init_entry__init_format_date_str:
 xios_init_entry__init_date_loop:
 	mov word ptr cs:[rtc_day_of_year], 0
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + NVM_CURRENT_YEAR]
+	mov al, [bx].NVRAM.current_year
 	call bcd_to_binary_byte
 	mov byte ptr cs:[rtc_cur_year], al
-	mov al, byte ptr [bx + NVM_LAST_POWER_MONTH]
+	mov al, [bx].NVRAM.last_power_month
 	call bcd_to_binary_byte
 	cmp al, byte ptr cs:[rtc_cur_month]
 	jb xios_init_entry__init_check_rtc_month
@@ -384,7 +384,7 @@ xios_init_entry__init_date_loop:
 	inc byte ptr cs:[rtc_cur_year]
 	mov al, byte ptr cs:[rtc_cur_year]
 	call binary_to_bcd_byte
-	mov byte ptr [bx + NVM_CURRENT_YEAR], al
+	mov [bx].NVRAM.current_year, al
 	mov cl, al
 	mov ah, 0
 	mov al, 18h
@@ -463,8 +463,8 @@ xios_init_entry__init_check_hour_ticks:
 	mov word ptr cs:[diag_timer_isr_ptr], si
 	call crt_init_hardware_display
 	mov bx, offset xios_autoconfig_table
-	and byte ptr [bx + AUTOCONF_SYS_TYPE], (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
-	cmp byte ptr [bx + AUTOCONF_SYS_TYPE], AUTOCONF_SYS_RC759
+	and [bx].AUTOCONF.sys_type, (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
+	cmp [bx].AUTOCONF.sys_type, AUTOCONF_SYS_RC759
 	jne xios_init_entry__init_check_min_ticks
 	mov word ptr cs:[xios_mx_low_mem_reserve], 18h
 	jmp short xios_init_entry__init_check_min_ticks
@@ -544,7 +544,7 @@ fdc_dma_scroll_cmd:
 	mov dx, PORT_PRN_RELEASE
 	out dx, al
 	mov bx, offset xios_autoconfig_table
-	mov cl, byte ptr [bx + AUTOCONF_NUM_FLOPPIES]
+	mov cl, [bx].AUTOCONF.num_floppies
 	mov bx, 0
 
 fdc_dma_scroll_cmd__dma_scroll_cmd_poll:
@@ -572,7 +572,7 @@ fdc_dma_scroll_cmd__dma_scroll_cmd_done:
 	mov si, offset xios_boot_banner
 	call boot_print_str
 	mov bx, offset xios_autoconfig_table
-	mov al, byte ptr [bx + AUTOCONF_NUM_FLOPPIES]
+	mov al, [bx].AUTOCONF.num_floppies
 	xor ah, ah
 	or al, al
 	je fdc_dma_scroll_cmd__init_mdisk_alloc_buffers
@@ -591,7 +591,7 @@ fdc_dma_scroll_cmd__init_mdisk_alloc_buffers:
 	jmp near ptr fdc_dma_scroll_cmd__init_mdisk_setup_dpb
 	mov bx, offset xios_autoconfig_table
 	mov al, byte ptr cs:[rtc_time_buf_val]
-	sub al, byte ptr [bx + AUTOCONF_NUM_FLOPPIES]
+	sub al, [bx].AUTOCONF.num_floppies
 	je fdc_dma_scroll_cmd__init_mdisk_setup_dpb
 	xor ah, ah
 	mov di, offset boot_msg_winchester_drives
@@ -601,12 +601,12 @@ fdc_dma_scroll_cmd__init_mdisk_alloc_buffers:
 
 fdc_dma_scroll_cmd__init_mdisk_setup_dpb:
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + CCB_CON_IDX]
+	mov al, [bx].XIOS_CCB.con_idx
 	mov byte ptr cs:[sysdat_srchdisk], al
 	mov byte ptr cs:[sysdat_tempdisk], al
 	mov bx, offset xios_nvram_table
 	mov ax, word ptr cs:[xios_mx_mem_avail]
-	mov bl, byte ptr [bx + NVM_MDISK_SIZE]
+	mov bl, [bx].NVRAM.mdisk_size
 	mov bh, 0
 	mov cl, 6
 	shl bx, cl
@@ -628,7 +628,7 @@ fdc_dma_scroll_cmd__init_mdisk_avail_mem:
 	shl ax, cl
 	mov word ptr cs:[fdc_dma_buf_seg], ax
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + NVM_MDISK_SIZE]
+	mov al, [bx].NVRAM.mdisk_size
 	or al, al
 	je fdc_dma_scroll_cmd__init_mdisk_done
 	xor ah, ah
@@ -702,7 +702,7 @@ fdc_dma_scroll_cmd__init_data_buffer_loop:
 	mov ax, word ptr cs:[xios_mx_mem_avail]
 	mov cl, 6
 	shl ax, cl
-	mov word ptr [bx + NVM_SCROLL_MODE], ax
+	mov word ptr [bx + 12h], ax
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
 	mov word ptr [bx + 0Ch], ax
 	push bx
@@ -726,7 +726,7 @@ fdc_dma_scroll_cmd__init_alloc_dtabcb_entry:
 	mov dl, byte ptr cs:[rtc_time_buf_val]
 	mov word ptr cs:[xios_mx_mem_limit], 420h
 	mov bx, offset xios_nvram_table
-	mov cl, byte ptr [bx + NVM_DISK_BUFFERS]
+	mov cl, [bx].NVRAM.disk_buffers
 	mov ch, 0
 	push cx
 	mov bx, word ptr cs:[sysdat_endseg]
@@ -922,7 +922,7 @@ fdc_dma_scroll_cmd__init_finish_sysdat:
 fdc_dma_scroll_cmd__init_sysdat_done:
 	push ax
 	mov bx, offset xios_autoconfig_table
-	cmp byte ptr [bx + AUTOCONF_LAN_INSTALLED], 0FFh
+	cmp [bx].AUTOCONF.lan_installed, 0FFh
 	jne fdc_dma_scroll_cmd__init_banner_exit
 	mov si, offset boot_msg_crlf_lan
 	call boot_print_str

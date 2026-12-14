@@ -140,9 +140,9 @@ mouse_process_packet_byte__mouse_ret:
 ; -----------------------------------------------------------------------------
 crt_check_screen_blank_tick:
 	mov bx, word ptr cs:[xios4_cur_window_ptr]
-	cmp byte ptr [bx + CCB_BLANK_TIMEOUT], 0
+	cmp [bx].XIOS_CCB.blank_timeout, 0
 	je crt_check_screen_blank_tick__ret
-	test byte ptr [bx + CCB_FLAGS], CCB_FLG_WINDOW
+	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	jne crt_check_screen_blank_tick__ret
 	cmp byte ptr cs:[crt_is_blanked_flag], 0FFh
 	je crt_check_screen_blank_tick__ret
@@ -154,7 +154,7 @@ crt_check_screen_blank_tick:
 	call crt_dma_make_phys_desc
 	xor byte ptr cs:[crt_line_buf_toggle], 80h
 	mov word ptr cs:[crt_cursor_col_cache], 0FFFFh
-	mov word ptr [bx + CCB_ESC_HANDLER], offset crt_esc_dispatch_reset
+	mov [bx].XIOS_CCB.esc_handler, offset crt_esc_dispatch_reset
 crt_check_screen_blank_tick__ret:
 	ret
 
@@ -162,7 +162,7 @@ crt_check_screen_blank_tick__ret:
 crt_unblank_screen:
 	push bx
 	mov bx, word ptr cs:[xios4_cur_window_ptr]
-	cmp byte ptr [bx + CCB_BLANK_TIMEOUT], 0
+	cmp [bx].XIOS_CCB.blank_timeout, 0
 	jne crt_unblank_screen__reset_countdown
 	pop bx
 	ret
@@ -232,10 +232,10 @@ palette_init_default_colors:
 	push es
 	push ds
 	pop es
-	lea di, [bx + CCB_PALETTE]
+	lea di, [bx].XIOS_CCB.palette
 	mov si, offset mouse_cursor_char_table
 	mov cx, 10h
-	mov word ptr [bx + CCB_PALETTE_SIZE], cx
+	mov [bx].XIOS_CCB.palette_size, cx
 	rep movsb
 	pop es
 	ret
@@ -243,8 +243,8 @@ palette_init_default_colors:
 palette_init_default_colors__mono_palette_done:
 	mov al, byte ptr cs:[xios_default_fg_color]
 	mov ah, byte ptr cs:[xios_default_bg_color]
-	mov word ptr [bx + CCB_PALETTE], ax
-	mov word ptr [bx + CCB_PALETTE_SIZE], 2
+	mov word ptr [bx].XIOS_CCB.palette, ax
+	mov [bx].XIOS_CCB.palette_size, 2
 	ret
 
 mouse_cursor_char_table:		; 32 bytes IRGB-palet-opslagstabel til mus-cursor overlay
@@ -258,7 +258,7 @@ mouse_cursor_char_table:		; 32 bytes IRGB-palet-opslagstabel til mus-cursor over
 palette_translate_mono_color:
 	cmp byte ptr cs:[xios_is_color_display], 0FFh
 	je palette_translate_mono_color__ret
-	test byte ptr [bx + CCB_FLAGS], CCB_FLG_WINDOW
+	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
 	jne palette_translate_mono_color__ret
 	push es
 	push di
@@ -278,7 +278,7 @@ palette_translate_mono_color__ret:
 
 ; Skriv CCB BX's 16 paletregistre til hardware-paletten (PORT_PALETTE_BASE).
 palette_load_hardware_regs:
-	lea si, [bx + CCB_PALETTE]
+	lea si, [bx].XIOS_CCB.palette
 	mov dx, PORT_PALETTE_BASE
 	mov cx, 10h
 
@@ -296,9 +296,9 @@ palette_load_hardware_regs__load_next_reg:
 
 ; Overfør scanlinje- og tekstmodus-parametre fra aktiv CCB BX til 82730 og trigger CA.
 crt_load_cursor_hardware_regs:
-	test byte ptr [bx + CCB_FLAGS], CCB_FLG_INACTIVE
+	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE
 	jne crt_load_cursor_hardware_regs__ret
-	mov al, byte ptr [bx + CCB_SCAN_CTRL]
+	mov al, [bx].XIOS_CCB.scan_ctrl
 	mov byte ptr cs:[crt_82730_text_al0_params], al
 	mov al, byte ptr [bx + 74h]
 	mov byte ptr cs:[crt_82730_text_drm_params], al

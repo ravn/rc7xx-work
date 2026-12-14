@@ -241,7 +241,7 @@ key_scan_code_table     db ";<=>?@ABCDEFGHIJ"	; CS:10B5: 66 ASCII-tegn til ESC-s
 
 ; Hent funktionstast-strengpointer (SI) og makslængde (CL) for tast AL på CCB BX.
 fkey_get_str_ptr:
-	mov si, word ptr [bx + CCB_FKEY_TABLE]
+	mov si, [bx].XIOS_CCB.fkey_table
 	mov cl, 14h
 	cmp al, 0Ch
 	jb fkey_get_str_ptr__calc_str_offset
@@ -257,7 +257,7 @@ fkey_get_str_ptr__calc_str_offset:
 ; INT 28h fn 15 (reserveret): returner ES:BX -> CCB's funktionstast-tabel.
 int28_fn_15_reserved:
 	call get_cur_process_ccb
-	mov bx, word ptr [bx + CCB_FKEY_TABLE]
+	mov bx, [bx].XIOS_CCB.fkey_table
 	push ds
 	pop es
 	ret
@@ -275,7 +275,7 @@ io_conin:
 ; Håndter aktiv virtuel konsol-input: venter på tast, tolker specialtaster ('{'/'}'/'~') og F-taster.
 conin_valid_con:
 	mov bx, word ptr cs:[xios4_cur_window_ptr]
-	cmp byte ptr [bx + CCB_ESC_PARAM_CNT], 0
+	cmp [bx].XIOS_CCB.esc_param_cnt, 0
 	jne conin_valid_con__read_fkey_char
 
 conin_valid_con__wait_key:
@@ -307,7 +307,7 @@ conin_valid_con__ret:
 	ret
 
 conin_valid_con__check_charconv:
-	test word ptr [bx + CCB_FLAGS], CCB_FLG_CHARCONV
+	test [bx].XIOS_CCB.flags, CCB_FLG_CHARCONV
 	je conin_valid_con__get_fkey_def
 	mov bx, offset key_scan_code_table
 	xlat byte ptr [bx]
@@ -320,17 +320,17 @@ conin_valid_con__get_fkey_def:
 
 conin_valid_con__store_fkey_ptr:
 	mov word ptr [bx + 78h], si
-	mov byte ptr [bx + CCB_ESC_PARAM_CNT], cl
+	mov [bx].XIOS_CCB.esc_param_cnt, cl
 
 conin_valid_con__read_fkey_char:
 	mov si, word ptr [bx + 78h]
 	lodsb
 	mov word ptr [bx + 78h], si
-	dec byte ptr [bx + CCB_ESC_PARAM_CNT]
+	dec [bx].XIOS_CCB.esc_param_cnt
 	xor ah, ah
 	or al, al
 	jne conin_valid_con__ret
-	mov byte ptr [bx + CCB_ESC_PARAM_CNT], al
+	mov [bx].XIOS_CCB.esc_param_cnt, al
 	jmp short conin_valid_con__wait_key
 
 ; -----------------------------------------------------------------------------
@@ -477,7 +477,7 @@ vmenu_display_menu_entry__apply_item_and_exit:
 	pop cx
 	jmp near ptr io_conin
 
-; Kald valgt menupunkts handler-rutine (index = BX/2 -> AX) på aktiv CCB.
+; Kald valgt menupunkts handler-rutine (index = BX/2 -> AX) på aktiv XIOS_CCB.
 vmenu_exec_action:
 	shr bx, 1
 	xchg bx, ax
@@ -501,7 +501,7 @@ vmenu_render_string__char_loop:
 
 ; VMenu punkt 1: skift markørblink og opdatér 82730-registre.
 vmenu_action_item_1:
-	mov byte ptr [bx + CCB_BLINK_FLAG], al
+	mov [bx].XIOS_CCB.blink_flag, al
 	jmp near ptr crt_load_cursor_hardware_regs
 
 ; VMenu punkt 2: sæt markørhøjde (AL = startlinje, bundlinje = 0Ah).
@@ -510,18 +510,18 @@ vmenu_action_item_2:
 	mov cl, 0Ah
 
 vmenu_set_cursor_lines:
-	mov word ptr [bx + CCB_CURSOR_LINES], cx
+	mov word ptr [bx].XIOS_CCB.cursor_lines, cx
 	jmp near ptr crt_load_cursor_hardware_regs
 
 ; VMenu punkt 3: vælg rulningsmodus / alternativt tegnsæt.
 vmenu_action_item_3:
-	mov byte ptr [bx + CCB_SCROLL_MODE], al
+	mov [bx].XIOS_CCB.scroll_mode, al
 	mov byte ptr cs:[xios_crt_font_alt_flag], al
 	ret
 
-; VMenu punkt 4: skift videomodus på aktiv CCB.
+; VMenu punkt 4: skift videomodus på aktiv XIOS_CCB.
 vmenu_action_item_4:
-	mov byte ptr [bx + CCB_VIDEO_MODE], al
+	mov [bx].XIOS_CCB.video_mode, al
 	ret
 
 ; -----------------------------------------------------------------------------
@@ -532,14 +532,14 @@ vmenu_action_item_5:
 	push cx
 	xor ah, ah
 	mov bx, offset ccb_console_0	; Konsol 0 CCB
-	mov byte ptr [bx + CCB_BLANK_TIMEOUT], al
+	mov [bx].XIOS_CCB.blank_timeout, al
 IF NUM_VIR_CONS EQ 4
 	mov bx, offset ccb_console_1	; Konsol 1 CCB
-	mov byte ptr [bx + CCB_BLANK_TIMEOUT], al
+	mov [bx].XIOS_CCB.blank_timeout, al
 	mov bx, offset ccb_console_2	; Konsol 2 CCB
-	mov byte ptr [bx + CCB_BLANK_TIMEOUT], al
+	mov [bx].XIOS_CCB.blank_timeout, al
 	mov bx, offset ccb_console_3	; Konsol 3 CCB
-	mov byte ptr [bx + CCB_BLANK_TIMEOUT], al
+	mov [bx].XIOS_CCB.blank_timeout, al
 ENDIF
 	mov bx, ax
 	mov cl, 4

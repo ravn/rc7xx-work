@@ -108,21 +108,23 @@ KBD_KEY_CTF12 equ 0A2h			; Ctrl+F12
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=25
 ; Initialiseres af Boot-EPROM ved 0000:0050h og kopieres til xios_autoconfig_table ved boot.
 ; =============================================================================
-AUTOCONF_MAIN_MEM_SIZE equ 00h		; Dword: Primær RAM-størrelse i bytes (main memory size)
-AUTOCONF_TOTAL_MEM_SIZE equ 04h		; Dword: Total RAM i bytes inkl. CRT pixel/VRAM hukommelse
-AUTOCONF_CRT_BUF_OFFSET equ 08h		; Word: Offset for CRT hardware display buffer (reserveret i manual)
-AUTOCONF_CRT_BUF_SEG equ 0Ah		; Word: Segment for CRT hardware display buffer (reserveret i manual)
-AUTOCONF_RTC_PRESENT equ 0Ch		; Byte: 0xFF hvis RTC 1-sekunds kilde er installeret, ellers 0
-AUTOCONF_LAN_INSTALLED equ 0Dh		; Byte: 0xFF hvis Lokalnet (LAN) controller er installeret, ellers 0
-AUTOCONF_ISBX_INSTALLED equ 0Eh		; Byte: 0xFF hvis iSBX modul er installeret, ellers 0
-AUTOCONF_DPA_INSTALLED equ 0Fh		; Byte: 0xFF hvis Disk/Printer Adaptor (DPA/DPC) er installeret, ellers 0
-AUTOCONF_RESERVED_16 equ 10h		; Word: Reserveret
-AUTOCONF_MONITOR_TYPE equ 12h		; Byte: Monitortype (0=15.6kHz farve, 1=15.6kHz mono, 2=22kHz farve, 3=22kHz mono)
-AUTOCONF_DISPLAY_MODE equ 12h		; Byte: Alias for monitor type (bit 0: 0=farve, 1=monokrom)
-AUTOCONF_NUM_FLOPPIES equ 13h		; Byte: Antal tilkoblede floppydrev (0..4)
-AUTOCONF_RESERVED_20 equ 14h		; Word: Reserveret
-AUTOCONF_KBD_NATIONALITY equ 16h	; Byte: Tastatur nationalitetskode / dip switch (0..15)
-AUTOCONF_SYS_TYPE equ 17h		; Byte: Systemtype
+AUTOCONF STRUCT 1
+	main_mem_size   dd ?		; +0x00 Primær RAM-størrelse i bytes (main memory size)
+	total_mem_size  dd ?		; +0x04 Total RAM i bytes inkl. CRT pixel/VRAM hukommelse
+	crt_buf_offset  dw ?		; +0x08 Offset for CRT hardware display buffer
+	crt_buf_seg     dw ?		; +0x0A Segment for CRT hardware display buffer
+	rtc_present     db ?		; +0x0C 0xFF hvis RTC 1-sekunds kilde er installeret, ellers 0
+	lan_installed   db ?		; +0x0D 0xFF hvis Lokalnet (LAN) controller er installeret, ellers 0
+	isbx_installed  db ?		; +0x0E 0xFF hvis iSBX modul er installeret, ellers 0
+	dpa_installed   db ?		; +0x0F 0xFF hvis Disk/Printer Adaptor (DPA/DPC) er installeret, ellers 0
+	reserved_10     dw ?		; +0x10 Reserveret
+	monitor_type    db ?		; +0x12 Monitortype (bit 0: 0=farve, 1=mono; 0..3)
+	num_floppies    db ?		; +0x13 Antal tilkoblede floppydrev (0..4)
+	reserved_14     dw ?		; +0x14 Reserveret
+	kbd_nationality db ?		; +0x16 Tastatur nationalitetskode / dip switch (0..15)
+	sys_type        db ?		; +0x17 Systemtype
+AUTOCONF ENDS
+
 AUTOCONF_SYS_RC759 equ 50h		; Systemtype: RC759 Piccoline (basis, bit 5 = variant-flag)
 AUTOCONF_SYS_VARIANT equ 20h		; Bit 5: systemtype-variantflag (nulstilles før sammenligning)
 
@@ -132,33 +134,61 @@ AUTOCONF_SYS_VARIANT equ 20h		; Bit 5: systemtype-variantflag (nulstilles før s
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=26
 ; 256x4 bit batteribackup CMOS RAM. Konfigureres af KONFIG/OKONFIG / KDEF.SYS.
 ; =============================================================================
-NVM_CHECKSUM equ 00h			; Byte 0: Checksum over NVRAM indhold
-NVM_TYPE_NUM equ 01h			; Byte 1-2: Maskinens typenummer
-NVM_SERIAL_NUM equ 05h			; Byte 5-6: Serienummer
-NVM_ISBX_BAUD_MODE equ 0Dh		; Byte 13: iSBX351/V24 baudrate (high nibble) og kanal-funktion (low)
-NVM_STOP_PARITY equ 0Eh			; Byte 14: Stopbits og paritet for seriel port
-NVM_RTS_INITIAL equ 0Fh			; Byte 15: Initial værdi for RTS linie
-NVM_CHAR_BITS equ 11h			; Byte 17: Databits pr. tegn (bits 6-7: 0=5, 1=6, 2=7, 3=8)
-NVM_SCROLL_MODE equ 12h			; Byte 18: High nibble = CRT scroll mode (0=jump, 1=soft scroll)
-NVM_CURSOR_REPR equ 13h			; Byte 19: High nibble = cursor højde (1..10), low = blink (0=fast, 1=blink)
-NVM_FLOPPY_TIMEOUT equ 14h		; Byte 20: Inaktive sekunder før floppy motor stopper / release (min. 2)
-NVM_DEFAULT_FG_COLOR equ 16h		; Byte 22: Standard forgrundsfarve (bit 0=blå, 1=gul, 2=rød, 3=intensitet)
-NVM_LAST_POWER_MONTH equ 17h		; Byte 23: Sidste tænding: Måned (BCD 0x01..0x12)
-NVM_CURRENT_YEAR equ 18h		; Byte 24: Nuværende år (BCD 0x78..0x99, f.eks. 0x84 = 1984)
-NVM_BOOT_DEVICE equ 19h			; Byte 25: Boot-enhed ('A', 'B', 'N'=Netværk, 'P'=PROM)
-NVM_DISK_BUFFERS equ 1Ah		; Byte 26: Antal diskbuffere allokeret (0..255)
-NVM_MDISK_SIZE equ 1Bh			; Byte 27: M-disk (RAM-disk) størrelse (0=0KB, 1=64KB, 2=128KB, 3=192KB, 4=256KB)
-NVM_PRINTER_TYPE equ 1Ch		; Byte 28: Printertype (0=filtrér uprintbare, 1=transparent 8-bit)
+NVRAM STRUCT 1
+	checksum        db ?		; +0x00 Checksum over NVRAM indhold
+	type_num        dw ?		; +0x01 Maskinens typenummer
+	pad_03          db 2 dup (?)	; +0x03
+	serial_num      dw ?		; +0x05 Serienummer
+	pad_07          db 6 dup (?)	; +0x07
+	isbx_baud_mode  db ?		; +0x0D iSBX351/V24 baudrate (high nibble) og kanal-funktion (low)
+	stop_parity     db ?		; +0x0E Stopbits og paritet for seriel port
+	rts_initial     db ?		; +0x0F Initial værdi for RTS linie
+	pad_10          db ?		; +0x10
+	char_bits       db ?		; +0x11 Databits pr. tegn (bits 6-7: 0=5, 1=6, 2=7, 3=8)
+	scroll_mode     db ?		; +0x12 High nibble = CRT scroll mode (0=jump, 1=soft scroll)
+	cursor_repr     db ?		; +0x13 High nibble = cursor højde (1..10), low = blink (0=fast, 1=blink)
+	floppy_timeout  db ?		; +0x14 Inaktive sekunder før floppy motor stopper / release (min. 2)
+	pad_15          db ?		; +0x15
+	default_fg_color db ?		; +0x16 Standard forgrundsfarve (bit 0=blå, 1=gul, 2=rød, 3=intensitet)
+	last_power_month db ?		; +0x17 Sidste tænding: Måned (BCD 0x01..0x12)
+	current_year    db ?		; +0x18 Nuværende år (BCD 0x78..0x99, f.eks. 0x84 = 1984)
+	boot_device     db ?		; +0x19 Boot-enhed ('A', 'B', 'N'=Netværk, 'P'=PROM)
+	disk_buffers    db ?		; +0x1A Antal diskbuffere allokeret (0..255)
+	mdisk_size      db ?		; +0x1B M-disk (RAM-disk) størrelse (0=0KB..4=256KB)
+	printer_type    db ?		; +0x1C Printertype (0=filtrér uprintbare, 1=transparent 8-bit)
+NVRAM ENDS
 
 ; =============================================================================
-; Digital Research CCP/M-86 Process Descriptor (PD) Offsets
+; Digital Research CCP/M-86 Disk Parameter Block (DPB) — 17 bytes
+; =============================================================================
+DPB STRUCT 1
+	spt             dw ?		; +0x00 Sektorer/track (128-byte logiske)
+	bsh             db ?		; +0x02 Block shift
+	blm             db ?		; +0x03 Block mask = 2^bsh - 1
+	exm             db ?		; +0x04 Extent mask
+	dsm             dw ?		; +0x05 Blokantal - 1
+	drm             dw ?		; +0x07 Directory-indgange - 1
+	al0             db ?		; +0x09 Allokering 0
+	al1             db ?		; +0x0A Allokering 1
+	cks             dw ?		; +0x0B Checksum-vektor størrelse
+	off             dw ?		; +0x0D Reserverede tracks
+	psh             db ?		; +0x0F Fysisk sektorskift
+	pmk             db ?		; +0x10 Fysisk sektormask = 2^psh - 1
+DPB ENDS
+
+; =============================================================================
+; Digital Research CCP/M-86 Process Descriptor (PD)
 ; Reference: DRI xios.a86 p. 7 (CCP/M Formats — Process Descriptor Format)
 ;   http://www.cpm.z80.de/download/ccpmv31.zip  (xios/xios.a86)
 ; =============================================================================
-PD_FLAG equ 06h				; Process status flags      (p_flag)
-PD_NAME equ 08h				; Process name (8 ASCII)    (p_name)
-PD_UDA equ 10h				; User Data Area segment    (p_uda)
-PD_CNS equ 20h				; Default console index     (p_cons)
+PROC_DESC STRUCT 1
+	pad_00          db 6 dup (?)	; +0x00
+	flag            dw ?		; +0x06 Process status flags (p_flag)
+	proc_name       db 8 dup (?)	; +0x08 Process name (8 ASCII, p_name)
+	uda             dw ?		; +0x10 User Data Area segment (p_uda)
+	pad_12          db 14 dup (?)	; +0x12
+	cns             db ?		; +0x20 Default console index (p_cons)
+PROC_DESC ENDS
 
 ; =============================================================================
 ; Console Control Block Flags Bitmasks (CCB_FLAGS / c_state)
@@ -185,66 +215,83 @@ CCB_FLG_NONDISP equ 1000h		; Bit 12: Non-display mode / skjult tekst (ESC i / ES
 ; RC759-specifikke felter (offset 0x2C+): Piccoline Programmer's Guide v2, §4.6 (p. 61-63)
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=71
 ; =============================================================================
-CCB_EXTRA_LINE equ 34h			; rw 1: Extra display line used when scrolling
-CCB_CON_IDX equ 34h			; rb 1: Virtual console number (0..3)
-CCB_ACTIVE equ 35h			; rb 1: Internal XIOS semaphore / active flag
-CCB_WIN_LEFT equ 36h			; rb 1: Left column of window
-CCB_WIN_RIGHT equ 37h			; rb 1: Right column of window (adjacent to CCB_WIN_LEFT)
-CCB_WIN_TOP equ 38h			; rb 1: Top row of window
-CCB_WIN_BOTTOM equ 39h			; rb 1: Bottom row of window (adjacent to CCB_WIN_TOP)
-CCB_LAST_TOP_LEFT equ 3Ah		; rw 1: Last top-left corner
-CCB_LAST_BOT_RIGHT equ 3Ch		; rw 1: Last bottom-right corner
-CCB_ROWS equ 42h			; rb 1: Actual number of rows (f.eks. 24)
-CCB_COLS equ 44h			; rb 1: Actual number of columns (f.eks. 80)
-CCB_SCROLL_BOTTOM equ 48h		; Window scroll bottom row limit
-CCB_MASK equ 4Bh			; Console bitmask (1 << con_index)
-CCB_TRACKING_MODE equ 4Ch		; Window cursor tracking mode (0=fixed, non-zero=tracking)
-CCB_WRAP_COL equ 4Dh			; Window wrap-around column (WW_WRAP_COLUMN)
-CCB_ESC_HANDLER equ 5Eh			; Escape sequence dispatch vector
-CCB_LINE_TABLE equ 62h			; Line display table pointer
-CCB_COL equ 64h				; Current cursor column (0-based)
-CCB_ROW equ 66h				; Current cursor row (0-based)
-CCB_ATTR equ 6Ah			; Cursor / display attribute byte
+XIOS_CCB STRUCT 1
+	pad_00          db 34h dup (?)	; +0x00 DRI-felter / reserveret
+	con_idx         db ?		; +0x34 Virtual console number (0..3)
+	active          db ?		; +0x35 Internal XIOS semaphore / active flag
+	win_left        db ?		; +0x36 Left column of window
+	win_right       db ?		; +0x37 Right column of window
+	win_top         db ?		; +0x38 Top row of window
+	win_bottom      db ?		; +0x39 Bottom row of window
+	last_top_left   dw ?		; +0x3A Last top-left corner
+	last_bot_right  dw ?		; +0x3C Last bottom-right corner
+	pad_3e          db 4 dup (?)	; +0x3E
+	rows            db ?		; +0x42 Actual number of rows (f.eks. 24)
+	pad_43          db ?		; +0x43
+	cols            db ?		; +0x44 Actual number of columns (f.eks. 80)
+	pad_45          db ?		; +0x45
+	pad_46          dw ?		; +0x46
+	scroll_bottom   dw ?		; +0x48 Window scroll bottom row limit
+	pad_4a          db ?		; +0x4A
+	mask_bit        db ?		; +0x4B Console bitmask (1 << con_index)
+	tracking_mode   db ?		; +0x4C Window cursor tracking mode
+	wrap_col        db ?		; +0x4D Window wrap-around column
+	pad_4e          db 0Ch dup (?)	; +0x4E
+	link            dw ?		; +0x5A CCB-kæde link-pointer (0xFFFF = slut)
+	dri_ccb_sysdat  dw ?		; +0x5C SYSDAT-offset til konsolens DRI CCB
+	esc_handler     dw ?		; +0x5E Escape sequence dispatch vector
+	max_col         dw ?		; +0x60 Maksimal kolonne (f.eks. 79)
+	line_table      dw ?		; +0x62 Line display table pointer
+	col             dw ?		; +0x64 Current cursor column (0-based)
+	row             dw ?		; +0x66 Current cursor row (0-based)
+	saved_col       dw ?		; +0x68 Gemt cursorposition ved ESC j / ESC k
+	attr            db ?		; +0x6A Cursor / display attribute byte
+	flags           dw ?		; +0x6B Console control & mode flags
+	saved_flags     dw ?		; +0x6D Gemte konsolflag ved ESC 2 / ESC 3
+	saved_attr      db ?		; +0x6F Gemt tegnattribut ved ESC 2 / ESC 3
+	disp_mode       db ?		; +0x70 Display-tilstand byte
+	scroll_mode     db ?		; +0x71 Console scroll / line mode
+	cursor_lines    db ?		; +0x72 Cursor start scanline
+	cursor_height   db ?		; +0x73 Cursor end scanline / height
+	blink_flag      db ?		; +0x74 Cursor blink / 82730 MPTR40 source
+	scan_ctrl       db ?		; +0x75 82730 MPTR44 source byte
+	fkey_table      dw ?		; +0x76 Funktionstast-tabel pointer
+	pad_78          dw ?		; +0x78
+	esc_param_cnt   db ?		; +0x7A ESC-sekvens resterende parameter-tæller
+	esc_param_fn    db ?		; +0x7B Escape-sekvens parameter handler/funktion
+	scroll_pixel    db ?		; +0x7C Pixel-scroll-offset for blød rulning
+	esc_param_buf   dw ?		; +0x7D Escape-sekvens parameter-buffer
+	video_mode      db ?		; +0x7F Background color / video mode
+	char_attr       db ?		; +0x80 Character attribute byte
+	palette_size    dw ?		; +0x81 Antal aktive palet-indgange
+	blank_timeout   db ?		; +0x83 Screen blanking timeout in minutes
+	palette         db 16 dup (?)	; +0x84 Farvepalet / attribut-tabel
+XIOS_CCB ENDS
+
+CCB_SIZEOF equ (SIZEOF XIOS_CCB)		; 94h (148 bytes)
+IF CCB_SIZEOF NE 94h
+    .ERR <CCB_SIZEOF skal vaere 94h>
+ENDIF
+
 CCB_ATTR_UNDERLINE equ 01h		; Bit 0: Understregning (ESC g / ESC h)
 CCB_ATTR_ALT_CHARSET equ 02h		; Bit 1: Alternativt tegnsæt (ESC P / ESC Q)
 CCB_ATTR_BLINK equ 04h			; Bit 2: Blinkende tekst (ESC s / ESC t)
 CCB_ATTR_COLOR_MASK equ 0F8h		; Bits 3-7: Farvepalet-indeks (indeks = attr >> 3)
-CCB_FLAGS equ 6Bh			; Console control & mode flags
-CCB_DISP_MODE equ 70h			; Display-tilstand byte
 CCB_DISP_TEXT equ 0Dh			; CCB_DISP_MODE: tekst-tilstand (normal)
 CCB_DISP_GFX equ 0Ch			; CCB_DISP_MODE: grafik/vindue-tilstand
-CCB_SCROLL_MODE equ 71h			; Console scroll / line mode
-CCB_CURSOR_LINES equ 72h		; Cursor start scanline (word 0x72 = start/end scanlines)
-CCB_CURSOR_HEIGHT equ 73h		; Cursor end scanline / height
-CCB_BLINK_FLAG equ 74h			; Cursor blink / 82730 MPTR40 source (duty_cyc/char_blink)
-CCB_SCAN_CTRL equ 75h			; 82730 MPTR44 source byte (abs_line_count/underline/invisible)
-CCB_LINK equ 5Ah			; CCB-kæde link-pointer (+0x5A-0x5B, 0xFFFF = kæde-afslutning)
-CCB_DRI_CCB_SYSDAT equ 5Ch		; SYSDAT-offset til konsolens DRI CCB (0x0D49, 0x0D75…)
-CCB_VIDEO_MODE equ 7Fh			; Background color / video mode
-CCB_CHAR_ATTR equ 80h			; Character attribute byte
-CCB_BLANK_TIMEOUT equ 83h		; Screen blanking timeout in minutes (0=disabled, 1..15 min)
-CCB_MAX_COL equ 60h			; Maksimal kolonne (f.eks. 79 i 80-kolonnetilstand)
-CCB_SAVED_COL equ 68h			; Gemt cursorposition ved ESC j / ESC k
-CCB_SAVED_FLAGS equ 6Dh			; Gemte konsolflag ved ESC 2 / ESC 3
-CCB_SAVED_ATTR equ 6Fh			; Gemt tegnattribut ved ESC 2 / ESC 3
-CCB_FKEY_TABLE equ 76h			; Funktionstast-tabel (pointer til fkey-definitioner)
-CCB_ESC_PARAM_CNT equ 7Ah		; ESC-sekvens resterende parameter-tæller (nedtæller til 0)
-CCB_ESC_PARAM_FN equ 7Bh		; Escape-sekvens parameter handler/funktion
-CCB_SCROLL_PIXEL equ 7Ch		; Pixel-scroll-offset for blød rulning (adderes/subtraheres med 4)
-CCB_ESC_PARAM_BUF equ 7Dh		; Escape-sekvens parameter-buffer
-CCB_PALETTE_SIZE equ 81h		; Antal aktive palet-indgange (word, initialiseret til 2, max 16)
-CCB_PALETTE equ 84h			; Farvepalet / attribut-tabel for konsol
-CCB_SIZEOF equ 94h			; Samlet størrelse af XIOS CCB-struktur i bytes
 
 ; =============================================================================
 ; Digital Research CCP/M-86 SYSDAT Structure Offsets
 ; Reference: DRI xios.a86 p. 6 (CCP/M Formats — SYSDAT Format)
 ;   http://www.cpm.z80.de/download/ccpmv31.zip  (xios/xios.a86, kern/sysdat.a86)
 ; =============================================================================
-SYSDAT_TOD_DAY equ 7Eh			; Word: Antal dage siden 1/1/1978 (CP/M-86 epoch)
-SYSDAT_TOD_HR equ 80h			; Byte: Timer (00-23 BCD)
-SYSDAT_TOD_MIN equ 81h			; Byte: Minutter (00-59 BCD)
-SYSDAT_TOD_SEC equ 82h			; Byte: Sekunder (00-59 BCD)
+SYSDAT STRUCT 1
+	pad_00          db 7Eh dup (?)	; +0x00
+	tod_day         dw ?		; +0x7E Antal dage siden 1/1/1978 (CP/M-86 epoch)
+	tod_hr          db ?		; +0x80 Timer (00-23 BCD)
+	tod_min         db ?		; +0x81 Minutter (00-59 BCD)
+	tod_sec         db ?		; +0x82 Sekunder (00-59 BCD)
+SYSDAT ENDS
 
 
 CSM_BACKGROUND equ 0002h		; c_state: baggrundskonsol (inaktiv)
@@ -364,3 +411,66 @@ RTM_MX_MSG MACRO p1			; p1 = 8-tegns procesnavn
 	db p1				; +0x08 procesnavn (8 bytes)
 ENDM					; Total: 16 bytes
 
+; =============================================================================
+; SIO Kanal-kontrolblok (41 bytes = 0x29, bruges af serial.asm via BX)
+; =============================================================================
+SIO_CHAN STRUCT 1
+	rx_buf_seg      dw ?		; +0x00 Rx ringbuffer segment
+	rx_buf_size     dw ?		; +0x02 Rx ringbuffer størrelse (potens af 2)
+	rx_head         dw ?		; +0x04 Rx læseindeks
+	rx_tail         dw ?		; +0x06 Rx skriveindeks (ISR)
+	rx_free         dw ?		; +0x08 Rx ledige bytes (= rx_buf_size når tom)
+	tx_buf_seg      dw ?		; +0x0A Tx ringbuffer segment
+	tx_buf_size     dw ?		; +0x0C Tx ringbuffer størrelse (potens af 2)
+	tx_head         dw ?		; +0x0E Tx læseindeks (ISR)
+	tx_tail         dw ?		; +0x10 Tx skriveindeks
+	tx_free         dw ?		; +0x12 Tx ledige bytes (= 0 når fuld)
+	rx_flag_num     dw ?		; +0x14 RTM-flag ved Rx-data (0x000D)
+	tx_flag_num     dw ?		; +0x16 RTM-flag ved Tx-plads (0x000E)
+	ctrl_flag_num   dw ?		; +0x18 RTM-flag ved kontrol/XON-XOFF (0x0011)
+	rx_flags        db ?		; +0x1A Rx-flag (bit 2: venter på Rx-flag)
+	tx_flags        db ?		; +0x1B Tx-flag (b0=ready, b1=XOFF, b2=wait, b3=imm, b4=send XOFF, b5=send XON)
+	tx_imm_char     db ?		; +0x1C Umiddelbar tegn-byte (f.eks. XON/XOFF)
+	xon_xoff_mode   db ?		; +0x1D 1 = XON/XOFF flow control aktiv
+	ext_status      db ?		; +0x1E SIO RR0 ekstern status
+	rx_err_status   db ?		; +0x1F SIO RR1 special receive condition
+	pad_20          db 3 dup (?)	; +0x20 Reserveret / init-bytes (7Fh, 14h, 00h)
+	port_data       dw ?		; +0x23 SIO dataregister I/O-port (A=0300h, B=02FEh)
+	port_ctrl       dw ?		; +0x25 SIO kontrolregister I/O-port (A=0302h, B=0300h)
+	port_status     dw ?		; +0x27 SIO statusregister I/O-port (A=0302h, B=0300h)
+SIO_CHAN ENDS
+
+
+; =============================================================================
+; BDOS IO_READ / IO_WRITE Stack-ramme (sat via mov bp, sp i disk.asm)
+; Reference: dri/src/BDOSIF.BDO (+2 bytes for near call fra xios_fn_dispatch_entry)
+; =============================================================================
+DISK_IO_FRAME STRUCT 1
+	disp_ret        dw ?		; +0x00 Near returadresse til xios_fn_dispatch_entry
+	ret_off         dw ?		; +0x02 Far returadresse offset (BDOS)
+	ret_seg         dw ?		; +0x04 Far returadresse segment (BDOS)
+	dma_off         dw ?		; +0x06 DMA-buffer offset (cur_dma)
+	dma_seg         dw ?		; +0x08 DMA-buffer segment (cur_dma_seg)
+	sector          dw ?		; +0x0A Sektornummer
+	track           dw ?		; +0x0C Spornummer
+	drive           db ?		; +0x0E Drevnummer (curdsk: 0=A, 1=B, ..., 12=M)
+	mult_cnt        db ?		; +0x0F Antal sektorer (mult_sec)
+DISK_IO_FRAME ENDS
+
+; =============================================================================
+; INT 28h Stack-ramme (sat via mov bp, sp i display.asm, disk.asm og rtc.asm)
+; =============================================================================
+INT28_FRAME STRUCT 1
+	disp_ret        dw ?		; +0x00 Near returadresse til int28_handler
+	caller_ds       dw ?		; +0x02 Callerens DS (gemt af int28_handler)
+	iret_ip         dw ?		; +0x04 INT 28h retur IP
+	iret_cs         dw ?		; +0x06 INT 28h retur CS
+	iret_flags      dw ?		; +0x08 INT 28h gemte FLAGS
+	buf_off         dw ?		; +0x0A Parameter-/buffer-offset (fn 10, 11, 24)
+	buf_seg         dw ?		; +0x0C Parameter-/buffer-segment (fn 10, 11, 24)
+	byte_count      dw ?		; +0x0E DMA-længde i bytes (fn 10, 11)
+	pad_10          dw ?		; +0x10
+	density         db ?		; +0x12 0=FM (single density), !=0=MFM (double density)
+	pad_13          db ?		; +0x13
+	drive           db ?		; +0x14 Drevnummer (fn 5, 8, 10, 11)
+INT28_FRAME ENDS

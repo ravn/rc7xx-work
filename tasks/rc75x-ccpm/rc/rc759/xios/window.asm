@@ -40,13 +40,13 @@ ww_new_window:
 	push ax
 	call get_ccb_by_index		; slå vindues-CCB op for konsol
 	call ccb_acquire_all_locks
-	mov ax, word ptr [bx + CCB_WIN_LEFT]
-	mov word ptr [bx + CCB_LAST_TOP_LEFT], ax
-	mov ax, word ptr [bx + CCB_WIN_TOP]
-	mov word ptr [bx + CCB_LAST_BOT_RIGHT], ax
-	mov word ptr [bx + CCB_WIN_LEFT], cx
+	mov ax, word ptr [bx].XIOS_CCB.win_left
+	mov [bx].XIOS_CCB.last_top_left, ax
+	mov ax, word ptr [bx].XIOS_CCB.win_top
+	mov [bx].XIOS_CCB.last_bot_right, ax
+	mov word ptr [bx].XIOS_CCB.win_left, cx
 	pop cx
-	mov word ptr [bx + CCB_WIN_TOP], cx
+	mov word ptr [bx].XIOS_CCB.win_top, cx
 	push es
 	push ds
 	pop es
@@ -62,18 +62,18 @@ ww_new_window:
 ww_cursor_view:
 	call get_ccb_by_index
 	call ccb_acquire_lock
-	mov byte ptr [bx + CCB_TRACKING_MODE], dh
+	mov [bx].XIOS_CCB.tracking_mode, dh
 	mov word ptr [bx + 40h], cx
 	call window_clamp_to_screen
 	call window_repaint_contents
 	call crt_update_cursor_dispatch
-	mov byte ptr [bx + CCB_ACTIVE], 0
+	mov [bx].XIOS_CCB.active, 0
 	ret
 
 ; Sæt linjeombrydning (wrap column CL) for konsol DL.
 ww_wrap_column:
 	call get_ccb_by_index
-	mov byte ptr [bx + CCB_WRAP_COL], cl
+	mov [bx].XIOS_CCB.wrap_col, cl
 	ret
 
 ; Skift konsol DL mellem fuldskærm og forrige vinduesstørrelse.
@@ -81,15 +81,15 @@ ww_full_window:
 	push dx
 	call get_ccb_by_index
 	mov cx, 0
-	mov ah, byte ptr [bx + CCB_SCROLL_BOTTOM]
+	mov ah, byte ptr [bx].XIOS_CCB.scroll_bottom
 	dec ah
 	mov al, 4Fh
-	cmp word ptr [bx + CCB_WIN_LEFT], cx
+	cmp word ptr [bx].XIOS_CCB.win_left, cx
 	jnz ww_full_window__apply_window
-	cmp word ptr [bx + CCB_WIN_TOP], ax
+	cmp word ptr [bx].XIOS_CCB.win_top, ax
 	jnz ww_full_window__apply_window
-	mov cx, word ptr [bx + CCB_LAST_TOP_LEFT]
-	mov ax, word ptr [bx + CCB_LAST_BOT_RIGHT]
+	mov cx, [bx].XIOS_CCB.last_top_left
+	mov ax, [bx].XIOS_CCB.last_bot_right
 
 ww_full_window__apply_window:
 	pop dx
@@ -106,12 +106,12 @@ ELSE
 	push cs
 	pop ds
 	mov si, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [si + PD_UDA]
+	mov es, [si].PROC_DESC.uda
 	mov si, offset boot_msg_single_con_no_wm
 	call con_puts
 	mov si, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [si + PD_UDA]
-	mov word ptr [si + PD_FLAG], 0
+	mov es, [si].PROC_DESC.uda
+	mov [si].PROC_DESC.flag, 0
 	mov cx, RTM_SVC_PROC_READY
 	call rtm_process_svc_call
 	pop dx
@@ -140,8 +140,8 @@ window_check_point_inside:
 	jb window_check_point_inside__ret
 	cmp dh, ah
 	jb window_check_point_inside__ret
-	add al, byte ptr [bx + CCB_COLS]
-	add ah, byte ptr [bx + CCB_ROWS]
+	add al, [bx].XIOS_CCB.cols
+	add ah, [bx].XIOS_CCB.rows
 	cmp dl, al
 	jae window_check_point_inside__cmc
 	cmp dh, ah
@@ -153,19 +153,19 @@ window_check_point_inside__ret:
 
 ; Opdatér CCB_FLG_CLIPPED i CCB BX ud fra om vinduet dækker hele 80x24.
 window_update_clipped_flag:
-	or byte ptr [bx + CCB_FLAGS], CCB_FLG_CLIPPED
-	cmp byte ptr [bx + CCB_ROWS], 18h
+	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_CLIPPED
+	cmp [bx].XIOS_CCB.rows, 18h
 	jb window_update_clipped_flag__ret
-	cmp byte ptr [bx + CCB_COLS], 50h
+	cmp [bx].XIOS_CCB.cols, 50h
 	jne window_update_clipped_flag__ret
-	xor byte ptr [bx + CCB_FLAGS], CCB_FLG_CLIPPED
+	xor byte ptr [bx].XIOS_CCB.flags, CCB_FLG_CLIPPED
 window_update_clipped_flag__ret:
 	ret
 
 ; Vent på aktiv-lås på CCB BX (spin med 1-tick RTM-sleep til CCB_ACTIVE er fri).
 ccb_acquire_lock:
 	mov al, 0FFh
-	xchg byte ptr [bx + CCB_ACTIVE], al
+	xchg [bx].XIOS_CCB.active, al
 	test al, al
 	je ccb_acquire_lock__ret
 	call rtm_delay_1_tick
@@ -196,7 +196,7 @@ ccb_release_all_locks:
 	mov cx, NUM_VIR_CONS
 
 ccb_release_all_locks__unlock_next:
-	mov byte ptr [bx + CCB_ACTIVE], 0
+	mov [bx].XIOS_CCB.active, 0
 	add bx, CCB_SIZEOF
 	loop ccb_release_all_locks__unlock_next
 	pop cx
@@ -205,27 +205,27 @@ ccb_release_all_locks__unlock_next:
 
 ; Beregn scroll-/tracking-offset for vindue BX så markøren holdes synlig.
 window_calc_tracking_offset:
-	cmp byte ptr [bx + CCB_TRACKING_MODE], 0
+	cmp [bx].XIOS_CCB.tracking_mode, 0
 	je window_calc_tracking_offset__store_tracking_offset
-	mov ah, byte ptr [bx + CCB_COL]
-	mov al, byte ptr [bx + CCB_MASK]
+	mov ah, byte ptr [bx].XIOS_CCB.col
+	mov al, [bx].XIOS_CCB.mask_bit
 	cmp al, ah
 	ja window_calc_tracking_offset__calc_scroll_offset
-	sub ah, byte ptr [bx + CCB_ROWS]
+	sub ah, [bx].XIOS_CCB.rows
 	js window_calc_tracking_offset__store_tracking_offset
 	cmp al, ah
 	ja window_calc_tracking_offset__store_tracking_offset
 	inc ah
 
 window_calc_tracking_offset__calc_scroll_offset:
-	mov byte ptr [bx + CCB_MASK], ah
+	mov [bx].XIOS_CCB.mask_bit, ah
 
 window_calc_tracking_offset__store_tracking_offset:
-	mov dx, word ptr [bx + CCB_WIN_LEFT]
+	mov dx, word ptr [bx].XIOS_CCB.win_left
 	call crt_calc_screen_offset
 	xchg dx, ax
 	mov al, 50h
-	mul byte ptr [bx + CCB_MASK]
+	mul [bx].XIOS_CCB.mask_bit
 	sub dx, ax
 	mov al, byte ptr [bx + 4Ah]
 	cbw
@@ -268,29 +268,29 @@ window_zorder_update_table__next_zorder_entry:
 	ret
 
 window_calc_dimensions:			; Beregn vinduesstørrelse (bredde/højde i dx)
-	mov al, byte ptr [bx + CCB_WIN_BOTTOM]
-	sub al, byte ptr [bx + CCB_WIN_RIGHT]
+	mov al, [bx].XIOS_CCB.win_bottom
+	sub al, [bx].XIOS_CCB.win_right
 	cbw
 	inc ax
-	mov word ptr [bx + CCB_ROWS], ax
-	mov al, byte ptr [bx + CCB_WIN_TOP]
-	sub al, byte ptr [bx + CCB_WIN_LEFT]
+	mov word ptr [bx].XIOS_CCB.rows, ax
+	mov al, [bx].XIOS_CCB.win_top
+	sub al, [bx].XIOS_CCB.win_left
 	cbw
 	inc ax
-	mov word ptr [bx + CCB_COLS], ax
+	mov word ptr [bx].XIOS_CCB.cols, ax
 	ret
 
 window_clamp_to_screen:			; Tjek vinduesgrænser mod skærmstørrelse
 	mov dx, word ptr [bx + 40h]
-	mov al, byte ptr [bx + CCB_SCROLL_BOTTOM]
-	sub al, byte ptr [bx + CCB_ROWS]
+	mov al, byte ptr [bx].XIOS_CCB.scroll_bottom
+	sub al, [bx].XIOS_CCB.rows
 	cmp al, dh
 	jae window_clamp_to_screen__clamp_cols
 	mov dh, al
 
 window_clamp_to_screen__clamp_cols:
 	mov al, 50h
-	sub al, byte ptr [bx + CCB_COLS]
+	sub al, [bx].XIOS_CCB.cols
 	cmp al, dl
 	jae window_clamp_to_screen__store_clamped_coords
 	mov dl, al
@@ -309,7 +309,7 @@ xios4_clip_setup__clear_plane_loop:
 	and byte ptr es:[di], al
 	inc di
 	loop xios4_clip_setup__clear_plane_loop
-	mov dx, word ptr [bx + CCB_WIN_LEFT]
+	mov dx, word ptr [bx].XIOS_CCB.win_left
 	cmp dh, 0
 	jz xios4_clip_setup__check_win_left
 	dec dh
@@ -318,8 +318,8 @@ xios4_clip_setup__check_win_left:
 	jz xios4_clip_setup__check_win_bottom
 	dec dl
 xios4_clip_setup__check_win_bottom:
-	mov cx, word ptr [bx + CCB_WIN_TOP]
-	mov al, byte ptr [bx + CCB_SCROLL_BOTTOM]
+	mov cx, word ptr [bx].XIOS_CCB.win_top
+	mov al, byte ptr [bx].XIOS_CCB.scroll_bottom
 	dec al
 	cmp ch, al
 	jz xios4_clip_setup__check_win_right
@@ -390,7 +390,7 @@ rtm_delay_1_tick:
 	mov cl, RTM_SVC_SLEEP
 	mov dx, 1
 	mov bx, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [bx + PD_UDA]
+	mov es, [bx].PROC_DESC.uda
 	call rtm_process_svc_call
 	pop es
 	pop di
@@ -409,8 +409,8 @@ xios4_clip_calc_visible_spans__console_loop:
 	mov dl, byte ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
 	call get_ccb_by_index
 	mov word ptr [bx + 58h], si
-	mov dx, word ptr [bx + CCB_WIN_LEFT]
-	mov cx, word ptr [bx + CCB_ROWS]
+	mov dx, word ptr [bx].XIOS_CCB.win_left
+	mov cx, word ptr [bx].XIOS_CCB.rows
 xios4_clip_calc_visible_spans__row_loop:
 	mov word ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v1], 0FFFFh
 	push bx
@@ -420,7 +420,7 @@ xios4_clip_calc_visible_spans__row_loop:
 	call crt_calc_screen_offset
 	xchg ax, di
 	add di, offset xios4_clip_map
-	mov cx, word ptr [bx + CCB_COLS]
+	mov cx, word ptr [bx].XIOS_CCB.cols
 xios4_clip_calc_visible_spans__col_scan_loop:
 	mov al, byte ptr es:[di]
 	mov dx, di
@@ -456,7 +456,7 @@ xios4_clip_calc_visible_spans__next_span:
 	pop cx
 	pop bx
 	inc dh
-	cmp dh, byte ptr [bx + CCB_WIN_BOTTOM]
+	cmp dh, [bx].XIOS_CCB.win_bottom
 	jna xios4_clip_calc_visible_spans__row_loop
 	mov byte ptr [si], 0
 	inc si
@@ -577,9 +577,9 @@ window_repaint_contents__repaint_ret:
 
 ; Tegn top-, bund-, venstre- og højre-ramme samt vinduestitel for CCB BX.
 window_draw_borders:
-	mov word ptr [bx + CCB_LINK], 0FFFFh
-	mov dx, word ptr [bx + CCB_WIN_LEFT]
-	mov cx, word ptr [bx + CCB_COLS]
+	mov [bx].XIOS_CCB.link, 0FFFFh
+	mov dx, word ptr [bx].XIOS_CCB.win_left
+	mov cx, word ptr [bx].XIOS_CCB.cols
 	dec dh
 	js window_draw_borders__bottom_border
 	mov byte ptr cs:[xios_char_mode_byte], 0ACh
@@ -587,24 +587,24 @@ window_draw_borders:
 	call window_draw_horiz_border
 
 window_draw_borders__bottom_border:
-	mov dh, byte ptr [bx + CCB_WIN_BOTTOM]
+	mov dh, [bx].XIOS_CCB.win_bottom
 	inc dh
-	cmp dh, byte ptr [bx + CCB_SCROLL_BOTTOM]
+	cmp dh, byte ptr [bx].XIOS_CCB.scroll_bottom
 	je window_draw_borders__left_border
 	mov byte ptr cs:[xios_char_mode_byte], 0D0h
 	mov ax, 0DAD5h
 	call window_draw_horiz_border
 
 window_draw_borders__left_border:
-	mov dx, word ptr [bx + CCB_WIN_LEFT]
-	mov cx, word ptr [bx + CCB_ROWS]
+	mov dx, word ptr [bx].XIOS_CCB.win_left
+	mov cx, word ptr [bx].XIOS_CCB.rows
 	dec dl
 	js window_draw_borders__right_border
 	mov al, 0B5h
 	call window_draw_vert_border
 
 window_draw_borders__right_border:
-	mov dl, byte ptr [bx + CCB_WIN_TOP]
+	mov dl, [bx].XIOS_CCB.win_top
 	inc dl
 	cmp dl, 50h
 	je window_draw_borders__borders_done
@@ -642,12 +642,12 @@ window_draw_horiz_border__draw_horiz_chars_loop:
 	mov ah, 8
 	mov al, 20h
 	call xios_clip_draw_char
-	mov al, byte ptr [bx + CCB_CON_IDX]
+	mov al, [bx].XIOS_CCB.con_idx
 	add al, 30h
 	call xios_clip_draw_char
 	mov al, ':'
 	call xios_clip_draw_char
-	mov word ptr [bx + CCB_LINK], si
+	mov [bx].XIOS_CCB.link, si
 	call window_draw_title
 	mov al, 20h
 	call xios_clip_draw_char
@@ -700,7 +700,7 @@ IF NUM_VIR_CONS EQ 4
 	mov al, byte ptr cs:[si + xios4_clip_map]
 	inc si
 	call window_zorder_lookup
-	cmp al, byte ptr [bx + CCB_CON_IDX]
+	cmp al, [bx].XIOS_CCB.con_idx
 	pop ax
 	jnz xios_clip_draw_char__skip_char
 	stosw
@@ -716,15 +716,15 @@ ELSE
 	inc di
 	ret
 ENDIF
-; Tegn 8-tegns vinduestitel fra aktuel proces' navn i SYSDAT-CCB.
+; Tegn 8-tegns vinduestitel fra aktuel proces' navn i SYSDAT-XIOS_CCB.
 window_draw_title:
 	mov es, word ptr cs:[xios_sysdat_segment_ptr]
-	mov si, word ptr [bx + CCB_DRI_CCB_SYSDAT]
+	mov si, [bx].XIOS_CCB.dri_ccb_sysdat
 	mov si, word ptr [si]
 	test si, si
 	je window_draw_title__title_done
 	lea bp, [si + 8]
-	mov si, word ptr [bx + CCB_LINK]
+	mov si, [bx].XIOS_CCB.link
 	cmp si, -1
 	je window_draw_title__title_done
 	mov di, si

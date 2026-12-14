@@ -469,13 +469,13 @@ rtc_sync_sysdat_clock:
 	mov bx, 0
 	mov al, RTC_REG_SEC
 	call rtc_read_reg
-	mov byte ptr es:[bx + SYSDAT_TOD_SEC], al
+	mov es:[bx].SYSDAT.tod_sec, al
 	mov al, RTC_REG_MIN
 	call rtc_read_reg
-	mov byte ptr es:[bx + SYSDAT_TOD_MIN], al
+	mov es:[bx].SYSDAT.tod_min, al
 	mov al, RTC_REG_HOUR
 	call rtc_read_reg
-	mov byte ptr es:[bx + SYSDAT_TOD_HR], al
+	mov es:[bx].SYSDAT.tod_hr, al
 	pop bx
 	pop es
 	pop ax
@@ -527,7 +527,7 @@ int28_fn_41_dpc_parallel:		; Reserver/frigiv DPC interface
 	push ax
 	push es
 	call int28_fn_04_get_autoconfig
-	add si, AUTOCONF_NUM_FLOPPIES
+	add si, AUTOCONF.num_floppies
 	mov al, byte ptr [si]
 	cmp al, 0
 	pop es
@@ -552,7 +552,7 @@ dpc_reserve_printer:
 	push cs
 	pop ds
 	mov si, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [si + PD_UDA]
+	mov es, [si].PROC_DESC.uda
 	mov si, offset xios_msg_shared_prn
 	call vmenu_clear_line_buffer
 	pop dx
@@ -617,7 +617,7 @@ int28_fn_42_shared_disk:		; Reserver/frigiv delt disk
 	push ax
 	push es
 	call int28_fn_04_get_autoconfig
-	add si, AUTOCONF_NUM_FLOPPIES
+	add si, AUTOCONF.num_floppies
 	mov al, byte ptr es:[si]
 	cmp al, 0
 	pop es
@@ -643,7 +643,7 @@ dpc_reserve_fdc:
 	push cs
 	pop ds
 	mov si, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [si + PD_UDA]
+	mov es, [si].PROC_DESC.uda
 	mov si, offset xios_msg_shared_fdc
 	call vmenu_clear_line_buffer
 	pop dx

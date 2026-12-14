@@ -69,43 +69,41 @@ net_auxin_queue_desc    dw 0000h, 0000h, 0000h	; CCP/M-86 Queue Control Block (1
 net_auxin_ret:
 		ret
 
-; NB: I dette og de efterfølgende SIO ISR-funktioner er BX = sio_chan_a_ctrl_block (ikke NVRAM).
-; NVM_DISK_BUFFERS/NVM_MDISK_SIZE/NVM_SCROLL_MODE etc. herunder er SIO-bufferfelter
-; der tilfældigvis har samme offset-værdier som NVRAM-equatene.
+; I dette og de efterfølgende SIO ISR-funktioner peger BX på en SIO_CHAN (kanal A eller B).
 sio_auxin_read_char:
 	cli
 	call sio_check_rx_status
 	jne sio_auxin_read_char__aux_ret_check
 	push bx
-	or byte ptr [bx + NVM_DISK_BUFFERS], 4
-	mov dx, word ptr [bx + NVM_FLOPPY_TIMEOUT]
+	or [bx].SIO_CHAN.rx_flags, 4
+	mov dx, [bx].SIO_CHAN.rx_flag_num
 	call rtm_timer_wait
 	pop bx
 
 sio_auxin_read_char__aux_ret_check:
-	mov ax, word ptr [bx + 2]
+	mov ax, [bx].SIO_CHAN.rx_buf_size
 	sub ax, word ptr 0Ah
-	cmp word ptr [bx + 8], ax
+	cmp [bx].SIO_CHAN.rx_free, ax
 	jne sio_auxin_read_char__aux_ret_done
-	cmp byte ptr [bx + 1Dh], 1
+	cmp [bx].SIO_CHAN.xon_xoff_mode, 1
 	jne sio_auxin_read_char__aux_ret_done
-	or byte ptr [bx + NVM_MDISK_SIZE], 20h
-	test byte ptr [bx + NVM_MDISK_SIZE], 1
+	or [bx].SIO_CHAN.tx_flags, 20h
+	test [bx].SIO_CHAN.tx_flags, 1
 	je sio_auxin_read_char__aux_ret_done
 	call sio_tx_byte_from_buffer
 
 sio_auxin_read_char__aux_ret_done:
-	mov si, word ptr [bx + 4]
+	mov si, [bx].SIO_CHAN.rx_head
 	push es
-	mov es, word ptr [bx]
+	mov es, [bx].SIO_CHAN.rx_buf_seg
 	mov al, byte ptr es:[si]
 	pop es
 	mov ah, 0
-	inc word ptr [bx + 4]
-	mov dx, word ptr [bx + 2]
+	inc [bx].SIO_CHAN.rx_head
+	mov dx, [bx].SIO_CHAN.rx_buf_size
 	dec dx
-	and word ptr [bx + 4], dx
-	inc word ptr [bx + 8]
+	and [bx].SIO_CHAN.rx_head, dx
+	inc [bx].SIO_CHAN.rx_free
 	sti
 	ret
 
@@ -114,8 +112,8 @@ sio_check_rx_status:
 	cmp dl, 8
 	je sio_check_rx_status__ret
 	call sio_get_channel_b_struct
-	mov ax, word ptr [bx + 2]
-	cmp word ptr [bx + 8], ax
+	mov ax, [bx].SIO_CHAN.rx_buf_size
+	cmp [bx].SIO_CHAN.rx_free, ax
 	mov ax, 0
 	je sio_check_rx_status__done
 	mov ax, 0FFh
@@ -201,28 +199,28 @@ xios_prn_isr:
 	call sio_get_channel_b_struct
 	pushf
 	cli
-	cmp word ptr [bx + NVM_SCROLL_MODE], 0
+	cmp [bx].SIO_CHAN.tx_free, 0
 	jne xios_prn_isr__prn_isr_eoi
 	push bx
 	push cx
-	or byte ptr [bx + NVM_MDISK_SIZE], 4
-	mov dx, word ptr [bx + NVM_DEFAULT_FG_COLOR]
+	or [bx].SIO_CHAN.tx_flags, 4
+	mov dx, [bx].SIO_CHAN.tx_flag_num
 	call rtm_timer_wait
 	pop cx
 	pop bx
 
 xios_prn_isr__prn_isr_eoi:
-	mov si, word ptr [bx + 10h]
+	mov si, [bx].SIO_CHAN.tx_tail
 	push es
-	mov es, word ptr [bx + 0Ah]
+	mov es, [bx].SIO_CHAN.tx_buf_seg
 	mov byte ptr es:[si], cl
 	pop es
-	inc word ptr [bx + 10h]
-	mov ax, word ptr [bx + 0Ch]
+	inc [bx].SIO_CHAN.tx_tail
+	mov ax, [bx].SIO_CHAN.tx_buf_size
 	dec ax
-	and word ptr [bx + 10h], ax
-	dec word ptr [bx + NVM_SCROLL_MODE]
-	test byte ptr [bx + NVM_MDISK_SIZE], 1
+	and [bx].SIO_CHAN.tx_tail, ax
+	dec [bx].SIO_CHAN.tx_free
+	test [bx].SIO_CHAN.tx_flags, 1
 	je xios_prn_isr__prn_isr_done
 	call sio_tx_byte_from_buffer
 
@@ -247,14 +245,14 @@ int28_fn_25_reserved__timer_hook_check:
 	call sio_get_channel_b_struct
 	pushf
 	cli
-	mov byte ptr [bx + 1Ch], cl
-	or byte ptr [bx + NVM_MDISK_SIZE], 8
-	test byte ptr [bx + NVM_MDISK_SIZE], 1
+	mov [bx].SIO_CHAN.tx_imm_char, cl
+	or [bx].SIO_CHAN.tx_flags, 8
+	test [bx].SIO_CHAN.tx_flags, 1
 	je int28_fn_25_reserved__timer_hook_done
 	call sio_tx_byte_from_buffer
 
 int28_fn_25_reserved__timer_hook_done:
-	mov dx, word ptr [bx + NVM_CURRENT_YEAR]
+	mov dx, [bx].SIO_CHAN.ctrl_flag_num
 	call rtm_timer_wait
 	popf
 	ret
@@ -268,15 +266,15 @@ xios_timer_isr:
 	mov bx, offset sio_chan_a_ctrl_block
 
 xios_timer_isr_poll:
-	mov dx, word ptr [bx + 25h]
+	mov dx, [bx].SIO_CHAN.port_ctrl
 	call pic_send_eoi_command
 	call sio_tx_byte_from_buffer
-	cmp word ptr [bx + NVM_SCROLL_MODE], 0
+	cmp [bx].SIO_CHAN.tx_free, 0
 	je xios_timer_isr_poll__timer_isr_done
-	test byte ptr [bx + NVM_MDISK_SIZE], 4
+	test [bx].SIO_CHAN.tx_flags, 4
 	je xios_timer_isr_poll__timer_isr_done
-	and byte ptr [bx + NVM_MDISK_SIZE], 0FBh
-	mov dx, word ptr [bx + NVM_DEFAULT_FG_COLOR]
+	and [bx].SIO_CHAN.tx_flags, 0FBh
+	mov dx, [bx].SIO_CHAN.tx_flag_num
 	call rtm_set_flag
 	jmp near ptr xios_isr_exit_dispatch
 
@@ -285,65 +283,65 @@ xios_timer_isr_poll__timer_isr_done:
 
 ; Send næste byte fra SIO-ringbuffer eller ventende flowkontrol (XOFF/XON/single-char).
 sio_tx_byte_from_buffer:
-	test byte ptr [bx + NVM_MDISK_SIZE], 8
+	test [bx].SIO_CHAN.tx_flags, 8
 	je sio_tx_byte_from_buffer__sio_tx_check_empty
-	mov al, byte ptr [bx + 1Ch]
+	mov al, [bx].SIO_CHAN.tx_imm_char
 	call sio_write_tx_data_reg
-	and byte ptr [bx + NVM_MDISK_SIZE], 0F7h
+	and [bx].SIO_CHAN.tx_flags, 0F7h
 	push bx
-	mov dx, word ptr [bx + NVM_CURRENT_YEAR]
+	mov dx, [bx].SIO_CHAN.ctrl_flag_num
 	call rtm_set_flag
 	pop bx
 	ret
 
 sio_tx_byte_from_buffer__sio_tx_check_empty:
-	test byte ptr [bx + NVM_MDISK_SIZE], 10h
+	test [bx].SIO_CHAN.tx_flags, 10h
 	je sio_tx_byte_from_buffer__sio_tx_load_next
 	mov al, 13h
 	call sio_write_tx_data_reg
-	and byte ptr [bx + NVM_MDISK_SIZE], 0EFh
+	and [bx].SIO_CHAN.tx_flags, 0EFh
 	ret
 
 sio_tx_byte_from_buffer__sio_tx_load_next:
-	test byte ptr [bx + NVM_MDISK_SIZE], 20h
+	test [bx].SIO_CHAN.tx_flags, 20h
 	je sio_tx_byte_from_buffer__sio_tx_update_ptrs
 	mov al, 11h
 	call sio_write_tx_data_reg
-	and byte ptr [bx + NVM_MDISK_SIZE], 0DFh
+	and [bx].SIO_CHAN.tx_flags, 0DFh
 	ret
 
 sio_tx_byte_from_buffer__sio_tx_update_ptrs:
-	test byte ptr [bx + NVM_MDISK_SIZE], 2
+	test [bx].SIO_CHAN.tx_flags, 2
 	je sio_tx_byte_from_buffer__sio_tx_advance_tail
-	or byte ptr [bx + NVM_MDISK_SIZE], 1
+	or [bx].SIO_CHAN.tx_flags, 1
 	ret
 
 sio_tx_byte_from_buffer__sio_tx_advance_tail:
-	mov ax, word ptr [bx + NVM_SCROLL_MODE]
-	cmp ax, word ptr [bx + 0Ch]
+	mov ax, [bx].SIO_CHAN.tx_free
+	cmp ax, [bx].SIO_CHAN.tx_buf_size
 	jne sio_tx_byte_from_buffer__sio_tx_done
-	or byte ptr [bx + NVM_MDISK_SIZE], 1
+	or [bx].SIO_CHAN.tx_flags, 1
 	ret
 
 sio_tx_byte_from_buffer__sio_tx_done:
-	mov si, word ptr [bx + NVM_STOP_PARITY]
+	mov si, [bx].SIO_CHAN.tx_head
 	push es
-	mov es, word ptr [bx + 0Ah]
+	mov es, [bx].SIO_CHAN.tx_buf_seg
 	mov al, byte ptr es:[si]
 	pop es
-	inc word ptr [bx + NVM_STOP_PARITY]
-	mov dx, word ptr [bx + 0Ch]
+	inc [bx].SIO_CHAN.tx_head
+	mov dx, [bx].SIO_CHAN.tx_buf_size
 	dec dx
-	and word ptr [bx + NVM_STOP_PARITY], dx
-	inc word ptr [bx + NVM_SCROLL_MODE]
+	and [bx].SIO_CHAN.tx_head, dx
+	inc [bx].SIO_CHAN.tx_free
 	call sio_write_tx_data_reg
 	ret
 
-; Skriv AL til SIO-dataregister (port i [bx+23h]) og ryd Tx-ready-flag.
+; Skriv AL til SIO-dataregister (port i SIO_CHAN.port_data) og ryd Tx-ready-flag.
 sio_write_tx_data_reg:
-	mov dx, word ptr [bx + 23h]
+	mov dx, [bx].SIO_CHAN.port_data
 	out dx, al
-	and byte ptr [bx + NVM_MDISK_SIZE], 0FEh
+	and [bx].SIO_CHAN.tx_flags, 0FEh
 	ret
 	call xios_switch_to_priv_stack
 	mov bx, offset sio_chan_b_ctrl_block
@@ -352,9 +350,9 @@ sio_write_tx_data_reg:
 	mov bx, offset sio_chan_a_ctrl_block
 
 sio_write_tx_data_reg__sio_write_loop:
-	mov dx, word ptr [bx + 27h]
+	mov dx, [bx].SIO_CHAN.port_status
 	in al, dx
-	mov byte ptr [bx + 1Eh], al
+	mov [bx].SIO_CHAN.ext_status, al
 	mov al, 10h
 	out dx, al
 
@@ -371,19 +369,19 @@ xios_serial_isr:
 	mov bx, offset sio_chan_a_ctrl_block
 
 xios_sio_isr_rx_check:
-	mov dx, word ptr [bx + 23h]
+	mov dx, [bx].SIO_CHAN.port_data
 	in al, dx
 	push ax
 	call pic_send_eoi_command
 	pop ax
-	cmp byte ptr [bx + 1Dh], 1
+	cmp [bx].SIO_CHAN.xon_xoff_mode, 1
 	jne xios_sio_isr_rx_check__sio_isr_rx_signal
 	push ax
 	and ax, word ptr 7Fh
 	cmp al, 13h
 	pop ax
 	jne xios_sio_isr_rx_check__sio_isr_rx_store
-	or byte ptr [bx + NVM_MDISK_SIZE], 2
+	or [bx].SIO_CHAN.tx_flags, 2
 
 xios_sio_isr_rx_check__sio_isr_rx_read:
 	jmp near ptr xios_isr_exit_iret
@@ -391,19 +389,19 @@ xios_sio_isr_rx_check__sio_isr_rx_read:
 xios_sio_isr_rx_check__sio_isr_rx_store:
 	cmp al, 11h
 	jne xios_sio_isr_rx_check__sio_isr_rx_advance
-	test byte ptr [bx + NVM_MDISK_SIZE], 2
+	test [bx].SIO_CHAN.tx_flags, 2
 	je xios_sio_isr_rx_check__sio_isr_rx_read
-	and byte ptr [bx + NVM_MDISK_SIZE], 0FDh
-	test byte ptr [bx + NVM_MDISK_SIZE], 1
+	and [bx].SIO_CHAN.tx_flags, 0FDh
+	test [bx].SIO_CHAN.tx_flags, 1
 	je xios_sio_isr_rx_check__sio_isr_rx_read
 	call sio_tx_byte_from_buffer
 	jmp short xios_sio_isr_rx_check__sio_isr_rx_read
 
 xios_sio_isr_rx_check__sio_isr_rx_advance:
-	cmp word ptr [bx + 8], 21h
+	cmp [bx].SIO_CHAN.rx_free, 21h
 	jne xios_sio_isr_rx_check__sio_isr_rx_signal
-	or byte ptr [bx + NVM_MDISK_SIZE], 10h
-	test byte ptr [bx + NVM_MDISK_SIZE], 1
+	or [bx].SIO_CHAN.tx_flags, 10h
+	test [bx].SIO_CHAN.tx_flags, 1
 	je xios_sio_isr_rx_check__sio_isr_rx_signal
 	push ax
 	push dx
@@ -418,29 +416,29 @@ xios_sio_isr_rx_check__sio_isr_rx_poll:
 	pop ax
 
 xios_sio_isr_rx_check__sio_isr_rx_signal:
-	cmp word ptr [bx + 8], 0
+	cmp [bx].SIO_CHAN.rx_free, 0
 	ja xios_sio_isr_rx_check__sio_isr_done
 	inc byte ptr cs:[crt_timer_flag]
 	jmp short xios_sio_isr_rx_check__sio_isr_rx_read
 
 xios_sio_isr_rx_check__sio_isr_done:
-	mov si, word ptr [bx + 6]
+	mov si, [bx].SIO_CHAN.rx_tail
 	push es
-	mov es, word ptr [bx]
+	mov es, [bx].SIO_CHAN.rx_buf_seg
 	mov byte ptr es:[si], al
 	pop es
-	inc word ptr [bx + 6]
-	mov ax, word ptr [bx + 2]
+	inc [bx].SIO_CHAN.rx_tail
+	mov ax, [bx].SIO_CHAN.rx_buf_size
 	dec ax
-	and word ptr [bx + 6], ax
-	dec word ptr [bx + 8]
-	test byte ptr [bx + NVM_DISK_BUFFERS], 4
+	and [bx].SIO_CHAN.rx_tail, ax
+	dec [bx].SIO_CHAN.rx_free
+	test [bx].SIO_CHAN.rx_flags, 4
 	je xios_sio_isr_rx_check__sio_isr_rx_read
-	mov dx, word ptr [bx + NVM_FLOPPY_TIMEOUT]
+	mov dx, [bx].SIO_CHAN.rx_flag_num
 	push bx
 	call rtm_set_flag
 	pop bx
-	and byte ptr [bx + NVM_DISK_BUFFERS], 0FBh
+	and [bx].SIO_CHAN.rx_flags, 0FBh
 	jmp near ptr xios_isr_exit_dispatch
 	call xios_switch_to_priv_stack
 	mov bx, offset sio_chan_b_ctrl_block
@@ -449,11 +447,11 @@ xios_sio_isr_rx_check__sio_isr_done:
 	mov bx, offset sio_chan_a_ctrl_block
 
 xios_sio_isr_rx_check__sio_rx_ret_stub:
-	mov dx, word ptr [bx + 25h]
+	mov dx, [bx].SIO_CHAN.port_ctrl
 	mov al, 1
 	out dx, al
 	in al, dx
-	mov byte ptr [bx + 1Fh], al
+	mov [bx].SIO_CHAN.rx_err_status, al
 	mov al, 30h
 	out dx, al
 	jmp near ptr sio_write_tx_done
@@ -471,59 +469,59 @@ sio_get_channel_b_struct:
 	mov bx, offset sio_chan_a_ctrl_block
 	ret
 
-; INT 28h fn 18 (reserveret): sæt SIO-tilstandsbyte [bx+1Dh] = DL.
+; INT 28h fn 18 (reserveret): sæt SIO-tilstandsbyte SIO_CHAN.xon_xoff_mode = DL.
 int28_fn_18_reserved:
 	mov bx, offset sio_chan_a_ctrl_block
-	mov byte ptr [bx + 1Dh], dl
+	mov [bx].SIO_CHAN.xon_xoff_mode, dl
 	ret
 		dw sio_chan_b_ctrl_block
 		dw sio_chan_a_ctrl_block
-sio_chan_b_ctrl_block   db 20 dup (0)	; +0x00 runtime-felter (buf-ptr/-size/count)
-	; +0x14 fælles SIO-konfiguration (WR3-WR5 og timing)
-	db 0Dh				; WR3: Rx 8 bit/char, Rx enable
-	db 00h				; WR3 high byte
-	db 0Eh				; WR4: 16× clock, 1 stop bit, no parity
-	db 00h				; WR4 high byte
-	db 11h				; WR5: Tx 8 bit/char, Tx enable, DTR
-	db 00h				; WR5 high byte
-	db 01h				; Tx-timeout tæller
-	db 01h				; Rx-timeout tæller
-	db 00h, 00h			; reserveret
-	db 00h, 00h			; +0x1E: Rx buffer pointer (uinitialiseret)
-	db 7Fh, 14h, 00h		; +0x20: Rx buffer size + flags
-	; +0x23 kanal B specifikke parametre
-	db 0FEh				; kanal B WR0 reset
-	db 02h				; kanal B adresse (port B)
-	db 00h				; kanal B status
-	db 03h				; kanal B WR0 register select
-	db 00h				; kanal B WR0 high
-	db 03h				; kanal B init sekvens tæller
-sio_chan_a_ctrl_block   dw 0000h	; SIO kanal A kontrolblok-pointer (sættes ved init)
-sio_chan_a_rx_buf_size  db 6 dup (0)
-sio_chan_a_tx_buf_size  dw 0000h	; SIO kanal A sendbuffer størrelse i bytes (0=ikke sat)
-sio_chan_b_rx_buf_ptr   dw 0000h	; SIO kanal B modtagebuffer pointer (sættes ved init)
-sio_chan_b_rx_buf_size  db 6 dup (0)
-sio_chan_b_tx_buf_size  db 00h		; Tx buffer størrelse (0 = ingen Tx buffer)
-	; +0x13 fælles SIO-konfiguration (kanal A — samme som kanal B)
-	db 00h				; WR3 low byte (Rx disabled ved init)
-	db 0Dh				; WR3: Rx 8 bit/char, Rx enable
-	db 00h				; WR3 high byte
-	db 0Eh				; WR4: 16× clock, 1 stop bit, no parity
-	db 00h				; WR4 high byte
-	db 11h				; WR5: Tx 8 bit/char, Tx enable, DTR
-	db 00h				; WR5 high byte
-	db 01h				; Tx-timeout
-	db 01h				; Rx-timeout
-	db 00h, 00h			; reserveret
-	db 00h, 00h			; Rx buffer pointer
-	db 7Fh, 14h, 00h		; Rx buffer size + flags
-	; +0x23 kanal A specifikke parametre
-	db 00h				; WR0: ingen reset (kanal A)
-	db 03h				; WR0 register select
-	db 02h				; kanal A adresse (port A)
-	db 03h				; init sekvens tæller
-	db 02h				; kanal A variant
-	db 03h				; init sekvens slut
+sio_chan_b_ctrl_block   db 20 dup (0)	; +0x00..+0x13: Rx/Tx ringbuffer-felter (se SIO_CHAN)
+	; +0x14..+0x22: RTM-flag, status og init-parametre (kanal B)
+	db 0Dh				; +0x14 rx_flag_num low (0x000D)
+	db 00h				; +0x15 rx_flag_num high
+	db 0Eh				; +0x16 tx_flag_num low (0x000E)
+	db 00h				; +0x17 tx_flag_num high
+	db 11h				; +0x18 ctrl_flag_num low (0x0011)
+	db 00h				; +0x19 ctrl_flag_num high
+	db 01h				; +0x1A rx_flags
+	db 01h				; +0x1B tx_flags (b0=ready)
+	db 00h, 00h			; +0x1C tx_imm_char, xon_xoff_mode
+	db 00h, 00h			; +0x1E ext_status, rx_err_status
+	db 7Fh, 14h, 00h		; +0x20 pad_20
+	; +0x23..+0x28: kanal B I/O-porte
+	db 0FEh				; +0x23 port_data low (0x02FE)
+	db 02h				; +0x24 port_data high
+	db 00h				; +0x25 port_ctrl low (0x0300)
+	db 03h				; +0x26 port_ctrl high
+	db 00h				; +0x27 port_status low (0x0300)
+	db 03h				; +0x28 port_status high
+sio_chan_a_ctrl_block   dw 0000h	; +0x00 rx_buf_seg (sættes ved init)
+sio_chan_a_rx_buf_size  db 6 dup (0)	; +0x02..+0x07 rx_buf_size, rx_head, rx_tail
+sio_chan_a_tx_buf_size  dw 0000h	; +0x08 rx_free (sættes ved init)
+sio_chan_b_rx_buf_ptr   dw 0000h	; +0x0A tx_buf_seg (sættes ved init)
+sio_chan_b_rx_buf_size  db 6 dup (0)	; +0x0C..+0x11 tx_buf_size, tx_head, tx_tail
+sio_chan_b_tx_buf_size  db 00h		; +0x12 tx_free low byte
+	; +0x13..+0x22: tx_free high byte + RTM-flag og status (kanal A)
+	db 00h				; +0x13 tx_free high byte
+	db 0Dh				; +0x14 rx_flag_num low (0x000D)
+	db 00h				; +0x15 rx_flag_num high
+	db 0Eh				; +0x16 tx_flag_num low (0x000E)
+	db 00h				; +0x17 tx_flag_num high
+	db 11h				; +0x18 ctrl_flag_num low (0x0011)
+	db 00h				; +0x19 ctrl_flag_num high
+	db 01h				; +0x1A rx_flags
+	db 01h				; +0x1B tx_flags (b0=ready)
+	db 00h, 00h			; +0x1C tx_imm_char, xon_xoff_mode
+	db 00h, 00h			; +0x1E ext_status, rx_err_status
+	db 7Fh, 14h, 00h		; +0x20 pad_20
+	; +0x23..+0x28: kanal A I/O-porte
+	db 00h				; +0x23 port_data low (0x0300)
+	db 03h				; +0x24 port_data high
+	db 02h				; +0x25 port_ctrl low (0x0302)
+	db 03h				; +0x26 port_ctrl high
+	db 02h				; +0x27 port_status low (0x0302)
+	db 03h				; +0x28 port_status high
 ; DRI XIOS fn (IO_POLL): tjek hardware-reservation for enhed DL=1 (FDC) eller DL=2 (printer).
 io_poll:
 	cmp dl, 2
@@ -588,7 +586,7 @@ io_list:
 	push cs
 	pop ds
 	mov si, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [si + PD_UDA]
+	mov es, [si].PROC_DESC.uda
 	mov si, offset boot_msg_printer_retry
 	call con_puts
 	pop dx
@@ -604,7 +602,7 @@ io_list:
 	push cs
 	pop ds
 	mov bx, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [bx + PD_UDA]
+	mov es, [bx].PROC_DESC.uda
 	mov cx, RTM_SVC_PROC_READY
 	call rtm_process_svc_call
 	pop es
@@ -656,7 +654,7 @@ prn_dpc_out:
 	push ds
 	mov ds, word ptr cs:[xios_sysdat_segment_val]
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + NVM_FLOPPY_TIMEOUT]
+	mov al, [bx].NVRAM.floppy_timeout
 	cmp al, 5
 	jae prn_dpc_out__prn_dpc_poll
 	mov al, 5
@@ -718,7 +716,7 @@ io_listst:
 	push ds
 	mov ds, word ptr cs:[xios_sysdat_segment_val]
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + NVM_FLOPPY_TIMEOUT]
+	mov al, [bx].NVRAM.floppy_timeout
 	cmp al, 5
 	jae io_listst__listst_poll_ret
 	mov al, 5

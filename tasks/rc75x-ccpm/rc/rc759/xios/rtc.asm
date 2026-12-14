@@ -98,7 +98,7 @@ rtc_1sec_isr:
 	call fdc_recalibrate_all_drives
 	call dpc_release_shared_devices
 	mov bx, offset xios_autoconfig_table
-	cmp byte ptr [bx + AUTOCONF_RTC_PRESENT], 0FFh
+	cmp [bx].AUTOCONF.rtc_present, 0FFh
 	je rtc_1sec_isr__rtc_1sec_notify
 	mov al, RTC_REG_STATUS
 	call rtc_read_reg
@@ -345,10 +345,10 @@ diag_format_error_record__diag_format_custom:
 	mov byte ptr [di + 4], ah
 	mov byte ptr [di + 5], 5
 	mov byte ptr [di + 6], 4
-	mov al, byte ptr [bx + NVM_STOP_PARITY]
+	mov al, [bx].NVRAM.stop_parity
 	mov byte ptr [di + 7], al
 	mov byte ptr [di + 8], 5
-	mov al, byte ptr [bx + NVM_RTS_INITIAL]
+	mov al, [bx].NVRAM.rts_initial
 	mov byte ptr [di + 9], al
 	mov byte ptr [di + 0Ah], 2
 	mov byte ptr [di + 0Bh], 40h
@@ -356,7 +356,7 @@ diag_format_error_record__diag_format_custom:
 	mov al, byte ptr [bx + 10h]
 	mov byte ptr [di + 0Dh], al
 	mov byte ptr [di + 0Eh], 3
-	mov al, byte ptr [bx + NVM_CHAR_BITS]
+	mov al, [bx].NVRAM.char_bits
 	mov byte ptr [di + 0Fh], al
 	ret
 
@@ -368,7 +368,7 @@ int28_fn_24_isbx_init:
 	push bp
 	mov bp, sp
 	add bp, 2
-	les di, dword ptr [bp + 0Ah]
+	les di, dword ptr [bp].INT28_FRAME.buf_off
 	mov cl, byte ptr es:[di]
 	mov dl, byte ptr es:[di + 2]
 	call int28_fn_18_reserved
@@ -407,19 +407,19 @@ xios_init:
 	inc di
 	cmp al, 3
 	jne xios_init__init_fdc_drives
-	mov byte ptr [bx + NVM_CHAR_BITS], ah
+	mov [bx].NVRAM.char_bits, ah
 	jmp short xios_init__init_drive_params
 
 xios_init__init_fdc_drives:
 	cmp al, 4
 	jne xios_init__init_next_drive
-	mov byte ptr [bx + NVM_STOP_PARITY], ah
+	mov [bx].NVRAM.stop_parity, ah
 	jmp short xios_init__init_drive_params
 
 xios_init__init_next_drive:
 	cmp al, 5
 	jne xios_init__init_drive_params
-	mov byte ptr [bx + NVM_RTS_INITIAL], ah
+	mov [bx].NVRAM.rts_initial, ah
 
 xios_init__init_drive_params:
 	loop xios_init
@@ -436,8 +436,8 @@ xios_init__init_drive_params:
 	add al, 40h
 	out dx, al
 	push bx
-	mov al, byte ptr [bx + NVM_STOP_PARITY]
-	mov bl, byte ptr [bx + NVM_CHAR_BITS]
+	mov al, [bx].NVRAM.stop_parity
+	mov bl, [bx].NVRAM.char_bits
 	mov cl, 6
 	shr bl, cl
 	cmp bl, 1
@@ -459,10 +459,10 @@ xios_init__init_drive_fcr_store:
 	or al, bl
 	out dx, al
 	pop bx
-	mov al, byte ptr [bx + NVM_CHAR_BITS]
+	mov al, [bx].NVRAM.char_bits
 	mov cl, 2
 	shl al, cl
-	mov bl, byte ptr [bx + NVM_RTS_INITIAL]
+	mov bl, [bx].NVRAM.rts_initial
 	test bl, 80h
 	je xios_init__init_drive_check_step
 	or al, 2
@@ -561,8 +561,8 @@ xios_int3_handler:
 	mov es, ax
 	mov ds, ax
 	mov si, word ptr cs:[sysdat_rlr]
-	mov bp, word ptr [si + PD_UDA]
-	lea si, [si + PD_NAME]
+	mov bp, [si].PROC_DESC.uda
+	lea si, [si].PROC_DESC.proc_name
 	mov di, offset xios_diag_slot_process
 	mov cx, 4
 	rep movsw
@@ -582,7 +582,7 @@ xios_int3_handler:
 	mov es, bp
 	call con_puts
 	mov bx, word ptr cs:[sysdat_rlr]
-	and word ptr [bx + PD_FLAG], 0FDFDh
+	and [bx].PROC_DESC.flag, 0FDFDh
 	mov cx, RTM_SVC_PROC_READY
 	mov dx, 0FFFFh
 	jmp near ptr rtm_process_svc_call
@@ -761,11 +761,11 @@ crt_init_hardware_display:
 	pop ds
 	cld
 	mov bx, offset xios_autoconfig_table
-	mov dx, word ptr [bx + AUTOCONF_CRT_BUF_SEG]
+	mov dx, [bx].AUTOCONF.crt_buf_seg
 	mov cl, 0Ch
 	shl dx, cl
 	mov es, dx
-	mov di, word ptr [bx + AUTOCONF_CRT_BUF_OFFSET]
+	mov di, [bx].AUTOCONF.crt_buf_offset
 	mov byte ptr es:[di + 1], 5
 	mov dx, cs
 	mov ax, offset crt_82730_cb_status
@@ -857,12 +857,12 @@ crt_mode_switch__upload_font_scanlines:
 	rep movsw
 	pop ds
 	mov bx, offset xios_autoconfig_table
-	test byte ptr [bx + AUTOCONF_DISPLAY_MODE], 1
+	test [bx].AUTOCONF.monitor_type, 1
 	jne crt_mode_switch__clear_vmenu_item
 	mov byte ptr cs:[xios_is_color_display], 0FFh
 	mov byte ptr cs:[xios_default_fg_color], 38h
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + NVM_DEFAULT_FG_COLOR]
+	mov al, [bx].NVRAM.default_fg_color
 	mov cl, 4
 	rol al, cl
 	and al, 0F0h
@@ -878,7 +878,7 @@ crt_mode_switch__clear_vmenu_item:
 
 crt_mode_switch__setup_crt_scanlines:
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + AUTOCONF_NUM_FLOPPIES]
+	mov al, [bx].AUTOCONF.num_floppies
 	mov dl, al
 	and al, 1
 	mov byte ptr cs:[xios_crt_50hz_60hz_flag], al
@@ -896,7 +896,7 @@ crt_mode_switch__store_font_height:
 	sub ah, dl
 	mov word ptr cs:[crt_82730_text_mode_params], ax
 	mov al, 0
-	test byte ptr [bx + NVM_SCROLL_MODE], 0F0h
+	test [bx].NVRAM.scroll_mode, 0F0h
 	je crt_mode_switch__setup_screen_width
 	mov al, 1
 
@@ -913,7 +913,7 @@ crt_mode_switch__setup_screen_done:
 	xor si, si
 	push cx
 	mov cx, 1Ah
-	mov word ptr [bx + CCB_LINE_TABLE], di
+	mov [bx].XIOS_CCB.line_table, di
 
 crt_mode_switch__init_crt_controller:
 	mov word ptr [bx + si], di
@@ -929,14 +929,14 @@ crt_mode_switch__init_crt_controller:
 	push di
 	call palette_init_default_colors
 	mov al, byte ptr cs:[xios_default_bg_color]
-	mov byte ptr [bx + CCB_CHAR_ATTR], al
-	or byte ptr [bx + CCB_FLAGS], CCB_FLG_ATTR_DIRTY
+	mov [bx].XIOS_CCB.char_attr, al
+	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_ATTR_DIRTY
 	shr al, 4
-	mov byte ptr [bx + CCB_VIDEO_MODE], al
+	mov [bx].XIOS_CCB.video_mode, al
 	mov al, byte ptr cs:[xios_crt_font_alt_flag]
-	mov byte ptr [bx + CCB_SCROLL_MODE], al
+	mov [bx].XIOS_CCB.scroll_mode, al
 	mov al, byte ptr cs:[xios_crt_50hz_60hz_flag]
-	mov byte ptr [bx + CCB_BLINK_FLAG], al
+	mov [bx].XIOS_CCB.blink_flag, al
 	mov ax, word ptr cs:[crt_82730_text_mode_params]
 	mov word ptr [bx + 72h], ax
 	pop di
