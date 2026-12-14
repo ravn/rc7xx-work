@@ -161,7 +161,23 @@ NVRAM STRUCT 1
 	disk_buffers    db ?		; +0x1A Antal diskbuffere allokeret (0..255)
 	mdisk_size      db ?		; +0x1B M-disk (RAM-disk) størrelse (0=0KB..4=256KB)
 	printer_type    db ?		; +0x1C Printertype (0=filtrér uprintbare, 1=transparent 8-bit)
+	net_node_id     db ?		; +0x1D DR Net lokalt node-ID (0..254)
+	net_server_id   db ?		; +0x1E DR Net standard server node-ID (0..254)
+	autologon_mask  db ?		; +0x1F Bit 0..3: konsol 0..3 autologon
+	net_reserved    dw ?		; +0x20 Reserveret til netværk
+	net_password    db 8 dup (?)	; +0x22 DR Net server-password (8 ASCII)
+	pad_2a          db ?		; +0x2A Reserveret
+	net_boot_file   db 8 dup (?)	; +0x2B DR Net boot-filnavn (8 ASCII)
+	isbx_module_id  db ?		; +0x33 iSBX-modul (0=intet, 1=iSBX 351, 2=iSBX 488)
+	sys_disk_num    db ?		; +0x34 Systemdisk-nummer (0=A:, 1=B:, ...)
+	machine_type_id db ?		; +0x35 0xFF=RC759 Piccoline, 0x00=RC750 Partner
+	reserved_36     db 2Ah dup (?)	; +0x36..+0x5F Reserveret (checksum-dækket)
+	user_block3     db 20h dup (?)	; +0x60..+0x7F Blok 3 fri brugerdata (ej checksum-dækket)
 NVRAM ENDS
+
+IF (SIZEOF NVRAM) NE 80h
+    .ERR <SIZEOF NVRAM skal vaere 80h (128 bytes)>
+ENDIF
 
 ; =============================================================================
 ; Digital Research CCP/M-86 Disk Parameter Block (DPB) — 17 bytes

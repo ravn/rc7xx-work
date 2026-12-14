@@ -471,14 +471,14 @@ xios_init_entry__init_check_hour_ticks:
 
 xios_init_entry__init_check_min_ticks:
 	mov bx, offset xios_nvram_table
-	cmp byte ptr [bx + 33h], 1
+	cmp [bx].NVRAM.isbx_module_id, 1
 	jne xios_init_entry__init_sec_ticks_done
 	mov dl, 5
 	call int28_fn_50_isbx_reset
 	mov bx, offset sio_chan_a_ctrl_block
 	mov dx, PORT_ISBX_MCS0_02
 	in al, dx
-	mov byte ptr [bx + 1Eh], al
+	mov [bx].SIO_CHAN.ext_status, al
 
 xios_init_entry__init_sec_ticks_done:
 	mov es, word ptr cs:[rtc_time_buf_seg]
