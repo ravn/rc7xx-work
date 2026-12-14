@@ -109,20 +109,20 @@ KBD_KEY_CTF12 equ 0A2h			; Ctrl+F12
 ; Initialiseres af Boot-EPROM ved 0000:0050h og kopieres til xios_autoconfig_table ved boot.
 ; =============================================================================
 AUTOCONF STRUCT 1
-	main_mem_size   dd ?		; +0x00 Primær RAM-størrelse i bytes (main memory size)
-	total_mem_size  dd ?		; +0x04 Total RAM i bytes inkl. CRT pixel/VRAM hukommelse
-	crt_buf_offset  dw ?		; +0x08 Offset for CRT hardware display buffer
-	crt_buf_seg     dw ?		; +0x0A Segment for CRT hardware display buffer
-	rtc_present     db ?		; +0x0C 0xFF hvis RTC 1-sekunds kilde er installeret, ellers 0
-	lan_installed   db ?		; +0x0D 0xFF hvis Lokalnet (LAN) controller er installeret, ellers 0
-	isbx_installed  db ?		; +0x0E 0xFF hvis iSBX modul er installeret, ellers 0
-	dpa_installed   db ?		; +0x0F 0xFF hvis Disk/Printer Adaptor (DPA/DPC) er installeret, ellers 0
-	reserved_10     dw ?		; +0x10 Reserveret
-	monitor_type    db ?		; +0x12 Monitortype (bit 0: 0=farve, 1=mono; 0..3)
-	num_floppies    db ?		; +0x13 Antal tilkoblede floppydrev (0..4)
-	reserved_14     dw ?		; +0x14 Reserveret
-	kbd_nationality db ?		; +0x16 Tastatur nationalitetskode / dip switch (0..15)
-	sys_type        db ?		; +0x17 Systemtype
+	main_mem_size   dd 0		; +0x00 Primær RAM-størrelse i bytes (main memory size)
+	total_mem_size  dd 0		; +0x04 Total RAM i bytes inkl. CRT pixel/VRAM hukommelse
+	crt_buf_offset  dw 0		; +0x08 Offset for CRT hardware display buffer
+	crt_buf_seg     dw 0		; +0x0A Segment for CRT hardware display buffer
+	rtc_present     db 0		; +0x0C 0xFF hvis RTC 1-sekunds kilde er installeret, ellers 0
+	lan_installed   db 0		; +0x0D 0xFF hvis Lokalnet (LAN) controller er installeret, ellers 0
+	isbx_installed  db 0		; +0x0E 0xFF hvis iSBX modul er installeret, ellers 0
+	dpa_installed   db 0		; +0x0F 0xFF hvis Disk/Printer Adaptor (DPA/DPC) er installeret, ellers 0
+	reserved_10     dw 0		; +0x10 Reserveret
+	monitor_type    db 0		; +0x12 Monitortype (bit 0: 0=farve, 1=mono; 0..3)
+	num_floppies    db 0		; +0x13 Antal tilkoblede floppydrev (0..4)
+	reserved_14     dw 0		; +0x14 Reserveret
+	kbd_nationality db 0		; +0x16 Tastatur nationalitetskode / dip switch (0..15)
+	sys_type        db 0		; +0x17 Systemtype
 AUTOCONF ENDS
 
 AUTOCONF_SYS_RC759 equ 50h		; Systemtype: RC759 Piccoline (basis, bit 5 = variant-flag)
@@ -135,44 +135,44 @@ AUTOCONF_SYS_VARIANT equ 20h		; Bit 5: systemtype-variantflag (nulstilles før s
 ; 256x4 bit batteribackup CMOS RAM. Konfigureres af KONFIG/OKONFIG / KDEF.SYS.
 ; =============================================================================
 NVRAM STRUCT 1
-	checksum        db ?		; +0x00 Checksum over NVRAM indhold
-	type_num        dw ?		; +0x01 Maskinens typenummer
-	pad_03          db 2 dup (?)	; +0x03
-	serial_num      dw ?		; +0x05 Serienummer
-	chan_b_baud     db ?		; +0x07 Kanal B baudrate-indeks
-	pad_08          db ?		; +0x08
-	chan_b_stop_parity db ?		; +0x09 Kanal B stopbits og paritet
-	chan_b_rts_initial db ?		; +0x0A Kanal B initial RTS
-	chan_b_wr1      db ?		; +0x0B Kanal B WR1 / interrupt-tilstand
-	chan_b_char_bits db ?		; +0x0C Kanal B databits pr. tegn
-	isbx_baud_mode  db ?		; +0x0D iSBX351/V24 baudrate (high nibble) og kanal-funktion (low)
-	stop_parity     db ?		; +0x0E Stopbits og paritet for seriel port
-	rts_initial     db ?		; +0x0F Initial værdi for RTS linie
-	chan_a_wr1      db ?		; +0x10 Kanal A WR1 / interrupt-tilstand
-	char_bits       db ?		; +0x11 Databits pr. tegn (bits 6-7: 0=5, 1=6, 2=7, 3=8)
-	scroll_mode     db ?		; +0x12 High nibble = CRT scroll mode (0=jump, 1=soft scroll)
-	cursor_repr     db ?		; +0x13 High nibble = cursor højde (1..10), low = blink (0=fast, 1=blink)
-	floppy_timeout  db ?		; +0x14 Inaktive sekunder før floppy motor stopper / release (min. 2)
-	pad_15          db ?		; +0x15
-	default_fg_color db ?		; +0x16 Standard forgrundsfarve (bit 0=blå, 1=gul, 2=rød, 3=intensitet)
-	last_power_month db ?		; +0x17 Sidste tænding: Måned (BCD 0x01..0x12)
-	current_year    db ?		; +0x18 Nuværende år (BCD 0x78..0x99, f.eks. 0x84 = 1984)
-	boot_device     db ?		; +0x19 Boot-enhed ('A', 'B', 'N'=Netværk, 'P'=PROM)
-	disk_buffers    db ?		; +0x1A Antal diskbuffere allokeret (0..255)
-	mdisk_size      db ?		; +0x1B M-disk (RAM-disk) størrelse (0=0KB..4=256KB)
-	printer_type    db ?		; +0x1C Printertype (0=filtrér uprintbare, 1=transparent 8-bit)
-	net_node_id     db ?		; +0x1D DR Net lokalt node-ID (0..254)
-	net_server_id   db ?		; +0x1E DR Net standard server node-ID (0..254)
-	autologon_mask  db ?		; +0x1F Bit 0..3: konsol 0..3 autologon
-	net_reserved    dw ?		; +0x20 Reserveret til netværk
-	net_password    db 8 dup (?)	; +0x22 DR Net server-password (8 ASCII)
-	pad_2a          db ?		; +0x2A Reserveret
-	net_boot_file   db 8 dup (?)	; +0x2B DR Net boot-filnavn (8 ASCII)
-	isbx_module_id  db ?		; +0x33 iSBX-modul (0=intet, 1=iSBX 351, 2=iSBX 488)
-	sys_disk_num    db ?		; +0x34 Systemdisk-nummer (0=A:, 1=B:, ...)
-	machine_type_id db ?		; +0x35 0xFF=RC759 Piccoline, 0x00=RC750 Partner
-	reserved_36     db 2Ah dup (?)	; +0x36..+0x5F Reserveret (checksum-dækket)
-	user_block3     db 20h dup (?)	; +0x60..+0x7F Blok 3 fri brugerdata (ej checksum-dækket)
+	checksum        db 0		; +0x00 Checksum over NVRAM indhold
+	type_num        dw 0		; +0x01 Maskinens typenummer
+	pad_03          db 2 dup (0)	; +0x03
+	serial_num      dw 0		; +0x05 Serienummer
+	chan_b_baud     db 0		; +0x07 Kanal B baudrate-indeks
+	pad_08          db 0		; +0x08
+	chan_b_stop_parity db 0		; +0x09 Kanal B stopbits og paritet
+	chan_b_rts_initial db 0		; +0x0A Kanal B initial RTS
+	chan_b_wr1      db 0		; +0x0B Kanal B WR1 / interrupt-tilstand
+	chan_b_char_bits db 0		; +0x0C Kanal B databits pr. tegn
+	isbx_baud_mode  db 0		; +0x0D iSBX351/V24 baudrate (high nibble) og kanal-funktion (low)
+	stop_parity     db 0		; +0x0E Stopbits og paritet for seriel port
+	rts_initial     db 0		; +0x0F Initial værdi for RTS linie
+	chan_a_wr1      db 0		; +0x10 Kanal A WR1 / interrupt-tilstand
+	char_bits       db 0		; +0x11 Databits pr. tegn (bits 6-7: 0=5, 1=6, 2=7, 3=8)
+	scroll_mode     db 0		; +0x12 High nibble = CRT scroll mode (0=jump, 1=soft scroll)
+	cursor_repr     db 0		; +0x13 High nibble = cursor højde (1..10), low = blink (0=fast, 1=blink)
+	floppy_timeout  db 0		; +0x14 Inaktive sekunder før floppy motor stopper / release (min. 2)
+	pad_15          db 0		; +0x15
+	default_fg_color db 0		; +0x16 Standard forgrundsfarve (bit 0=blå, 1=gul, 2=rød, 3=intensitet)
+	last_power_month db 0		; +0x17 Sidste tænding: Måned (BCD 0x01..0x12)
+	current_year    db 0		; +0x18 Nuværende år (BCD 0x78..0x99, f.eks. 0x84 = 1984)
+	boot_device     db 0		; +0x19 Boot-enhed ('A', 'B', 'N'=Netværk, 'P'=PROM)
+	disk_buffers    db 0		; +0x1A Antal diskbuffere allokeret (0..255)
+	mdisk_size      db 0		; +0x1B M-disk (RAM-disk) størrelse (0=0KB..4=256KB)
+	printer_type    db 0		; +0x1C Printertype (0=filtrér uprintbare, 1=transparent 8-bit)
+	net_node_id     db 0		; +0x1D DR Net lokalt node-ID (0..254)
+	net_server_id   db 0		; +0x1E DR Net standard server node-ID (0..254)
+	autologon_mask  db 0		; +0x1F Bit 0..3: konsol 0..3 autologon
+	net_reserved    dw 0		; +0x20 Reserveret til netværk
+	net_password    db 8 dup (0)	; +0x22 DR Net server-password (8 ASCII)
+	pad_2a          db 0		; +0x2A Reserveret
+	net_boot_file   db 8 dup (0)	; +0x2B DR Net boot-filnavn (8 ASCII)
+	isbx_module_id  db 0		; +0x33 iSBX-modul (0=intet, 1=iSBX 351, 2=iSBX 488)
+	sys_disk_num    db 0		; +0x34 Systemdisk-nummer (0=A:, 1=B:, ...)
+	machine_type_id db 0		; +0x35 0xFF=RC759 Piccoline, 0x00=RC750 Partner
+	reserved_36     db 2Ah dup (0)	; +0x36..+0x5F Reserveret (checksum-dækket)
+	user_block3     db 20h dup (0)	; +0x60..+0x7F Blok 3 fri brugerdata (ej checksum-dækket)
 NVRAM ENDS
 
 IF (SIZEOF NVRAM) NE 80h
@@ -440,29 +440,31 @@ ENDM					; Total: 16 bytes
 ; SIO Kanal-kontrolblok (41 bytes = 0x29, bruges af serial.asm via BX)
 ; =============================================================================
 SIO_CHAN STRUCT 1
-	rx_buf_seg      dw ?		; +0x00 Rx ringbuffer segment
-	rx_buf_size     dw ?		; +0x02 Rx ringbuffer størrelse (potens af 2)
-	rx_head         dw ?		; +0x04 Rx læseindeks
-	rx_tail         dw ?		; +0x06 Rx skriveindeks (ISR)
-	rx_free         dw ?		; +0x08 Rx ledige bytes (= rx_buf_size når tom)
-	tx_buf_seg      dw ?		; +0x0A Tx ringbuffer segment
-	tx_buf_size     dw ?		; +0x0C Tx ringbuffer størrelse (potens af 2)
-	tx_head         dw ?		; +0x0E Tx læseindeks (ISR)
-	tx_tail         dw ?		; +0x10 Tx skriveindeks
-	tx_free         dw ?		; +0x12 Tx ledige bytes (= 0 når fuld)
-	rx_flag_num     dw ?		; +0x14 RTM-flag ved Rx-data (0x000D)
-	tx_flag_num     dw ?		; +0x16 RTM-flag ved Tx-plads (0x000E)
-	ctrl_flag_num   dw ?		; +0x18 RTM-flag ved kontrol/XON-XOFF (0x0011)
-	rx_flags        db ?		; +0x1A Rx-flag (bit 2: venter på Rx-flag)
-	tx_flags        db ?		; +0x1B Tx-flag (b0=ready, b1=XOFF, b2=wait, b3=imm, b4=send XOFF, b5=send XON)
-	tx_imm_char     db ?		; +0x1C Umiddelbar tegn-byte (f.eks. XON/XOFF)
-	xon_xoff_mode   db ?		; +0x1D 1 = XON/XOFF flow control aktiv
-	ext_status      db ?		; +0x1E SIO RR0 ekstern status
-	rx_err_status   db ?		; +0x1F SIO RR1 special receive condition
-	pad_20          db 3 dup (?)	; +0x20 Reserveret / init-bytes (7Fh, 14h, 00h)
-	port_data       dw ?		; +0x23 SIO dataregister I/O-port (A=0300h, B=02FEh)
-	port_ctrl       dw ?		; +0x25 SIO kontrolregister I/O-port (A=0302h, B=0300h)
-	port_status     dw ?		; +0x27 SIO statusregister I/O-port (A=0302h, B=0300h)
+	rx_buf_seg      dw 0		; +0x00 Rx ringbuffer segment
+	rx_buf_size     dw 0		; +0x02 Rx ringbuffer størrelse (potens af 2)
+	rx_head         dw 0		; +0x04 Rx læseindeks
+	rx_tail         dw 0		; +0x06 Rx skriveindeks (ISR)
+	rx_free         dw 0		; +0x08 Rx ledige bytes (= rx_buf_size når tom)
+	tx_buf_seg      dw 0		; +0x0A Tx ringbuffer segment
+	tx_buf_size     dw 0		; +0x0C Tx ringbuffer størrelse (potens af 2)
+	tx_head         dw 0		; +0x0E Tx læseindeks (ISR)
+	tx_tail         dw 0		; +0x10 Tx skriveindeks
+	tx_free         dw 0		; +0x12 Tx ledige bytes (= 0 når fuld)
+	rx_flag_num     dw 0		; +0x14 RTM-flag ved Rx-data (0x000D)
+	tx_flag_num     dw 0		; +0x16 RTM-flag ved Tx-plads (0x000E)
+	ctrl_flag_num   dw 0		; +0x18 RTM-flag ved kontrol/XON-XOFF (0x0011)
+	rx_flags        db 0		; +0x1A Rx-flag (bit 2: venter på Rx-flag)
+	tx_flags        db 0		; +0x1B Tx-flag (b0=ready, b1=XOFF, b2=wait, b3=imm, b4=send XOFF, b5=send XON)
+	tx_imm_char     db 0		; +0x1C Umiddelbar tegn-byte (f.eks. XON/XOFF)
+	xon_xoff_mode   db 0		; +0x1D 1 = XON/XOFF flow control aktiv
+	ext_status      db 0		; +0x1E SIO RR0 ekstern status
+	rx_err_status   db 0		; +0x1F SIO RR1 special receive condition
+	pad_20          db 0		; +0x20 Reserveret / init-byte 0 (7Fh)
+	pad_21          db 0		; +0x21 Reserveret / init-byte 1 (14h)
+	pad_22          db 0		; +0x22 Reserveret / init-byte 2 (00h)
+	port_data       dw 0		; +0x23 SIO dataregister I/O-port (A=0300h, B=02FEh)
+	port_ctrl       dw 0		; +0x25 SIO kontrolregister I/O-port (A=0302h, B=0300h)
+	port_status     dw 0		; +0x27 SIO statusregister I/O-port (A=0302h, B=0300h)
 SIO_CHAN ENDS
 
 

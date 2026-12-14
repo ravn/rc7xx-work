@@ -842,13 +842,13 @@ fdc_dma_scroll_cmd__init_setup_sio_buffers:
 	mov cl, 6
 	shl ax, cl
 	sub ax, word ptr 10h
-	mov word ptr cs:[sio_chan_a_ctrl_block], ax
-	mov word ptr cs:[sio_chan_a_rx_buf_size], 100h
-	mov word ptr cs:[sio_chan_a_tx_buf_size], 100h
+	mov cs:[sio_chan_a_ctrl_block.rx_buf_seg], ax
+	mov cs:[sio_chan_a_ctrl_block.rx_buf_size], 100h
+	mov cs:[sio_chan_a_ctrl_block.rx_free], 100h
 	sub ax, word ptr 1
-	mov word ptr cs:[sio_chan_b_rx_buf_ptr], ax
-	mov word ptr cs:[sio_chan_b_rx_buf_size], 10h
-	mov word ptr cs:[sio_chan_b_tx_buf_size], 10h
+	mov cs:[sio_chan_a_ctrl_block.tx_buf_seg], ax
+	mov cs:[sio_chan_a_ctrl_block.tx_buf_size], 10h
+	mov cs:[sio_chan_a_ctrl_block.tx_free], 10h
 	push ax
 	mov cl, 6
 	shr ax, cl

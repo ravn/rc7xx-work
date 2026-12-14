@@ -476,52 +476,8 @@ int28_fn_18_reserved:
 	ret
 		dw sio_chan_b_ctrl_block
 		dw sio_chan_a_ctrl_block
-sio_chan_b_ctrl_block   db 20 dup (0)	; +0x00..+0x13: Rx/Tx ringbuffer-felter (se SIO_CHAN)
-	; +0x14..+0x22: RTM-flag, status og init-parametre (kanal B)
-	db 0Dh				; +0x14 rx_flag_num low (0x000D)
-	db 00h				; +0x15 rx_flag_num high
-	db 0Eh				; +0x16 tx_flag_num low (0x000E)
-	db 00h				; +0x17 tx_flag_num high
-	db 11h				; +0x18 ctrl_flag_num low (0x0011)
-	db 00h				; +0x19 ctrl_flag_num high
-	db 01h				; +0x1A rx_flags
-	db 01h				; +0x1B tx_flags (b0=ready)
-	db 00h, 00h			; +0x1C tx_imm_char, xon_xoff_mode
-	db 00h, 00h			; +0x1E ext_status, rx_err_status
-	db 7Fh, 14h, 00h		; +0x20 pad_20
-	; +0x23..+0x28: kanal B I/O-porte
-	db 0FEh				; +0x23 port_data low (0x02FE)
-	db 02h				; +0x24 port_data high
-	db 00h				; +0x25 port_ctrl low (0x0300)
-	db 03h				; +0x26 port_ctrl high
-	db 00h				; +0x27 port_status low (0x0300)
-	db 03h				; +0x28 port_status high
-sio_chan_a_ctrl_block   dw 0000h	; +0x00 rx_buf_seg (sættes ved init)
-sio_chan_a_rx_buf_size  db 6 dup (0)	; +0x02..+0x07 rx_buf_size, rx_head, rx_tail
-sio_chan_a_tx_buf_size  dw 0000h	; +0x08 rx_free (sættes ved init)
-sio_chan_b_rx_buf_ptr   dw 0000h	; +0x0A tx_buf_seg (sættes ved init)
-sio_chan_b_rx_buf_size  db 6 dup (0)	; +0x0C..+0x11 tx_buf_size, tx_head, tx_tail
-sio_chan_b_tx_buf_size  db 00h		; +0x12 tx_free low byte
-	; +0x13..+0x22: tx_free high byte + RTM-flag og status (kanal A)
-	db 00h				; +0x13 tx_free high byte
-	db 0Dh				; +0x14 rx_flag_num low (0x000D)
-	db 00h				; +0x15 rx_flag_num high
-	db 0Eh				; +0x16 tx_flag_num low (0x000E)
-	db 00h				; +0x17 tx_flag_num high
-	db 11h				; +0x18 ctrl_flag_num low (0x0011)
-	db 00h				; +0x19 ctrl_flag_num high
-	db 01h				; +0x1A rx_flags
-	db 01h				; +0x1B tx_flags (b0=ready)
-	db 00h, 00h			; +0x1C tx_imm_char, xon_xoff_mode
-	db 00h, 00h			; +0x1E ext_status, rx_err_status
-	db 7Fh, 14h, 00h		; +0x20 pad_20
-	; +0x23..+0x28: kanal A I/O-porte
-	db 00h				; +0x23 port_data low (0x0300)
-	db 03h				; +0x24 port_data high
-	db 02h				; +0x25 port_ctrl low (0x0302)
-	db 03h				; +0x26 port_ctrl high
-	db 02h				; +0x27 port_status low (0x0302)
-	db 03h				; +0x28 port_status high
+sio_chan_b_ctrl_block SIO_CHAN <0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 000Dh, 000Eh, 0011h, 01h, 01h, 0, 0, 0, 0, 7Fh, 14h, 00h, 02FEh, 0300h, 0300h>
+sio_chan_a_ctrl_block SIO_CHAN <0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 000Dh, 000Eh, 0011h, 01h, 01h, 0, 0, 0, 0, 7Fh, 14h, 00h, 0300h, 0302h, 0302h>
 ; DRI XIOS fn (IO_POLL): tjek hardware-reservation for enhed DL=1 (FDC) eller DL=2 (printer).
 io_poll:
 	cmp dl, 2

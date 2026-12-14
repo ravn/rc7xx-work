@@ -2,20 +2,9 @@
 ; RC759 Piccoline XIOS — Modul RTC: AutoConfig/NVRAM, Timer-hooks, Tick/RTC, iSBX351 & Tekster
 ; =============================================================================
 
-xios_autoconfig_table   dd 256*1024	; AUTOCONF_MAIN_MEM_SIZE:  256 KB primær RAM
-	dd 256*1024 + 32*1024		; AUTOCONF_TOTAL_MEM_SIZE: 288 KB (256 KB + 32 KB CRT)
-	db 10 dup (0)			; AUTOCONF_CRT_BUF (0x08), RTC/LAN/iSBX/DPA (0x0C-0x0F), reserveret
-	db 00h, 01h, 01h, 00h		; autoconfig bytes 0x12-0x15
-	db 27 dup (0)
-xios_nvram_table        db 7 dup (0)
-	db 66h, 00h, 47h, 0AAh		; NVRAM bytes 0x07-0x0A
-	db 17h, 61h, 60h, 47h		; NVRAM bytes 0x0B-0x0E (0x60=9600 baud)
-	db 0AAh, 17h, 61h		; NVRAM bytes 0x0F-0x11
-	db 10h, 0A1h, 3Ch, 00h		; NVRAM bytes 0x12-0x15 (NVM_SCROLL_MODE=0x10)
-	db 4 dup (0)			; NVRAM bytes 0x16-0x19
-	db 02h, 00h			; NVRAM bytes 0x1A-0x1B (NVM_MDISK_SIZE=0x02)
-	db 0FFh, 00h			; NVRAM bytes 0x1C-0x1D
-	db 98 dup (0)			; 0AE14..0AE74 (98 bytes padding)
+xios_autoconfig_table AUTOCONF <256*1024, 256*1024 + 32*1024, 0, 0, 0, 0, 0, 0, 0, 00h, 01h, 0001h>
+	db 25 dup (0)			; Ekstra padding efter 24-byte AUTOCONF
+xios_nvram_table NVRAM <0, 0, , 0, 66h, 0, 47h, 0AAh, 17h, 61h, 60h, 47h, 0AAh, 17h, 61h, 10h, 0A1h, 3Ch, 0, 0, 0, 0, 0, 02h, 0, 0FFh>
 ; INT 28h fn 3: Returner ES:SI -> NVRAM-konfigurationstabel (xios_nvram_table).
 int28_fn_03_get_nvram:
 	mov es, word ptr cs:[xios_sysdat_segment_val]
