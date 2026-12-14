@@ -749,8 +749,8 @@ xios1_saved_fkeys_buf   db 0Dh, 0Ah, 0	; CR, LF, NUL
 xios1_saved_fkeys_buf__screen_state_ret:
 IF NUM_VIR_CONS EQ 4
 	db 71 dup (0)
-xios4_clip_map          db 0780h dup (0)
-xios_saved_fkeys_buf    db (3300 - 71 - 0780h) dup (0)
+xios4_clip_map          db CLIP_MAP_SIZE dup (0)
+xios_saved_fkeys_buf    db (3300 - 71 - CLIP_MAP_SIZE) dup (0)
 ELSE
 	db 500 dup (0)
 ENDIF
@@ -947,7 +947,7 @@ crt_mode_switch__init_crt_controller:
 	pop es
 IF NUM_VIR_CONS EQ 4
 	mov di, offset xios4_clip_map
-	mov cx, 780h
+	mov cx, CLIP_MAP_SIZE
 	mov al, 0Fh
 	rep stosb
 ENDIF

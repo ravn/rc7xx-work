@@ -13,20 +13,20 @@ if [ "$(uname -s)" = "Darwin" ]; then
 else
     UASM_DEF="$UASM_SRC/GccUnixR/uasm"
 fi
-UASM="${UASM:-$UASM_DEF}"
-if [ ! -x "$UASM" ]; then
+UASM_BIN="${UASM_BIN:-$UASM_DEF}"
+if [ ! -x "$UASM_BIN" ]; then
     if [ -x "$ROOT_DIR/scratch/tools/uasm" ]; then
-        UASM="$ROOT_DIR/scratch/tools/uasm"
+        UASM_BIN="$ROOT_DIR/scratch/tools/uasm"
     elif command -v uasm >/dev/null 2>&1; then
-        UASM="$(command -v uasm)"
+        UASM_BIN="$(command -v uasm)"
     fi
 fi
 EMU2="${EMU2:-$ROOT_DIR/emu2-cpm86/emu2}"
 LINK86="$CCPM_DIR/dri/tools/link86.cmd"
 DIST_KIT="$CCPM_DIR/dist/genccpm-kit"
 
-if [ ! -x "$UASM" ]; then
-    echo "FEJL: uasm ikke fundet ved $UASM" >&2
+if [ ! -x "$UASM_BIN" ]; then
+    echo "FEJL: uasm ikke fundet ved $UASM_BIN" >&2
     exit 1
 fi
 if [ ! -x "$EMU2" ]; then
@@ -49,7 +49,7 @@ build_variant() {
     echo "=== Bygger ${outname}.CON (NUM_VIR_CONS=${ncons}) via xios.asm + LINK-86 ==="
     (
         cd "$SCRIPT_DIR"
-        "$UASM" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
+        "$UASM_BIN" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
             -Fo="$TMP_DIR/${outname}.OBJ" "xios.asm"
     )
 

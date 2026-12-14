@@ -25,7 +25,7 @@ else
     UASM_MAK="Makefile-Linux-GCC-64.mak"
     UASM_DEF="$UASM_SRC/GccUnixR/uasm"
 fi
-UASM="${UASM:-$UASM_DEF}"
+UASM_BIN="${UASM_BIN:-$UASM_DEF}"
 
 TMP_DIR="$ROOT_DIR/scratch/tmp/rc75x_build_$$"
 mkdir -p "$TMP_DIR"
@@ -53,17 +53,17 @@ RASM86="$SCRIPT_DIR/dri/tools/rasm86.cmd"
 LINK86="$SCRIPT_DIR/dri/tools/link86.cmd"
 GENCCPM="$SCRIPT_DIR/dri/tools/genccpm.cmd"
 
-if [ ! -x "$UASM" ] && [ -f "$UASM_SRC/$UASM_MAK" ] && [ "$UASM" = "$UASM_DEF" ]; then
-    echo "uasm ikke fundet ved $UASM — bygger fra vendoret kilde i $UASM_SRC..."
+if [ ! -x "$UASM_BIN" ] && [ -f "$UASM_SRC/$UASM_MAK" ] && [ "$UASM_BIN" = "$UASM_DEF" ]; then
+    echo "uasm ikke fundet ved $UASM_BIN — bygger fra vendoret kilde i $UASM_SRC..."
     make -C "$UASM_SRC" -f "$UASM_MAK" -j$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2)
 fi
-if [ ! -x "$UASM" ]; then
+if [ ! -x "$UASM_BIN" ]; then
     if command -v uasm >/dev/null 2>&1; then
-        UASM="$(command -v uasm)"
+        UASM_BIN="$(command -v uasm)"
     elif [ -x "$ROOT_DIR/scratch/tools/uasm" ]; then
-        UASM="$ROOT_DIR/scratch/tools/uasm"
+        UASM_BIN="$ROOT_DIR/scratch/tools/uasm"
     else
-        echo "FEJL: uasm ikke fundet eller ikke eksekverbar ved $UASM" >&2
+        echo "FEJL: uasm ikke fundet eller ikke eksekverbar ved $UASM_BIN" >&2
         exit 1
     fi
 fi
@@ -103,7 +103,7 @@ build_xios_variant() {
 
     (
         cd "$XIOS_DIR"
-        "$UASM" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
+        "$UASM_BIN" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
             -Fo="$TMP_DIR/${outname}.OBJ" "xios.asm"
     )
 
@@ -145,9 +145,9 @@ do
     (
         cd "$rsp_dir"
         if [ -n "$def" ]; then
-            "$UASM" -q -nomlib -omf "$def" -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
+            "$UASM_BIN" -q -nomlib -omf "$def" -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
         else
-            "$UASM" -q -nomlib -omf -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
+            "$UASM_BIN" -q -nomlib -omf -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
         fi
     )
 
@@ -181,7 +181,7 @@ DRI_V23=1 DRI_OUT_DIR="$TMP_DIR/dri_v23" "$SCRIPT_DIR/dri/build_dri.sh" > /dev/n
 # Byg PIN.RSP med PIN_SYS_PRIOR (0xB9) som brugt i de prægenererede v2.3 CCPM*.SYS-filer
 (
     cd "$SCRIPT_DIR/rc/rc759/rsp/pin"
-    "$UASM" -q -nomlib -omf -DPIN_SYS_PRIOR -I. -Fo="$TMP_DIR/PIN_SYS.OBJ" pin.asm
+    "$UASM_BIN" -q -nomlib -omf -DPIN_SYS_PRIOR -I. -Fo="$TMP_DIR/PIN_SYS.OBJ" pin.asm
 )
 (
     cd "$TMP_DIR"

@@ -10,35 +10,7 @@
 ;   http://www.cpm.z80.de/download/ccpmv31.zip  (xios/xios.a86)
 ; =============================================================================
 io_auxist:
-IF NUM_VIR_CONS EQ 1
-	push ds
-	push es
-	push cx
-	push dx
-	push cs
-	pop ds
-	mov si, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [si + PD_UDA]
-	mov si, offset boot_msg_single_con_no_wm
-	call con_puts
-	mov si, word ptr cs:[sysdat_rlr]
-	mov es, word ptr [si + PD_UDA]
-	mov word ptr [si + PD_FLAG], 0
-	mov cx, RTM_SVC_PROC_READY
-	call rtm_process_svc_call
-	pop dx
-	pop cx
-	pop es
-	pop ds
-	ret
-
-io_auxist__ret_busy:
-	ret
-	ret
-	ret
-	jmp near ptr io_auxist__ret_busy
-	ret
-ELSE
+IF NUM_VIR_CONS EQ 4
 ; XIOS4 hjælpere for konsolskift / vindues-events (INT 28h / CCB-omskiftning).
 xios4_fn_19_auxist:
 	cmp cl, 3
@@ -125,6 +97,34 @@ ww_full_window__apply_window:
 
 ; Stub for display-omskiftning (ubenyttet i denne revision).
 ww_switch_display:
+	ret
+ELSE
+	push ds
+	push es
+	push cx
+	push dx
+	push cs
+	pop ds
+	mov si, word ptr cs:[sysdat_rlr]
+	mov es, word ptr [si + PD_UDA]
+	mov si, offset boot_msg_single_con_no_wm
+	call con_puts
+	mov si, word ptr cs:[sysdat_rlr]
+	mov es, word ptr [si + PD_UDA]
+	mov word ptr [si + PD_FLAG], 0
+	mov cx, RTM_SVC_PROC_READY
+	call rtm_process_svc_call
+	pop dx
+	pop cx
+	pop es
+	pop ds
+	ret
+
+io_auxist__ret_busy:
+	ret
+	ret
+	ret
+	jmp near ptr io_auxist__ret_busy
 	ret
 ENDIF
 
@@ -302,7 +302,7 @@ IF NUM_VIR_CONS EQ 4
 ; Opdatér 80x24 clipping-kort (xios4_clip_map) for vindue BX's bitmaske (incl. ramme).
 xios4_clip_setup:
 	mov di, offset xios4_clip_map
-	mov cx, 780h
+	mov cx, CLIP_MAP_SIZE
 	mov al, byte ptr [bx + 4Eh]
 	not al
 xios4_clip_setup__clear_plane_loop:
@@ -474,7 +474,7 @@ xios_clip_repaint_windows:
 	mov si, offset xios4_clip_map
 	mov es, word ptr cs:[xios_sysdat_segment_ptr]
 	xor di, di
-	mov cx, 780h
+	mov cx, CLIP_MAP_SIZE
 	mov ax, 820h
 	mov dl, 0Fh
 xios_clip_repaint_windows__blank_hidden_cells_loop:

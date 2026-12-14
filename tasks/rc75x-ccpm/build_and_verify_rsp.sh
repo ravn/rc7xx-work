@@ -17,17 +17,17 @@ if [ "$(uname -s)" = "Darwin" ]; then
 else
     UASM_DEF="$UASM_SRC/GccUnixR/uasm"
 fi
-UASM="${UASM:-$UASM_DEF}"
-if [ ! -x "$UASM" ]; then
+UASM_BIN="${UASM_BIN:-$UASM_DEF}"
+if [ ! -x "$UASM_BIN" ]; then
     if [ -x "$ROOT_DIR/scratch/tools/uasm" ]; then
-        UASM="$ROOT_DIR/scratch/tools/uasm"
+        UASM_BIN="$ROOT_DIR/scratch/tools/uasm"
     elif command -v uasm >/dev/null 2>&1; then
-        UASM="$(command -v uasm)"
+        UASM_BIN="$(command -v uasm)"
     fi
 fi
 
-if [ ! -x "$UASM" ]; then
-    echo "FEJL: uasm ikke fundet eller ikke eksekverbar ved $UASM" >&2
+if [ ! -x "$UASM_BIN" ]; then
+    echo "FEJL: uasm ikke fundet eller ikke eksekverbar ved $UASM_BIN" >&2
     exit 1
 fi
 if [ ! -x "$EMU2" ]; then
@@ -59,9 +59,9 @@ do
     (
         cd "$rsp_dir"
         if [ -n "$def" ]; then
-            "$UASM" -q -nomlib -omf "$def" -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
+            "$UASM_BIN" -q -nomlib -omf "$def" -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
         else
-            "$UASM" -q -nomlib -omf -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
+            "$UASM_BIN" -q -nomlib -omf -I. -Fo="$TMP_DIR/${modname}.OBJ" "$src"
         fi
     )
 

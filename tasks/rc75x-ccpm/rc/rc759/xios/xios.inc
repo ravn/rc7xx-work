@@ -15,6 +15,8 @@ ENDIF
 ; =============================================================================
 ZORDER_LIST_SIZE EQU (1 SHL NUM_VIR_CONS)	; 2^N kombinationer (2 i XIOS1, 16 i XIOS4)
 CON_STATE_BUF_SIZE EQU 01C8h		; 456 bytes pr. konsol-tilstandsbuffer
+CLIP_MAP_SIZE EQU (80 * 24)		; 0x0780 = 1920 bytes (80x24 klippekort i XIOS4)
+DRI_CCB_SIZE EQU 2Ch			; 44 bytes pr. DRI CCB-post i SYSDAT
 
 IF NUM_VIR_CONS EQ 4
 	XT_ALLOC_PARAS EQU 0500h	; 1280 paragraffer unlinked bufferplads til 4 konsoller

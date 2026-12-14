@@ -327,14 +327,14 @@ window_zorder_list      db ZORDER_LIST_SIZE dup (0)
 
 
 ccb_console_0:
-	def_ccb 0, 1, 0D49h, 0008h, xios_saved_fkeys_buf + CON_STATE_BUF_SIZE
+	def_ccb 0, 1, ccb_0, 0008h, xios_saved_fkeys_buf + CON_STATE_BUF_SIZE	; DRI CCB[0]
 IF NUM_VIR_CONS EQ 4
 ccb_console_1:
-	def_ccb 1, 2, 0D75h, 1208h, xios_saved_fkeys_buf + 2 * CON_STATE_BUF_SIZE
+	def_ccb 1, 2, ccb_1, 1208h, xios_saved_fkeys_buf + 2 * CON_STATE_BUF_SIZE	; DRI CCB[1]
 ccb_console_2:
-	def_ccb 2, 4, 0DA1h, 1208h, xios_saved_fkeys_buf + 3 * CON_STATE_BUF_SIZE
+	def_ccb 2, 4, ccb_2, 1208h, xios_saved_fkeys_buf + 3 * CON_STATE_BUF_SIZE	; DRI CCB[2]
 ccb_console_3:
-	def_ccb 3, 8, 0DCDh, 1208h, xios_saved_fkeys_buf + 4 * CON_STATE_BUF_SIZE
+	def_ccb 3, 8, ccb_3, 1208h, xios_saved_fkeys_buf + 4 * CON_STATE_BUF_SIZE	; DRI CCB[3]
 ENDIF
 
 xios_sysdat_segment_ptr dw 0000h	; SYSDAT-segmentadresse (sættes ved boot fra SYSDAT TOD-block)
