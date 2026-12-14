@@ -139,11 +139,16 @@ NVRAM STRUCT 1
 	type_num        dw ?		; +0x01 Maskinens typenummer
 	pad_03          db 2 dup (?)	; +0x03
 	serial_num      dw ?		; +0x05 Serienummer
-	pad_07          db 6 dup (?)	; +0x07
+	chan_b_baud     db ?		; +0x07 Kanal B baudrate-indeks
+	pad_08          db ?		; +0x08
+	chan_b_stop_parity db ?		; +0x09 Kanal B stopbits og paritet
+	chan_b_rts_initial db ?		; +0x0A Kanal B initial RTS
+	chan_b_wr1      db ?		; +0x0B Kanal B WR1 / interrupt-tilstand
+	chan_b_char_bits db ?		; +0x0C Kanal B databits pr. tegn
 	isbx_baud_mode  db ?		; +0x0D iSBX351/V24 baudrate (high nibble) og kanal-funktion (low)
 	stop_parity     db ?		; +0x0E Stopbits og paritet for seriel port
 	rts_initial     db ?		; +0x0F Initial værdi for RTS linie
-	pad_10          db ?		; +0x10
+	chan_a_wr1      db ?		; +0x10 Kanal A WR1 / interrupt-tilstand
 	char_bits       db ?		; +0x11 Databits pr. tegn (bits 6-7: 0=5, 1=6, 2=7, 3=8)
 	scroll_mode     db ?		; +0x12 High nibble = CRT scroll mode (0=jump, 1=soft scroll)
 	cursor_repr     db ?		; +0x13 High nibble = cursor højde (1..10), low = blink (0=fast, 1=blink)
@@ -216,7 +221,8 @@ CCB_FLG_NONDISP equ 1000h		; Bit 12: Non-display mode / skjult tekst (ESC i / ES
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=71
 ; =============================================================================
 XIOS_CCB STRUCT 1
-	pad_00          db 34h dup (?)	; +0x00 DRI-felter / reserveret
+	pad_00          db 32h dup (?)	; +0x00 DRI-felter / reserveret
+	extra_line_ptr  dw ?		; +0x32 Ekstra linje-pointer ved scroll
 	con_idx         db ?		; +0x34 Virtual console number (0..3)
 	active          db ?		; +0x35 Internal XIOS semaphore / active flag
 	win_left        db ?		; +0x36 Left column of window
@@ -225,18 +231,21 @@ XIOS_CCB STRUCT 1
 	win_bottom      db ?		; +0x39 Bottom row of window
 	last_top_left   dw ?		; +0x3A Last top-left corner
 	last_bot_right  dw ?		; +0x3C Last bottom-right corner
-	pad_3e          db 4 dup (?)	; +0x3E
+	pad_3e          dw ?		; +0x3E
+	view_offset     dw ?		; +0x40 Vindues-visnings-offset (ww_cursor_view)
 	rows            db ?		; +0x42 Actual number of rows (f.eks. 24)
 	pad_43          db ?		; +0x43
 	cols            db ?		; +0x44 Actual number of columns (f.eks. 80)
 	pad_45          db ?		; +0x45
-	pad_46          dw ?		; +0x46
+	vram_origin     dw ?		; +0x46 VRAM-startoffset for konsolens vindue
 	scroll_bottom   dw ?		; +0x48 Window scroll bottom row limit
-	pad_4a          db ?		; +0x4A
+	view_col        db ?		; +0x4A Vindues-visningskolonne (scroll/view)
 	mask_bit        db ?		; +0x4B Console bitmask (1 << con_index)
 	tracking_mode   db ?		; +0x4C Window cursor tracking mode
 	wrap_col        db ?		; +0x4D Window wrap-around column
-	pad_4e          db 0Ch dup (?)	; +0x4E
+	con_mask        db ?		; +0x4E Konsol-bitmaske til klippekort
+	pad_4f          db 9 dup (?)	; +0x4F..+0x57
+	span_list_ptr   dw ?		; +0x58 Pointer til synlige spans i klippekort
 	link            dw ?		; +0x5A CCB-kæde link-pointer (0xFFFF = slut)
 	dri_ccb_sysdat  dw ?		; +0x5C SYSDAT-offset til konsolens DRI CCB
 	esc_handler     dw ?		; +0x5E Escape sequence dispatch vector
@@ -256,7 +265,7 @@ XIOS_CCB STRUCT 1
 	blink_flag      db ?		; +0x74 Cursor blink / 82730 MPTR40 source
 	scan_ctrl       db ?		; +0x75 82730 MPTR44 source byte
 	fkey_table      dw ?		; +0x76 Funktionstast-tabel pointer
-	pad_78          dw ?		; +0x78
+	fkey_ptr        dw ?		; +0x78 Aktiv funktionstast-streng pointer
 	esc_param_cnt   db ?		; +0x7A ESC-sekvens resterende parameter-tæller
 	esc_param_fn    db ?		; +0x7B Escape-sekvens parameter handler/funktion
 	scroll_pixel    db ?		; +0x7C Pixel-scroll-offset for blød rulning
@@ -474,3 +483,108 @@ INT28_FRAME STRUCT 1
 	pad_13          db ?		; +0x13
 	drive           db ?		; +0x14 Drevnummer (fn 5, 8, 10, 11)
 INT28_FRAME ENDS
+
+; =============================================================================
+; Digital Research CCP/M-86 Disk Parameter Header (DPH) — 20 bytes
+; =============================================================================
+DPH STRUCT 1
+	xlt             dw ?		; +0x00 Sektor-oversættelsestabel (0 = ingen)
+	pad_02          db 6 dup (?)	; +0x02 Reserveret (BDOS scratch)
+	dpb             dw ?		; +0x08 Pointer til DPB
+	csv             dw ?		; +0x0A Checksum-vektor pointer
+	alv             dw ?		; +0x0C Allokeringsvektor pointer
+	dirbcb          dw ?		; +0x0E Directory BCB-kæde
+	dtabcb          dw ?		; +0x10 Data BCB-kæde
+	hash_or_mdisk   dw ?		; +0x12 Hash-tabel / M-disk segmentbase
+DPH ENDS
+
+; =============================================================================
+; Digital Research CCP/M-86 Console Control Block (DRI_CCB_T) — 44 bytes
+; Matcher DRI_CCB-makroen i header.asm
+; =============================================================================
+DRI_CCB_T STRUCT 1
+	c_owner         dw ?		; +0x00 Ejer-PD (0 = fri)
+	pad_02          db 6 dup (?)	; +0x02
+	c_mimic         db ?		; +0x08 Mimic list device
+	c_msource       db ?		; +0x09 Mimic source
+	pad_0a          db ?		; +0x0A
+	c_con_idx       db ?		; +0x0B Konsolnummer (RC759)
+	pad_0c          dw ?		; +0x0C
+	c_state         dw ?		; +0x0E Konsoltilstand (csm_* bitmaske)
+	c_maxbufsiz     dw ?		; +0x10 Max bufferstørrelse
+	pad_12          db 12h dup (?)	; +0x12..+0x23
+	c_ext_24        db ?		; +0x24 RC759 udvidet statusbyte
+	pad_25          db 3 dup (?)	; +0x25..+0x27
+	c_next          dw ?		; +0x28 Næste CCB i kæde
+	pad_2a          dw ?		; +0x2A
+DRI_CCB_T ENDS
+
+; =============================================================================
+; 80186 DMA-deskriptor (12 bytes)
+; =============================================================================
+DMA_DESC STRUCT 1
+	src_lo          dw ?		; +0x00 Kilde 20-bit adresse (lav 16 bit)
+	src_hi          dw ?		; +0x02 Kilde 20-bit adresse (høj 4 bit)
+	dst_lo          dw ?		; +0x04 Destination 20-bit adresse (lav 16 bit)
+	dst_hi          dw ?		; +0x06 Destination 20-bit adresse (høj 4 bit)
+	count           dw ?		; +0x08 Overførselsantal
+	ctrl            dw ?		; +0x0A DMA kontrolord
+DMA_DESC ENDS
+
+; =============================================================================
+; NMI / INT 3 Crash Register-dump (30 bytes i disk.asm)
+; =============================================================================
+NMI_REG_DUMP STRUCT 1
+	ax_reg          dw ?		; +0x00 AX
+	dx_reg          dw ?		; +0x02 DX
+	cx_reg          dw ?		; +0x04 CX
+	bx_reg          dw ?		; +0x06 BX
+	bp_reg          dw ?		; +0x08 BP
+	si_reg          dw ?		; +0x0A SI
+	di_reg          dw ?		; +0x0C DI
+	sp_reg          dw ?		; +0x0E SP
+	cs_reg          dw ?		; +0x10 CS
+	ds_reg          dw ?		; +0x12 DS
+	ss_reg          dw ?		; +0x14 SS
+	es_reg          dw ?		; +0x16 ES
+	ip_reg          dw ?		; +0x18 IP
+	flags_reg       dw ?		; +0x1A FLAGS
+	err_code        dw ?		; +0x1C Fejlkode
+NMI_REG_DUMP ENDS
+
+; =============================================================================
+; Digital Research CCP/M-86 Memory Descriptor (MEM_DESC) — 6 bytes (SYSDAT mdul)
+; =============================================================================
+MEM_DESC STRUCT 1
+	link            dw ?		; +0x00 Næste post i kæde (0 = slut)
+	start_seg       dw ?		; +0x02 Start-segment (paragraffer)
+	len_paras       dw ?		; +0x04 Længde (paragraffer)
+MEM_DESC ENDS
+
+; =============================================================================
+; Digital Research CCP/M-86 Buffer Control Block Header & Post (BCB_HDR / BCB)
+; =============================================================================
+BCB_HDR STRUCT 1
+	first           dw ?		; +0x00 Pointer til første BCB
+	count           db ?		; +0x02 Antal allokerede BCB-poster
+BCB_HDR ENDS
+
+BCB STRUCT 1
+	drv             db ?		; +0x00 Drevnummer (0xFF = fri)
+	pad_01          db 9 dup (?)	; +0x01..+0x09
+	buf_seg         dw ?		; +0x0A Sektorbuffer-segment
+	link            dw ?		; +0x0C Næste BCB i kæde (0 = slut)
+	pad_0e          dw ?		; +0x0E
+BCB ENDS
+
+; =============================================================================
+; INT 28h fn 24 (iSBX Init) Parameterblok
+; =============================================================================
+ISBX_INIT_PARM STRUCT 1
+	chan_cfg        db ?		; +0x00 Kanal-konfiguration
+	pad_01          db ?		; +0x01
+	xon_xoff        db ?		; +0x02 XON/XOFF-tilstand
+	baud_idx        db ?		; +0x03 Baudrate-indeks
+	pad_04          db ?		; +0x04
+	mode_byte       db ?		; +0x05 Mode-byte
+ISBX_INIT_PARM ENDS

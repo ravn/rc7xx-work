@@ -300,9 +300,9 @@ crt_load_cursor_hardware_regs:
 	jne crt_load_cursor_hardware_regs__ret
 	mov al, [bx].XIOS_CCB.scan_ctrl
 	mov byte ptr cs:[crt_82730_text_al0_params], al
-	mov al, byte ptr [bx + 74h]
+	mov al, [bx].XIOS_CCB.blink_flag
 	mov byte ptr cs:[crt_82730_text_drm_params], al
-	mov cx, word ptr [bx + 72h]
+	mov cx, word ptr [bx].XIOS_CCB.cursor_lines
 	mov word ptr cs:[crt_82730_text_mode_params], cx
 	mov ah, 4
 	call xios_crt_trigger_ca

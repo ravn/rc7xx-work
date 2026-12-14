@@ -55,7 +55,7 @@ io_seldsk__check_logged_in:
 	mul cl
 	add bx, ax
 	pop ax
-	mov word ptr [bx + 8], ax
+	mov [bx].DPH.dpb, ax
 	mov ax, bx
 	ret
 
@@ -109,7 +109,7 @@ io_read__read_transfer_done:
 	add ax, bx
 	mov word ptr cs:[fdc_cur_dpb_ptr], ax
 	mov si, ax
-	mov bx, word ptr [si + 8]
+	mov bx, [si].DPH.dpb
 	mov ax, word ptr [bx]
 	mov word ptr cs:[fdc_cur_spt], ax
 	mov al, [bx].DPB.psh
@@ -196,7 +196,7 @@ io_write__write_transfer_done:
 	add ax, bx
 	mov word ptr cs:[fdc_cur_dpb_ptr], ax
 	mov si, ax
-	mov bx, word ptr [si + 8]
+	mov bx, [si].DPH.dpb
 	mov ax, word ptr [bx]
 	mov word ptr cs:[fdc_cur_spt], ax
 	mov al, [bx].DPB.psh
@@ -347,14 +347,14 @@ fdc_exec_command_check__calc_result_length:
 	mov byte ptr cs:[fdc_sector_size_code], 0
 	mov bx, 0FEFFh
 	mov si, offset fdc_dma_descriptor_block
-	and word ptr [si + 0Ah], bx
+	and [si].DMA_DESC.ctrl, bx
 	cmp [bp].DISK_IO_FRAME.mult_cnt, 1
 	je fdc_exec_command_check__result_transfer_loop
 	mov byte ptr cs:[fdc_sector_size_code], 10h
 	inc byte ptr cs:[fdc_cmd_byte_count]
 	not bx
 	mov si, offset fdc_dma_descriptor_block
-	or word ptr [si + 0Ah], bx
+	or [si].DMA_DESC.ctrl, bx
 	mov ax, word ptr cs:[fdc_cur_spt]
 	sub ax, [bp].DISK_IO_FRAME.sector
 	inc ax
@@ -1136,25 +1136,25 @@ fdc_setup_dma_transfer_size:
 	shl ax, cl
 
 fdc_setup_dma_descriptor:
-	mov word ptr [si + 8], ax
+	mov [si].DMA_DESC.count, ax
 	mov ax, word ptr cs:[fdc_dma_command_word]
-	mov word ptr [si + 0Ah], ax
+	mov [si].DMA_DESC.ctrl, ax
 	mov bl, byte ptr cs:[fdc_dma_phys_addr_high]
 	xor bh, bh
 	cmp ax, 0AE66h
 	mov ax, word ptr cs:[fdc_dma_phys_addr_low]
 	je fdc_setup_dma_descriptor__descriptor_direct
 	mov word ptr [si], 0
-	mov word ptr [si + 2], dx
-	mov word ptr [si + 4], bx
-	mov word ptr [si + 6], ax
+	mov [si].DMA_DESC.src_hi, dx
+	mov [si].DMA_DESC.dst_lo, bx
+	mov [si].DMA_DESC.dst_hi, ax
 	ret
 
 fdc_setup_dma_descriptor__descriptor_direct:
 	mov word ptr [si], bx
-	mov word ptr [si + 2], ax
-	mov word ptr [si + 4], 0
-	mov word ptr [si + 6], dx
+	mov [si].DMA_DESC.src_hi, ax
+	mov [si].DMA_DESC.dst_lo, 0
+	mov [si].DMA_DESC.dst_hi, dx
 	ret
 
 ; Omregn segment:offset AX:BX til 20-bit fysisk DMA-adresse i fdc_dma_phys_addr_*.
@@ -1417,8 +1417,8 @@ xios_nmi_handler:
 	mov ds, bx
 	mov bx, 200h
 	mov word ptr [bx], ax
-	mov word ptr [bx + 2], dx
-	mov word ptr [bx + 4], cx
+	mov [bx].NMI_REG_DUMP.dx_reg, dx
+	mov [bx].NMI_REG_DUMP.cx_reg, cx
 	mov cx, 0Ah
 
 xios_nmi_handler__nmi_check_port:
@@ -1430,23 +1430,23 @@ xios_nmi_handler__nmi_exit:
 	pop cx
 	loop xios_nmi_handler__nmi_check_port
 	mov ax, word ptr cs:[xios_auxin_bx]
-	mov word ptr [bx + 6], ax
-	mov word ptr [bx + 8], bp
-	mov word ptr [bx + 0Ah], si
-	mov word ptr [bx + 0Ch], di
+	mov [bx].NMI_REG_DUMP.bx_reg, ax
+	mov [bx].NMI_REG_DUMP.bp_reg, bp
+	mov [bx].NMI_REG_DUMP.si_reg, si
+	mov [bx].NMI_REG_DUMP.di_reg, di
 	; CPU-kontekst gem ved BX=0x0200 (IVT-dataområde) — NVM-equates passer ikke her
-	mov word ptr [bx + 0Eh], sp	; +0x0E: SP (stak pointer)
-	mov word ptr [bx + 10h], cs	; +0x10: CS (kodesegment)
+	mov [bx].NMI_REG_DUMP.sp_reg, sp	; +0x0E: SP (stak pointer)
+	mov [bx].NMI_REG_DUMP.cs_reg, cs	; +0x10: CS (kodesegment)
 	mov ax, word ptr cs:[xios_auxin_ds]
-	mov word ptr [bx + 12h], ax	; +0x12: DS (datasegment)
-	mov word ptr [bx + 14h], ss	; +0x14: SS (staksegment)
-	mov word ptr [bx + 16h], es	; +0x16: ES (extra segment)
+	mov [bx].NMI_REG_DUMP.ds_reg, ax	; +0x12: DS (datasegment)
+	mov [bx].NMI_REG_DUMP.ss_reg, ss	; +0x14: SS (staksegment)
+	mov [bx].NMI_REG_DUMP.es_reg, es	; +0x16: ES (extra segment)
 	pop ax
-	mov word ptr [bx + 18h], ax	; +0x18: IP/FLAGS (fra stakken)
+	mov [bx].NMI_REG_DUMP.ip_reg, ax	; +0x18: IP/FLAGS (fra stakken)
 	pop ax
-	mov word ptr [bx + 1Ah], ax	; +0x1A: FLAGS
+	mov [bx].NMI_REG_DUMP.flags_reg, ax	; +0x1A: FLAGS
 	pop ax
-	mov word ptr [bx + 1Ch], ax
+	mov [bx].NMI_REG_DUMP.err_code, ax
 	mov byte ptr ds:[67h], 50h
 	mov ds, word ptr cs:[xios_sysdat_segment_val]
 	mov es, word ptr cs:[xios_sysdat_segment_val]

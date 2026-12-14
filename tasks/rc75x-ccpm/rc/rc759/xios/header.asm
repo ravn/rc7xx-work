@@ -147,7 +147,7 @@ int28h_dispatcher:
 	xor bx, bx
 	mov bl, al
 	shl bx, 1
-	call word ptr cs:[bx + 0CACh]
+	call word ptr cs:[bx + int28h_jump_table]
 	pop ds
 	iret
 

@@ -63,7 +63,7 @@ ww_cursor_view:
 	call get_ccb_by_index
 	call ccb_acquire_lock
 	mov [bx].XIOS_CCB.tracking_mode, dh
-	mov word ptr [bx + 40h], cx
+	mov [bx].XIOS_CCB.view_offset, cx
 	call window_clamp_to_screen
 	call window_repaint_contents
 	call crt_update_cursor_dispatch
@@ -135,7 +135,7 @@ io_setblank:
 
 ; Test om koordinat (DL=kolonne, DH=række) ligger inden for vindue BX (CF=1 hvis inde).
 window_check_point_inside:
-	mov ax, word ptr [bx + 4Ah]
+	mov ax, word ptr [bx].XIOS_CCB.view_col
 	cmp dl, al
 	jb window_check_point_inside__ret
 	cmp dh, ah
@@ -227,10 +227,10 @@ window_calc_tracking_offset__store_tracking_offset:
 	mov al, 50h
 	mul [bx].XIOS_CCB.mask_bit
 	sub dx, ax
-	mov al, byte ptr [bx + 4Ah]
+	mov al, [bx].XIOS_CCB.view_col
 	cbw
 	sub dx, ax
-	mov word ptr [bx + 46h], dx
+	mov [bx].XIOS_CCB.vram_origin, dx
 	ret
 
 ; Flyt konsol DL øverst i Z-orden og genopbyg opslagstabellen window_zorder_list.
@@ -252,7 +252,7 @@ window_zorder_promote_top__shift_zorder_loop:
 ; Genopbyg Z-order opslagstabel (16 bitmask-kombinationer -> øverste konsol).
 window_zorder_update_table:
 	mov di, offset window_zorder_list
-	mov al, byte ptr [bx + 4Eh]
+	mov al, [bx].XIOS_CCB.con_mask
 	mov ah, 0
 	mov cx, ZORDER_LIST_SIZE	; Antal z-order kombinationer (2 i XIOS1, 16 i XIOS4)
 
@@ -281,7 +281,7 @@ window_calc_dimensions:			; Beregn vinduesstørrelse (bredde/højde i dx)
 	ret
 
 window_clamp_to_screen:			; Tjek vinduesgrænser mod skærmstørrelse
-	mov dx, word ptr [bx + 40h]
+	mov dx, [bx].XIOS_CCB.view_offset
 	mov al, byte ptr [bx].XIOS_CCB.scroll_bottom
 	sub al, [bx].XIOS_CCB.rows
 	cmp al, dh
@@ -296,14 +296,14 @@ window_clamp_to_screen__clamp_cols:
 	mov dl, al
 
 window_clamp_to_screen__store_clamped_coords:
-	mov word ptr [bx + 4Ah], dx
+	mov word ptr [bx].XIOS_CCB.view_col, dx
 	ret
 IF NUM_VIR_CONS EQ 4
 ; Opdatér 80x24 clipping-kort (xios4_clip_map) for vindue BX's bitmaske (incl. ramme).
 xios4_clip_setup:
 	mov di, offset xios4_clip_map
 	mov cx, CLIP_MAP_SIZE
-	mov al, byte ptr [bx + 4Eh]
+	mov al, [bx].XIOS_CCB.con_mask
 	not al
 xios4_clip_setup__clear_plane_loop:
 	and byte ptr es:[di], al
@@ -334,7 +334,7 @@ xios4_clip_setup__calc_plane_rect:
 	add di, offset xios4_clip_map
 	sub cx, dx
 	add cx, 101h
-	mov al, byte ptr [bx + 4Eh]
+	mov al, [bx].XIOS_CCB.con_mask
 xios4_clip_setup__rect_row_loop:
 	push di
 	push cx
@@ -408,7 +408,7 @@ xios4_clip_calc_visible_spans:
 xios4_clip_calc_visible_spans__console_loop:
 	mov dl, byte ptr cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
 	call get_ccb_by_index
-	mov word ptr [bx + 58h], si
+	mov [bx].XIOS_CCB.span_list_ptr, si
 	mov dx, word ptr [bx].XIOS_CCB.win_left
 	mov cx, word ptr [bx].XIOS_CCB.rows
 xios4_clip_calc_visible_spans__row_loop:
@@ -515,7 +515,7 @@ window_repaint_contents:
 	jne window_repaint_contents__repaint_ret
 	call window_calc_tracking_offset
 	shl dx, 1
-	mov si, word ptr [bx + 58h]
+	mov si, [bx].XIOS_CCB.span_list_ptr
 	push ds
 	push es
 	mov ax, word ptr cs:[xios_sysdat_segment_ptr]
@@ -530,8 +530,8 @@ window_repaint_contents__render_scanlines_loop:
 	lods word ptr cs:[si]		; load word [cs:si] → ax
 	xchg dx, ax
 	call crt_calc_screen_offset
-	sub dx, word ptr cs:[bx + 36h]
-	add dx, word ptr cs:[bx + 4Ah]
+	sub dx, word ptr cs:[bx].XIOS_CCB.win_left
+	add dx, word ptr cs:[bx].XIOS_CCB.view_col
 	mov al, dh
 	cbw
 	shl ax, 1
@@ -541,14 +541,14 @@ window_repaint_contents__render_scanlines_loop:
 	xor dh, dh
 	shl dx, 1
 	add si, dx
-	test byte ptr cs:[bx + 6Bh], 4
+	test byte ptr cs:[bx].XIOS_CCB.flags, 4
 	je window_repaint_contents__advance_scanline_block
 	mov ax, 820h
 	rep stosw
 	jmp short window_repaint_contents__next_row_entry
 
 window_repaint_contents__advance_scanline_block:
-	test byte ptr cs:[bx + 6Bh], 2
+	test byte ptr cs:[bx].XIOS_CCB.flags, 2
 	je window_repaint_contents__line_done
 	cmp byte ptr cs:[xios_is_color_display], 0FFh
 	jne window_repaint_contents__line_done
@@ -723,7 +723,7 @@ window_draw_title:
 	mov si, word ptr [si]
 	test si, si
 	je window_draw_title__title_done
-	lea bp, [si + 8]
+	lea bp, [si].DRI_CCB_T.c_mimic
 	mov si, [bx].XIOS_CCB.link
 	cmp si, -1
 	je window_draw_title__title_done

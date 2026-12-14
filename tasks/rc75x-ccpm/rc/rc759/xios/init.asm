@@ -667,20 +667,20 @@ fdc_dma_scroll_cmd__init_calc_disk_buffers:
 	or bx, bx
 	je fdc_dma_scroll_cmd__init_alloc_dtabcb_loop
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
-	mov word ptr [bx + 0Ah], ax
+	mov [bx].DPH.csv, ax
 	push bx
-	mov bx, word ptr [bx + 8]
-	mov ax, word ptr [bx + 0Bh]
+	mov bx, [bx].DPH.dpb
+	mov ax, [bx].DPB.cks
 	and ax, 7FFFh
 	pop bx
 	jne fdc_dma_scroll_cmd__init_dir_buffer_loop
-	mov word ptr [bx + 0Ah], 0
+	mov [bx].DPH.csv, 0
 	jmp short fdc_dma_scroll_cmd__init_data_buffer_loop
 
 fdc_dma_scroll_cmd__init_dir_buffer_loop:
 	push bx
-	mov bx, word ptr [bx + 8]
-	mov ax, word ptr [bx + 7]
+	mov bx, [bx].DPH.dpb
+	mov ax, [bx].DPB.drm
 	mov cl, 2
 	shr ax, cl
 	inc ax
@@ -689,8 +689,8 @@ fdc_dma_scroll_cmd__init_dir_buffer_loop:
 
 fdc_dma_scroll_cmd__init_data_buffer_loop:
 	push bx
-	mov bx, word ptr [bx + 8]
-	mov ax, word ptr [bx + 7]
+	mov bx, [bx].DPH.dpb
+	mov ax, [bx].DPB.drm
 	inc ax
 	mov cl, 2
 	shl ax, cl
@@ -702,12 +702,12 @@ fdc_dma_scroll_cmd__init_data_buffer_loop:
 	mov ax, word ptr cs:[xios_mx_mem_avail]
 	mov cl, 6
 	shl ax, cl
-	mov word ptr [bx + 12h], ax
+	mov [bx].DPH.hash_or_mdisk, ax
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
-	mov word ptr [bx + 0Ch], ax
+	mov [bx].DPH.alv, ax
 	push bx
-	mov bx, word ptr [bx + 8]
-	mov ax, word ptr [bx + 5]
+	mov bx, [bx].DPH.dpb
+	mov ax, [bx].DPB.dsm
 	pop bx
 	mov cl, 3
 	shr ax, cl
@@ -762,7 +762,7 @@ fdc_dma_scroll_cmd__init_dtabcb_store_alloc:
 	mov bx, offset fdc_dtabcb_drive_a
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
 	mov word ptr [bx], ax
-	mov byte ptr [bx + 2], cl
+	mov [bx].BCB_HDR.count, cl
 	or cl, cl
 	je fdc_dma_scroll_cmd__init_alloc_done
 
@@ -785,19 +785,19 @@ fdc_dma_scroll_cmd__init_check_free_ptr:
 	pop cx
 	mov byte ptr [bx], 0FFh
 	mov ax, word ptr cs:[xios_mx_mem_free]
-	mov word ptr [bx + 0Ah], ax
+	mov [bx].BCB.buf_seg, ax
 	add word ptr cs:[xios_mx_mem_free], 40h
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
-	mov word ptr [bx + 0Ch], ax
+	mov [bx].BCB.link, ax
 	loop fdc_dma_scroll_cmd__init_check_free_ptr
 
 fdc_dma_scroll_cmd__init_alloc_error:
-	mov word ptr [bx + 0Ch], 0
+	mov [bx].BCB.link, 0
 
 fdc_dma_scroll_cmd__init_alloc_done:
 	mov bx, offset fdc_dtabcb_drive_a
-	sub byte ptr [bx + 2], cl
-	mov al, byte ptr [bx + 2]
+	sub [bx].BCB_HDR.count, cl
+	mov al, [bx].BCB_HDR.count
 	xor ah, ah
 	or ax, ax
 	je fdc_dma_scroll_cmd__init_setup_sio_buffers
@@ -819,17 +819,17 @@ fdc_dma_scroll_cmd__init_alloc_next_dtabcb:
 	add word ptr cs:[xios_mx_alloc_ptr], 10h
 	mov byte ptr [bx], 0FFh
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
-	mov word ptr [bx + 0Ah], ax
+	mov [bx].BCB.buf_seg, ax
 	add word ptr cs:[xios_mx_alloc_ptr], 400h
 	mov ax, word ptr cs:[xios_mx_alloc_ptr]
-	mov word ptr [bx + 0Ch], ax
+	mov [bx].BCB.link, ax
 	inc cl
 	jmp short fdc_dma_scroll_cmd__init_alloc_next_dtabcb
 
 fdc_dma_scroll_cmd__init_print_buffer_stats:
-	mov word ptr [bx + 0Ch], 0
+	mov [bx].BCB.link, 0
 	mov bx, offset fdc_dirbcb_drive_a
-	mov byte ptr [bx + 2], cl
+	mov [bx].BCB_HDR.count, cl
 	mov al, cl
 	xor ah, ah
 	mov di, offset boot_msg_dir_buffers
@@ -861,14 +861,14 @@ fdc_dma_scroll_cmd__init_chain_sysdat_dtabs:
 	mov bx, word ptr [bx]
 	test bx, bx
 	je fdc_dma_scroll_cmd__init_finish_sysdat
-	mov ax, word ptr [bx + 2]
-	add ax, word ptr [bx + 4]
+	mov ax, [bx].MEM_DESC.start_seg
+	add ax, [bx].MEM_DESC.len_paras
 	cmp ax, cx
 	jbe fdc_dma_scroll_cmd__init_chain_sysdat_dtabs
-	mov ax, word ptr [bx + 2]
+	mov ax, [bx].MEM_DESC.start_seg
 	sub cx, ax
 	jbe fdc_dma_scroll_cmd__init_dtab_check_next
-	mov word ptr [bx + 4], cx
+	mov [bx].MEM_DESC.len_paras, cx
 	mov si, word ptr [bx]
 	test si, si
 	je fdc_dma_scroll_cmd__init_finish_sysdat

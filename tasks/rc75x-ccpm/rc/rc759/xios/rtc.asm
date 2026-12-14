@@ -309,7 +309,7 @@ diag_format_error_record:
 	jne diag_format_error_record__diag_format_custom
 	mov byte ptr [di + 1], 0
 	mov byte ptr [di + 2], 0
-	mov al, byte ptr [bx + 7]
+	mov al, [bx].NVRAM.chan_b_baud
 	mov ah, al
 	and al, 0F0h
 	mov cl, 4
@@ -319,21 +319,21 @@ diag_format_error_record:
 	mov byte ptr [di + 4], ah
 	mov byte ptr [di + 5], 4
 	mov byte ptr [di + 6], 4
-	mov al, byte ptr [bx + 9]
+	mov al, [bx].NVRAM.chan_b_stop_parity
 	mov byte ptr [di + 7], al
 	mov byte ptr [di + 8], 5
-	mov al, byte ptr [bx + 0Ah]
+	mov al, [bx].NVRAM.chan_b_rts_initial
 	mov byte ptr [di + 9], al
 	mov byte ptr [di + 0Ah], 1
-	mov al, byte ptr [bx + 0Bh]
+	mov al, [bx].NVRAM.chan_b_wr1
 	mov byte ptr [di + 0Bh], al
 	mov byte ptr [di + 0Ch], 3
-	mov al, byte ptr [bx + 0Ch]
+	mov al, [bx].NVRAM.chan_b_char_bits
 	mov byte ptr [di + 0Dh], al
 	ret
 
 diag_format_error_record__diag_format_custom:
-	mov al, byte ptr [bx + 0Dh]
+	mov al, [bx].NVRAM.isbx_baud_mode
 	mov ah, al
 	and al, 0Fh
 	mov byte ptr [di + 1], al
@@ -353,7 +353,7 @@ diag_format_error_record__diag_format_custom:
 	mov byte ptr [di + 0Ah], 2
 	mov byte ptr [di + 0Bh], 40h
 	mov byte ptr [di + 0Ch], 1
-	mov al, byte ptr [bx + 10h]
+	mov al, [bx].NVRAM.chan_a_wr1
 	mov byte ptr [di + 0Dh], al
 	mov byte ptr [di + 0Eh], 3
 	mov al, [bx].NVRAM.char_bits
@@ -370,9 +370,9 @@ int28_fn_24_isbx_init:
 	add bp, 2
 	les di, dword ptr [bp].INT28_FRAME.buf_off
 	mov cl, byte ptr es:[di]
-	mov dl, byte ptr es:[di + 2]
+	mov dl, es:[di].ISBX_INIT_PARM.xon_xoff
 	call int28_fn_18_reserved
-	mov bl, byte ptr es:[di + 3]
+	mov bl, es:[di].ISBX_INIT_PARM.baud_idx
 	xor bh, bh
 	shl bx, 1
 	mov ax, word ptr cs:[bx + diag_dummy_isr_stub]
@@ -385,7 +385,7 @@ int28_fn_24_isbx_init:
 	out dx, al
 	xchg ah, al
 	out dx, al
-	mov cl, byte ptr es:[di + 5]
+	mov cl, es:[di].ISBX_INIT_PARM.mode_byte
 	xor ch, ch
 	add di, 6
 	cmp cx, 0
@@ -540,8 +540,8 @@ diag_err_intercept_entry:
 	mov al, byte ptr [si + 2]
 	test al, 3Ah
 	jne diag_err_intercept_entry__diag_hook_ret
-	and word ptr [bx + 6], word ptr 0FFFDh
-	or word ptr [bx + 6], 80h
+	and [bx].PROC_DESC.flag, word ptr 0FFFDh
+	or [bx].PROC_DESC.flag, 80h
 
 diag_err_intercept_entry__diag_hook_ret:
 	mov byte ptr [si + 2], 0
@@ -938,7 +938,7 @@ crt_mode_switch__init_crt_controller:
 	mov al, byte ptr cs:[xios_crt_50hz_60hz_flag]
 	mov [bx].XIOS_CCB.blink_flag, al
 	mov ax, word ptr cs:[crt_82730_text_mode_params]
-	mov word ptr [bx + 72h], ax
+	mov word ptr [bx].XIOS_CCB.cursor_lines, ax
 	pop di
 	add bx, CCB_SIZEOF
 	pop cx

@@ -124,7 +124,7 @@ screen_dump_to_printer:
 screen_dump_to_printer__check_printer_status:
 	mov bx, [bx].XIOS_CCB.dri_ccb_sysdat
 	mov si, word ptr [bx]
-	mov dl, byte ptr [si + 24h]
+	mov dl, [si].DRI_CCB_T.c_ext_24
 	push dx
 	mov cl, RTM_SVC_DEV_ACQUIRE
 	call rtm_process_svc_call
@@ -345,7 +345,7 @@ crt_char_handler__write_to_buffer:
 	mov dh, byte ptr [bx].XIOS_CCB.col
 	mov dl, byte ptr [bx].XIOS_CCB.row
 	call crt_calc_screen_offset
-	add ax, word ptr [bx + 46h]
+	add ax, [bx].XIOS_CCB.vram_origin
 	xchg si, ax
 	call window_check_point_inside
 	jb crt_char_handler__release_lock
@@ -1100,7 +1100,7 @@ crt_update_hw_cursor:
 	je crt_update_hw_cursor__store
 	sub dh, [bx].XIOS_CCB.mask_bit
 	jb crt_update_hw_cursor__invalid
-	sub dl, byte ptr [bx + 4Ah]
+	sub dl, [bx].XIOS_CCB.view_col
 	jb crt_update_hw_cursor__invalid
 	cmp dh, [bx].XIOS_CCB.rows
 	jae crt_update_hw_cursor__invalid
@@ -1245,7 +1245,7 @@ crt_window_scroll_up_helper__do_scroll_up:
 	mov di, si
 	lodsw
 	rep movsw
-	xchg word ptr [bx + 32h], ax
+	xchg [bx].XIOS_CCB.extra_line_ptr, ax
 	stosw
 	pop dx
 	pop cx
@@ -1273,7 +1273,7 @@ crt_window_scroll_down_helper__do_scroll_down:
 	std
 	lodsw
 	rep movsw
-	xchg word ptr [bx + 32h], ax
+	xchg [bx].XIOS_CCB.extra_line_ptr, ax
 	stosw
 	cld
 	pop dx
@@ -1364,7 +1364,7 @@ crt_soft_scroll_step_down_start:
 	mov cl, 7
 
 crt_scroll_dma_update_line:
-	mov byte ptr cs:[bx + 80h], cl
+	mov cs:[bx].XIOS_CCB.char_attr, cl
 	inc cl
 	mov cs:[bx].XIOS_CCB.scroll_pixel, cl
 	shl di, 1
@@ -1450,7 +1450,7 @@ crt_scroll_step_shift_dma:
 	call crt_swap_active_line_buffers
 	mov cx, 3Eh
 	rep movsw
-	mov byte ptr cs:[bx + 80h], al
+	mov cs:[bx].XIOS_CCB.char_attr, al
 	inc al
 	mov cs:[bx].XIOS_CCB.scroll_pixel, al
 	mov di, word ptr cs:[xios_scroll_row_start]
@@ -1473,14 +1473,14 @@ crt_scroll_step_shift_dma:
 crt_soft_scroll_step_add_lines:
 	call crt_swap_active_line_buffers
 	add cs:[bx].XIOS_CCB.scroll_pixel, 4
-	add byte ptr cs:[bx + 80h], 4
+	add cs:[bx].XIOS_CCB.char_attr, 4
 	xor byte ptr cs:[crt_line_buf_toggle], 80h
 	ret
 
 crt_soft_scroll_step_sub_lines:
 	call crt_swap_active_line_buffers
 	sub cs:[bx].XIOS_CCB.scroll_pixel, 4
-	sub byte ptr cs:[bx + 80h], 4
+	sub cs:[bx].XIOS_CCB.char_attr, 4
 	xor byte ptr cs:[crt_line_buf_toggle], 80h
 	ret
 
@@ -1936,7 +1936,7 @@ crt_switch_active_window__release_locks_and_ret:
 ; Test om nuværende CCB BX har en baggrundsproces aktiv i SYSDAT-CCB (NZ = ja).
 ccb_check_background_active:
 	mov si, [bx].XIOS_CCB.dri_ccb_sysdat
-	test word ptr [si + 0Eh], 8
+	test [si].DRI_CCB_T.c_state, 8
 	ret
 
 ; DRI XIOS fn (IO_STATLINE): ryd (io_statline_clear) eller tegn 25. statuslinje i skærmram.
@@ -1996,7 +1996,7 @@ io_statline__render_default_line:
 	mov si, word ptr [bx]
 	test si, si
 	je io_statline__check_status_bits
-	mov al, byte ptr [si + 24h]
+	mov al, [si].DRI_CCB_T.c_ext_24
 	call vmenu_format_two_digits
 	mov word ptr cs:[vmenu_buf_prn_num], ax
 	lea si, [si].PROC_DESC.proc_name
@@ -2005,7 +2005,7 @@ io_statline__render_default_line:
 	rep movsw
 
 io_statline__check_status_bits:
-	mov cx, word ptr [bx + 0Eh]	; DRI CCB+0x0E (c_ext/status felt), bit 7 = printer status
+	mov cx, [bx].DRI_CCB_T.c_state	; DRI CCB+0x0E (c_ext/status felt), bit 7 = printer status
 	test cx, 80h
 	je io_statline__check_other_status
 	mov word ptr cs:[vmenu_buf_status_flags], 5392h
@@ -2022,7 +2022,7 @@ io_statline__check_printer_status:
 	mov di, offset vmenu_buf_prn_status
 	mov word ptr [di], 5092h
 	mov byte ptr [di + 2], '='
-	mov al, byte ptr [bx + 8]
+	mov al, [bx].DRI_CCB_T.c_mimic
 	call vmenu_format_two_digits
 	mov word ptr [di + 3], ax
 
@@ -2467,7 +2467,7 @@ int28_fn_35_write_str__write_str_loop:
 	xor ax, ax
 	xchg al, dh
 	xchg bp, ax
-	mov ah, byte ptr cs:[bx + 6Ah]
+	mov ah, cs:[bx].XIOS_CCB.attr
 	jmp short int28_fn_35_write_str__write_str_down
 
 int28_fn_35_write_str__write_str_advance_line:

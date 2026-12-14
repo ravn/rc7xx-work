@@ -669,7 +669,7 @@ prn_dpc_done:
 	cmp dl, 1
 	jne prn_centronics_poll
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [bx + 0Dh]
+	mov al, [bx].NVRAM.isbx_baud_mode
 	and al, 0Fh
 	cmp al, 1
 	jne prn_centronics_poll

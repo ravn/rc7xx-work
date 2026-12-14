@@ -319,13 +319,13 @@ conin_valid_con__get_fkey_def:
 	call fkey_get_str_ptr
 
 conin_valid_con__store_fkey_ptr:
-	mov word ptr [bx + 78h], si
+	mov [bx].XIOS_CCB.fkey_ptr, si
 	mov [bx].XIOS_CCB.esc_param_cnt, cl
 
 conin_valid_con__read_fkey_char:
-	mov si, word ptr [bx + 78h]
+	mov si, [bx].XIOS_CCB.fkey_ptr
 	lodsb
-	mov word ptr [bx + 78h], si
+	mov [bx].XIOS_CCB.fkey_ptr, si
 	dec [bx].XIOS_CCB.esc_param_cnt
 	xor ah, ah
 	or al, al
