@@ -3,8 +3,10 @@
 Dette dokument analyserer de tekniske forskelle i skærmhåndteringen mellem **RC759 Piccoline** og søstermaskinen **RC750 Partner** i Concurrent CP/M-86 3.1 XIOS (`mod4_xios.asm`), samt den historiske og teknologiske rationalisering bag de valgte løsninger.
 
 Konklusionerne er opdelt efter verificeret status:
-* **[kendt]**: Verificeret direkte i kildekoden for XIOS (`mod4_xios.asm`), *PICCOLINE Programmer's Guide v2*, hardware-registre og MAME/PCE drivere.
+* **[kendt]**: Verificeret direkte i kildekoden for XIOS (`rc/rc759/xios/`), *PICCOLINE Programmer's Guide v2*, hardware-registre og MAME/PCE drivere.
 * **[vurderet]**: Historisk, arkitektonisk og forretningsmæssig rationalisering baseret på Regnecentralens produktlinje og 1983–1985 mikrocomputer-teknologi.
+
+> **Proveniens-advarsel for `mod4_xios.asm` (@ravn 2026-12-16):** mod4 er den oprindelige db-styrede disassemblering af et **ældre** ccpm.sys-modul 4 — headeren selv siger "RC759 Hardware XIOS & SYSDAT", altså **Piccoline (RC759)**, og den er langt ældre end den multi-version-kilde vi rekonstruerer i `rc/rc759/xios/` (v1.0–v3.1). Konsekvens: (1) mod4's linjenumre og features matcher **ikke** den nuværende kilde — kilden er dommer; (2) mod4 er Piccoline-specifik og derfor **ikke** bevis for Partner-adfærd — Partner-udsagn her der alene citerer mod4 (f.eks. rækken "Debugger / Afbrydelser: bevarer INT 1/3/0xE1" forneden) skal re-verificeres mod Partner-binærerne; (3) disassembleren fortolker data-regioner som instruktioner (støj). Se `tasks/memory/reference_rc759_xios_re_2026-11-20.md`.
 
 ---
 
