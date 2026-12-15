@@ -2378,3 +2378,5 @@ venter på ordre.
 - "vi er ligeglade med versioner der ikke findes diskettebilleder der indeholder" (afgrænsning: matrice = v1.0/v2.2/v2.3/v3.1; v3.0/v4.0/v5.0 uden for scope)
 - "du har undersøgt bitarkivet direkte og rc700.dk om vi har andre versioner end dem vi har set?" (live-gennemgang: RC759=192/192 komplet; RC750/Partner 131 ukcachet; 18 diske nedhentet+scannet; XIOS 1.0/2.1/2.2/3.2/3.3/4.1/6.0.1+386; CR Diplomat 16 fundet; v4.0-notes-Rettelse; rc700.dk=r3.2-kilden -> plan §2.4, PROGRESS #20, memory-node)
 - "der er også et rc750 keyword der modsvarer partner - piccolinens business model" (bekræftede RC750-relevans; RC750-siden gennemgået — SW1500-linien fundet der)
+- "hvorfor har du opdaget cr16=" (opdagelsesspor: CR/CR16-keyword-grenen + banner-bevis; besvaret)
+- "jeg tror CR/CR16 er rovsing maskiner, dem er jeg ikke interesseret i" (scope-beslutning: CR16/Rovsing UDE af scope; markeret i plan §2.4 + memory-node)

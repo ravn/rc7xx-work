@@ -112,10 +112,26 @@ cachet**, 1.26 MB, "Dymos II fra 1990 ... CDOS v5.0"). Steffen_Jensen.zip
   `** VERSION 6.0.1 **` + GENSYS 15-Feb-88 med **XIOS386.CON/XIOSXM.CON**
   (386-variant, 30004760). Krav-strenge på apps: "kræver XIOS version
   3.0/4.0/5.0 eller senere".
-- **CR Diplomat 16 ("CR16") = GN Netcom A/S' egen maskine** med own XIOS-
-  gren: 2.1 Date 850125 (30005830), 2.2 Date 850214 (30005832, sysgen
+- **CR Diplomat 16 ("CR16") = Rovsing-maskiner — UDE AF SCOPE pr. @ravn
+  2026-12-15** ("dem er jeg ikke interesseret i"). Faktaposten bevaret:
+  GN Netcom A/S' egen maskine med own XIOS-gren: 2.1 Date 850125
+  (30005830), 2.2 Date 850214 (30005832, sysgen
   30005829), CCPM_System_000031/32/34.imd (30005830-32). Tredje
-  maskinfamilie ud over SW1400/SW1500.
+  maskinfamilie ud over SW1400/SW1500. Identifikationen kom fra
+  banner-scans af diskernes indhold — Bitarkiv-metadata er generisk
+  (CCPM_System_0000xx.imd, "Concurrent CP/M-86 System"). Bevisstrenge på
+  disco: `Concurrent CP/M-86 for CR Diplomat 16. Date: 840430`,
+  `Copyright (C) GN Netcom, Nov 84`, `GN Netcom A/S ------ BLOCKOUT
+  VERS 2.3D ------ 841218`.
+- **Egen keyword-gren `Bits:Keyword/CR/CR16`** (opdaget 23:2x efter
+  spørgsmål; 15 poster, ikke traverseret i første live-runde): 5 = de
+  kendte system-discs + CD 4.11 (30004193); 10 ukcachede = app-discs
+  (GSX driver sourcer, LISTAID, TextMaster-86/16, WordStar/dBaseII/
+  SuperCalc2, COMPAS Pascal) + **`CR8_CR16_USER_REFERENCE_MANUAL.pdf`
+  (30009384, 12.8 MB, "THE CR8/16 MICROCOMPUTER - USER REFERENCE
+  MANUAL", 1983)** → maskinfamilien CR8/CR16 predaterer CCP/M-86-
+  softwaren; GN Netcom distribuerede Concurrent CP/M-86 med egen XIOS
+  til CR16 hw på samme måde som ACP750/RC759.
 - **v4.0-notes FINDT** (rettelse af §2.3): 30005382 = "Concurrent DOS 4.1
   PICCOLINE XIOS Release 4.0 - 10.02.1987" — cachet som
   `CDOS_v4.1_releasenotes.pdf` (vildledende lokalt navn).
