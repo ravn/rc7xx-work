@@ -231,6 +231,11 @@ blev aldrig skrevet til nogen projekfil.)
   `1034-0261-009900` (systemmoduler; net-værktøjer har præfiks `1029-`):
   CCPM.SYS ×2, GRAPHICS.CMD, BDOS/CIO/MEM/RTM/SUP.CON, GENCCPM.CMD,
   DRNET/LOGON/NETON/RNET/RSNET/SNET.CMD. Net-værktøjer: ingen kodeændringer.
+- **VEDL-familien = "Vedligeholdelse"** [verificeret strenge, begge bags]:
+  `System Vedligeholdelse` (SYSVEDL = launcher, "Programmet skal startes
+  fra <SYSVEDL>"), `Diskettevedligeholdelse` (DISKVEDL),
+  `Menuvedligeholdelse` (MENUVEDL); WDVEDL = winchesterdisk(harddisk)-
+  vedligeholdelse; NETVEDL = netværks-vedligeholdelse.
 - **Eneste reelle ændring: WDVEDL.CMD** (d1; backup/bånd-module,
   "Sikkerhedskopiering"-katalog): 71808 -> 72960 B (+1152), Version
   3.3 -> 3.5, ny `"Sikkerhedskopi fejlbeh{ftet. Tryk RETUR"`, typo
