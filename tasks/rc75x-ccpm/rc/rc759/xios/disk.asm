@@ -1703,9 +1703,9 @@ serial_reset_buffers_4849:
 	mov word ptr [bx + 10h], 0
 	mov ax, [bx + 0Ch]
 	mov [bx + 12h], ax
-	mov byte ptr cs:[L_4CD9], 0
-	mov byte ptr cs:[L_4CDB], 0
-	mov byte ptr cs:[L_4CDA], 0
+	mov byte ptr cs:[usart8251_err_framing], 0
+	mov byte ptr cs:[usart8251_err_overrun], 0
+	mov byte ptr cs:[usart8251_err_parity], 0
 	ret
 
 int28_fn_65:
@@ -1732,10 +1732,10 @@ int28_fn_65_tx:
 int28_fn_55:
 	call int28_fn_23_isbx_status
 	and al, 8
-	cmp byte ptr cs:[L_529D], 0
+	cmp byte ptr cs:[modem_active], 0
 	je int28_fn_55_done
 	mov bl, al
-	mov dx, word ptr cs:[L_52AA]
+	mov dx, word ptr cs:[modem_port_status]
 	in al, dx
 	test al, 1
 	jz int28_fn_55_no_cts
@@ -1745,20 +1745,20 @@ int28_fn_55_no_cts:
 	jz int28_fn_55_no_dcd
 	or bl, 2
 int28_fn_55_no_dcd:
-	test byte ptr cs:[L_529E], 80h
+	test byte ptr cs:[modem_wr5_mask], 80h
 	jz int28_fn_55_no_dtr
 	or bl, 80h
 int28_fn_55_no_dtr:
-	test byte ptr cs:[L_529E], 2
+	test byte ptr cs:[modem_wr5_mask], 2
 	jz int28_fn_55_no_rts
 	or bl, 40h
 	or bl, 1
 int28_fn_55_no_rts:
 	mov al, bl
 int28_fn_55_done:
-	mov ch, byte ptr cs:[L_4CD9]
-	mov cl, byte ptr cs:[L_4CDB]
-	mov dh, byte ptr cs:[L_4CDA]
+	mov ch, byte ptr cs:[usart8251_err_framing]
+	mov cl, byte ptr cs:[usart8251_err_overrun]
+	mov dh, byte ptr cs:[usart8251_err_parity]
 	ret
 
 int28_fn_54:
@@ -1870,10 +1870,10 @@ int28_fn_54_wr3_store:
 	ret
 
 int28_fn_70:
-	cmp byte ptr cs:[L_529D], 0
+	cmp byte ptr cs:[modem_active], 0
 	jne int28_fn_70_done
 	push dx
-	call L_4C9A
+	call sio_get_channel_struct
 	pop dx
 	mov al, 0FFh
 	test cl, 8
@@ -1904,9 +1904,9 @@ int28_fn_70_no_set_bit3:
 	mov dx, [bx + 25h]
 	pushf
 	cli
-	and byte ptr cs:[L_4CD7], al
-	or byte ptr cs:[L_4CD7], ah
-	mov al, byte ptr cs:[L_4CD7]
+	and byte ptr cs:[usart8251_cmd_shadow], al
+	or byte ptr cs:[usart8251_cmd_shadow], ah
+	mov al, byte ptr cs:[usart8251_cmd_shadow]
 	out dx, al
 	popf
 int28_fn_70_done:

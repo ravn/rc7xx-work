@@ -552,6 +552,7 @@ dpc_reserve_printer:
 	cmp byte ptr cs:[xios_prn_abort_flag], 0
 	jne dpc_v31_err_ret
 	mov byte ptr cs:[xios_prn_client_mode], 0FFh
+dpc_reserve_printer_internal:
 	cmp byte ptr cs:[xios_prn_abort_flag], 0
 	jne dpc_v31_err_ret
 	mov dx, 0292h

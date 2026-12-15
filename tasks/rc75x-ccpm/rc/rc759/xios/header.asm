@@ -13,7 +13,9 @@ xios_prefix:
 sysdat_dispatcher       dw 0, 0
   db (44h - 3Ch) dup (0)
 sysdat_endseg           dw 0
-  db (4Bh - 46h) dup (0)
+  db (49h - 46h) dup (0)
+sysdat_nccb             db 0
+  db (4Bh - 4Ah) dup (0)
 sysdat_srchdisk         db 0
   db (50h - 4Ch) dup (0)
 sysdat_tempdisk         db 0
@@ -28,7 +30,7 @@ sysdat_tod_hr           db 0
 sysdat_tod_min          db 0
 sysdat_tod_sec          db 0
   db (88h - 83h) dup (0)
-sysdat_nlstdev          db 0
+sysdat_nlstdev          db 0			; 0088h: DRI openvec (16-bit bitmaske over drev med åbne filer)
   db (8Ch - 89h) dup (0)
 sysdat_openvec          dw 0FFFFh
   db (0A0h - 8Eh) dup (0)
@@ -242,9 +244,9 @@ ENDIF
 	dw int28_fn_41_dpc_parallel			; Func 41: Reserve/release DPC parallel interface (Manual p. 209)
 	dw int28_fn_42_shared_disk			; Func 42: Reserve/release shared disk (Manual p. 209)
 IF HAS_V31_EXT
-	dw int28_fn_43					; Func 43: Dynamisk M-disk allokering
+	dw int28_fn_43_mdisk_resize		; Func 43: Dynamisk M-disk allokering
 	dw int28_fn_44_crt_pos				; Func 44: Flyt/justér 82730 billedposition
-	dw rtc_v31_joy_io				; Func 45: Joystick/AD-kort I/O
+	dw int28_fn_45_multi_isbx		; Func 45: Multi-iSBX kanalswitch & IRQ-vektorer
 	dw int28_fn_46_mono_palette_mode		; Func 46: Skift monokrom palettilstand
 ELSE
 	dw int28_stub_ret				; Func 43: Reserved stub
@@ -273,12 +275,12 @@ IF HAS_V31_EXT
 	dw int28_fn_64_kbd_scancode			; Func 64: Processér rå tastatur-scancode
 	dw int28_fn_65					; Func 65: Hent seriel bufferstatus
 	dw int28_fn_66_get_palette			; Func 66: Læs konsol-palet
-	dw rtc_v31_get_7120				; Func 67: Hent L_7120/L_7122 bufferinfo
-	dw L_4CDC					; Func 68: Seriel v3.1-funktion
+	dw int28_fn_67_get_net_buf		; Func 67: Get Net Buffer Information
+	dw int28_fn_68_modem_cmd		; Func 68: Modem Control (Partner Guide p. 215)
 	dw int28_fn_69_statline_prompt			; Func 69: Vis besked på statuslinje
 	dw int28_fn_70					; Func 70: Sæt/nulstil seriel styresignaler
 	dw 4 dup (int28_stub_ret)			; Func 71..74: Reserveret
-	dw rtc_v31_get_7241				; Func 75: Hent CPU MHz flag
+	dw int28_fn_75_get_cpu_type		; Func 75: Return CPU type (6/8 MHz)
 ENDIF
 int28h_jump_table_end:
 

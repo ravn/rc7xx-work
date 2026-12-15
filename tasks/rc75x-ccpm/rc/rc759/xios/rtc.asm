@@ -57,56 +57,60 @@ int28_fn_34_reserved:
 	ret						; return;
 
 IF HAS_V31_EXT
-; v3.1+ funktioner (55B3h..5695h): joystick/iSBX og seriel ISR indgang.
-rtc_v31_get_7120:
-	mov es, word ptr cs:[L_711E + 02h]
+; INT 28h fn 67 — Get Net Buffer Information (Partner Guide v3, App. A p. 215)
+; Returnerer: ES = net_buf_seg, BX = 0, CX = net_buf_cnt, AX = 94h (net-vektor)
+int28_fn_67_get_net_buf:
+	mov es, cs:[xios_net_buf_seg]
 	mov bx, 0
-	mov cx, word ptr cs:[L_711E + 04h]
-	mov ax, 94h
+	mov cx, cs:[xios_net_buf_cnt]
+	mov ax, IVT_INT25
 	ret
 
-rtc_v31_get_7241:
-	mov ax, word ptr cs:[xios_mx_div_table + 0Ah]
+; INT 28h fn 75 — Return CPU type (Partner Guide v3, App. A p. 218)
+; Returnerer: AL = 6 (6 MHz) eller 8 (8 MHz)
+int28_fn_75_get_cpu_type:
+	mov ax, cs:[xios_cpu_mhz]
 	and al, 80h
 	ret
 
-rtc_v31_joy_io:
+; INT 28h fn 45 — Multi-iSBX kanalswitch og IRQ5/IRQ7 vektoropsætning
+int28_fn_45_multi_isbx:
 	mov bx, offset xios_nvram_table
-	mov al, [bx + 33h]
+	mov al, [bx].NVRAM.isbx_module_id
 	and al, 0Fh
 	cmp al, 3
-	jne rtc_v31_joy_fail
+	jne multi_isbx_fail
 	cmp ah, 0FFh
-	je rtc_v31_joy_read_338
+	je multi_isbx_read_ctrl
 	cmp ah, 0FEh
-	je rtc_v31_joy_read_all
+	je multi_isbx_read_ids
 	mov al, ah
 	and al, 7
 	cmp al, 5
-	ja rtc_v31_joy_fail
+	ja multi_isbx_fail
 	mov cl, 3
 	shr ah, cl
 	and ah, 7
 	cmp ah, 5
-	ja rtc_v31_joy_fail
+	ja multi_isbx_fail
 	push ax
 	shl ah, cl
 	or al, ah
-	mov dx, 338h
+	mov dx, PORT_MULTI_ISBX_CTRL
 	out dx, al
 	pop cx
 	mov cl, ch
 	xor ch, ch
-	call rtc_v31_joy_set_vecs
+	call multi_isbx_set_vecs
 	xor ax, ax
-	jmp short rtc_v31_joy_ret_es
+	jmp short multi_isbx_ret_es
 
-rtc_v31_joy_fail:
+multi_isbx_fail:
 	mov ax, 0FFFFh
 	ret
 
-rtc_v31_joy_read_all:
-	mov dx, 336h
+multi_isbx_read_ids:
+	mov dx, PORT_MULTI_ISBX_ID0 + 4
 	in al, dx
 	mov bl, al
 	sub dx, 2
@@ -114,26 +118,26 @@ rtc_v31_joy_read_all:
 	mov ah, al
 	sub dx, 2
 	in al, dx
-	jmp short rtc_v31_joy_ret_es
+	jmp short multi_isbx_ret_es
 
-rtc_v31_joy_read_338:
-	mov dx, 338h
+multi_isbx_read_ctrl:
+	mov dx, PORT_MULTI_ISBX_CTRL
 	in al, dx
 	mov ah, al
 
-rtc_v31_joy_ret_es:
+multi_isbx_ret_es:
 	push cs
 	pop es
-	mov dx, offset rtc_v31_joy_vecs
+	mov dx, offset multi_isbx_irq_vecs
 	ret
 
-rtc_v31_joy_set_vecs:
+multi_isbx_set_vecs:
 	cli
-	call rtc_v31_joy_copy_vecs
+	call multi_isbx_copy_vecs
 	sti
 	ret
 
-rtc_v31_joy_copy_vecs:
+multi_isbx_copy_vecs:
 	push ds
 	push es
 	push cx
@@ -146,13 +150,13 @@ rtc_v31_joy_copy_vecs:
 	mov ax, cx
 	mov cl, 3
 	shl ax, cl
-	mov si, offset rtc_v31_joy_vecs
+	mov si, offset multi_isbx_irq_vecs
 	add si, ax
-	mov di, 34h
+	mov di, IVT_IRQ5
 	cld
 	mov cx, 4
 	rep movsb
-	mov di, 3Ch
+	mov di, IVT_IRQ7
 	mov cx, 4
 	rep movsb
 	pop ax
@@ -162,11 +166,12 @@ rtc_v31_joy_copy_vecs:
 	pop ds
 	ret
 
-rtc_v31_joy_vecs        db 49 dup (0)			; 565Fh..568Fh
+multi_isbx_irq_vecs     db 48 dup (0)			; 6 x 8-byte IRQ5/IRQ7 vektorer
+multi_isbx_351_present  db 0				; 0FFh hvis iSBX351 fundet på Multi-iSBX
 
 xios_v31_serial_isr_entry:
 	call xios_switch_to_priv_stack
-	jmp near ptr L_4BC4
+	jmp near ptr sio_spurious_isr_eoi
 ENDIF
 
 ; Tom far-return stub for uregistrerede timer-/sekund-hooks.
@@ -200,7 +205,7 @@ IF HAS_V31_EXT
 	call crt_check_screen_blank_tick
 	call fdc_motor_timeout_tick
 	call fdc_recalibrate_all_drives
-	call L_4F93
+	call modem_1sec_timeout_tick
 	call dpc_release_shared_devices
 	mov bx, offset xios_autoconfig_table
 	cmp [bx].AUTOCONF.rtc_present, 0FFh
@@ -218,23 +223,23 @@ rtc_1sec_isr__rtc_1sec_done:
 	call eoi_helper
 	mov dx, 2
 	call rtm_set_flag
-	mov bx, offset L_5498
-	cmp byte ptr [bx + 2], 0
+	mov bx, offset prn_desc_local
+	cmp [bx].PRN_DESC.abort_timer, 0
 	je rtc_v31_prn1_zero
-	dec byte ptr [bx + 2]
+	dec [bx].PRN_DESC.abort_timer
 rtc_v31_prn1_zero:
-	mov bx, offset L_54A3
-	cmp byte ptr [bx + 2], 0
+	mov bx, offset prn_desc_serial
+	cmp [bx].PRN_DESC.abort_timer, 0
 	je rtc_v31_prn2_zero
-	dec byte ptr [bx + 2]
+	dec [bx].PRN_DESC.abort_timer
 rtc_v31_prn2_zero:
-	mov bx, offset L_54A9
-	cmp byte ptr [bx + 2], 0
+	mov bx, offset prn_desc_dpc
+	cmp [bx].PRN_DESC.abort_timer, 0
 	jne rtc_v31_prn3_dec
 	mov word ptr cs:[xios_prn_abort_flag], 0
 	jmp short rtc_v31_prn_done
 rtc_v31_prn3_dec:
-	dec byte ptr [bx + 2]
+	dec [bx].PRN_DESC.abort_timer
 rtc_v31_prn_done:
 	jmp near ptr xios_isr_exit_iret
 ELSE
@@ -575,7 +580,7 @@ isbx_v31_helper_58dc:
 	push bx
 	push cx
 	push dx
-	call L_4FC1
+	call modem_sync_nvram_config
 	pop dx
 	pop cx
 	pop bx
@@ -639,11 +644,11 @@ isbx_v31_loop:
 	inc di
 	cmp al, SIO_WR3
 	jne isbx_v31_chk_wr4
-	cmp byte ptr cs:[L_528D + 10h], 0
+	cmp byte ptr cs:[modem_active], 0
 	je isbx_v31_wr3_nv
 	and ah, 0FEh
-	or ah, byte ptr cs:[L_528D + 12h]
-	mov byte ptr cs:[L_528D + 29h], ah
+	or ah, byte ptr cs:[modem_wr3_mask]
+	mov byte ptr cs:[modem_isbx_wr3_val], ah
 isbx_v31_wr3_nv:
 	mov [bx].NVRAM.char_bits, ah
 	jmp short isbx_v31_next
@@ -655,11 +660,11 @@ isbx_v31_chk_wr4:
 isbx_v31_chk_wr5:
 	cmp al, SIO_WR5
 	jne isbx_v31_next
-	cmp byte ptr cs:[L_528D + 10h], 0
+	cmp byte ptr cs:[modem_active], 0
 	je isbx_v31_wr5_nv
 	and ah, 75h
-	or ah, byte ptr cs:[L_528D + 11h]
-	mov byte ptr cs:[L_528D + 2Bh], ah
+	or ah, byte ptr cs:[modem_wr5_mask]
+	mov byte ptr cs:[modem_isbx_wr5_val], ah
 isbx_v31_wr5_nv:
 	mov [bx].NVRAM.rts_initial, ah
 isbx_v31_next:
@@ -782,7 +787,7 @@ xios_init__init_drive_fcr_store:
 	shl al, cl					; flyt WR4 bits 3:0 (stopbits/paritet) til Mode bits 7:4
 	or al, bl
 IF HAS_V31_EXT
-	mov byte ptr cs:[L_4CD7 + 1], al
+	mov byte ptr cs:[usart8251_mode_shadow], al
 ENDIF
 	out dx, al					; skriv 8251A Mode Instruction
 	pop bx
@@ -812,7 +817,7 @@ xios_init__init_drive_store_step:
 xios_init__init_drive_done:
 	or al, USART8251_CMD_ERR_RST			; Error Reset (nulstil PE/OE/FE)
 IF HAS_V31_EXT
-	mov byte ptr cs:[L_4CD7], al
+	mov byte ptr cs:[usart8251_cmd_shadow], al
 ENDIF
 	out dx, al					; skriv 8251A Command Instruction
 
@@ -827,8 +832,8 @@ diag_dummy_isr_timer:
 IF HAS_V31_EXT
 	mov ax, word ptr cs:[diag_timer_isr_ptr]
 	mov bx, word ptr cs:[diag_timer_isr_ptr + 2]
-	mov cl, byte ptr cs:[L_4CD7 + 1]
-	mov ch, byte ptr cs:[L_4CD7]
+	mov cl, byte ptr cs:[usart8251_mode_shadow]
+	mov ch, byte ptr cs:[usart8251_cmd_shadow]
 	ret
 diag_timer_isr_ptr      dw 0, 0
 diag_dummy_isr_stub label word
@@ -1131,6 +1136,7 @@ xios_vmenu_str_time     db "00:00:00 "
 IF HAS_V31_EXT
 	dw 0FFFFh
 	db 00h
+vmenu_statline_col_table:
 	dw 0008h, 000Ah, 0013h, 001Ch, 001Dh, 002Eh, 002Eh, 0031h
 	dw 0034h, 0037h, 003Fh, 0042h, 0047h, 004Ah, 004Dh, 004Fh
 	dw 0050h, 0052h
@@ -1235,11 +1241,18 @@ boot_msg_mdisk_low_mem:
 	db_dk "  *** For lidt lager til M-disk"
 	db 0Dh, 0Ah, 0
 boot_msg_v31_hardware:
-	db "Modem installeret som skriver ", 0, 0Dh, 0Ah, 0
+boot_msg_modem_prn:
+	db "Modem installeret som skriver "
+boot_msg_modem_prn_num  db 0, 0Dh, 0Ah, 0
+boot_msg_v24:
 	db "Seriel kommunikationsport (V24) installeret", 0Dh, 0Ah, 0
+boot_msg_multi_isbx:
 	db "Multi iSBX installeret", 0Dh, 0Ah, 0
-	db "   Kanal 0: ", 0, 0, 0
-	dw boot_msg_isbx351, boot_msg_isbx488, boot_msg_adam, boot_msg_bbc
+boot_msg_isbx_chan:
+	db "   Kanal "
+boot_msg_isbx_chan_num  db "0: ", 0
+boot_msg_isbx_table:
+	dw 0, boot_msg_isbx351, boot_msg_isbx488, boot_msg_adam, boot_msg_bbc
 boot_msg_isbx351:
 	db "iSBX351 (seriel kommunikationsport, V24)", 0Dh, 0Ah, 0
 boot_msg_isbx488:
@@ -1330,20 +1343,20 @@ crt_init_hardware_display:
 IF HAS_V31_EXT
 	push cs
 	pop ds
-	mov word ptr cs:[crt_v31_geom_params + 0Ah], 0
+	mov word ptr cs:[crt_geom_14line_flag], 0
 	mov bx, offset xios_autoconfig_table
 	test byte ptr [bx + 12h], 2
 	jz crt_v31_check_14line
-	mov word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	mov word ptr cs:[crt_geom_14line_flag], 0FFFFh
 crt_v31_check_14line:
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	cmp word ptr cs:[crt_geom_14line_flag], -1
 	je crt_v31_init_14line
-	mov byte ptr cs:[crt_v31_geom_params + 01h], 0Ah
-	mov byte ptr cs:[crt_v31_geom_params + 02h], 7
-	mov word ptr cs:[crt_v31_geom_params + 03h], 23h
-	mov word ptr cs:[crt_v31_geom_params + 05h], 10h
-	mov word ptr cs:[crt_v31_geom_params + 07h], 100h
-	mov byte ptr cs:[crt_v31_geom_params + 0Ch], 6
+	mov byte ptr cs:[crt_geom_lpr], 0Ah
+	mov byte ptr cs:[crt_geom_font_h], 7
+	mov word ptr cs:[crt_geom_rows_w], 23h
+	mov word ptr cs:[crt_geom_step_w], 10h
+	mov word ptr cs:[crt_geom_stride_w], 100h
+	mov byte ptr cs:[crt_geom_scroll_step], 6
 	mov byte ptr cs:[xios_default_bg_color], 0C0h
 	mov byte ptr cs:[vmenu_statline_attr], 8
 	mov byte ptr cs:[xios_default_fg_color], 0C0h
@@ -1352,12 +1365,12 @@ crt_v31_check_14line:
 	mov byte ptr cs:[fdc_v31_spinup_ticks], 32h
 	jmp near ptr crt_v31_finish_geom
 crt_v31_init_14line:
-	mov byte ptr cs:[crt_v31_geom_params + 01h], 0Eh
-	mov byte ptr cs:[crt_v31_geom_params + 02h], 9
-	mov word ptr cs:[crt_v31_geom_params + 03h], 2Dh
-	mov word ptr cs:[crt_v31_geom_params + 05h], 16h
-	mov word ptr cs:[crt_v31_geom_params + 07h], 160h
-	mov byte ptr cs:[crt_v31_geom_params + 0Ch], 8
+	mov byte ptr cs:[crt_geom_lpr], 0Eh
+	mov byte ptr cs:[crt_geom_font_h], 9
+	mov word ptr cs:[crt_geom_rows_w], 2Dh
+	mov word ptr cs:[crt_geom_step_w], 16h
+	mov word ptr cs:[crt_geom_stride_w], 160h
+	mov byte ptr cs:[crt_geom_scroll_step], 8
 	mov byte ptr cs:[xios_default_bg_color], 40h
 	mov byte ptr cs:[vmenu_statline_attr], 0
 	mov byte ptr cs:[xios_default_fg_color], 48h
@@ -1365,19 +1378,19 @@ crt_v31_init_14line:
 	mov byte ptr cs:[51h], 3Ch
 	mov byte ptr cs:[fdc_v31_spinup_ticks], 3Ch
 crt_v31_finish_geom:
-	mov cl, byte ptr cs:[crt_v31_geom_params + 02h]
+	mov cl, byte ptr cs:[crt_geom_font_h]
 	sub cl, 7
 	mov al, 0FFh
 	shr al, cl
 	mov byte ptr cs:[crt_v31_geom_params + 09h], al
-	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov al, byte ptr cs:[crt_geom_lpr]
 	dec al
 	mov byte ptr cs:[xios_font_height_scanlines], al
 	xor ah, ah
 	mov word ptr cs:[crt_dma_desc_count], ax
 	mov cx, 4
 	mov bx, offset xios_ccb_table
-	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov al, byte ptr cs:[crt_geom_lpr]
 	xor ah, ah
 crt_v31_set_ccb_scanlines:
 	mov si, [bx]
@@ -1411,7 +1424,7 @@ crt_mode_switch:
 	mov ax, offset crt_82730_buf2_hdr
 	call crt_dma_make_phys_desc
 	mov di, offset crt_82730_dpb_desc_table
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	cmp word ptr cs:[crt_geom_14line_flag], -1
 	jne crt_v31_dpb_10line
 	mov ax, offset crt_82730_text_timing_block
 	jmp near ptr crt_v31_dpb_set
@@ -1438,7 +1451,7 @@ crt_v31_dpb_set:
 	push ds
 	mov ax, cs:[xios_vram_base_seg]
 	mov es, ax
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	cmp word ptr cs:[crt_geom_14line_flag], -1
 	jne crt_v31_font_10line
 	lds bx, dword ptr cs:[xios_crt_font_ptr_14line]
 	jmp near ptr crt_v31_font_load
@@ -1452,7 +1465,7 @@ crt_v31_font_char:
 	xor ah, ah
 	shl ax, cl
 	mov di, ax
-	mov cl, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov cl, byte ptr cs:[crt_geom_lpr]
 	xor ch, ch
 	mov al, byte ptr cs:[crt_v31_geom_params + 09h]
 crt_v31_font_row:
@@ -1463,7 +1476,7 @@ crt_v31_font_row:
 	lodsb
 	or al, al
 	jne crt_v31_font_char
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	cmp word ptr cs:[crt_geom_14line_flag], -1
 	jne crt_v31_altfont_done
 crt_v31_altfont_char:
 	lodsb
@@ -1472,13 +1485,13 @@ crt_v31_altfont_char:
 	shl ax, cl
 	mov di, ax
 	xor ch, ch
-	mov cl, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov cl, byte ptr cs:[crt_geom_lpr]
 	rep movsw
 	lodsb
 	or al, al
 	jne crt_v31_altfont_char + 1
 crt_v31_altfont_done:
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	cmp word ptr cs:[crt_geom_14line_flag], -1
 	je crt_v31_skip_97_98
 	push es
 	push ds
@@ -1537,17 +1550,17 @@ crt_v31_scanlines:
 	mov cl, 4
 	shr dl, cl
 	dec dl
-	cmp dl, byte ptr cs:[crt_v31_geom_params + 01h]
+	cmp dl, byte ptr cs:[crt_geom_lpr]
 	jb crt_v31_store_h
-	mov dl, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov dl, byte ptr cs:[crt_geom_lpr]
 	dec dl
 crt_v31_store_h:
 	mov cs:[xios_font_height_scanlines], dl
-	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov al, byte ptr cs:[crt_geom_lpr]
 	mov ah, al
 	dec ah
 	sub ah, dl
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	cmp word ptr cs:[crt_geom_14line_flag], -1
 	jne crt_v31_store_10line_cur
 	mov word ptr cs:[crt_82730_text_mode_params], ax
 	jmp near ptr crt_v31_check_blink
@@ -1593,7 +1606,7 @@ crt_v31_setup_row_loop:
 	mov [bx].XIOS_CCB.scroll_mode, al
 	mov al, cs:[xios_crt_50hz_60hz_flag]
 	mov [bx].XIOS_CCB.blink_flag, al
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	cmp word ptr cs:[crt_geom_14line_flag], -1
 	jne crt_v31_load_10cur
 	mov ax, word ptr cs:[crt_82730_text_mode_params]
 	jmp near ptr crt_v31_set_cur

@@ -1,7 +1,7 @@
 # Plan: Én samlet RC759 XIOS-kildetekst til alle versioner
 
 **Dato:** 2026-12-15
-**Status:** Fase 0–2 udført (v2.2 og v2.3 bygger 100 % byte-eksakt fra fælles kildekode); Fase 3 i gang
+**Status:** Fase 0–3 udført (v2.2, v2.3 og v3.1 bygger 100 % byte-eksakt fra fælles kildekode); Fase 4 (v1.0) i gang
 **Udgangspunkt:** `tasks/rc75x-ccpm/rc/rc759/xios/` (bygger i dag SW1400 v2.3 `XIOS1.CON` og `XIOS4.CON` 100 % byte-eksakt med UASM + LINK-86 v1.4)
 
 ---

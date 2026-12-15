@@ -17,6 +17,8 @@ IVT_IRQ2                equ 28h		; INT 0x0A: IRQ2 (FDC INT10) → fdc_int10_hand
 IVT_IRQ3                equ 2Ch		; INT 0x0B: IRQ3 (FDC INT11) → fdc_int11_handler
 IVT_IRQ5                equ 34h		; INT 0x0D: IRQ5 (SIO serial) → xios_serial_isr
 IVT_IRQ7                equ 3Ch		; INT 0x0F: IRQ7 (timer/clock) → xios_timer_isr
+IVT_INT25               equ 94h		; INT 0x25: Netværksdriver-vektor (8087 FPU / LAN)
+IVT_INT31               equ 0C4h	; INT 0x31: 8087 FPU-fejlvektor
 IVT_INT20               equ 80h		; INT 0x20: FDC overførsels-ISR → fdc_transfer_isr
 IVT_INT22               equ 88h		; INT 0x22: CRT-ISR → xios_crt_isr
 IVT_INT23               equ 8Ch		; INT 0x23: Tick-ISR → xios_tick_isr
@@ -222,6 +224,8 @@ PORT_ISBX_MCS1_04       equ 0314h	; iSBX MCS1 register 4 (e.g. 8253 timer)
 PORT_ISBX_MCS1_06       equ 0316h	; iSBX MCS1 register 6 (e.g. 8253 timer)
 PORT_ISBX_DMA_ACK       equ 0320h	; iSBX DMA Acknowledge
 PORT_ISBX_TC            equ 0330h	; iSBX Terminal Count
+PORT_MULTI_ISBX_ID0     equ 0332h	; Multi-iSBX modul-ID port 0 (0332h/0334h/0336h, 2 nibbles pr. port)
+PORT_MULTI_ISBX_CTRL    equ 0338h	; Multi-iSBX kanalswitch-kontrolport
 
 ; Intel 8274 MPSC / Z80 SIO Write Register-numre & WR5-bits (NVRAM-konfigurationsformat)
 SIO_WR1                 equ 1		; WR1: Interrupt / DMA-tilstand
@@ -243,6 +247,25 @@ USART8251_CMD_SBRK      equ 08h		; 8251A Command bit 3: Send Break
 USART8251_CMD_ERR_RST   equ 10h		; 8251A Command bit 4: Error Reset (PE/OE/FE)
 USART8251_CMD_RTS       equ 20h		; 8251A Command bit 5: RTS
 USART8251_CMD_IR        equ 40h		; 8251A Command bit 6: Internal Reset (tilbage til Mode-ventetilstand)
+USART8251_ST_TXRDY      equ 01h		; 8251A Status bit 0: TxRDY (klar til næste byte)
+USART8251_ST_PE         equ 08h		; 8251A Status bit 3: Parity Error
+USART8251_ST_OE         equ 10h		; 8251A Status bit 4: Overrun Error
+USART8251_ST_FE         equ 20h		; 8251A Status bit 5: Framing Error
+USART8251_ST_ERR_MASK   equ 38h		; 8251A Status bits 5:3: samlet fejlmaske (FE|OE|PE)
+USART8251_ST_DSR        equ 80h		; 8251A Status bit 7: DSR (Data Set Ready)
+
+; INT 28h fn 68 (Modem Control) fejlkoder (Partner Guide v3, App. A p. 215)
+MODEM_ERR_OK            equ 0
+MODEM_ERR_NOT_INST      equ 1		; Modem ikke installeret / DPC optaget
+MODEM_ERR_NO_TONE       equ 2		; Ingen summetone (ready-tone)
+MODEM_ERR_UNSTABLE_TONE equ 3		; Ustabil summetone (< 1,2 s)
+MODEM_ERR_DIGIT_EXP     equ 4		; Ciffer forventet
+MODEM_ERR_ILLEGAL_KEY   equ 5		; Ugyldigt ciffer i telefonnummer
+MODEM_ERR_MODE          equ 6		; Ugyldig modem-mode ('M0'..'M3')
+MODEM_ERR_NO_ANS        equ 7		; Ingen svartone (carrier)
+MODEM_ERR_UNSTABLE_ANS  equ 8		; Ustabil svartone (< 1,5 s)
+MODEM_ERR_SYNTAX        equ 9		; Syntaksfejl i kommandostreng
+MODEM_ERR_TIMEOUT       equ 8000h	; Bit 15: timeout udløbet
 
 ; -----------------------------------------------------------------------------
 ; Intel 80186 On-Chip Peripheral Control Block (PCB at 0xFF00 - 0xFFFF)

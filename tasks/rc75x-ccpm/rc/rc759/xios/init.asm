@@ -1138,7 +1138,8 @@ xios_mx_free_ptr        dw xios_mx_mem_free
 ENDIF
 xios_mx_div_table       dw 10000, 1000, 100, 10, 1	; Divisorer til decimal-output (5 × word)
 IF HAS_V31_EXT
-xios_cpu_mhz            dw 0006h, 0000h
+xios_cpu_mhz            dw 0006h			; CPU-frekvens (6 eller 8 MHz; bruges af INT 28h fn 75)
+xios_mx_mem_limit       dw 0000h			; DTABCB-allokeringsgrænse (0420h i v3.1)
 ELSE
 xios_mx_mem_limit       dw 0000h			; Øvre grænse for hukommelsesallokering (segment-par, 0=ingen grænse)
 ENDIF

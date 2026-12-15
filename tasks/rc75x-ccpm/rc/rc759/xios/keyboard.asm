@@ -215,7 +215,7 @@ kbd_handler__handle_caps_lock:
 	test cs:[kbd_raw_scancode], KBD_RELEASE_BIT
 	jne kbd_handler__done_modifier
 	xor cs:[kbd_lock_state], ah
-	mov di, word ptr cs:[xios_vmenu_str_time + 02Eh]
+	mov di, word ptr cs:[vmenu_statline_col_table + 022h]
 	cmp byte ptr cs:[di + xios_vmenu_str_console], 0FFh
 	je kbd_handler__done_modifier
 	call io_statline_clear
@@ -732,7 +732,7 @@ ENDIF
 
 vmenu_display_menu_entry__restart_items:
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne vmenu_display_menu_entry__restart_alt
 	mov si, offset vmenu_item_table_alt
 	jmp near ptr vmenu_display_menu_entry__next_item
@@ -855,7 +855,7 @@ vmenu_action_item_1:
 vmenu_action_item_2:
 	mov ch, al					; cx = (al << 8) | 0x0A;
 IF HAS_V31_EXT
-	mov cl, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov cl, byte ptr cs:[crt_geom_lpr]
 ELSE
 	mov cl, 0Ah
 ENDIF

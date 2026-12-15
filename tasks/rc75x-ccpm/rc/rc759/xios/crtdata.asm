@@ -152,8 +152,18 @@ IF HAS_V31_EXT
 	dw vmenu_line_render_buffer			; 7BD6h
 xios_crt_font_ptr_10line dd 0FFF80000h			; 7BD8h
 xios_crt_font_ptr_14line dd 0FFF80004h			; 7BDCh
-crt_v31_geom_params     db 14 dup (0)			; 7BE0h..7BEDh
-fdc_v31_spinup_ticks    dw 003Ch			; 7BEEh..7BEFh
+crt_v31_geom_params:					; 7BE0h..7BEDh (14 bytes skærmgeometri)
+crt_geom_flag0          db 0			; +0x00
+crt_geom_lpr            db 0			; +0x01 Scanlinjer pr. tegnrække (10 eller 14)
+crt_geom_font_h         db 0			; +0x02 Tegnsnitshøjde (7 eller 9)
+crt_geom_rows_w         dw 0			; +0x03 Grafik-linjepar pr. skærm (23h / 2Dh)
+crt_geom_step_w         dw 0			; +0x05 DMA/grafik linje-step (10h / 16h)
+crt_geom_stride_w       dw 0			; +0x07 Linje-stride i words (100h / 160h)
+crt_geom_pad9           db 0			; +0x09
+crt_geom_14line_flag    dw 0			; +0x0A 0FFFFh = 14-linjers skærm, 0 = 10-linjers
+crt_geom_scroll_step    db 0			; +0x0C Rulnings-trin (6 / 8)
+crt_geom_padD           db 0			; +0x0D
+fdc_v31_spinup_ticks    dw 003Ch			; 7BEEh..7BEFh (50 eller 60 Hz ticks/sek)
 ELSE
 
 ; -----------------------------------------------------------------------------

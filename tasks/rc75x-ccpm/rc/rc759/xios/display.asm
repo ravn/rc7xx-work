@@ -912,7 +912,7 @@ crt_get_char_attr__add_new_palette_entry:
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE	; if (!(bx->flags & CCB_FLG_INACTIVE)) {
 	jne crt_get_char_attr__update_ccb_attr_byte
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	je crt_get_char_attr__write_hw_palette
 	call palette_translate_mono_color
 crt_get_char_attr__write_hw_palette:
@@ -1452,7 +1452,7 @@ crt_clear_graphics_vram_line:
 IF HAS_V31_EXT
 	push ds
 	mov ax, si
-	mov ah, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov ah, byte ptr cs:[crt_geom_lpr]
 	mul ah
 	mov di, ax
 	shl di, 1
@@ -1460,16 +1460,16 @@ IF HAS_V31_EXT
 	push ds
 	pop es
 	xor ax, ax
-	mov cx, word ptr cs:[crt_v31_geom_params + 03h]
+	mov cx, word ptr cs:[crt_geom_rows_w]
 crt_clear_graphics_vram_line__v31_loop:
 	push cx
 	xor ch, ch
-	mov cl, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov cl, byte ptr cs:[crt_geom_lpr]
 	rep stosw
 	push ax
 	push bx
-	mov ax, word ptr cs:[crt_v31_geom_params + 07h]
-	mov bl, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov ax, word ptr cs:[crt_geom_stride_w]
+	mov bl, byte ptr cs:[crt_geom_lpr]
 	xor bh, bh
 	sub ax, bx
 	shl ax, 1
@@ -1561,7 +1561,7 @@ crt_window_scroll_down_helper__do_scroll_down:
 	pop cx
 	mov si, cx					; ryd øverste linje (cx)
 IF HAS_V31_EXT
-	mov di, word ptr cs:[crt_v31_geom_params + 0Ch]
+	mov di, word ptr cs:[crt_geom_scroll_step]
 ELSE
 	mov di, 6					; retning = 6 (ned)
 ENDIF
@@ -1651,7 +1651,7 @@ crt_soft_scroll_step_down_start:
 	mov di, cs:[xios_scroll_row_start]
 	inc di
 IF HAS_V31_EXT
-	mov cl, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov cl, byte ptr cs:[crt_geom_lpr]
 	sub cl, 3
 ELSE
 	mov cl, 7					; lpr = 7 (første scanlinje-forskydning ned)
@@ -1739,7 +1739,7 @@ scroll_shift_line_pointers:
 
 crt_soft_scroll_step_up_shift:
 IF HAS_V31_EXT
-	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov al, byte ptr cs:[crt_geom_lpr]
 	sub al, 5
 ELSE
 	mov al, 5					; start-LPR = 5
@@ -1826,7 +1826,7 @@ int28_fn_02_scroll_step:
 	xor bh, bh
 	shl bx, 1
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne int28_fn_02_scroll_step__std
 	call word ptr cs:[bx + crt_state_jump_table_alt]
 	jmp near ptr int28_fn_02_scroll_step__inc
@@ -1907,7 +1907,7 @@ crt_render_char_bitmap:
 	cmp cs:[crt_mode_ah], 2				; if (crt_mode_ah != 2) /* hi-res */
 	je crt_render_char_bitmap__check_medium_res_palette
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_render_char_bitmap__hires_std
 	mov bp, 7Fh
 	jmp near ptr crt_render_char_bitmap__hires_ror
@@ -1924,7 +1924,7 @@ ENDIF
 
 crt_render_char_bitmap__check_medium_res_palette:
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_render_char_bitmap__medres_std
 	mov bp, 3Fh
 	jmp near ptr crt_render_char_bitmap__medres_ror
@@ -1965,7 +1965,7 @@ ENDIF
 
 crt_render_char_bitmap__setup_scanline_count:
 IF HAS_V31_EXT
-	mov ch, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov ch, byte ptr cs:[crt_geom_lpr]
 ELSE
 	mov ch, 0Ah					; for (scan = 10; scan > 0; scan--) {
 ENDIF
@@ -1978,7 +1978,7 @@ crt_render_char_bitmap__scanline_loop:
 
 crt_render_char_bitmap__check_reverse_video:
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_render_char_bitmap__mask_std
 	and al, 80h
 	jmp near ptr crt_render_char_bitmap__shift_and_mask_pixels
@@ -1996,7 +1996,7 @@ crt_render_char_bitmap__mask_std:
 
 crt_render_char_bitmap__shift_and_mask_pixels:
 	ror ax, cl
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_render_char_bitmap__check_medres_v31
 	cmp cs:[crt_mode_ah], 2
 	je crt_render_char_bitmap__store_pixels_medres
@@ -2045,7 +2045,7 @@ crt_render_char_bitmap__store_pixels_medres:
 	mov dx, bp					;   /* med-res: masker og udvid til 2bpp over 3 planes */
 	and [si], dh
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_render_char_bitmap__medres_mask_std
 	and byte ptr [si + 2C0h], dl
 	jmp near ptr crt_render_char_bitmap__medres_expand
@@ -2066,7 +2066,7 @@ ENDIF
 	or [si], al
 	mov [di], dh
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_render_char_bitmap__medres_or_std
 	or byte ptr [si + 2C0h], dl
 	jmp near ptr crt_render_char_bitmap__next_scanline
@@ -2120,7 +2120,7 @@ crt_hide_cursor_graphics:
 
 crt_hide_cursor_graphics__cursor_hide_medres:
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_hide_cursor_graphics__medres_std
 	xor byte ptr [di], 0FFh
 	xor byte ptr [si + 2C0h], dl
@@ -2161,7 +2161,7 @@ crt_draw_cursor_graphics:
 	call vram_calc_char_offset			; (si, di, cl) = vram_calc_char_offset(row, col);
 IF HAS_V31_EXT
 	push ax
-	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov al, byte ptr cs:[crt_geom_lpr]
 	xor ah, ah
 	dec ax
 	shl ax, 1
@@ -2170,7 +2170,7 @@ IF HAS_V31_EXT
 	pop ax
 	cmp cs:[crt_mode_ah], 2
 	je crt_draw_cursor_graphics__cursor_draw_medres
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_draw_cursor_graphics__hires_std
 	mov dx, 0FF80h
 	jmp near ptr crt_draw_cursor_graphics__hires_ror
@@ -2183,7 +2183,7 @@ crt_draw_cursor_graphics__hires_ror:
 	jmp short crt_draw_cursor_graphics__cursor_save_positions
 
 crt_draw_cursor_graphics__cursor_draw_medres:
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_draw_cursor_graphics__medres_std
 	mov dx, 0FFC0h
 	ror dx, cl
@@ -2247,15 +2247,15 @@ IF HAS_V31_EXT
 	push ds
 	mov ax, di
 	sub ax, si
-	mov ah, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov ah, byte ptr cs:[crt_geom_lpr]
 	mul ah
 	mov cx, ax
 	mov ax, si
-	mov ah, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov ah, byte ptr cs:[crt_geom_lpr]
 	mul ah
 	shl ax, 1
 	mov di, ax
-	mov dx, word ptr cs:[crt_v31_geom_params + 03h]
+	mov dx, word ptr cs:[crt_geom_rows_w]
 	call vram_setup_page_segments
 	push ds
 	pop es
@@ -2264,7 +2264,7 @@ vram_scroll_window_block__copy_scanline_loop:
 	mov si, di
 	push ax
 	xor ah, ah
-	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov al, byte ptr cs:[crt_geom_lpr]
 	shl ax, 1
 	add si, ax
 	pop ax
@@ -2273,7 +2273,7 @@ vram_scroll_window_block__copy_scanline_loop:
 	rep movsw
 	pop cx
 	pop di
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne vram_scroll_window_block__stride_std
 	add di, 2C0h
 	jmp near ptr vram_scroll_window_block__next_strip
@@ -2324,10 +2324,10 @@ ENDIF
 ; Beregn grafik-VRAM byte-offset (SI/DI) og bit-shift (CL) for række AL, kolonne DX.
 vram_calc_char_offset:
 IF HAS_V31_EXT
-	mov ah, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov ah, byte ptr cs:[crt_geom_lpr]
 	mul ah
 	mov si, ax
-	mov al, byte ptr cs:[crt_v31_geom_params + 02h]
+	mov al, byte ptr cs:[crt_geom_font_h]
 	xor ah, ah
 	mul dx
 ELSE
@@ -2345,7 +2345,7 @@ vram_calc_char_offset__calc_plane_offset:
 	mov cx, ax
 	and ax, word ptr 0FFF0h				; strip_idx = pixel_x & ~15
 IF HAS_V31_EXT
-	mov dx, word ptr cs:[crt_v31_geom_params + 05h]
+	mov dx, word ptr cs:[crt_geom_step_w]
 ELSE
 	mov dx, 10h
 ENDIF
@@ -2360,7 +2360,7 @@ ENDIF
 
 vram_calc_char_offset__odd_char_offset:
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne vram_calc_char_offset__odd_std
 	add di, 2C0h
 	jmp near ptr vram_calc_char_offset__odd_inc
@@ -2569,7 +2569,7 @@ io_statline__acquire_lock:
 	dw offset xios_vmenu_str_console
 io_statline__wait_lock:
 	mov al, 0FFh
-	mov si, word ptr cs:[xios_vmenu_str_time + 02Eh]
+	mov si, word ptr cs:[vmenu_statline_col_table + 022h]
 	xchg byte ptr cs:[si + xios_vmenu_str_console], al
 	cmp al, 0FFh
 	jne io_statline__got_lock
@@ -2600,7 +2600,7 @@ io_statline__got_lock:
 	jne io_statline__upd_cursor_default
 	call ccb_acquire_lock
 	call rtm_delay_1_tick
-	mov di, word ptr cs:[xios_vmenu_str_time + 02Ch]
+	mov di, word ptr cs:[vmenu_statline_col_table + 020h]
 	mov word ptr cs:[di + xios_vmenu_str_console], 0FFFFh
 	call crt_refresh_all_lines
 	xor byte ptr cs:[crt_line_buf_toggle], 80h
@@ -2628,7 +2628,7 @@ io_statline__set_user_line:
 	push cx
 	call ccb_acquire_lock
 	call rtm_delay_1_tick
-	mov di, word ptr cs:[xios_vmenu_str_time + 02Ch]
+	mov di, word ptr cs:[vmenu_statline_col_table + 020h]
 	pop word ptr cs:[di + xios_vmenu_str_console]
 	call crt_refresh_all_lines
 	xor byte ptr cs:[crt_line_buf_toggle], 80h
@@ -2638,14 +2638,14 @@ io_statline__set_user_line:
 io_statline__store_user_ptr:
 	pop cx
 	pop dx
-	mov di, word ptr cs:[xios_vmenu_str_time + 02Ch]
+	mov di, word ptr cs:[vmenu_statline_col_table + 020h]
 	mov word ptr cs:[di + xios_vmenu_str_console], cx
 	pop di
 	jmp short io_statline__copy_user_line_ds
 
 io_statline__check_saved_mode_v31:
 	push di
-	mov di, word ptr cs:[xios_vmenu_str_time + 02Ch]
+	mov di, word ptr cs:[vmenu_statline_col_table + 020h]
 	add di, si
 	cmp word ptr [di], 0FFFFh
 	pop di
@@ -2666,18 +2666,18 @@ io_statline__exit_pop:
 io_statline__save_and_render_default:
 	mov dx, di
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 02Ch]
+	add di, word ptr cs:[vmenu_statline_col_table + 020h]
 	mov word ptr [di], 0FFFFh
 
 io_statline__render_default_line:
-	mov di, word ptr cs:[xios_vmenu_str_time + 00Ch]
+	mov di, word ptr cs:[vmenu_statline_col_table + 000h]
 	mov al, 20h
-	mov cx, word ptr cs:[xios_vmenu_str_time + 01Eh]
+	mov cx, word ptr cs:[vmenu_statline_col_table + 012h]
 	sub cx, di
 	add di, bp
 	rep stosb
-	mov di, word ptr cs:[xios_vmenu_str_time + 020h]
-	mov cx, word ptr cs:[xios_vmenu_str_time + 024h]
+	mov di, word ptr cs:[vmenu_statline_col_table + 014h]
+	mov cx, word ptr cs:[vmenu_statline_col_table + 018h]
 	sub cx, di
 	add di, bp
 	rep stosb
@@ -2686,10 +2686,10 @@ io_statline__render_default_line:
 	mov bx, [bx].XIOS_CCB.dri_ccb_sysdat
 	add al, 30h
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 00Ch]
+	add di, word ptr cs:[vmenu_statline_col_table + 000h]
 	mov [di], al
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 020h]
+	add di, word ptr cs:[vmenu_statline_col_table + 014h]
 	mov word ptr [di], 2030h
 	mov si, [bx]
 	test si, si
@@ -2697,11 +2697,11 @@ io_statline__render_default_line:
 	mov al, [si].DRI_CCB_T.c_ext_24
 	call vmenu_format_two_digits
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 020h]
+	add di, word ptr cs:[vmenu_statline_col_table + 014h]
 	mov [di], ax
 	lea si, [si].PROC_DESC.proc_name
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 010h]
+	add di, word ptr cs:[vmenu_statline_col_table + 004h]
 	mov cx, 4
 	rep movsw
 
@@ -2710,7 +2710,7 @@ io_statline__check_status_bits:
 	test cx, 80h
 	je io_statline__check_other_status
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 016h]
+	add di, word ptr cs:[vmenu_statline_col_table + 00Ah]
 	mov word ptr [di], 5392h
 	jmp short io_statline__check_printer_status
 
@@ -2718,14 +2718,14 @@ io_statline__check_other_status:
 	test cx, 100h
 	je io_statline__check_printer_status
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 016h]
+	add di, word ptr cs:[vmenu_statline_col_table + 00Ah]
 	mov word ptr [di], 4F92h
 
 io_statline__check_printer_status:
 	test cx, 200h
 	je io_statline__select_window_opt_str
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 01Ah]
+	add di, word ptr cs:[vmenu_statline_col_table + 00Eh]
 	mov word ptr [di], 5092h
 	mov byte ptr [di + 2], '='
 	mov al, [bx].DRI_CCB_T.c_mimic
@@ -2746,7 +2746,7 @@ io_statline__select_window_opt_str:
 
 io_statline__render_disk_drive_letters:
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 00Eh]
+	add di, word ptr cs:[vmenu_statline_col_table + 002h]
 	mov cx, 8
 	rep movsb
 	push dx
@@ -2755,7 +2755,7 @@ io_statline__render_disk_drive_letters:
 	mov al, 20h
 	mov dx, word ptr cs:[sysdat_nlstdev]
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 014h]
+	add di, word ptr cs:[vmenu_statline_col_table + 008h]
 
 io_statline__drive_letter_loop:
 	shr dx, 1
@@ -2774,7 +2774,7 @@ io_statline__next_drive_letter:
 	pop dx
 	mov si, 80h
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 024h]
+	add di, word ptr cs:[vmenu_statline_col_table + 018h]
 	mov cx, 3
 
 io_statline__time_digits_loop:
@@ -2789,7 +2789,7 @@ io_statline__time_digits_loop:
 	je io_statline__check_window_mode_flag
 	mov si, offset xios_vmenu_opt_lock
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 022h]
+	add di, word ptr cs:[vmenu_statline_col_table + 016h]
 	mov cx, 4
 	rep movsb
 
@@ -2797,7 +2797,7 @@ io_statline__check_window_mode_flag:
 	cmp cs:[xios4_vir_con_mode], 0
 	je io_statline__check_window_titles
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 012h]
+	add di, word ptr cs:[vmenu_statline_col_table + 006h]
 	mov byte ptr [di], 7
 
 io_statline__check_window_titles:
@@ -2840,7 +2840,7 @@ io_statline__output_char_loop:
 io_statline__release_and_exit:
 	pop ds
 	mov di, bp
-	add di, word ptr cs:[xios_vmenu_str_time + 02Eh]
+	add di, word ptr cs:[vmenu_statline_col_table + 022h]
 	mov byte ptr [di], 0
 	pop es
 	pop bp
@@ -2876,10 +2876,9 @@ vmenu_format_two_digits:
 vmenu_format_two_digits__ret:
 	ret
 
-vmenu_active_flag       EQU 0				; placeholder til rtc.asm (5BD8h)
 vmenu_statline_attr     db 08h
 
-; INT 28h fn 62: Returner DX:CX -> statuslinje-buffer (DS:5BD8h).
+; INT 28h fn 62: Returner DX:CX -> statuslinje-buffer (DS:xios_vmenu_str_console).
 int28_fn_62_get_statline_buf:
 	mov dx, offset xios_vmenu_str_console
 	push ds
@@ -3306,7 +3305,7 @@ int28_fn_00_graphics_mode__fill_display_list_loop:
 	mov di, [bx + si]				; for (row = 0; row < 16; row++) {
 	mov ax, dx
 IF HAS_V31_EXT
-	mov cx, word ptr cs:[crt_v31_geom_params + 03h]
+	mov cx, word ptr cs:[crt_geom_rows_w]
 ELSE
 	mov cx, 23h					;   35 ord pr. 82730 grafiklinje-deskriptor
 ENDIF
@@ -3314,7 +3313,7 @@ ENDIF
 int28_fn_00_graphics_mode__fill_entry_words:
 	stosw						;   *di++ = ax; ax += stride;
 IF HAS_V31_EXT
-	add ax, word ptr cs:[crt_v31_geom_params + 05h]
+	add ax, word ptr cs:[crt_geom_step_w]
 ELSE
 	add ax, word ptr 10h
 ENDIF
@@ -3324,7 +3323,7 @@ ENDIF
 	inc si
 	inc dx
 IF HAS_V31_EXT
-	mov ax, word ptr cs:[crt_v31_geom_params + 05h]
+	mov ax, word ptr cs:[crt_geom_step_w]
 	cmp dl, al
 ELSE
 	cmp dl, 10h
@@ -3332,7 +3331,7 @@ ENDIF
 	jb int28_fn_00_graphics_mode__fill_display_list_loop	; }
 	mov word ptr es:[di], 8100h			; 82730: cmd=0x81 EOF (end of frame), param=0
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne int28_fn_00_graphics_mode__mono_std
 	mov ax, 0C480h
 	jmp near ptr int28_fn_00_graphics_mode__check_color
@@ -3437,11 +3436,11 @@ crt_set_graphics_timings:
 IF HAS_V31_EXT
 	mov cs:[crt_dma_desc_count], 000Fh
 	push ax
-	mov ax, word ptr cs:[crt_v31_geom_params + 03h]
+	mov ax, word ptr cs:[crt_geom_rows_w]
 	mov cs:[crt_dma_desc_buf_ptr], ax
 	pop ax
 	add cs:[crt_dma_desc_buf_ptr], 8700h
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_set_graphics_timings__std
 	mov si, offset crt_82730_14line_gfx_timing
 	jmp near ptr crt_set_graphics_timings__jmp
@@ -3452,13 +3451,13 @@ crt_set_graphics_timings__jmp:
 
 crt_set_text_timings_and_flip:
 	push ax
-	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov al, byte ptr cs:[crt_geom_lpr]
 	xor ah, ah
 	mov cs:[crt_dma_desc_count], ax
 	pop ax
 	dec cs:[crt_dma_desc_count]
 	mov cs:[crt_dma_desc_buf_ptr], 8750h
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_set_text_timings__std
 	mov si, offset crt_82730_text_timing_block
 	jmp near ptr crt_flip_page_and_copy

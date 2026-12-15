@@ -1,1187 +1,1300 @@
 ; =============================================================================
-; RC759 Piccoline XIOS v3.1 — Modul SERIAL
+; RC759 Piccoline XIOS v3.1 — Modul SERIAL: 8251A USART, Modem & 3-Printer
 ; =============================================================================
+; Inkluderes fra serial.asm under IF HAS_V31_EXT.
+; Indeholder:
+;   1. Enkeltkanals 8251A USART seriel driver (iSBX351, uden NetConI/NetConO)
+;   2. Modem-driver via INT 28h fn 68 (lokal skriver 0 eller DPC-skriver 2)
+;   3. Datadrevet 3-printer dispatcher (io_poll, io_list, io_listst, ISR'er)
 
+; -----------------------------------------------------------------------------
+; 1. 8251A USART Seriel Driver (AUX / udvidet konsol)
+; -----------------------------------------------------------------------------
 io_auxin:
-	mov al, 01Ah
+	mov al, 01Ah				; return EOF (Ctrl-Z)
 	ret
+
 io_auxout_loop:
-	cmp dl, byte ptr cs:[00C12h]
-	jc L_4A36
+	cmp dl, byte ptr cs:[xt_nccbs]		; if (dl >= xt_nccbs) return EOF;
+	jc io_auxout_loop__dispatch
 	mov al, 01Ah
 	ret
-L_4A36:
-	mov dl, 005h
-	call L_4A41
+io_auxout_loop__dispatch:
+	mov dl, 005h				; rout til den ene iSBX351-kanal
+	call sio_auxin_read_char
 	ret
-	dw L_4A41, L_4A41
+	; Ubrugt v2.x-hoppetabel-levn (bevaret for byte-match)
+	dw sio_auxin_read_char, sio_auxin_read_char
 	ret
-L_4A41:
+
+; Læs næste byte fra serial_cb Rx-ringbuffer (blokerer ved tom buffer).
+sio_auxin_read_char:
 	cli
-	call sio_check_rx_status
-	jnz L_4A53
-L_4A47:
+	call sio_check_rx_status		; if (!rx_ready())
+	jnz sio_auxin_read_char__check_xon
+sio_auxin_read_char__wait_rx:
 	push bx
-	or byte ptr [BX+01Ah], 004h
-	mov dx, word ptr [BX+014h]
-	call rtm_timer_wait
+	or [bx].SIO_CHAN.rx_flags, 004h		;   rx_flags |= RX_WAIT;
+	mov dx, [bx].SIO_CHAN.rx_flag_num
+	call rtm_timer_wait			;   wait(rx_flag);
 	pop bx
-L_4A53:
-	mov ax, word ptr [BX+002h]
-	cmp word ptr [BX+008h], ax
-	jz L_4A47
-	db 2Dh, 0Ah, 00h				; sub ax, 000Ah
-	cmp word ptr [BX+008h], ax
-	jnz L_4A76
-	cmp byte ptr [BX+01Dh], 001h
-	jnz L_4A76
-	or byte ptr [BX+01Bh], 020h
-	test byte ptr [BX+01Bh], 001h
-	jz L_4A76
-	call L_4B4E
-L_4A76:
-	mov si, word ptr [BX+004h]
+sio_auxin_read_char__check_xon:
+	mov ax, [bx].SIO_CHAN.rx_buf_size
+	cmp [bx].SIO_CHAN.rx_free, ax		; while (rx_free == rx_buf_size) wait;
+	jz sio_auxin_read_char__wait_rx
+	db 2Dh, 0Ah, 00h			; sub ax, 000Ah (3-byte form for byte-match)
+	cmp [bx].SIO_CHAN.rx_free, ax		; if (rx_free == rx_buf_size - 10 && XON/XOFF)
+	jnz sio_auxin_read_char__pop_byte
+	cmp [bx].SIO_CHAN.xon_xoff_mode, 001h
+	jnz sio_auxin_read_char__pop_byte
+	or [bx].SIO_CHAN.tx_flags, 020h		;   tx_flags |= SEND_XON;
+	test [bx].SIO_CHAN.tx_flags, 001h
+	jz sio_auxin_read_char__pop_byte
+	call sio_tx_byte_from_buffer
+sio_auxin_read_char__pop_byte:
+	mov si, [bx].SIO_CHAN.rx_head
 	push es
-	mov es, word ptr [BX]
-	mov al, byte ptr es:[SI]
+	mov es, [bx].SIO_CHAN.rx_buf_seg
+	mov al, byte ptr es:[si]		; al = rx_buf[rx_head];
 	pop es
 	mov ah, 000h
-	inc word ptr [BX+004h]
-	mov dx, word ptr [BX+002h]
+	inc [bx].SIO_CHAN.rx_head
+	mov dx, [bx].SIO_CHAN.rx_buf_size
 	dec dx
-	and word ptr [BX+004h], dx
-	inc word ptr [BX+008h]
+	and [bx].SIO_CHAN.rx_head, dx		; rx_head = (rx_head + 1) & (size - 1);
+	inc [bx].SIO_CHAN.rx_free
 	sti
 	ret
+
 sio_check_rx_status:
-	call L_4C9A
-	mov ax, word ptr [BX+002h]
-	cmp word ptr [BX+008h], ax
+	call sio_get_channel_struct
+	mov ax, [bx].SIO_CHAN.rx_buf_size
+	cmp [bx].SIO_CHAN.rx_free, ax
 	mov ax, 00000h
-	jz L_4AA2
+	jz sio_check_rx_status__done
 	mov ax, 000FFh
-L_4AA2:
+sio_check_rx_status__done:
 	or ax, ax
 	ret
+	; Ubrugt v2.x-levn (bevaret for byte-match)
 	ret
 	dec ax
 	ret
+
 io_auxout:
 	ret
+
 io_conout_aux_route:
-	cmp dl, byte ptr cs:[00C12h]
-	jc L_4AB1
+	cmp dl, byte ptr cs:[xt_nccbs]
+	jc io_conout_aux_route__dispatch
 	ret
-L_4AB1:
+io_conout_aux_route__dispatch:
 	mov dl, 005h
-	call L_4ABB
+	call sio_tx_enqueue_char
 	ret
-	dw L_4ABB, L_4ABB
-L_4ABB:
-	call L_4C9A
+	; Ubrugt v2.x-hoppetabel-levn (bevaret for byte-match)
+	dw sio_tx_enqueue_char, sio_tx_enqueue_char
+
+; Læg tegn CL i serial_cb Tx-ringbuffer (blokerer ved fuld buffer).
+sio_tx_enqueue_char:
+	call sio_get_channel_struct
 	pushf
 	cli
-	cmp word ptr [BX+012h], +000h
-	jnz L_4AD4
+	cmp [bx].SIO_CHAN.tx_free, +000h	; while (tx_free == 0)
+	jnz sio_tx_enqueue_char__push_byte
 	push bx
 	push cx
-	or byte ptr [BX+01Bh], 004h
-	mov dx, word ptr [BX+016h]
-	call rtm_timer_wait
+	or [bx].SIO_CHAN.tx_flags, 004h		;   tx_flags |= TX_WAIT;
+	mov dx, [bx].SIO_CHAN.tx_flag_num
+	call rtm_timer_wait			;   wait(tx_flag);
 	pop cx
 	pop bx
-L_4AD4:
-	mov si, word ptr [BX+010h]
+sio_tx_enqueue_char__push_byte:
+	mov si, [bx].SIO_CHAN.tx_tail
 	push es
-	mov es, word ptr [BX+00Ah]
-	mov byte ptr es:[SI], cl
+	mov es, [bx].SIO_CHAN.tx_buf_seg
+	mov byte ptr es:[si], cl		; tx_buf[tx_tail] = cl;
 	pop es
-	inc word ptr [BX+010h]
-	mov ax, word ptr [BX+00Ch]
+	inc [bx].SIO_CHAN.tx_tail
+	mov ax, [bx].SIO_CHAN.tx_buf_size
 	dec ax
-	and word ptr [BX+010h], ax
-	dec word ptr [BX+012h]
-	test byte ptr [BX+01Bh], 001h
-	jz L_4AF5
-	call L_4B4E
-L_4AF5:
+	and [bx].SIO_CHAN.tx_tail, ax
+	dec [bx].SIO_CHAN.tx_free
+	test [bx].SIO_CHAN.tx_flags, 001h	; if (tx_flags & TX_READY)
+	jz sio_tx_enqueue_char__done
+	call sio_tx_byte_from_buffer		;   start transmission straks
+sio_tx_enqueue_char__done:
 	popf
 	ret
+
+; INT 28h fn 25: send umiddelbart kontroltegn CL (bypass ringbuffer).
 int28_fn_25_reserved:
-	cmp dl, byte ptr cs:[00C12h]
-	jnc L_4B05
+	cmp dl, byte ptr cs:[xt_nccbs]
+	jnc int28_fn_25_reserved__ret
 	mov dl, 005h
 	mov bx, 00001h
-	jmp short L_4B06
-L_4B05:
+	jmp short int28_fn_25_reserved__send_imm
+int28_fn_25_reserved__ret:
 	ret
-L_4B06:
-	call L_4C9A
+int28_fn_25_reserved__send_imm:
+	call sio_get_channel_struct
 	pushf
 	cli
-	mov byte ptr [BX+01Ch], cl
-	or byte ptr [BX+01Bh], 008h
-	test byte ptr [BX+01Bh], 001h
-	jz L_4B1B
-	call L_4B4E
-L_4B1B:
-	mov dx, word ptr [BX+018h]
+	mov [bx].SIO_CHAN.tx_imm_char, cl
+	or [bx].SIO_CHAN.tx_flags, 008h		; tx_flags |= TX_IMM;
+	test [bx].SIO_CHAN.tx_flags, 001h
+	jz int28_fn_25_reserved__wait
+	call sio_tx_byte_from_buffer
+int28_fn_25_reserved__wait:
+	mov dx, [bx].SIO_CHAN.ctrl_flag_num
 	call rtm_timer_wait
 	popf
 	ret
-L_4B23:
+
+; 8251A TxRDY ISR (vektor sat i init_v31.asm / Multi-iSBX).
+sio_tx_isr:
 	call xios_switch_to_priv_stack
 	mov bx, offset serial_cb
-	mov dx, word ptr [BX+025h]
-	call L_4C92
-	call L_4B4E
-	cmp word ptr [BX+012h], +000h
-	jz L_4B4B
-	test byte ptr [BX+01Bh], 004h
-	jz L_4B4B
-	and byte ptr [BX+01Bh], 0FBh
-	mov dx, word ptr [BX+016h]
-	call rtm_set_flag
+	mov dx, [bx].SIO_CHAN.port_ctrl
+	call pic_send_eoi_command
+	call sio_tx_byte_from_buffer		; send næste byte fra Tx-kø
+	cmp [bx].SIO_CHAN.tx_free, +000h
+	jz sio_tx_isr__iret
+	test [bx].SIO_CHAN.tx_flags, 004h	; if (TX_WAIT && tx_free > 0)
+	jz sio_tx_isr__iret
+	and [bx].SIO_CHAN.tx_flags, 0FBh
+	mov dx, [bx].SIO_CHAN.tx_flag_num
+	call rtm_set_flag			;   væk ventende skriver
 	jmp near ptr xios_isr_exit_dispatch
-L_4B4B:
+sio_tx_isr__iret:
 	jmp near ptr xios_isr_exit_iret
-L_4B4E:
-	test byte ptr [BX+01Bh], 008h
-	jz L_4B67
-	mov al, byte ptr [BX+01Ch]
-	call L_4BBB
-	and byte ptr [BX+01Bh], 0F7h
+
+; Send næste byte fra Tx-kø med prioritet: TX_IMM -> SEND_XOFF -> SEND_XON -> ringbuffer.
+sio_tx_byte_from_buffer:
+	test [bx].SIO_CHAN.tx_flags, 008h	; 1. TX_IMM
+	jz sio_tx_byte_from_buffer__chk_xoff
+	mov al, [bx].SIO_CHAN.tx_imm_char
+	call sio_write_tx_data_reg
+	and [bx].SIO_CHAN.tx_flags, 0F7h
 	push bx
-	mov dx, word ptr [BX+018h]
+	mov dx, [bx].SIO_CHAN.ctrl_flag_num
 	call rtm_set_flag
 	pop bx
 	ret
-L_4B67:
-	test byte ptr [BX+01Bh], 010h
-	jz L_4B77
-	mov al, 013h
-	call L_4BBB
-	and byte ptr [BX+01Bh], 0EFh
+sio_tx_byte_from_buffer__chk_xoff:
+	test [bx].SIO_CHAN.tx_flags, 010h	; 2. SEND_XOFF
+	jz sio_tx_byte_from_buffer__chk_xon
+	mov al, 013h				; XOFF (^S)
+	call sio_write_tx_data_reg
+	and [bx].SIO_CHAN.tx_flags, 0EFh
 	ret
-L_4B77:
-	test byte ptr [BX+01Bh], 020h
-	jz L_4B87
-	mov al, 011h
-	call L_4BBB
-	and byte ptr [BX+01Bh], 0DFh
+sio_tx_byte_from_buffer__chk_xon:
+	test [bx].SIO_CHAN.tx_flags, 020h	; 3. SEND_XON
+	jz sio_tx_byte_from_buffer__chk_held
+	mov al, 011h				; XON (^Q)
+	call sio_write_tx_data_reg
+	and [bx].SIO_CHAN.tx_flags, 0DFh
 	ret
-L_4B87:
-	test byte ptr [BX+01Bh], 002h
-	jz L_4B92
-	or byte ptr [BX+01Bh], 001h
+sio_tx_byte_from_buffer__chk_held:
+	test [bx].SIO_CHAN.tx_flags, 002h	; 4. XOFF_HELD
+	jz sio_tx_byte_from_buffer__chk_empty
+	or [bx].SIO_CHAN.tx_flags, 001h		; marker TX_READY til XON ankommer
 	ret
-L_4B92:
-	mov ax, word ptr [BX+012h]
-	cmp ax, word ptr [BX+00Ch]
-	jnz L_4B9F
-	or byte ptr [BX+01Bh], 001h
+sio_tx_byte_from_buffer__chk_empty:
+	mov ax, [bx].SIO_CHAN.tx_free
+	cmp ax, [bx].SIO_CHAN.tx_buf_size	; if (tx_free == tx_buf_size)
+	jnz sio_tx_byte_from_buffer__pop_byte
+	or [bx].SIO_CHAN.tx_flags, 001h		;   tx_flags |= TX_READY;
 	ret
-L_4B9F:
-	mov si, word ptr [BX+00Eh]
+sio_tx_byte_from_buffer__pop_byte:
+	mov si, [bx].SIO_CHAN.tx_head
 	push es
-	mov es, word ptr [BX+00Ah]
-	mov al, byte ptr es:[SI]
+	mov es, [bx].SIO_CHAN.tx_buf_seg
+	mov al, byte ptr es:[si]
 	pop es
-	inc word ptr [BX+00Eh]
-	mov dx, word ptr [BX+00Ch]
+	inc [bx].SIO_CHAN.tx_head
+	mov dx, [bx].SIO_CHAN.tx_buf_size
 	dec dx
-	and word ptr [BX+00Eh], dx
-	inc word ptr [BX+012h]
-	call L_4BBB
+	and [bx].SIO_CHAN.tx_head, dx
+	inc [bx].SIO_CHAN.tx_free
+	call sio_write_tx_data_reg
 	ret
-L_4BBB:
-	mov dx, word ptr [BX+023h]
+
+sio_write_tx_data_reg:
+	mov dx, [bx].SIO_CHAN.port_data
 	out dx, al
-	and byte ptr [BX+01Bh], 0FEh
+	and [bx].SIO_CHAN.tx_flags, 0FEh	; ryd TX_READY
 	ret
-L_4BC4:
-	call L_4C92
+
+; Spurious Multi-iSBX ISR (bruges af xios_v31_serial_isr_entry for inaktive kanaler).
+sio_spurious_isr_eoi:
+	call pic_send_eoi_command
 	jmp near ptr xios_isr_exit_iret
-L_4BCA:
-	mov dx, word ptr [BX+027h]
+
+; Tæl 8251A Rx-fejl (FE/OE/PE) og nulstil fejlflag via Error Reset (cmd | 10h).
+usart8251_check_rx_errors:
+	mov dx, [bx].SIO_CHAN.port_status
 	in al, dx
-	test al, 038h
-	jnz L_4BD3
+	test al, USART8251_ST_ERR_MASK
+	jnz usart8251_check_rx_errors__fe
 	ret
-L_4BD3:
-	test al, 020h
-	jz L_4BDC
-	inc byte ptr cs:[L_4CD9]
-L_4BDC:
-	test al, 010h
-	jz L_4BE5
-	inc byte ptr cs:[L_4CDB]
-L_4BE5:
-	test al, 008h
-	jz L_4BEE
-	inc byte ptr cs:[L_4CDA]
-L_4BEE:
-	mov al, byte ptr cs:[L_4CD7]
-	or al, 010h
-	mov dx, word ptr [BX+025h]
+usart8251_check_rx_errors__fe:
+	test al, USART8251_ST_FE
+	jz usart8251_check_rx_errors__oe
+	inc byte ptr cs:[usart8251_err_framing]
+usart8251_check_rx_errors__oe:
+	test al, USART8251_ST_OE
+	jz usart8251_check_rx_errors__pe
+	inc byte ptr cs:[usart8251_err_overrun]
+usart8251_check_rx_errors__pe:
+	test al, USART8251_ST_PE
+	jz usart8251_check_rx_errors__reset
+	inc byte ptr cs:[usart8251_err_parity]
+usart8251_check_rx_errors__reset:
+	mov al, byte ptr cs:[usart8251_cmd_shadow]
+	or al, USART8251_CMD_ERR_RST
+	mov dx, [bx].SIO_CHAN.port_ctrl
 	out dx, al
 	ret
-L_4BF9:
+
+; 8251A RxRDY ISR: læs byte, tjek fejl, håndter XON/XOFF, læg i Rx-ringbuffer.
+sio_rx_isr:
 	call xios_switch_to_priv_stack
 	mov bx, offset serial_cb
-	mov dx, word ptr [BX+023h]
+	mov dx, [bx].SIO_CHAN.port_data
 	in al, dx
 	push ax
-	call L_4C92
-	call L_4BCA
+	call pic_send_eoi_command
+	call usart8251_check_rx_errors
 	pop ax
-	cmp byte ptr [BX+01Dh], 001h
-	jnz L_4C59
+	cmp [bx].SIO_CHAN.xon_xoff_mode, 001h	; if (xon_xoff_mode == 1) {
+	jnz sio_rx_isr__check_free
 	push ax
-	db 25h, 7Fh, 00h				; and ax, 007Fh
-	cmp al, 013h
+	db 25h, 7Fh, 00h			;   and ax, 007Fh (3-byte form)
+	cmp al, 013h				;   if (ch == XOFF) {
 	pop ax
-	jnz L_4C21
-	or byte ptr [BX+01Bh], 002h
-L_4C1E:
-	jmp near ptr xios_isr_exit_iret
-L_4C21:
-	cmp al, 011h
-	jnz L_4C3A
-	test byte ptr [BX+01Bh], 002h
-	jz L_4C1E
-	and byte ptr [BX+01Bh], 0FDh
-	test byte ptr [BX+01Bh], 001h
-	jz L_4C1E
-	call L_4B4E
-	jmp short L_4C1E
-L_4C3A:
-	cmp word ptr [BX+008h], +021h
-	jnz L_4C59
-	or byte ptr [BX+01Bh], 010h
-	test byte ptr [BX+01Bh], 001h
-	jz L_4C59
+	jnz sio_rx_isr__chk_xon
+	or [bx].SIO_CHAN.tx_flags, 002h		;     tx_flags |= XOFF_HELD;
+sio_rx_isr__iret:
+	jmp near ptr xios_isr_exit_iret		;     return; }
+sio_rx_isr__chk_xon:
+	cmp al, 011h				;   if (ch == XON) {
+	jnz sio_rx_isr__chk_hwm
+	test [bx].SIO_CHAN.tx_flags, 002h
+	jz sio_rx_isr__iret
+	and [bx].SIO_CHAN.tx_flags, 0FDh	;     tx_flags &= ~XOFF_HELD;
+	test [bx].SIO_CHAN.tx_flags, 001h
+	jz sio_rx_isr__iret
+	call sio_tx_byte_from_buffer
+	jmp short sio_rx_isr__iret		;     return; }
+sio_rx_isr__chk_hwm:
+	cmp [bx].SIO_CHAN.rx_free, +021h	;   if (rx_free == 33) {
+	jnz sio_rx_isr__check_free
+	or [bx].SIO_CHAN.tx_flags, 010h		;     tx_flags |= SEND_XOFF;
+	test [bx].SIO_CHAN.tx_flags, 001h
+	jz sio_rx_isr__check_free
 	push ax
 	push dx
-	mov dx, 00302h
-L_4C4F:
+	mov dx, PORT_ISBX_MCS0_02
+sio_rx_isr__poll_txrdy:
 	in al, dx
-	and al, 001h
-	jz L_4C4F
+	and al, USART8251_ST_TXRDY
+	jz sio_rx_isr__poll_txrdy
 	pop dx
-	call L_4B4E
-	pop ax
-L_4C59:
-	cmp word ptr [BX+008h], +000h
-	ja L_4C66
-	inc byte ptr cs:[01233h]
-	jmp short L_4C1E
-L_4C66:
-	mov si, word ptr [BX+006h]
+	call sio_tx_byte_from_buffer
+	pop ax					; } }
+sio_rx_isr__check_free:
+	cmp [bx].SIO_CHAN.rx_free, +000h	; if (rx_free == 0) {
+	ja sio_rx_isr__store_byte
+	inc byte ptr cs:[crt_timer_flag]	;   bip ved Rx-overrun
+	jmp short sio_rx_isr__iret		;   return; }
+sio_rx_isr__store_byte:
+	mov si, [bx].SIO_CHAN.rx_tail
 	push es
-	mov es, word ptr [BX]
-	mov byte ptr es:[SI], al
+	mov es, [bx].SIO_CHAN.rx_buf_seg
+	mov byte ptr es:[si], al		; rx_buf[rx_tail] = al;
 	pop es
-	inc word ptr [BX+006h]
-	mov ax, word ptr [BX+002h]
+	inc [bx].SIO_CHAN.rx_tail
+	mov ax, [bx].SIO_CHAN.rx_buf_size
 	dec ax
-	and word ptr [BX+006h], ax
-	dec word ptr [BX+008h]
-	test byte ptr [BX+01Ah], 004h
-	jz L_4C1E
-	mov dx, word ptr [BX+014h]
+	and [bx].SIO_CHAN.rx_tail, ax
+	dec [bx].SIO_CHAN.rx_free
+	test [bx].SIO_CHAN.rx_flags, 004h	; if (RX_WAIT) {
+	jz sio_rx_isr__iret
+	mov dx, [bx].SIO_CHAN.rx_flag_num
 	push bx
-	call rtm_set_flag
+	call rtm_set_flag			;   væk ventende læser
 	pop bx
-	and byte ptr [BX+01Ah], 0FBh
+	and [bx].SIO_CHAN.rx_flags, 0FBh
 	jmp near ptr xios_isr_exit_dispatch
-L_4C92:
-	mov dx, 0FF22h
-	mov ax, 08000h
+
+pic_send_eoi_command:
+	mov dx, PORT_PCB_EOI
+	mov ax, PCB_EOI_NONSPEC
 	out dx, ax
 	ret
-L_4C9A:
+
+sio_get_channel_struct:
 	mov dx, 00002h
 	mov bx, offset serial_cb
 	ret
+
+; INT 28h fn 18: sæt XON/XOFF-tilstand og nulstil ringbuffere.
 int28_fn_18_reserved:
 	mov bx, offset serial_cb
 	pushf
 	cli
-	mov byte ptr [BX+01Dh], dl
+	mov [bx].SIO_CHAN.xon_xoff_mode, dl
 	call serial_reset_buffers_4849
 	popf
 	ret
-; --- Data 4CAEh..4CDCh (serial_cb & status) ---
+
+; --- Data 4CAEh..4CDCh (serial_cb & 8251A skygge/fejltællere) ---
 sio_chan_a_ctrl_block LABEL SIO_CHAN
 serial_cb:
 	db 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
 	db 000h, 000h, 000h, 000h, 00Dh, 000h, 00Eh, 000h, 011h, 000h, 001h, 001h, 000h, 000h, 000h, 000h
 	db 07Fh, 014h, 000h, 000h, 003h, 002h, 003h, 002h, 003h
-L_4CD7:
-	db 000h, 000h
-L_4CD9:
-	db 000h
-L_4CDA:
-	db 000h
-L_4CDB:
-	db 000h
-L_4CDC:
+usart8251_cmd_shadow    db 000h			; Senest skrevne 8251A Command-byte
+usart8251_mode_shadow   db 000h			; Senest skrevne 8251A Mode-byte
+usart8251_err_framing   db 000h			; Framing Error-tæller (FE)
+usart8251_err_parity    db 000h			; Parity Error-tæller (PE)
+usart8251_err_overrun   db 000h			; Overrun Error-tæller (OE)
+
+; -----------------------------------------------------------------------------
+; 2. Modem-driver — INT 28h fn 68 (Partner Guide v3, App. A p. 215)
+; -----------------------------------------------------------------------------
+; Indgang: caller_DS:DX = NUL-termineret kommandostreng (L,Q,K,!,S,M,T,P,W,R,A)
+; Retur:   AX = MODEM_ERR_* (bit 15 sat ved timeout), SI = sidste tegnindeks
+int28_fn_68_modem_cmd:
 	pop ax
 	pop ds
 	push ds
 	push ax
-	mov word ptr cs:[L_528B], dx
-	mov word ptr cs:[L_528D], dx
-	mov word ptr cs:[L_528F], ds
-	call L_5077
-	jnc L_4CFA
+	mov word ptr cs:[modem_cmd_start], dx
+	mov word ptr cs:[modem_cmd_ptr], dx
+	mov word ptr cs:[modem_cmd_seg], ds
+	call modem_ensure_ready			; if (!modem_ready()) return ERR_NOT_INST;
+	jnc int28_fn_68_modem_cmd__next_cmd
 	mov si, 00000h
-	jmp near ptr L_4D27
-L_4CFA:
-	mov word ptr cs:[L_52A4], 00000h
-	mov word ptr cs:[L_5299], 00000h
-	mov word ptr cs:[L_5295], 00000h
-	call L_504C
-	cmp al, 000h
-	jz L_4D1C
-	mov bx, offset L_5213
-	jmp near ptr L_5010
-L_4D1C:
-	mov si, word ptr cs:[L_528D]
+	jmp near ptr int28_fn_68_modem_cmd__return
+
+int28_fn_68_modem_cmd__next_cmd:
+	mov word ptr cs:[modem_err_code], MODEM_ERR_OK
+	mov word ptr cs:[modem_timeout_flag], 00000h
+	mov word ptr cs:[modem_timeout_cnt], 00000h
+	call modem_next_char
+	cmp al, 000h				; if (*p == '\0') break;
+	jz int28_fn_68_modem_cmd__calc_len
+	mov bx, offset modem_cmd_table
+	jmp near ptr modem_dispatch_cmd
+
+int28_fn_68_modem_cmd__calc_len:
+	mov si, word ptr cs:[modem_cmd_ptr]
 	dec si
-	sub si, word ptr cs:[L_528B]
-L_4D27:
-	mov ax, word ptr cs:[L_52A4]
-	or ax, word ptr cs:[L_5299]
+	sub si, word ptr cs:[modem_cmd_start]	; si = forbrugt længde
+int28_fn_68_modem_cmd__return:
+	mov ax, word ptr cs:[modem_err_code]
+	or ax, word ptr cs:[modem_timeout_flag]
 	ret
-L_4D31:
-	mov word ptr cs:[L_52A4], 00009h
-	jmp near ptr L_4D1C
-L_4D3B:
-	call L_50E7
+
+modem_cmd_invalid:
+	mov word ptr cs:[modem_err_code], MODEM_ERR_SYNTAX
+	jmp near ptr int28_fn_68_modem_cmd__calc_len
+
+; 'L': Off-hook + 1000 ms pause
+modem_cmd_lift_hook:
+	call modem_set_off_hook
 	mov dx, 003E8h
-	call L_5154
-	jmp near ptr L_4CFA
-L_4D47:
-	call L_50F1
+	call modem_delay_ms
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+
+; 'Q': On-hook + 1000 ms pause
+modem_cmd_quit_hook:
+	call modem_set_on_hook
 	mov dx, 003E8h
-	call L_5154
-	jmp near ptr L_4CFA
-L_4D53:
+	call modem_delay_ms
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+
+; 'K': Vent på summetone (status bit 2 stabil i 1,2 s; default timeout 6 s)
+modem_cmd_wait_dialtone:
 	mov dx, 00006h
-	call L_51D5
-L_4D59:
+	call modem_start_timeout
+modem_cmd_wait_dialtone__wait_on:
 	mov cx, 0000Ah
-L_4D5C:
-	mov dx, 00064h
-	call L_5154
-	call L_50A2
+modem_cmd_wait_dialtone__poll_on:
+	mov dx, 00064h				; 100 ms
+	call modem_delay_ms
+	call modem_read_status
+	test al, 004h				; summetone til stede?
+	jnz modem_cmd_wait_dialtone__confirm
+	loop modem_cmd_wait_dialtone__poll_on
+	cmp word ptr cs:[modem_timeout_flag], +000h
+	jz modem_cmd_wait_dialtone__wait_on
+	mov word ptr cs:[modem_err_code], MODEM_ERR_NO_TONE
+	jmp near ptr int28_fn_68_modem_cmd__calc_len
+modem_cmd_wait_dialtone__confirm:
+	mov cx, 0000Ch				; bekræft stabil i 12 * 100 ms = 1,2 s
+modem_cmd_wait_dialtone__confirm_loop:
+	call modem_read_status
 	test al, 004h
-	jnz L_4D7D
-	loop L_4D5C
-	cmp word ptr cs:[L_5299], +000h
-	jz L_4D59
-	mov word ptr cs:[L_52A4], 00002h
-	jmp near ptr L_4D1C
-L_4D7D:
-	mov cx, 0000Ch
-L_4D80:
-	call L_50A2
-	test al, 004h
-	jz L_4D92
+	jz modem_cmd_wait_dialtone__lost
 	mov dx, 00064h
-	call L_5154
-	loop L_4D80
-	jmp near ptr L_4CFA
-L_4D92:
-	cmp word ptr cs:[L_5299], +000h
-	jz L_4D59
-	mov word ptr cs:[L_52A4], 00003h
-	jmp near ptr L_4D1C
-L_4DA4:
-	call L_50A9
-	jmp near ptr L_4CFA
-L_4DAA:
+	call modem_delay_ms
+	loop modem_cmd_wait_dialtone__confirm_loop
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+modem_cmd_wait_dialtone__lost:
+	cmp word ptr cs:[modem_timeout_flag], +000h
+	jz modem_cmd_wait_dialtone__wait_on
+	mov word ptr cs:[modem_err_code], MODEM_ERR_UNSTABLE_TONE
+	jmp near ptr int28_fn_68_modem_cmd__calc_len
+
+; '!': Hook-flash (1000 ms)
+modem_cmd_flash:
+	call modem_send_flash
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+
+; 'S': Vent på svar-tone / carrier (default timeout 20 s)
+modem_cmd_wait_carrier:
 	mov dx, 00014h
-	call L_51D5
-	call L_516D
-	jnc L_4DB8
-	jmp near ptr L_4D1C
-L_4DB8:
-	jmp near ptr L_4CFA
-L_4DBB:
-	call L_504C
-	mov bx, offset L_5240
-	jmp near ptr L_5010
-L_4DC4:
-	mov byte ptr cs:[L_52AC], 0A4h
-	jmp near ptr L_4DD6
-L_4DCD:
-	mov byte ptr cs:[L_52AC], 0A5h
-	jmp near ptr L_4DD6
-L_4DD6:
-	mov byte ptr cs:[L_52B3], 004h
-	mov byte ptr cs:[L_52B2], 004h
-	jmp near ptr L_4E0F
-L_4DE5:
-	mov byte ptr cs:[L_52B3], 006h
-	mov byte ptr cs:[L_52B2], 000h
-	mov byte ptr cs:[L_52AC], 0AFh
-	jmp near ptr L_4E0F
-L_4DFA:
-	mov byte ptr cs:[L_52B3], 000h
-	mov byte ptr cs:[L_52B2], 006h
-	mov byte ptr cs:[L_52AC], 08Fh
-	jmp near ptr L_4E0F
-L_4E0F:
-	call L_510F
-	mov byte ptr cs:[L_529E], 08Ah
-	mov byte ptr cs:[L_529F], 001h
-	call L_5101
-	jmp near ptr L_4CFA
-L_4E24:
-	mov word ptr cs:[L_52A4], 00006h
-	jmp near ptr L_4D1C
-L_4E2E:
-	mov bx, offset L_5273
-	mov dx, offset L_50C6
-	jmp short L_4E3C
-L_4E36:
-	mov bx, offset L_524F
-	mov dx, offset L_5129
-L_4E3C:
-	mov word ptr cs:[L_5293], bx
-	mov word ptr cs:[L_5291], dx
-	call L_504C
-	call L_502C
-	jnc L_4E58
-	mov word ptr cs:[L_52A4], 00005h
-	jmp near ptr L_4D1C
-L_4E58:
+	call modem_start_timeout
+	call modem_wait_carrier
+	jnc modem_cmd_wait_carrier__ok
+	jmp near ptr int28_fn_68_modem_cmd__calc_len
+modem_cmd_wait_carrier__ok:
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+
+; 'M0'..'M3': Vælg V.21 (300/300) eller V.23 (1200/75, 75/1200) og konfigurer 8251A
+modem_cmd_mode:
+	call modem_next_char
+	mov bx, offset modem_mode_table
+	jmp near ptr modem_dispatch_cmd
+modem_cmd_mode__m0_v21_orig:
+	mov byte ptr cs:[modem_ctrl_byte], 0A4h
+	jmp near ptr modem_cmd_mode__set_300
+modem_cmd_mode__m1_v21_ans:
+	mov byte ptr cs:[modem_ctrl_byte], 0A5h
+	jmp near ptr modem_cmd_mode__set_300
+modem_cmd_mode__set_300:
+	mov byte ptr cs:[modem_isbx_tx_baud], 004h	; 300 baud
+	mov byte ptr cs:[modem_isbx_rx_baud], 004h
+	jmp near ptr modem_cmd_mode__apply
+modem_cmd_mode__m2_v23_1200_75:
+	mov byte ptr cs:[modem_isbx_tx_baud], 006h	; 1200 baud Tx
+	mov byte ptr cs:[modem_isbx_rx_baud], 000h	; 75 baud Rx (el. 50/75 index)
+	mov byte ptr cs:[modem_ctrl_byte], 0AFh
+	jmp near ptr modem_cmd_mode__apply
+modem_cmd_mode__m3_v23_75_1200:
+	mov byte ptr cs:[modem_isbx_tx_baud], 000h
+	mov byte ptr cs:[modem_isbx_rx_baud], 006h	; 1200 baud Rx
+	mov byte ptr cs:[modem_ctrl_byte], 08Fh
+	jmp near ptr modem_cmd_mode__apply
+modem_cmd_mode__apply:
+	call modem_write_ctrl_byte
+	mov byte ptr cs:[modem_wr5_mask], 08Ah	; DTR | TxEN | RTS
+	mov byte ptr cs:[modem_wr3_mask], 001h	; RxEN
+	call modem_apply_isbx_params
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+modem_cmd_mode__invalid:
+	mov word ptr cs:[modem_err_code], MODEM_ERR_MODE
+	jmp near ptr int28_fn_68_modem_cmd__calc_len
+
+; 'P' (puls) og 'T' (DTMF tone): opkaldscifre afsluttet af '.'
+modem_cmd_dial_pulse:
+	mov bx, offset modem_pulse_table
+	mov dx, offset modem_send_pulses
+	jmp short modem_cmd_dial__loop
+modem_cmd_dial_tone:
+	mov bx, offset modem_dtmf_table
+	mov dx, offset modem_send_dtmf
+modem_cmd_dial__loop:
+	mov word ptr cs:[modem_dial_tbl], bx
+	mov word ptr cs:[modem_dial_fn], dx
+	call modem_next_char
+	call modem_lookup_byte
+	jnc modem_cmd_dial__emit
+	mov word ptr cs:[modem_err_code], MODEM_ERR_ILLEGAL_KEY
+	jmp near ptr int28_fn_68_modem_cmd__calc_len
+modem_cmd_dial__emit:
 	cmp al, 000h
-	jz L_4E6B
+	jz modem_cmd_dial__done
 	call dx
-	mov bx, word ptr cs:[L_5293]
-	mov dx, word ptr cs:[L_5291]
-	jmp near ptr L_4E3C
-L_4E6B:
-	jmp near ptr L_4CFA
-	mov word ptr cs:[L_52A4], 00004h
-	jmp near ptr L_4D1C
-L_4E78:
-	call L_51EB
-	jg L_4E80
+	mov bx, word ptr cs:[modem_dial_tbl]
+	mov dx, word ptr cs:[modem_dial_fn]
+	jmp near ptr modem_cmd_dial__loop
+modem_cmd_dial__done:
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+	; Urefereret dead code (original fejlkode 4, bevaret for byte-match)
+	mov word ptr cs:[modem_err_code], MODEM_ERR_DIGIT_EXP
+	jmp near ptr int28_fn_68_modem_cmd__calc_len
+
+; 'W[N]': Vent N sekunder (min. 1)
+modem_cmd_wait_sec:
+	call modem_parse_dec
+	jg modem_cmd_wait_sec__start
 	mov ax, 00001h
-L_4E80:
+modem_cmd_wait_sec__start:
 	mov cx, ax
-L_4E82:
+modem_cmd_wait_sec__loop:
 	mov dx, 003E8h
-	call L_5154
-	loop L_4E82
-	jmp near ptr L_4CFA
-L_4E8D:
+	call modem_delay_ms
+	loop modem_cmd_wait_sec__loop
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+
+; 'R[N]': Vent på indgående ring-interrupt (evt. med N sekunders timeout)
+modem_cmd_wait_ring:
 	mov dx, 00000h
-	call L_51D5
-	call L_50F1
+	call modem_start_timeout
+	call modem_set_on_hook
 	mov dx, 003E8h
-	call L_5154
+	call modem_delay_ms
 	mov al, 000h
-	mov dx, word ptr cs:[L_52A8]
-	out dx, al
-	call L_5060
-	mov dx, 00514h
-	call L_5154
-	cmp word ptr cs:[L_5299], +000h
-	jz L_4EB8
-	jmp near ptr L_4D1C
-L_4EB8:
-	jmp near ptr L_4CFA
-L_4EBB:
-	call L_50E7
+	mov dx, word ptr cs:[modem_port_ctrl]
+	out dx, al				; aktivér ring-interrupt på modemport
+	call modem_wait_ring_irq
+	mov dx, 00514h				; vent 1300 ms
+	call modem_delay_ms
+	cmp word ptr cs:[modem_timeout_flag], +000h
+	jz modem_cmd_wait_ring__ok
+	jmp near ptr int28_fn_68_modem_cmd__calc_len
+modem_cmd_wait_ring__ok:
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+
+; 'A': Besvar opkald (off-hook, A5h, bit 7 lav i 5,5 s, bit 7 høj)
+modem_cmd_answer:
+	call modem_set_off_hook
 	mov dx, 003E8h
-	call L_5154
-	call L_50E7
-	mov byte ptr cs:[L_52AC], 0A5h
-	call L_510F
-	and byte ptr cs:[L_52AC], 07Fh
-	call L_510F
-	mov cx, 00037h
-L_4EDC:
+	call modem_delay_ms
+	call modem_set_off_hook
+	mov byte ptr cs:[modem_ctrl_byte], 0A5h
+	call modem_write_ctrl_byte
+	and byte ptr cs:[modem_ctrl_byte], 07Fh
+	call modem_write_ctrl_byte
+	mov cx, 00037h				; 55 * 100 ms = 5,5 s
+modem_cmd_answer__delay:
 	mov dx, 00064h
-	call L_5154
-	loop L_4EDC
-	or byte ptr cs:[L_52AC], 080h
-	call L_510F
-	jmp near ptr L_4CFA
-L_4EF0:
+	call modem_delay_ms
+	loop modem_cmd_answer__delay
+	or byte ptr cs:[modem_ctrl_byte], 080h
+	call modem_write_ctrl_byte
+	jmp near ptr int28_fn_68_modem_cmd__next_cmd
+
+; Initialisér modem-port DL (0 = lokal skriver, 2 = ekstern DPC-skriver).
+modem_init_port:
 	cmp dl, 002h
-	jnz L_4F2B
-	mov word ptr cs:[L_52A6], 0028Ah
-	mov word ptr cs:[L_52A8], 0028Ch
-	mov word ptr cs:[L_52AA], 0028Ch
-	mov byte ptr cs:[L_529D], 001h
-	mov byte ptr cs:[L_52A0], 002h
-	mov word ptr cs:[L_52A2], 00019h
-	call L_51BF
-	jnc L_4F58
-	mov byte ptr cs:[L_52A1], 000h
-	jmp near ptr L_4F7F
-L_4F2B:
+	jnz modem_init_port__local
+	mov word ptr cs:[modem_port_data], PORT_DPC_PRN_DATA
+	mov word ptr cs:[modem_port_ctrl], PORT_DPC_PRN_CTRL
+	mov word ptr cs:[modem_port_status], PORT_DPC_PRN_CTRL
+	mov byte ptr cs:[modem_active], 001h
+	mov byte ptr cs:[modem_prn_num], 002h
+	mov word ptr cs:[modem_rtm_flag], 00019h
+	call modem_dpc_reserve
+	jnc modem_init_port__hw_reset
+	mov byte ptr cs:[modem_hw_ready], 000h
+	jmp near ptr modem_init_port__ret
+modem_init_port__local:
 	cmp dl, 000h
-	jnz L_4F7F
-	mov word ptr cs:[L_52A6], 00250h
-	mov word ptr cs:[L_52A8], 00260h
-	mov word ptr cs:[L_52AA], 00260h
-	mov byte ptr cs:[L_529D], 001h
-	mov byte ptr cs:[L_52A0], 000h
-	mov word ptr cs:[L_52A2], 0000Ch
-L_4F58:
-	mov byte ptr cs:[L_52AC], 0A4h
-	mov byte ptr cs:[L_529E], 000h
-	mov byte ptr cs:[L_529F], 000h
-	call L_510F
-	mov byte ptr cs:[L_52AD], 080h
-	mov dx, word ptr cs:[L_52A8]
+	jnz modem_init_port__ret
+	mov word ptr cs:[modem_port_data], PORT_PRN_DATA
+	mov word ptr cs:[modem_port_ctrl], PORT_PRN_CTRL
+	mov word ptr cs:[modem_port_status], PORT_PRN_CTRL
+	mov byte ptr cs:[modem_active], 001h
+	mov byte ptr cs:[modem_prn_num], 000h
+	mov word ptr cs:[modem_rtm_flag], 0000Ch
+modem_init_port__hw_reset:
+	mov byte ptr cs:[modem_ctrl_byte], 0A4h
+	mov byte ptr cs:[modem_wr5_mask], 000h
+	mov byte ptr cs:[modem_wr3_mask], 000h
+	call modem_write_ctrl_byte
+	; Original quirk: sætter shadow=80h, men skriver forrige AL til modem_port_ctrl
+	mov byte ptr cs:[modem_port_ctrl_shadow], 080h
+	mov dx, word ptr cs:[modem_port_ctrl]
 	out dx, al
-	mov byte ptr cs:[L_52A1], 0FFh
-L_4F7F:
+	mov byte ptr cs:[modem_hw_ready], 0FFh
+modem_init_port__ret:
 	ret
-L_4F80:
-	cmp byte ptr cs:[L_529D], 000h
-	jz L_4F91
-	cmp dl, byte ptr cs:[L_52A0]
-	jnz L_4F91
+
+; Returnér CF=0 (NC) hvis modem er aktivt og ejer skriverport DL, ellers CF=1 (C).
+modem_owns_printer_port:
+	cmp byte ptr cs:[modem_active], 000h
+	jz modem_owns_printer_port__no
+	cmp dl, byte ptr cs:[modem_prn_num]
+	jnz modem_owns_printer_port__no
 	clc
 	ret
-L_4F91:
+modem_owns_printer_port__no:
 	stc
 	ret
-L_4F93:
-	cmp word ptr cs:[L_5295], +000h
-	jle L_4FC0
-	dec word ptr cs:[L_5295]
-	jg L_4FC0
-	mov word ptr cs:[L_5295], 00000h
-	mov word ptr cs:[L_5299], 08000h
-	cmp word ptr cs:[L_5297], +000h
-	jz L_4FC0
-	mov dx, word ptr cs:[L_52A2]
-	call rtm_set_flag
-L_4FC0:
+
+; 1-sekunds timeout-nedtæller (kaldes hvert sekund fra rtc_1sec_isr).
+modem_1sec_timeout_tick:
+	cmp word ptr cs:[modem_timeout_cnt], +000h
+	jle modem_1sec_timeout_tick__ret
+	dec word ptr cs:[modem_timeout_cnt]
+	jg modem_1sec_timeout_tick__ret
+	mov word ptr cs:[modem_timeout_cnt], 00000h
+	mov word ptr cs:[modem_timeout_flag], MODEM_ERR_TIMEOUT
+	cmp word ptr cs:[modem_waiting_irq], +000h
+	jz modem_1sec_timeout_tick__ret
+	mov dx, word ptr cs:[modem_rtm_flag]
+	call rtm_set_flag			; afbryd ring-vent ved timeout
+modem_1sec_timeout_tick__ret:
 	ret
-L_4FC1:
+
+; Genindlæs modemport-konfiguration fra NVRAM (kaldes ved INT 28h fn 24).
+modem_sync_nvram_config:
 	mov bx, offset xios_nvram_table
-	mov dl, byte ptr [BX+033h]
-	cmp dl, 010h
-	jl L_4FF2
+	mov dl, [bx].NVRAM.isbx_module_id
+	cmp dl, 010h				; signed < 10h -> deaktiveret
+	jl modem_sync_nvram_config__disable
 	mov cl, 004h
 	shr dl, cl
 	dec dl
 	shl dl, 1
-	cmp byte ptr cs:[L_529D], 001h
-	jnz L_4FEE
-	cmp dl, byte ptr cs:[L_52A0]
-	jz L_4FF1
-	cmp byte ptr cs:[L_52A0], 002h
-	jnz L_4FEE
-	call L_51CE
-L_4FEE:
-	call L_4EF0
-L_4FF1:
+	cmp byte ptr cs:[modem_active], 001h
+	jnz modem_sync_nvram_config__init
+	cmp dl, byte ptr cs:[modem_prn_num]
+	jz modem_sync_nvram_config__ret
+	cmp byte ptr cs:[modem_prn_num], 002h
+	jnz modem_sync_nvram_config__init
+	call modem_dpc_release
+modem_sync_nvram_config__init:
+	call modem_init_port
+modem_sync_nvram_config__ret:
 	ret
-L_4FF2:
-	cmp byte ptr cs:[L_52A0], 002h
-	jnz L_4FFD
-	call L_51CE
-L_4FFD:
-	mov byte ptr cs:[L_529D], 000h
-	mov byte ptr cs:[L_52A0], 0FFh
-	mov byte ptr cs:[L_52A1], 000h
+modem_sync_nvram_config__disable:
+	cmp byte ptr cs:[modem_prn_num], 002h
+	jnz modem_sync_nvram_config__clear
+	call modem_dpc_release
+modem_sync_nvram_config__clear:
+	mov byte ptr cs:[modem_active], 000h
+	mov byte ptr cs:[modem_prn_num], 0FFh
+	mov byte ptr cs:[modem_hw_ready], 000h
 	ret
-L_5010:
+
+; Case-insensitiv opslag i 3-byte tabel (db ch, dw fn; slut FFh) -> jmp [bx+1].
+modem_dispatch_cmd:
 	test al, 040h
-	jz L_5016
-	and al, 0DFh
-L_5016:
-	mov ah, byte ptr cs:[BX]
+	jz modem_dispatch_cmd__loop
+	and al, 0DFh				; toupper('a'..'z')
+modem_dispatch_cmd__loop:
+	mov ah, byte ptr cs:[bx]
 	cmp ah, 0FFh
-	jz L_5028
+	jz modem_dispatch_cmd__jump
 	cmp al, ah
-	jz L_5028
+	jz modem_dispatch_cmd__jump
 	add bx, +003h
-	jmp near ptr L_5016
-L_5028:
-	jmp word ptr cs:[BX+001h]
-L_502C:
+	jmp near ptr modem_dispatch_cmd__loop
+modem_dispatch_cmd__jump:
+	jmp word ptr cs:[bx + 001h]
+
+; Case-insensitiv opslag i 2-byte tabel (db ch, db val; slut FFh) -> AL, CF=0/1.
+modem_lookup_byte:
 	test al, 040h
-	jz L_5032
+	jz modem_lookup_byte__loop
 	and al, 0DFh
-L_5032:
-	mov ah, byte ptr cs:[BX]
+modem_lookup_byte__loop:
+	mov ah, byte ptr cs:[bx]
 	cmp ah, 0FFh
-	jz L_504A
+	jz modem_lookup_byte__not_found
 	cmp al, ah
-	jz L_5044
+	jz modem_lookup_byte__found
 	add bx, +002h
-	jmp near ptr L_5032
-L_5044:
-	mov al, byte ptr cs:[BX+001h]
+	jmp near ptr modem_lookup_byte__loop
+modem_lookup_byte__found:
+	mov al, byte ptr cs:[bx + 001h]
 	clc
 	ret
-L_504A:
+modem_lookup_byte__not_found:
 	stc
 	ret
-L_504C:
-	lds si, dword ptr cs:[L_528D]
-L_5051:
+
+; Hent næste ikke-whitespace tegn (> 20h eller NUL) fra modem_cmd_ptr.
+modem_next_char:
+	lds si, dword ptr cs:[modem_cmd_ptr]
+modem_next_char__loop:
 	lodsb
 	cmp al, 000h
-	jz L_505A
+	jz modem_next_char__done
 	cmp al, 020h
-	jle L_5051
-L_505A:
-	mov word ptr cs:[L_528D], si
+	jle modem_next_char__loop
+modem_next_char__done:
+	mov word ptr cs:[modem_cmd_ptr], si
 	ret
-L_5060:
-	mov word ptr cs:[L_5297], 000FFh
-	mov dx, word ptr cs:[L_52A2]
+
+modem_wait_ring_irq:
+	mov word ptr cs:[modem_waiting_irq], 000FFh
+	mov dx, word ptr cs:[modem_rtm_flag]
 	call rtm_timer_wait
-	mov word ptr cs:[L_5297], 00000h
+	mov word ptr cs:[modem_waiting_irq], 00000h
 	ret
-L_5077:
-	cmp byte ptr cs:[L_529D], 000h
-	jz L_5099
-	cmp byte ptr cs:[L_52A0], 002h
-	jnz L_5097
-	cmp byte ptr cs:[L_52A1], 0FFh
-	jz L_5097
-	call L_51BF
-	jc L_5099
-	call L_4F58
-L_5097:
+
+modem_ensure_ready:
+	cmp byte ptr cs:[modem_active], 000h
+	jz modem_ensure_ready__err
+	cmp byte ptr cs:[modem_prn_num], 002h
+	jnz modem_ensure_ready__ok
+	cmp byte ptr cs:[modem_hw_ready], 0FFh
+	jz modem_ensure_ready__ok
+	call modem_dpc_reserve
+	jc modem_ensure_ready__err
+	call modem_init_port__hw_reset
+modem_ensure_ready__ok:
 	clc
 	ret
-L_5099:
-	mov word ptr cs:[L_52A4], 00001h
+modem_ensure_ready__err:
+	mov word ptr cs:[modem_err_code], MODEM_ERR_NOT_INST
 	stc
 	ret
-L_50A2:
-	mov dx, word ptr cs:[L_52AA]
+
+modem_read_status:
+	mov dx, word ptr cs:[modem_port_status]
 	in al, dx
 	ret
-L_50A9:
-	mov al, byte ptr cs:[L_52AD]
-	or al, 008h
-	mov dx, word ptr cs:[L_52A8]
+
+modem_send_flash:
+	mov al, byte ptr cs:[modem_port_ctrl_shadow]
+	or al, 008h				; sæt flash-bit 3
+	mov dx, word ptr cs:[modem_port_ctrl]
 	out dx, al
-	mov dx, 003E8h
-	call L_5154
-	mov al, byte ptr cs:[L_52AD]
-	mov dx, word ptr cs:[L_52A8]
+	mov dx, 003E8h				; 1000 ms
+	call modem_delay_ms
+	mov al, byte ptr cs:[modem_port_ctrl_shadow]
+	mov dx, word ptr cs:[modem_port_ctrl]
 	out dx, al
 	ret
-L_50C6:
+
+modem_send_pulses:
 	mov cl, al
 	xor ch, ch
-L_50CA:
+modem_send_pulses__loop:
 	push cx
-	call L_50F1
-	mov dx, 00040h
-	call L_5154
-	call L_50E7
-	mov dx, 00020h
-	call L_5154
+	call modem_set_on_hook
+	mov dx, 00040h				; 64 ms on-hook
+	call modem_delay_ms
+	call modem_set_off_hook
+	mov dx, 00020h				; 32 ms off-hook
+	call modem_delay_ms
 	pop cx
-	loop L_50CA
-	mov dx, 001D0h
-	call L_5154
+	loop modem_send_pulses__loop
+	mov dx, 001D0h				; 464 ms inter-digit pause
+	call modem_delay_ms
 	ret
-L_50E7:
-	mov byte ptr cs:[L_529E], 080h
-	call L_5101
+
+modem_set_off_hook:
+	mov byte ptr cs:[modem_wr5_mask], 080h	; DTR til
+	call modem_apply_isbx_params
 	ret
-L_50F1:
-	mov byte ptr cs:[L_529E], 000h
-	mov byte ptr cs:[L_529F], 000h
-	call L_5101
+
+modem_set_on_hook:
+	mov byte ptr cs:[modem_wr5_mask], 000h
+	mov byte ptr cs:[modem_wr3_mask], 000h
+	call modem_apply_isbx_params
 	ret
-L_5101:
-	mov ax, offset L_52AF
+
+modem_apply_isbx_params:
+	mov ax, offset modem_isbx_parm
 	push cs
 	push ax
-	mov ax, 00018h
+	mov ax, 00018h				; INT 28h fn 24 (iSBX351 init)
 	int 028h
 	add sp, +004h
 	ret
-L_510F:
-	mov dx, word ptr cs:[L_52A6]
-	mov al, byte ptr cs:[L_52AC]
+
+modem_write_ctrl_byte:
+	mov dx, word ptr cs:[modem_port_data]
+	mov al, byte ptr cs:[modem_ctrl_byte]
 	out dx, al
-	mov al, byte ptr cs:[L_52AD]
-	or al, 001h
-	mov dx, word ptr cs:[L_52A8]
+	mov al, byte ptr cs:[modem_port_ctrl_shadow]
+	or al, 001h				; puls strobe bit 0
+	mov dx, word ptr cs:[modem_port_ctrl]
 	out dx, al
 	xor al, 001h
 	out dx, al
 	ret
-L_5129:
-	mov dx, word ptr cs:[L_52A6]
+
+modem_send_dtmf:
+	mov dx, word ptr cs:[modem_port_data]
 	out dx, al
-	mov al, byte ptr cs:[L_52AD]
-	or al, 002h
-	mov dx, word ptr cs:[L_52A8]
+	mov al, byte ptr cs:[modem_port_ctrl_shadow]
+	or al, 002h				; DTMF tone til (bit 1)
+	mov dx, word ptr cs:[modem_port_ctrl]
 	out dx, al
-	mov dx, 00050h
-	call L_5154
-	mov al, byte ptr cs:[L_52AD]
+	mov dx, 00050h				; 80 ms tone
+	call modem_delay_ms
+	mov al, byte ptr cs:[modem_port_ctrl_shadow]
 	and al, 0FDh
-	mov dx, word ptr cs:[L_52A8]
+	mov dx, word ptr cs:[modem_port_ctrl]
 	out dx, al
-	mov dx, 00078h
-	call L_5154
+	mov dx, 00078h				; 120 ms pause
+	call modem_delay_ms
 	ret
-L_5154:
+
+; Vent DX ms via RTM_SVC_SLEEP (8Dh): ticks = DX * fdc_v31_spinup_ticks / 1000.
+modem_delay_ms:
 	push cx
 	mov ax, dx
-	mov cl, byte ptr cs:[crt_v31_geom_params + 0Eh]
+	mov cl, byte ptr cs:[fdc_v31_spinup_ticks]
 	xor ch, ch
 	mul cx
 	mov cx, 003E8h
 	div cx
 	mov dx, ax
-	mov cl, 08Dh
+	mov cl, RTM_SVC_SLEEP
 	int 0E0h
 	pop cx
 	ret
-L_516D:
-	mov byte ptr cs:[L_52AC], 08Fh
-	call L_510F
-L_5176:
+
+; Vent på svar-tone/carrier (status bit 4 stabil i 1,5 s = 15 * 100 ms).
+modem_wait_carrier:
+	mov byte ptr cs:[modem_ctrl_byte], 08Fh
+	call modem_write_ctrl_byte
+modem_wait_carrier__wait_on:
 	mov cx, 0000Ah
-L_5179:
-	call L_50A2
-	test al, 010h
-	jnz L_519A
+modem_wait_carrier__poll_on:
+	call modem_read_status
+	test al, 010h				; carrier til stede?
+	jnz modem_wait_carrier__confirm
 	mov dx, 00064h
-	call L_5154
-	loop L_5179
-	cmp word ptr cs:[L_5299], +000h
-	jz L_5176
-	mov word ptr cs:[L_52A4], 00007h
-	jmp near ptr L_51BD
-L_519A:
-	mov cx, 0000Fh
-L_519D:
-	call L_50A2
+	call modem_delay_ms
+	loop modem_wait_carrier__poll_on
+	cmp word ptr cs:[modem_timeout_flag], +000h
+	jz modem_wait_carrier__wait_on
+	mov word ptr cs:[modem_err_code], MODEM_ERR_NO_ANS
+	jmp near ptr modem_wait_carrier__err
+modem_wait_carrier__confirm:
+	mov cx, 0000Fh				; 15 * 100 ms = 1,5 s
+modem_wait_carrier__confirm_loop:
+	call modem_read_status
 	test al, 010h
-	jz L_51AE
+	jz modem_wait_carrier__lost
 	mov dx, 00064h
-	call L_5154
-	loop L_519D
+	call modem_delay_ms
+	loop modem_wait_carrier__confirm_loop
 	clc
 	ret
-L_51AE:
-	cmp word ptr cs:[L_5299], +000h
-	jz L_5176
-	mov word ptr cs:[L_52A4], 00008h
-L_51BD:
+modem_wait_carrier__lost:
+	cmp word ptr cs:[modem_timeout_flag], +000h
+	jz modem_wait_carrier__wait_on
+	mov word ptr cs:[modem_err_code], MODEM_ERR_UNSTABLE_ANS
+modem_wait_carrier__err:
 	stc
 	ret
-L_51BF:
-	mov dx, 00292h
+
+modem_dpc_reserve:
+	mov dx, PORT_PRN_RESERVE
 	mov al, 0FFh
 	out dx, al
 	in al, dx
 	test al, 080h
-	jnz L_51CC
+	jnz modem_dpc_reserve__busy
 	clc
 	ret
-L_51CC:
+modem_dpc_reserve__busy:
 	stc
 	ret
-L_51CE:
+
+modem_dpc_release:
 	push dx
-	mov dx, 00294h
+	mov dx, PORT_PRN_RELEASE
 	out dx, al
 	pop dx
 	ret
-L_51D5:
-	mov word ptr cs:[L_5295], dx
-	call L_51EB
-	jle L_51E3
-	mov word ptr cs:[L_5295], ax
-L_51E3:
-	mov word ptr cs:[L_5299], 00000h
+
+modem_start_timeout:
+	mov word ptr cs:[modem_timeout_cnt], dx
+	call modem_parse_dec
+	jle modem_start_timeout__clear_flag
+	mov word ptr cs:[modem_timeout_cnt], ax
+modem_start_timeout__clear_flag:
+	mov word ptr cs:[modem_timeout_flag], 00000h
 	ret
-L_51EB:
+
+modem_parse_dec:
 	mov bx, 00000h
-L_51EE:
-	call L_504C
-	cmp al, 030h
-	jl L_5208
-	cmp al, 039h
-	jg L_5208
-	sub al, 030h
+modem_parse_dec__loop:
+	call modem_next_char
+	cmp al, '0'
+	jl modem_parse_dec__done
+	cmp al, '9'
+	jg modem_parse_dec__done
+	sub al, '0'
 	xor ah, ah
 	xchg ax, bx
-	mul word ptr cs:[L_529B]
+	mul word ptr cs:[modem_dec_base]
 	add bx, ax
-	jmp near ptr L_51EE
-L_5208:
+	jmp near ptr modem_parse_dec__loop
+modem_parse_dec__done:
 	mov ax, bx
-	dec word ptr cs:[L_528D]
-	db 3Dh, 00h, 00h		; cmp ax, 0 (lang 3-byte form)
+	dec word ptr cs:[modem_cmd_ptr]
+	db 3Dh, 00h, 00h			; cmp ax, 0 (3-byte form for byte-match)
 	ret
-; --- Data 5213h..52B9h (serial/printer tables) ---
-L_5213:
-	db 04Ch
-	dw L_4D3B
-	db 04Bh
-	dw L_4D53
-	db 021h
-	dw L_4DA4
-	db 053h
-	dw L_4DAA
-	db 051h
-	dw L_4D47
-	db 04Dh
-	dw L_4DBB
-	db 054h
-	dw L_4E36
-	db 050h
-	dw L_4E2E
-	db 057h
-	dw L_4E78
-	db 052h
-	dw L_4E8D
-	db 041h
-	dw L_4EBB
-	db 03Ch
-	dw L_4CFA
-	db 03Eh
-	dw L_4CFA
-	db 044h
-	dw L_4CFA
+
+; --- Modem-tabeller & tilstandsvariabler (5213h..52B9h) ---
+modem_cmd_table:
+	db 'L'
+	dw modem_cmd_lift_hook
+	db 'K'
+	dw modem_cmd_wait_dialtone
+	db '!'
+	dw modem_cmd_flash
+	db 'S'
+	dw modem_cmd_wait_carrier
+	db 'Q'
+	dw modem_cmd_quit_hook
+	db 'M'
+	dw modem_cmd_mode
+	db 'T'
+	dw modem_cmd_dial_tone
+	db 'P'
+	dw modem_cmd_dial_pulse
+	db 'W'
+	dw modem_cmd_wait_sec
+	db 'R'
+	dw modem_cmd_wait_ring
+	db 'A'
+	dw modem_cmd_answer
+	db '<'
+	dw int28_fn_68_modem_cmd__next_cmd
+	db '>'
+	dw int28_fn_68_modem_cmd__next_cmd
+	db 'D'
+	dw int28_fn_68_modem_cmd__next_cmd
 	db 0FFh
-	dw L_4D31
-L_5240:
-	db 030h
-	dw L_4DC4
-	db 031h
-	dw L_4DCD
-	db 032h
-	dw L_4DE5
-	db 033h
-	dw L_4DFA
+	dw modem_cmd_invalid
+
+modem_mode_table:
+	db '0'
+	dw modem_cmd_mode__m0_v21_orig
+	db '1'
+	dw modem_cmd_mode__m1_v21_ans
+	db '2'
+	dw modem_cmd_mode__m2_v23_1200_75
+	db '3'
+	dw modem_cmd_mode__m3_v23_75_1200
 	db 0FFh
-	dw L_4E24
-L_524F:
-	db 030h, 028h, 031h, 011h, 032h, 021h, 033h, 041h, 034h, 012h, 035h, 022h, 036h, 042h, 037h, 014h
-	db 038h, 024h, 039h, 044h, 041h, 081h, 042h, 082h, 043h, 084h, 044h, 088h, 02Ah, 018h, 023h, 048h
-	db 02Eh, 000h, 0FFh, 000h
-L_5273:
-	db 030h, 00Ah, 031h, 001h, 032h, 002h, 033h, 003h, 034h, 004h, 035h, 005h, 036h, 006h, 037h, 007h
-	db 038h, 008h, 039h, 009h, 02Eh, 000h, 0FFh, 000h
-L_528B:
-	db 000h, 000h
-L_528D:
-	db 000h, 000h
-L_528F:
-	db 000h, 000h
-L_5291:
-	db 000h, 000h
-L_5293:
-	db 000h, 000h
-L_5295:
-	db 000h, 000h
-L_5297:
-	db 000h, 000h
-L_5299:
-	db 000h, 000h
-L_529B:
-	db 00Ah, 000h
-L_529D:
-	db 000h
-L_529E:
-	db 000h
-L_529F:
-	db 000h
-L_52A0:
-	db 0FFh
-L_52A1:
-	db 000h
-L_52A2:
-	db 000h, 000h
-L_52A4:
-	db 000h, 000h
-L_52A6:
-	db 000h, 000h
-L_52A8:
-	db 000h, 000h
-L_52AA:
-	db 000h, 000h
-L_52AC:
-	db 000h
-L_52AD:
-	db 000h, 000h
-L_52AF:
-	db 001h, 000h, 000h
-L_52B2:
-	db 000h
-L_52B3:
-	db 000h, 002h, 003h, 000h, 005h, 000h
+	dw modem_cmd_mode__invalid
+
+modem_dtmf_table:
+	db '0',28h, '1',11h, '2',21h, '3',41h, '4',12h, '5',22h, '6',42h, '7',14h
+	db '8',24h, '9',44h, 'A',81h, 'B',82h, 'C',84h, 'D',88h, '*',18h, '#',48h
+	db '.',00h, 0FFh,00h
+
+modem_pulse_table:
+	db '0',0Ah, '1',01h, '2',02h, '3',03h, '4',04h, '5',05h, '6',06h, '7',07h
+	db '8',08h, '9',09h, '.',00h, 0FFh,00h
+
+modem_cmd_start         dw 0000h		; Start-offset for kommandostreng
+modem_cmd_ptr           dw 0000h		; Aktuel læse-offset i kommandostreng
+modem_cmd_seg           dw 0000h		; Segment for kommandostreng (DS)
+modem_dial_fn           dw 0000h		; Aktiv ciffer-sendefunktion
+modem_dial_tbl          dw 0000h		; Aktiv ciffer-tabel
+modem_timeout_cnt       dw 0000h		; Resterende sekunder til timeout
+modem_waiting_irq       dw 0000h		; 00FFh mens modem_wait_ring_irq venter
+modem_timeout_flag      dw 0000h		; 8000h når timeout er udløbet
+modem_dec_base          dw 000Ah		; Konstant 10 til decimal-parsing
+modem_active            db 000h			; 1 hvis modem er installeret, ellers 0
+modem_wr5_mask          db 000h			; WR5-override (DTR/TxEN/RTS)
+modem_wr3_mask          db 000h			; WR3-override (RxEN)
+modem_prn_num           db 0FFh			; Skriverport (0, 2 eller 0FFh)
+modem_hw_ready          db 000h			; 0FFh hvis hardware er initialiseret/reserveret
+modem_rtm_flag          dw 0000h		; RTM-flagnummer (000Ch lokal / 0019h DPC)
+modem_err_code          dw 0000h		; Fejlkode (MODEM_ERR_*)
+modem_port_data         dw 0000h		; I/O-port for modemdata (0250h / 028Ah)
+modem_port_ctrl         dw 0000h		; I/O-port for modemkontrol (0260h / 028Ch)
+modem_port_status       dw 0000h		; I/O-port for modemstatus (0260h / 028Ch)
+modem_ctrl_byte         db 000h			; Senest skrevne modem-tilstandsbyte
+modem_port_ctrl_shadow  db 000h, 000h		; Skyggekopi af kontrolport (+1 padding)
+modem_isbx_parm:				; 10-byte ISBX_INIT_PARM til INT 28h fn 24
+	db 001h, 000h, 000h			; chan=1, mode=0, xon=0
+modem_isbx_rx_baud      db 000h			; +03h Rx baudrate-indeks
+modem_isbx_tx_baud      db 000h			; +04h Tx baudrate-indeks
+	db 002h					; +05h reg_count=2
+	db 003h					; +06h WR3
+modem_isbx_wr3_val      db 000h			; +07h WR3 værdi (patchet af fn 24)
+	db 005h					; +08h WR5
+modem_isbx_wr5_val      db 000h			; +09h WR5 værdi (patchet af fn 24)
+
+; -----------------------------------------------------------------------------
+; 3. Polling & Datadrevet 3-Printer Dispatcher (io_poll, io_list, io_listst)
+; -----------------------------------------------------------------------------
 io_poll:
-	call L_4F80
-	jnc L_52DF
-	cmp dl, 002h
-	jnz L_52E6
+	call modem_owns_printer_port
+	jnc io_poll__busy			; afvis hvis modem ejer porten
+	cmp dl, 002h				; DL == 2 -> DPC-printer
+	jnz io_poll__check_fdc
 	cmp byte ptr cs:[xios_prn_abort_flag], 0FFh
-	jz L_52D8
+	jz io_poll__ready
 	push dx
-	mov dx, 00292h
+	mov dx, PORT_PRN_RESERVE
 	mov al, 0FFh
 	out dx, al
 	in al, dx
 	and al, 080h
 	pop dx
-	jnz L_52DF
-L_52D8:
+	jnz io_poll__busy
+io_poll__ready:
 	mov al, 0FFh
 	mov bl, al
-	jmp near ptr L_5303
-L_52DF:
+	jmp near ptr io_poll__ret
+io_poll__busy:
 	mov al, 000h
 	mov bl, al
-	jmp near ptr L_5303
-L_52E6:
-	cmp dl, 001h
-	jnz L_5303
+	jmp near ptr io_poll__ret
+io_poll__check_fdc:
+	cmp dl, 001h				; DL == 1 -> DPC-FDC
+	jnz io_poll__ret
 	push dx
-	mov dx, 0028Eh
+	mov dx, PORT_FDC_RESERVE
 	mov al, 0FFh
 	out dx, al
 	in al, dx
 	and al, 080h
 	pop dx
-	jnz L_52FF
+	jnz io_poll__fdc_busy
 	mov al, 0FFh
 	mov bl, al
-	jmp near ptr L_5303
-L_52FF:
+	jmp near ptr io_poll__ret
+io_poll__fdc_busy:
 	mov al, 000h
 	mov bl, al
-L_5303:
+io_poll__ret:
 	ret
+
+; DRI XIOS IO_LIST: udskriv tegn CL til printer DL (via PRN_DESC-tabel).
 io_list:
 	mov bl, dl
 	xor bh, bh
 	shl bx, 1
-	mov bx, word ptr cs:[BX+L_5492]
+	mov bx, word ptr cs:[bx + prn_desc_table]
 	cmp dl, 002h
-	jnz L_5321
+	jnz io_list__check_ready
 	cmp byte ptr cs:[xios_prn_abort_flag], 0FFh
-	jnz L_5321
-	mov byte ptr [BX+002h], 00Ah
+	jnz io_list__check_ready
+	mov [bx].PRN_DESC.abort_timer, 00Ah	; undertryk fejl i 10 s ved DPC-abort
 	ret
-L_5321:
+io_list__check_ready:
 	push cx
 	push bx
-	call word ptr [BX+003h]
+	call [bx].PRN_DESC.status_fn
 	pop bx
 	pop cx
 	or ax, ax
-	jz L_532E
-	jmp word ptr [BX]
-L_532E:
-	cmp byte ptr [BX+002h], 000h
-	jz L_5339
-	mov byte ptr [BX+002h], 00Ah
+	jz io_list__not_ready
+	jmp [bx].PRN_DESC.out_fn		; klar -> kald printerens output-handler
+io_list__not_ready:
+	cmp [bx].PRN_DESC.abort_timer, 000h
+	jz io_list__prompt
+	mov [bx].PRN_DESC.abort_timer, 00Ah	; kassér tegn mens abort_timer kører
 	ret
-L_5339:
+io_list__prompt:
 	push cx
 	push bx
-	mov si, word ptr cs:[00068h]
-	mov es, word ptr [SI+010h]
-	mov si, offset boot_msg_printer_retry
+	mov si, word ptr cs:[sysdat_rlr]
+	mov es, [si].PROC_DESC.uda
+	mov si, offset boot_msg_printer_retry	; "1=gentag, 2=ignorer"
 	call con_puts
 	pop bx
 	pop cx
-	cmp al, 031h
-	jz L_5321
-	cmp al, 032h
-	jnz L_5321
-	mov byte ptr [BX+002h], 00Ah
+	cmp al, '1'
+	jz io_list__check_ready
+	cmp al, '2'
+	jnz io_list__check_ready
+	mov [bx].PRN_DESC.abort_timer, 00Ah	; ignorer i 10 sekunder
 	ret
-L_5358:
-	mov byte ptr [BX+002h], 000h
-	mov dl, byte ptr [BX+005h]
-	jmp near ptr L_4ABB
-L_5362:
-	mov byte ptr [BX+002h], 000h
+
+; Output-handler for printer 1 (iSBX351 seriel).
+prn_serial_out:
+	mov [bx].PRN_DESC.abort_timer, 000h
+	mov dl, byte ptr [bx].PRN_DESC.port_data
+	jmp near ptr sio_tx_enqueue_char
+
+; Fælles parallel Centronics output-handler (lokal printer 0 og DPC-printer 2).
+prn_parallel_out:
+	mov [bx].PRN_DESC.abort_timer, 000h
 	mov al, cl
-	mov dx, word ptr [BX+005h]
-	out dx, al
+	mov dx, [bx].PRN_DESC.port_data
+	out dx, al				; skriv tegn til dataport
 	mov al, 089h
-	mov dx, word ptr [BX+007h]
-	out dx, al
+	mov dx, [bx].PRN_DESC.port_ctrl
+	out dx, al				; strobe høj
 	mov al, 088h
-	out dx, al
+	out dx, al				; strobe lav
 	mov cx, 00003h
-L_5378:
-	loop L_5378
+prn_parallel_out__strobe_delay:
+	loop prn_parallel_out__strobe_delay
 	mov al, 008h
-	out dx, al
-	mov dx, word ptr [BX+009h]
-	cmp dx, +019h
-	jnz L_538B
+	out dx, al				; aktivér ACK-interrupt
+	mov dx, [bx].PRN_DESC.rtm_flag_num
+	cmp dx, +019h				; DPC-printer?
+	jnz prn_parallel_out__wait
 	mov byte ptr cs:[xios_prn_busy_flag], 0FFh
-L_538B:
-	call rtm_timer_wait
+prn_parallel_out__wait:
+	call rtm_timer_wait			; vent på ACK-ISR
 	ret
+
+; DRI XIOS IO_LISTST: returnér 0FFFFh hvis printer DL er klar, ellers 0.
 io_listst:
-	call L_4F80
-	jc L_5397
+	call modem_owns_printer_port
+	jc io_listst__dispatch			; afvis hvis modem ejer porten
 	xor ax, ax
 	ret
-L_5397:
+io_listst__dispatch:
 	mov bl, dl
 	xor bh, bh
 	shl bx, 1
-	mov bx, word ptr cs:[BX+L_5492]
+	mov bx, word ptr cs:[bx + prn_desc_table]
 	cmp dl, 002h
-	jnz L_53B6
+	jnz io_listst__call_status
 	cmp byte ptr cs:[xios_prn_abort_flag], 000h
-	jz L_53B6
-	mov byte ptr [BX+002h], 00Ah
-	jmp near ptr L_53D9
-L_53B6:
-	jmp word ptr [BX+003h]
-L_53B9:
-	mov dl, byte ptr [BX+005h]
+	jz io_listst__call_status
+	mov [bx].PRN_DESC.abort_timer, 00Ah
+	jmp near ptr prn_parallel_status_check__not_ready
+io_listst__call_status:
+	jmp [bx].PRN_DESC.status_fn
+
+; Status-handler for printer 1 (iSBX351 seriel).
+prn_serial_status:
+	mov dl, byte ptr [bx].PRN_DESC.port_data
 	jmp near ptr con_status_poll
-L_53BF:
+
+; Status-handler for printer 0 (lokal Centronics).
+prn_local_status:
 	mov dl, 000h
-	call L_4F80
-	jc L_53C9
+	call modem_owns_printer_port
+	jc prn_parallel_status_check
 	xor ax, ax
 	ret
-L_53C9:
-	mov dx, word ptr [BX+007h]
+
+prn_parallel_status_check:
+	mov dx, [bx].PRN_DESC.port_ctrl
 	in al, dx
-	test al, 010h
-	jnz L_53D9
-	test al, 008h
-	jz L_53D9
+	test al, 010h				; fejl/offline bit 4?
+	jnz prn_parallel_status_check__not_ready
+	test al, 008h				; klar bit 3?
+	jz prn_parallel_status_check__not_ready
 	mov ax, 0FFFFh
 	ret
-L_53D9:
+prn_parallel_status_check__not_ready:
 	xor ax, ax
 	ret
-L_53DC:
+
+; Status-handler for printer 2 (ekstern DPC Centronics).
+prn_dpc_status:
 	mov dl, 002h
-	call L_4F80
-	jc L_53E6
+	call modem_owns_printer_port
+	jc prn_dpc_status__reserve
 	xor ax, ax
 	ret
-L_53E6:
+prn_dpc_status__reserve:
 	push bx
 	cmp byte ptr cs:[xios_prn_reserve_flag], 0FFh
-	jz L_5408
+	jz prn_dpc_status__check
 	mov byte ptr cs:[xios_prn_pending_flag], 0FFh
-	call dpc_reserve_printer + 0Eh
+	call dpc_reserve_printer_internal
 	cmp byte ptr cs:[xios_prn_abort_flag], 000h
-	jz L_5408
+	jz prn_dpc_status__check
 	pop bx
 	xor ax, ax
-	mov byte ptr [BX+002h], 00Ah
+	mov [bx].PRN_DESC.abort_timer, 00Ah
 	ret
-L_5408:
-	call L_543F
+prn_dpc_status__check:
+	call prn_dpc_reload_timer
 	pop bx
-	jmp near ptr L_53C9
-L_540F:
+	jmp near ptr prn_parallel_status_check
+
+; Output-handler for printer 2 (ekstern DPC Centronics).
+prn_dpc_out:
 	push bx
 	cli
 	cmp byte ptr cs:[xios_prn_reserve_flag], 0FFh
-	mov byte ptr cs:[xios_prn_reserve_timer], 064h
+	mov byte ptr cs:[xios_prn_reserve_timer], 064h	; 100 s under udskrift
 	sti
-	jz L_5435
+	jz prn_dpc_out__write
 	push cx
-	call dpc_reserve_printer + 0Eh
+	call dpc_reserve_printer_internal
 	pop cx
 	cmp byte ptr cs:[xios_prn_abort_flag], 000h
-	jz L_5435
+	jz prn_dpc_out__write
 	pop bx
 	xor ax, ax
-	mov byte ptr [BX+002h], 00Ah
+	mov [bx].PRN_DESC.abort_timer, 00Ah
 	ret
-L_5435:
+prn_dpc_out__write:
 	pop bx
-	call L_5362
+	call prn_parallel_out
 	push bx
-	call L_543F
+	call prn_dpc_reload_timer
 	pop bx
 	ret
-L_543F:
+
+prn_dpc_reload_timer:
 	cli
 	push ds
-	mov ds, word ptr cs:[00C06h]
+	mov ds, word ptr cs:[xios_sysdat_segment_val]
 	mov bx, offset xios_nvram_table
-	mov al, byte ptr [BX+014h]
+	mov al, [bx].NVRAM.floppy_timeout
 	cmp al, 00Ah
-	jnc L_5452
+	jnc prn_dpc_reload_timer__store
 	mov al, 00Ah
-L_5452:
+prn_dpc_reload_timer__store:
 	mov cs:[xios_prn_reserve_timer], al
 	pop ds
 	sti
 	ret
+
 con_status_poll:
-	mov dx, 00302h
+	mov dx, PORT_ISBX_MCS0_02
 	in al, dx
-	test al, 080h
+	test al, USART8251_ST_DSR		; 8251A DSR = klar
 	mov ax, 0FFFFh
-	jnz L_5465
+	jnz con_status_poll__ret
 	inc ax
-L_5465:
+con_status_poll__ret:
 	ret
+
+; Lokal Centronics ACK ISR.
 prn_strobe_isr:
 	call xios_switch_to_priv_stack
-	mov bx, offset L_5498
-	jmp short L_5480
+	mov bx, offset prn_desc_local
+	jmp short prn_strobe_isr__common
+
+; DPC-printer ACK ISR (bevarer historisk navn xios_crt_isr fra v2.x).
 xios_crt_isr:
 	call xios_switch_to_priv_stack
-	mov bx, offset L_54A9
+	mov bx, offset prn_desc_dpc
 	mov byte ptr cs:[xios_prn_busy_flag], 000h
 	mov byte ptr cs:[xios_prn_reserve_timer], 00Ah
-L_5480:
+prn_strobe_isr__common:
 	mov al, 080h
-	mov dx, word ptr [BX+007h]
-	out dx, al
+	mov dx, [bx].PRN_DESC.port_ctrl
+	out dx, al				; nulstil ACK-interrupt
 	call eoi_helper
-	mov dx, word ptr [BX+009h]
-	call rtm_set_flag
+	mov dx, [bx].PRN_DESC.rtm_flag_num
+	call rtm_set_flag			; væk ventende printer-proces
 	jmp near ptr xios_isr_exit_dispatch
-; --- Data 5492h..54B4h (printer config descriptors) ---
-L_5492:
-	dw L_5498
-	dw L_54A3
-	dw L_54A9
-L_5498:
-	dw L_5362
+
+; --- Printer-deskriptortabel (5492h..54B3h) ---
+prn_desc_table:
+	dw prn_desc_local
+	dw prn_desc_serial
+	dw prn_desc_dpc
+prn_desc_local:
+	dw prn_parallel_out
 	db 000h
-	dw L_53BF
-	db 050h, 002h, 060h, 002h, 00Ch, 000h
-L_54A3:
-	dw L_5358
+	dw prn_local_status
+	dw PORT_PRN_DATA, PORT_PRN_CTRL, 000Ch
+prn_desc_serial:
+	dw prn_serial_out
 	db 000h
-	dw L_53B9
+	dw prn_serial_status
 	db 005h
-L_54A9:
-	dw L_540F
+prn_desc_dpc:
+	dw prn_dpc_out
 	db 000h
-	dw L_53DC
-	db 08Ah, 002h, 08Ch, 002h, 019h, 000h
-xios_serial_isr EQU L_4BF9
-xios_timer_isr EQU L_4B23
+	dw prn_dpc_status
+	dw PORT_DPC_PRN_DATA, PORT_DPC_PRN_CTRL, 0019h
+
+xios_serial_isr EQU sio_rx_isr
+xios_timer_isr EQU sio_tx_isr

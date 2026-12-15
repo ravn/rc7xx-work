@@ -179,7 +179,12 @@ NVRAM STRUCT 1
 	isbx_module_id  db 0		; +0x33 iSBX-modul (0=intet, 1=iSBX 351, 2=iSBX 488)
 	sys_disk_num    db 0		; +0x34 Systemdisk-nummer (0=A:, 1=B:, ...)
 	machine_type_id db 0		; +0x35 0xFF=RC759 Piccoline, 0x00=RC750 Partner
-	reserved_36     db 2Ah dup (0)	; +0x36..+0x5F Reserveret (checksum-dækket)
+	pad_36          db 0Bh dup (0)	; +0x36..+0x40 Reserveret
+	sio_buf_sizes   db 0		; +0x41 iSBX351 bufferstørrelser (høj nibble=Rx, lav=Tx i 2^n paragraffer)
+	pad_42          db 0Ah dup (0)	; +0x42..+0x4B Reserveret
+	ldisk_mode      db 0		; +0x4C Lagerdisk-tilstand (RAM vs CP/M-disk)
+	fpu_installed   db 0		; +0x4D 8087 FPU aktiveret (1=ja)
+	pad_4e          db 12h dup (0)	; +0x4E..+0x5F Reserveret (checksum-dækket)
 	user_block3     db 20h dup (0)	; +0x60..+0x7F Blok 3 fri brugerdata (ej checksum-dækket)
 NVRAM ENDS
 
@@ -219,7 +224,9 @@ PROC_DESC STRUCT 1
 	flag            dw ?		; +0x06 Process status flags (p_flag)
 	proc_name       db 8 dup (?)	; +0x08 Process name (8 ASCII, p_name)
 	uda             dw ?		; +0x10 User Data Area segment (p_uda)
-	pad_12          db 14 dup (?)	; +0x12
+	pad_12          db 4 dup (?)	; +0x12..+0x15
+	p_mem           dw ?		; +0x16 Pointer til proces' Memory Segment (p_mem)
+	pad_18          db 8 dup (?)	; +0x18..+0x1F
 	cns             db ?		; +0x20 Default console index (p_cons)
 PROC_DESC ENDS
 
@@ -328,7 +335,14 @@ CCB_DISP_GFX equ 0Ch			; CCB_DISP_MODE: grafik/vindue-tilstand
 ;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/dri/src/SYSDAT.A86
 ; =============================================================================
 SYSDAT STRUCT 1
-	pad_00          db 7Eh dup (?)	; +0x00
+	pad_00          db 58h dup (?)	; +0x00..+0x57
+	mdul            dw ?		; +0x58 Memory Descriptor Unused List
+	mfl             dw ?		; +0x5A Memory Free List
+	pad_5c          db 0Ch dup (?)	; +0x5C..+0x67
+	rlr             dw ?		; +0x68 Ready List Root (kørende proces)
+	pad_6a          db 0Ch dup (?)	; +0x6A..+0x75
+	mal             dw ?		; +0x76 Memory Allocation List
+	pad_78          db 6 dup (?)	; +0x78..+0x7D
 	tod_day         dw ?		; +0x7E Antal dage siden 1/1/1978 (CP/M-86 epoch)
 	tod_hr          db ?		; +0x80 Timer (00-23 BCD)
 	tod_min         db ?		; +0x81 Minutter (00-59 BCD)
@@ -536,7 +550,10 @@ INT28_FRAME ENDS
 ; =============================================================================
 DPH STRUCT 1
 	xlt             dw ?		; +0x00 Sektor-oversættelsestabel (0 = ingen)
-	pad_02          db 6 dup (?)	; +0x02 Reserveret (BDOS scratch)
+	pad_02          db 3 dup (?)	; +0x02..+0x04 Reserveret (BDOS scratch)
+	mf              db ?		; +0x05 Media flag (0FFh = mediaskift)
+	lsn             db ?		; +0x06 Login sequence number (0 = ej logget)
+	pad_07          db ?		; +0x07
 	dpb             dw ?		; +0x08 Pointer til DPB
 	csv             dw ?		; +0x0A Checksum-vektor pointer
 	alv             dw ?		; +0x0C Allokeringsvektor pointer
@@ -610,9 +627,21 @@ NMI_REG_DUMP ENDS
 ; =============================================================================
 MEM_DESC STRUCT 1
 	link            dw ?		; +0x00 Næste post i kæde (0 = slut)
-	start_seg       dw ?		; +0x02 Start-segment (paragraffer)
-	len_paras       dw ?		; +0x04 Længde (paragraffer)
+	start_seg       dw ?		; +0x02 Start-segment (paragraffer) / MS ms_start
+	len_paras       dw ?		; +0x04 Længde (paragraffer) / MS ms_length
+	m_plist         dw ?		; +0x06 MAU process list / MS ms_flags
+	ms_mau          dw ?		; +0x08 MS -> MAU deskriptor i mal
 MEM_DESC ENDS
+
+; v3.1 Printer-deskriptor (11 bytes for parallelle, 6 bytes for seriel)
+PRN_DESC STRUCT 1
+	out_fn          dw ?		; +0x00 Output-handler
+	abort_timer     db ?		; +0x02 10 s fejlundertrykkelses-nedtæller
+	status_fn       dw ?		; +0x03 Status-handler
+	port_data       dw ?		; +0x05 Dataport (kun parallel; aux_dev byte for seriel)
+	port_ctrl       dw ?		; +0x07 Kontrolport (kun parallel)
+	rtm_flag_num    dw ?		; +0x09 RTM ACK-flag (000Ch lokal / 0019h DPC)
+PRN_DESC ENDS
 
 ; =============================================================================
 ; Digital Research CCP/M-86 Buffer Control Block Header & Post (BCB_HDR / BCB)

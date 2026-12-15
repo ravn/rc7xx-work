@@ -296,7 +296,7 @@ mono_palette_bw_flag    db 0FFh
 
 ; INT 28h fn 46: Skift monokrom palettilstand (AH==0 -> gråtone 40h, AH!=0 -> s/h 0C0h).
 int28_fn_46_mono_palette_mode:
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	je int28_fn_46_mono_palette_mode__ret
 	cmp ah, 0
 	je int28_fn_46_mono_palette_mode__gray
@@ -330,7 +330,7 @@ palette_load_hardware_regs:
 palette_load_hardware_regs__load_next_reg:
 	lodsb						;   al = *si++;
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	je palette_load_hardware_regs__out
 ENDIF
 	call palette_translate_mono_color		;   al = palette_translate_mono_color(al);
@@ -350,7 +350,7 @@ crt_load_cursor_hardware_regs:
 	jne crt_load_cursor_hardware_regs__ret
 	mov al, [bx].XIOS_CCB.scan_ctrl
 IF HAS_V31_EXT
-	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	cmp word ptr cs:[crt_geom_14line_flag], 0FFFFh
 	jne crt_load_cursor_hardware_regs__std
 	mov byte ptr cs:[crt_82730_text_al0_params], al
 	mov al, [bx].XIOS_CCB.blink_flag
