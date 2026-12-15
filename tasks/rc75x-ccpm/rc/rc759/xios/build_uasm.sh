@@ -82,16 +82,21 @@ build_variant() {
     else
         local ndiff sz_o
         sz_o=$(wc -c < "$oracle" | tr -d ' ')
-        ndiff=$(cmp -l "$built" "$oracle" 2>/dev/null | wc -l | tr -d ' ' || true)
-        echo "  [FEJL] ${outname}.CON afviger! built=${sz}B oracle=${sz_o}B diffs=${ndiff}" >&2
-        cmp -l "$built" "$oracle" 2>/dev/null | head -n 15 >&2 || true
-        FAIL=1
+        if [ "$sz_o" -gt "$sz" ] && head -c "$sz" "$oracle" | cmp -s "$built" - && [ "$(tail -c +$((sz + 1)) "$oracle" | tr -d '\0' | wc -c | tr -d ' ')" = "0" ]; then
+            echo "  [OK] ${outname}.CON ($sz bytes, sha256=$sha) — 100% byte-identisk! (+$((sz_o - sz))B trailing 0-padding i dist-fil)"
+        else
+            ndiff=$(cmp -l "$built" "$oracle" 2>/dev/null | wc -l | tr -d ' ' || true)
+            echo "  [FEJL] ${outname}.CON afviger! built=${sz}B oracle=${sz_o}B diffs=${ndiff}" >&2
+            cmp -l "$built" "$oracle" 2>/dev/null | head -n 15 >&2 || true
+            FAIL=1
+        fi
     fi
 }
 
 V22_DIR="$ROOT_DIR/scratch/tmp/sw1400-v2.2"
 V31_DIR="$CCPM_DIR/dist/sw1400r3.1-d2"
 
+build_variant 100 1 "XIOS1" "$CCPM_DIR/dist/sw1400-v1.2/xios.con"
 build_variant 220 1 "XIOS1" "$V22_DIR/XIOS1.CON"
 build_variant 220 4 "XIOS4" "$V22_DIR/XIOS4.CON"
 build_variant 230 1 "XIOS1" "$DIST_KIT/xios1.con"

@@ -9,7 +9,12 @@
 ; SYSDAT-præfiks (0x0000–0x0BFF): XIOS deler segment med SYSDAT ved link-tid;
 ; disse felter spejler de relevante DRI SYSDAT-offsets i fælles segment.
 xios_prefix:
+IF HAS_CCPM31
   db 38h dup (0)
+ELSE
+  db 0E9h, 02h, 00h, 90h, 90h
+  db (38h - 5) dup (0)
+ENDIF
 sysdat_dispatcher       dw 0, 0
   db (44h - 3Ch) dup (0)
 sysdat_endseg           dw 0
@@ -29,10 +34,18 @@ sysdat_tod_day          dw 0
 sysdat_tod_hr           db 0
 sysdat_tod_min          db 0
 sysdat_tod_sec          db 0
+IF HAS_CCPM31
   db (88h - 83h) dup (0)
+ELSE
+  db 00h, 03h, 00h, 00h, 00h
+ENDIF
 sysdat_nlstdev          db 0			; 0088h: DRI openvec (16-bit bitmaske over drev med åbne filer)
   db (8Ch - 89h) dup (0)
+IF HAS_CCPM31
 sysdat_openvec          dw 0FFFFh
+ELSE
+sysdat_openvec          dw 0000h
+ENDIF
   db (0A0h - 8Eh) dup (0)
 sysdat_abort_vec        dw 0
 sysdat_int_vec          dw 0
@@ -65,9 +78,15 @@ xt_tick                 db 00h				; xt_tick (system tick flag)
 xt_ticks_sec            db 3Ch				; xt_ticks_sec (60 Hz VSYNC ticks/sekund)
 xt_door                 db 00h				; xt_door (reserveret)
 xt_rsvd                 db 00h				; xt_rsvd (reserveret)
+IF HAS_CCPM31
 xt_xpcns                db 01h				; xt_xpcns (antal fysiske konsoller = 1)
 xt_nvcns                db NUM_VIR_CONS			; xt_nvcns (antal virtuelle konsoller: 1 eller 4)
 xt_nccbs                db 09h				; xt_nccbs (antal Console Control Blocks = 9)
+ELSE
+xt_xpcns                db 00h				; xt_xpcns (0 i v1.0)
+xt_nvcns                db 04h				; xt_nvcns (4 virtuelle konsoller i v1.0)
+xt_nccbs                db 06h				; xt_nccbs (6 Console Control Blocks i v1.0)
+ENDIF
 xt_nlcbs                db 03h				; xt_nlcbs (antal List Control Blocks = 3)
 xt_ccb                  dw ccb_0			; xt_ccb (offset til CCB-array i SYSDAT, 0x0D49)
 xt_lcb                  dw lcb_0			; xt_lcb (offset til LCB-array i SYSDAT, 0x0ED5)
@@ -91,6 +110,7 @@ xt_alloc:
 ; Fælles indgang for alle DRI XIOS-funktioner (AL = funktionsnr., retf til caller).
 xios_fn_dispatch_entry:
 	cld						; DF = 0 (fremad)
+IF HAS_CCPM31
 	cbw
 IF HAS_V31_EXT
 	push bx
@@ -103,6 +123,11 @@ IF HAS_V31_EXT
 ENDIF
 	shl al, 1
 	xchg bx, ax					; bx = fn * 2
+ELSE
+	xor ah, ah
+	shl al, 1
+	mov bx, ax					; bx = fn * 2
+ENDIF
 	call word ptr cs:[bx + xios_function_table]	; ax = xios_function_table[fn]()
 	mov bx, ax					; bx = ax (DRI XIOS returværdi)
 	retf						; return; (far)
@@ -121,8 +146,13 @@ xios_function_table:
 	dw io_const					; Func  0: Console input status
 	dw io_conin					; Func  1: Console input character
 	dw io_conout					; Func  2: Console output character
+IF HAS_CCPM31
 	dw io_listst					; Func  3: List/printer status
 	dw io_list					; Func  4: List/printer output
+ELSE
+	dw io_list					; Func  3: List/printer output (v1.0)
+	dw io_listst					; Func  4: List/printer status (v1.0)
+ENDIF
 	dw io_auxin					; Func  5: AUX/serial input
 	dw io_auxout					; Func  6: AUX/serial output
 	dw io_switch					; Func  7: Switch virtual console
@@ -132,6 +162,11 @@ xios_function_table:
 	dw io_write					; Func 11: Write logical disk sector
 	dw io_flushbuf					; Func 12: Flush disk buffers
 	dw io_poll					; Func 13: Poll hardware device
+IF NOT HAS_CCPM31
+	dw v10_xios_fn_14				; Func 14: Flush/disk hjælper i v1.0
+	dw v10_xios_fn_15				; Func 15: Statline hjælper i v1.0
+	dw xios_sysdat_segment_val			; Func 16: Ubenyttet (0C06h) i v1.0
+ELSE
 	dw int28_stub_ret				; Func 14: Uimplementeret
 	dw int28_stub_ret				; Func 15: Uimplementeret
 IF (NUM_VIR_CONS EQ 4) OR (XIOS_VER LT 230)
@@ -152,6 +187,7 @@ ENDIF
 	dw 5 dup (int28_stub_ret)			; Func 25..29: Reserveret
 	dw io_setblank					; Func 30: Skærmblanking / skærmsluk
 	dw 6 dup (int28_stub_ret)			; Func 31..36: Reserveret
+ENDIF
 xios_function_table_end:
 
 ; -----------------------------------------------------------------------------
@@ -162,8 +198,10 @@ xios_function_table_end:
 ; Udfører tabelopslag via [cs:bx + 0xcac] og afslutter med IRET.
 ; -----------------------------------------------------------------------------
 int28h_dispatcher:
+IF HAS_CCPM31
 	push ds
 	mov ds, word ptr cs:[xios_sysdat_segment_val]	; ds = SYSDAT_seg
+ENDIF
 	mov bx, cs:[sysdat_rlr]				; bx = sysdat.rlr (kørende proces)
 	mov es, [bx].PROC_DESC.uda			; es = rlr->uda
 	xor bx, bx
@@ -210,6 +248,9 @@ int28h_jump_table:
 IF HAS_V31_EXT
 	dw illegal_int28_fn_pop_ret			; Func 16: Ulovlig INT 28h funktion
 	dw illegal_int28_fn_pop_ret			; Func 17: Ulovlig INT 28h funktion
+ELSEIF NOT HAS_CCPM31
+	dw int28_stub_ret				; Func 16: Stub i v1.0
+	dw int28_stub_ret				; Func 17: Stub i v1.0
 ELSE
 	dw int28_stub_ret				; Func 16: Reserved stub
 	dw int28_stub_ret				; Func 17: Reserved stub
@@ -233,6 +274,7 @@ ENDIF
 	dw int28_fn_30_mouse				; Func 30: Optical mouse driver interface (Manual p. 205)
 	dw int28_fn_31_palette				; Func 31: Defines palette contents (Manual p. 206)
 	dw int28_fn_32_reserved				; Func 32: Reserved
+IF HAS_CCPM31
 	dw int28_fn_33_reserved				; Func 33: Reserved
 	dw int28_fn_34_reserved				; Func 34: Reserved
 	dw int28_fn_35_write_str			; Func 35: Write string direct to console buffer (Manual p. 207)
@@ -281,6 +323,7 @@ IF HAS_V31_EXT
 	dw int28_fn_70					; Func 70: Sæt/nulstil seriel styresignaler
 	dw 4 dup (int28_stub_ret)			; Func 71..74: Reserveret
 	dw int28_fn_75_get_cpu_type		; Func 75: Return CPU type (6/8 MHz)
+ENDIF
 ENDIF
 int28h_jump_table_end:
 
@@ -336,6 +379,7 @@ byte_to_hex_ascii__nibble:
 ENDIF
 
 ; INT 28h fn 53: Returner XIOS-version (v3.1: 8631h/0115h; v2.3: 8523h/0206h; v2.2: 8522h/0118h).
+IF HAS_CCPM31
 int28_fn_53_version:
 IF XIOS_VER GE 310
 	mov ax, 8631h					; CCPM-86 version: 0x8631 = 1986 v3.1 i BCD
@@ -350,11 +394,16 @@ ELSE
 ENDIF
 ENDIF
 	ret						; return (ax, bx);
+ENDIF
 
 ; RTM supervisor call-numre (CL-parameter til rtm_process_svc_call):
 
 ; Sæt RTM-hændelsesflag DX (gentager hvis flaget allerede er sat, CL=2Ah).
 rtm_set_flag:
+IF NOT HAS_CCPM31
+	mov cl, RTM_SVC_SET_FLAG
+	jmp short xios_rtm_svc_call
+ELSE
 	push dx
 	mov cl, RTM_SVC_SET_FLAG			; sæt RTM hændelse-flag DX
 	call xios_rtm_svc_call				; ax = rtm_svc(RTM_SVC_SET_FLAG, dx)
@@ -365,6 +414,7 @@ rtm_set_flag:
 	je rtm_set_flag
 rtm_set_flag__ret:
 	ret						; return;
+ENDIF
 
 ; Vent DX timer-ticks via RTM; falder igennem til rtm_process_svc_call.
 rtm_timer_wait:
@@ -372,8 +422,10 @@ rtm_timer_wait:
 
 ; Hent aktuel proces' UDA-segment i ES og kald RTM-service CL i SYSDAT.
 rtm_process_svc_call:
+IF HAS_CCPM31
 	mov bx, cs:[sysdat_rlr]				; bx = sysdat.rlr (kørende proces)
 	mov es, cs:[bx].PROC_DESC.uda			; es = rlr->uda /* fallthrough */
+ENDIF
 
 ; Kald RTM-service CL med DS=SYSDAT-segment.
 xios_rtm_svc_call:
@@ -392,6 +444,20 @@ xios_rtm_svc_call:
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=22
 ; =============================================================================
 ; CCB-tabel (xt_ccb)
+IF NOT HAS_CCPM31
+ccb_0:
+	DRI_CCB 0, 0FFFFh, 0000h,       0010h, 0
+ccb_1:
+	DRI_CCB 1, 0FFFFh, CSM_BACKGROUND, 0010h, 0
+ccb_2:
+	DRI_CCB 2, 0FFFFh, CSM_BACKGROUND, 0010h, 0
+ccb_3:
+	DRI_CCB 3, 0FFFFh, CSM_BACKGROUND, 0010h, 0
+ccb_4:
+	DRI_CCB 0, 0000h, 0000h,       0000h, 0
+ccb_5:
+	DRI_CCB 0, 0000h, 0000h,       0000h, 0
+ELSE
 ccb_0:
 	DRI_CCB 0, 0FFFFh, 0000h,       0010h, ccb_1	; Konsol 0: forgrund, aktiv
 ccb_1:
@@ -410,6 +476,7 @@ ccb_7:
 	DRI_CCB 0, 0000h, 0000h,       0000h, ccb_8	; Ubrugt
 ccb_8:
 	DRI_CCB 0, 0000h, 0000h,       0000h, 0		; Slut på CCB-kæde
+ENDIF
 
 ; LCB-tabel (xt_lcb)
 lcb_0:

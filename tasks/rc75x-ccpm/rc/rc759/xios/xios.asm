@@ -25,6 +25,7 @@ XIOS SEGMENT BYTE PUBLIC 'CODE'
     ASSUME CS:XIOS_GRP, DS:XIOS_GRP
 
     INCLUDE header.asm
+IF HAS_CCPM31
     INCLUDE keyboard.asm
     INCLUDE display.asm
     INCLUDE window.asm
@@ -34,6 +35,13 @@ XIOS SEGMENT BYTE PUBLIC 'CODE'
     INCLUDE rtc.asm
     INCLUDE init.asm
     INCLUDE cassette.asm
+ELSE
+    INCLUDE display_v10.asm
+    INCLUDE disk_v10.asm
+    INCLUDE serial_v10.asm
+    INCLUDE rtc_v10.asm
+    INCLUDE init_v10.asm
+ENDIF
 
 XIOS ENDS
 

@@ -10,6 +10,7 @@ IF (NUM_VIR_CONS NE 1) AND (NUM_VIR_CONS NE 4)
     .ERR <NUM_VIR_CONS skal vaere 1 eller 4>
 ENDIF
 
+HAS_CCPM31 EQU (XIOS_VER GE 220)		; CCP/M-86 3.1+ (vinduesstyring, INT 28h 0..53+, 9 CCB'er)
 HAS_V31_EXT EQU (XIOS_VER GE 310)		; v3.1+ udvidelser (Multi-iSBX, Drev L, Illegal-trap)
 
 ; =============================================================================
@@ -24,7 +25,9 @@ ENDIF
 CLIP_MAP_SIZE EQU (80 * 24)		; 0x0780 = 1920 bytes (80x24 klippekort i XIOS4)
 DRI_CCB_SIZE EQU 2Ch			; 44 bytes pr. DRI CCB-post i SYSDAT
 
-IF NUM_VIR_CONS EQ 4
+IF NOT HAS_CCPM31
+	XT_ALLOC_PARAS EQU 0404h	; 1028 paragraffer i v1.0 (CCP/M-86 2.0)
+ELSEIF NUM_VIR_CONS EQ 4
 	XT_ALLOC_PARAS EQU 0500h	; 1280 paragraffer unlinked bufferplads til 4 konsoller
 ELSE
 	XT_ALLOC_PARAS EQU 01F4h	; 500 paragraffer unlinked bufferplads til 1 konsol

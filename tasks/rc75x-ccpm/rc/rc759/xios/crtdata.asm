@@ -8,7 +8,11 @@
 crt_82730_cb_status     db 01h, 03h			; 82730 CB: byte[0]=0x01 (START DISPLAY kommandobyte), byte[1]=0x03 (parameter)
 crt_line_buf_toggle:
 	dw 0000h					; Aktiv linjebuffer-selektor (0=buf0, skifter ved opdatering)
+IF HAS_CCPM31
 	dw 0050h					; Linjebuffer-bredde = 80 tegn
+ELSE
+	dw 0052h					; Linjebuffer-bredde = 82 tegn (v1.0)
+ENDIF
 crt_82730_line_desc_table:
 	db 16 dup (0)					; 82730 line descriptor tabel (16 bytes DMA-deskriptorer)
 	dw 0FFF7h					; Linje-ende markør (0xFFF7 = 65527 = alt sæt)
@@ -19,29 +23,160 @@ crt_82730_dpb_desc_table db 8 dup (0)
 ;   https://archive.org/download/bitsavers_inteldataBrocessorandPeripheralHandbookVolume2_98878032/1987_Intel_Microprocessor_and_Peripheral_Handbook_Volume_2.pdf#page=1172
 ;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/docs/82730/page_1172.png
 crt_82730_text_timing_block:
-IF HAS_V31_EXT
-	; 14-linjers tekst timing-blok (791Eh..794Bh)
-	dw 5000h, 3805h, 0633h, 0633h, 0000h, 000Dh, 000Eh, 0006h, 070Dh
+IF NOT HAS_CCPM31
+	; v1.0 10-linjers tekst timing-blok (5DD6h..5E03h)
+	dw 1000h					; MPTR 0:  burst_length=16, burst_space=0
+	dw 2F04h					; MPTR 2:  line_length=47, hsyncstp=4
+	dw 0A2Dh					; MPTR 4:  hfldstrt=10, hfldstp=45
+	dw 0A2Dh					; MPTR 6:  hbrdstrt=10, hbrdstp=45
+	dw 0000h					; MPTR 8:  scroll_margin=0
+	dw 0009h					; MPTR 10: char_row: lpr=9 (10 scanlinjer/tegnrække)
+	dw 000Ah					; MPTR 12: nrmstrt=0, nrmstp=10
+	dw 0005h					; MPTR 14: supstrt=0, supstp=5
+	dw 0609h					; MPTR 16: substrt=6, substp=9
 crt_82730_text_mode_params label word
-	dw 000Dh, 000Dh, 0D0Dh, 0000h, 0179h, 0004h, 0018h, 0176h, 0000h, 0000h, 4701h
+	dw 0009h					; MPTR 18: cur1strt=0, cur1stp=9
+	dw 0009h					; MPTR 20: cur2strt=0, cur2stp=9
+	dw 0909h					; MPTR 22: u2_line_sel=9, u1_line_sel=9
+	dw 0000h					; MPTR 24: field_attribute_mask=0
+	dw 0138h					; MPTR 26: frame_length=312
+	dw 0006h					; MPTR 28: vsyncstp=6
+	dw 0024h					; MPTR 30: vfldstrt=36
+	dw 011Eh					; MPTR 32: vfldstp=286
+	dw 0000h					; MPTR 34: (RESERVED)
+	dw 0000h					; MPTR 36: (RESERVED)
+	dw 4701h					; MPTR 38: blink_ctrl: duty_cyc=4, cursor_blink=7, frame_int_count=1
 crt_82730_text_drm_params:
-	dw 4703h, 0FA04h
-crt_82730_text_al0_params dw 0FFF8h
-crt_82730_14line_gfx_timing:
+	dw 4703h					; MPTR 40: duty_cyc=4, char_blink=7, flags=0x03
+	dw 0FA04h					; MPTR 42: attribute_bit_selects=0xFA04
+crt_82730_text_al0_params dw 0FFF9h			; MPTR 44: abs_line_count=0xFF, invisible_char/underline=0xF9
+	; v1.0 10-linjers grafik timing-blok (5E04h..5E31h)
+crt_82730_gfx_timing_block:
+	dw 1000h					; MPTR 0:  burst_length=16, burst_space=0
+	dw 2F04h					; MPTR 2:  line_length=47, hsyncstp=4
+	dw 0A2Dh					; MPTR 4:  hfldstrt=10, hfldstp=45
+	dw 0A2Dh					; MPTR 6:  hbrdstrt=10, hbrdstp=45
+	dw 0000h					; MPTR 8:  scroll_margin=0
+	dw 000Fh					; MPTR 10: char_row: lpr=15 (16 scanlinjer/tegnrække, grafik)
+	dw 0010h					; MPTR 12: nrmstrt=0, nrmstp=16
+	dw 0005h					; MPTR 14: supstrt=0, supstp=5
+	dw 0609h					; MPTR 16: substrt=6, substp=9
+	dw 0809h					; MPTR 18: cur1strt=8, cur1stp=9
+	dw 0009h					; MPTR 20: cur2strt=0, cur2stp=9
+	dw 0909h					; MPTR 22: u2_line_sel=9, u1_line_sel=9
+	dw 0000h					; MPTR 24: field_attribute_mask=0
+	dw 0138h					; MPTR 26: frame_length=312
+	dw 0006h					; MPTR 28: vsyncstp=6
+	dw 0021h					; MPTR 30: vfldstrt=33
+	dw 011Fh					; MPTR 32: vfldstp=287
+	dw 0000h					; MPTR 34: (RESERVED)
+	dw 0000h					; MPTR 36: (RESERVED)
+	dw 4701h					; MPTR 38: blink_ctrl: duty_cyc=4, cursor_blink=7, frame_int_count=1
+	dw 4703h					; MPTR 40: duty_cyc=4, char_blink=7, flags=0x03
+	dw 0FF00h					; MPTR 42: attribute_bit_selects=0xFF00
+	dw 0FFFFh					; MPTR 44: abs_line_count=0xFF, invisible_char/underline=0xFF
+ELSEIF HAS_V31_EXT
+	; 14-linjers tekst timing-blok (791Eh..794Bh)
+	dw 5000h					; MPTR 0:  burst_length=80, burst_space=0
+	dw 3805h					; MPTR 2:  line_length=56, hsyncstp=5
+	dw 0633h					; MPTR 4:  hfldstrt=6, hfldstp=51
+	dw 0633h					; MPTR 6:  hbrdstrt=6, hbrdstp=51
+	dw 0000h					; MPTR 8:  scroll_margin=0
+	dw 000Dh					; MPTR 10: char_row: lpr=13 (14 scanlinjer/tegnrække)
+	dw 000Eh					; MPTR 12: nrmstrt=0, nrmstp=14
+	dw 0006h					; MPTR 14: supstrt=0, supstp=6
+	dw 070Dh					; MPTR 16: substrt=7, substp=13
+crt_82730_text_mode_params label word
+	dw 000Dh					; MPTR 18: cur1strt=0, cur1stp=13
+	dw 000Dh					; MPTR 20: cur2strt=0, cur2stp=13
+	dw 0D0Dh					; MPTR 22: u2_line_sel=13, u1_line_sel=13
+	dw 0000h					; MPTR 24: field_attribute_mask=0
+	dw 0179h					; MPTR 26: frame_length=377
+	dw 0004h					; MPTR 28: vsyncstp=4
+	dw 0018h					; MPTR 30: vfldstrt=24
+	dw 0176h					; MPTR 32: vfldstp=374
+	dw 0000h					; MPTR 34: (RESERVED)
+	dw 0000h					; MPTR 36: (RESERVED)
+	dw 4701h					; MPTR 38: blink_ctrl: duty_cyc=4, cursor_blink=7, frame_int_count=1
+crt_82730_text_drm_params:
+	dw 4703h					; MPTR 40: duty_cyc=4, char_blink=7, flags=0x03
+	dw 0FA04h					; MPTR 42: attribute_bit_selects=0xFA04
+crt_82730_text_al0_params dw 0FFF8h			; MPTR 44: abs_line_count=0xFF, invisible_char/underline=0xF8
 	; 14-linjers grafik timing-blok (794Ch..7979h)
-	dw 5000h, 3805h, 0633h, 0633h, 0000h, 000Fh, 0010h, 0006h, 070Dh
-	dw 0C0Dh, 000Dh, 0D0Dh, 0000h, 0179h, 0004h, 0018h, 0176h, 0000h, 0000h, 4701h
-	dw 4703h, 0FF00h, 0FFFFh
+crt_82730_14line_gfx_timing:
+	dw 5000h					; MPTR 0:  burst_length=80, burst_space=0
+	dw 3805h					; MPTR 2:  line_length=56, hsyncstp=5
+	dw 0633h					; MPTR 4:  hfldstrt=6, hfldstp=51
+	dw 0633h					; MPTR 6:  hbrdstrt=6, hbrdstp=51
+	dw 0000h					; MPTR 8:  scroll_margin=0
+	dw 000Fh					; MPTR 10: char_row: lpr=15 (16 scanlinjer/tegnrække, grafik)
+	dw 0010h					; MPTR 12: nrmstrt=0, nrmstp=16
+	dw 0006h					; MPTR 14: supstrt=0, supstp=6
+	dw 070Dh					; MPTR 16: substrt=7, substp=13
+	dw 0C0Dh					; MPTR 18: cur1strt=12, cur1stp=13
+	dw 000Dh					; MPTR 20: cur2strt=0, cur2stp=13
+	dw 0D0Dh					; MPTR 22: u2_line_sel=13, u1_line_sel=13
+	dw 0000h					; MPTR 24: field_attribute_mask=0
+	dw 0179h					; MPTR 26: frame_length=377
+	dw 0004h					; MPTR 28: vsyncstp=4
+	dw 0018h					; MPTR 30: vfldstrt=24
+	dw 0176h					; MPTR 32: vfldstp=374
+	dw 0000h					; MPTR 34: (RESERVED)
+	dw 0000h					; MPTR 36: (RESERVED)
+	dw 4701h					; MPTR 38: blink_ctrl: duty_cyc=4, cursor_blink=7, frame_int_count=1
+	dw 4703h					; MPTR 40: duty_cyc=4, char_blink=7, flags=0x03
+	dw 0FF00h					; MPTR 42: attribute_bit_selects=0xFF00
+	dw 0FFFFh					; MPTR 44: abs_line_count=0xFF, invisible_char/underline=0xFF
 	; 10-linjers tekst timing-blok (797Ah..79A7h)
 crt_82730_10line_text_timing:
-	dw 1000h, 2F03h, 0629h, 0629h, 0000h, 0009h, 000Ah, 0005h, 0609h
-	dw 0009h, 0009h, 0909h, 0000h, 0138h, 0005h, 0024h, 011Eh, 0000h, 0000h, 4701h
-	dw 4703h, 0FA04h, 0FFF9h
-crt_82730_gfx_timing_block:
+	dw 1000h					; MPTR 0:  burst_length=16, burst_space=0
+	dw 2F03h					; MPTR 2:  line_length=47, hsyncstp=3
+	dw 0629h					; MPTR 4:  hfldstrt=6, hfldstp=41
+	dw 0629h					; MPTR 6:  hbrdstrt=6, hbrdstp=41
+	dw 0000h					; MPTR 8:  scroll_margin=0
+	dw 0009h					; MPTR 10: char_row: lpr=9 (10 scanlinjer/tegnrække)
+	dw 000Ah					; MPTR 12: nrmstrt=0, nrmstp=10
+	dw 0005h					; MPTR 14: supstrt=0, supstp=5
+	dw 0609h					; MPTR 16: substrt=6, substp=9
+	dw 0009h					; MPTR 18: cur1strt=0, cur1stp=9
+	dw 0009h					; MPTR 20: cur2strt=0, cur2stp=9
+	dw 0909h					; MPTR 22: u2_line_sel=9, u1_line_sel=9
+	dw 0000h					; MPTR 24: field_attribute_mask=0
+	dw 0138h					; MPTR 26: frame_length=312
+	dw 0005h					; MPTR 28: vsyncstp=5
+	dw 0024h					; MPTR 30: vfldstrt=36
+	dw 011Eh					; MPTR 32: vfldstp=286
+	dw 0000h					; MPTR 34: (RESERVED)
+	dw 0000h					; MPTR 36: (RESERVED)
+	dw 4701h					; MPTR 38: blink_ctrl: duty_cyc=4, cursor_blink=7, frame_int_count=1
+	dw 4703h					; MPTR 40: duty_cyc=4, char_blink=7, flags=0x03
+	dw 0FA04h					; MPTR 42: attribute_bit_selects=0xFA04
+	dw 0FFF9h					; MPTR 44: abs_line_count=0xFF, invisible_char/underline=0xF9
 	; 10-linjers grafik timing-blok (79A8h..79D5h)
-	dw 1000h, 2F03h, 0629h, 0629h, 001Fh, 000Fh, 0010h, 0005h, 0609h
-	dw 0809h, 0009h, 0909h, 0000h, 0138h, 0005h, 0020h, 0120h, 0000h, 0000h, 4701h
-	dw 4703h, 0FF00h, 0FFFFh
+crt_82730_gfx_timing_block:
+	dw 1000h					; MPTR 0:  burst_length=16, burst_space=0
+	dw 2F03h					; MPTR 2:  line_length=47, hsyncstp=3
+	dw 0629h					; MPTR 4:  hfldstrt=6, hfldstp=41
+	dw 0629h					; MPTR 6:  hbrdstrt=6, hbrdstp=41
+	dw 001Fh					; MPTR 8:  scroll_margin=31
+	dw 000Fh					; MPTR 10: char_row: lpr=15 (16 scanlinjer/tegnrække, grafik)
+	dw 0010h					; MPTR 12: nrmstrt=0, nrmstp=16
+	dw 0005h					; MPTR 14: supstrt=0, supstp=5
+	dw 0609h					; MPTR 16: substrt=6, substp=9
+	dw 0809h					; MPTR 18: cur1strt=8, cur1stp=9
+	dw 0009h					; MPTR 20: cur2strt=0, cur2stp=9
+	dw 0909h					; MPTR 22: u2_line_sel=9, u1_line_sel=9
+	dw 0000h					; MPTR 24: field_attribute_mask=0
+	dw 0138h					; MPTR 26: frame_length=312
+	dw 0005h					; MPTR 28: vsyncstp=5
+	dw 0020h					; MPTR 30: vfldstrt=32
+	dw 0120h					; MPTR 32: vfldstp=288
+	dw 0000h					; MPTR 34: (RESERVED)
+	dw 0000h					; MPTR 36: (RESERVED)
+	dw 4701h					; MPTR 38: blink_ctrl: duty_cyc=4, cursor_blink=7, frame_int_count=1
+	dw 4703h					; MPTR 40: duty_cyc=4, char_blink=7, flags=0x03
+	dw 0FF00h					; MPTR 42: attribute_bit_selects=0xFF00
+	dw 0FFFFh					; MPTR 44: abs_line_count=0xFF, invisible_char/underline=0xFF
 ELSE
 	dw 1000h					; MB_INIT timing (tekst, 9 ord = 18 bytes) — Fig.10 MPTR 0–16 ; MPTR 0:  burst_length=16, burst_space=0
 	dw 2F03h					; MPTR 2:  line_length=47, hsyncstp=3
@@ -98,11 +233,19 @@ crt_82730_gfx_timing_block:
 ENDIF
 crt_82730_buf1_hdr      db 4 dup (0)
 crt_dma_line_buf_0:
+IF HAS_CCPM31
 	db 125 dup (0)
+ELSE
+	db 117 dup (0)
+ENDIF
 	db 84h, 00h, 88h, 00h, 85h, 00h, 88h		; Sentinel (XIOS-intern): uden for max_dma_count=80
 crt_82730_buf2_hdr      db 4 dup (0)
 crt_dma_line_buf_1:
+IF HAS_CCPM31
 	db 125 dup (0)
+ELSE
+	db 117 dup (0)
+ENDIF
 	db 84h, 00h, 88h, 00h, 85h, 00h, 88h		; Sentinel (XIOS-intern): uden for max_dma_count=80
 ; Intel 82730 Datastream Commands (Table 4) — Handbook Vol. 2 p. 7-51
 ;   https://archive.org/download/bitsavers_inteldataBrocessorandPeripheralHandbookVolume2_98878032/1987_Intel_Microprocessor_and_Peripheral_Handbook_Volume_2.pdf#page=1161
@@ -112,13 +255,18 @@ crt_82730_buf_tail_desc:
 	dw 0000h					; tegn-data: char=0x00, attr=0x00
 	dw 8301h					; cmd=0x83 FULROWDESCRPT, param=0x01
 ; Intel 82730 CRT Text Coprocessor DMA Descriptors
-IF HAS_V31_EXT
+IF NOT HAS_CCPM31
+crt_dma_desc_count      dw 0009h			; Antal aktive scanlinjer pr. tegnrække
+crt_dma_desc_attr_ptr   dw 8800h			; Attribut-deskriptor adresse
+ELSEIF HAS_V31_EXT
 crt_dma_desc_count      dw 0000h			; Antal aktive scanlinjer pr. tegnrække (sættes ved init)
 ELSE
 crt_dma_desc_count      dw 0009h			; Antal aktive scanlinjer pr. tegnrække (tekst: 9, grafik: 15)
 ENDIF
+IF HAS_CCPM31
 crt_dma_desc_buf_ptr    dw 8750h			; Buffer-pointer til skærmattributter / tegnram
 crt_dma_desc_attr_ptr   dw 8800h			; Attribut-deskriptor adresse
+ENDIF
 
 ; 82730 General Command Block (GCB) — 8 bytes, Handbook Vol. 2 p. 7-44 (Fig. 5b)
 ;   https://archive.org/download/bitsavers_inteldataBrocessorandPeripheralHandbookVolume2_98878032/1987_Intel_Microprocessor_and_Peripheral_Handbook_Volume_2.pdf#page=1154
@@ -129,6 +277,9 @@ crt_dma_desc_block:
 	dw 0400h					; word[2]: flags (list_switch=bit7, auto_lf=bit6)
 	dw 8A50h					; word[4]: max_dma_count=0x50=80 tegn/linje
 	dw 0000h					; word[6]: link pointer (0 = kædeslut)
+IF NOT HAS_CCPM31
+	dw 8200h					; v1.0 82730 stop-kommando (5F44h)
+ENDIF
 
 vmenu_line_render_buffer db 60 dup (0)			; Venstre del af skærmens linjebuffer
 vmenu_line_render_buf_mid db 50 dup (0)			; Midterste del af skærmens linjebuffer
@@ -137,6 +288,10 @@ vmenu_line_render_buf_end db 50 dup (0)			; Højre del af skærmens linjebuffer
 ;   https://archive.org/download/bitsavers_inteldataBrocessorandPeripheralHandbookVolume2_98878032/1987_Intel_Microprocessor_and_Peripheral_Handbook_Volume_2.pdf#page=1161
 ;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/docs/82730/page_1161.png
 xios_crt_mode_line_table dw 8100h			; 82730 Line Mode Table header (2 bytes) ; cmd=0x81 EOF (end of frame), param=0x00
+IF NOT HAS_CCPM31
+crt_dma_line_table_entry:
+	dw 24FFh, 8A50h, 0000h, 8100h			; v1.0 82730 line table entry (5FE8h..5FEFh)
+ELSE
 crt_dma_line_table_entry:
 	dw 8752h					; 82730 Line Table entry (10 bytes = 5 ord) ; cmd=0x87 LD_MAX_DMA_COUNT, param=0x52=82
 	dw 0CFFh					; cmd=0x0C (char data: char=0xFF, attr=0x0C)
@@ -179,5 +334,6 @@ xios_crt_font_ptr:
 	dw 0000h					; = xios_crt_font_rom_ptr (default font far-pointer, 0xFFF8:0000) ; Offset i Boot-ROM
 	dw 0FFF8h					; Segment 0xFFF8 (fysisk 0xFFF80 i EPROM)
 	dw 0000h, 0000h					; 4 nul-bytes efter xios_crt_font_ptr (resten til XIOS_INT3 aligns med 00h)
+ENDIF
 ENDIF
 

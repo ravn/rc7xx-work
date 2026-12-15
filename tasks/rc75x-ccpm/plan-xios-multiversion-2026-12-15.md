@@ -85,14 +85,15 @@ For at undgå uoverskuelig `IF`-spaghetti styres kildeteksten af:
 2. Indsæt `IF XIOS_VER GE 230` / `ELSE` / `ENDIF` i de 5 forskelsområder + `int28_fn_53_version`.
 3. Udvid `build_uasm.sh` til at bygge og byte-verificere både `v2.2` (`25.472 B` / `29.056 B`) og `v2.3` (`25.728 B` / `29.440 B`).
 
-### Fase 3 — Integrér `v3.1` (`XIOS1.CON` 32.256 B & `XIOS4.CON` 36.224 B)
+### Fase 3 — Integrér `v3.1` (`XIOS1.CON` 32.256 B & `XIOS4.CON` 36.224 B) (udført)
 1. Udskil nye `v3.1`-undersystemer (Multi-iSBX, modem-skriver, illegal Int-28/XIOS trap) i egne `INCLUDE`-filer under `IF HAS_...`.
 2. Indfør `v3.1`-ændringerne i eksisterende moduler ét modul ad gangen, så `v2.2` og `v2.3` holdes grønne i hele forløbet.
 3. Udvid `build_uasm.sh` til at bygge og byte-verificere `v2.2`, `v2.3` og `v3.1` (`XIOS1` + `XIOS4`).
 
-### Fase 4 — Integrér `v1.0` (`SW1400 v1.2`, Concurrent CP/M-86 2.0)
-1. Tilpas header/CCB (`xt_nvcns=4`, `xt_nccbs=6`, 264 B CCB uden vinduesstyring, `INT 28h 0..32`, ingen far-hooks) under `IF HAS_CCPM31` / `IF HAS_WINDOW_MGR`.
-2. Genbrug fælles hardware-moduler (`disk`, `rtc`, `init`, `cassette`, `serial`) og verificér `v1.0` (`25.216 B`) 100 % byte-eksakt.
+### Fase 4 — Integrér `v1.0` (`SW1400 v1.2`, Concurrent CP/M-86 2.0) (udført)
+1. Tilpas header/CCB (`xt_nvcns=4`, `xt_nccbs=6`, 264 B CCB uden vinduesstyring, `INT 28h 0..32`, ingen far-hooks) under `IF HAS_CCPM31` samt `crtdata.asm` (`IF NOT HAS_CCPM31`).
+2. Indført 5 `*_v10.asm`-moduler (`display_v10.asm`, `disk_v10.asm`, `serial_v10.asm`, `rtc_v10.asm`, `init_v10.asm`) i `v1.0`'s eksakte modullayout med symbolske labels, danske kommentarer og `hardware.inc`/`RTM_MX_*`-symboler.
+3. Verificeret via `build_uasm.sh`: `v1.0 XIOS1.CON` (`24.960 B` + `256 B` trailing `00`-padding i dist-fil) samt alle 6 `v2.2`/`v2.3`/`v3.1`-varianter er 100 % byte-identiske.
 
 ### Fase 5 — Fuld `ccpm*.sys`-bygning & CI-matrix
 1. Kontrollér om DRI-kernemodulerne og de 7 RSP'er i `SW1400 v1.2`, `r2.2` og `r3.1`/`r3.1a` afviger fra `v2.3`, eller om dele af dem også kræver versionsparametre.
