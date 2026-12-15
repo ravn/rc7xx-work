@@ -82,3 +82,52 @@ cachet**, 1.26 MB, "Dymos II fra 1990 ... CDOS v5.0"). Steffen_Jensen.zip
   ext, 15=rc (rc*128 = extent-størrelse), 16-31 = 8×LE16 block-pointere.
   Ext-high-bit-artefakter fra imager/bit-rot: `[53 d9 53]`="SYS",
   `[43 cd 44]`="CMD" — decode latin-1 + strip high bit ved matching.
+## Live-gennemgang 2026-12-15 (Bitarkiv + rc700.dk) — efter @ravn's spørgsmål
+
+**Metode (genbrugelig):**
+- Bitarkiv-items = MediaWiki på `datamuseum.dk/wiki/`; WordPress-søgning
+  (`?s=`) indexerer IKKE Bits-items. Brug REST:
+  `https://datamuseum.dk/w/rest.php/v1/search/page?q=<term>&limit=30` (JSON).
+- Keyword-træ: `/wiki/Bits:Keyword` → `/RC` → `/RC700`, `/RC750`, `/RC759`;
+  + `/OS/CONCURRENT-DOS`. Keyword-sider har Metadata-tabel
+  (Bits:ID/keywords/FORMAT/størrelse/dato/filnavn) — parse med regex-split
+  på `<td...><a href="/wiki/Bits:\d{8}"`.
+- **Download: `https://datamuseum.dk/bits/<id>`** (rustet fil, matcher
+  katalogstørrelse eksakt).
+- Formater: **BAGIT = BagIt-zip** (bag-info.txt + manifest-sha512 + data/
+  med .imd); BINARY 1.261.568 B = raw floppy-image; IMAGEDISK = IMD 1.18.
+
+**Verificerede fakta:**
+- RC759-keyword-siden = præcis de 192 katalogposter (diff tom) → lokal
+  cache komplet som RC759-sæt. SW1400-matricen uændret.
+- RC750 (Partner)-side: 154 poster, 131 uden for katalog → hel SW1500-
+  distributionlinie ukcachet (CCP/M-86 v2.0/r2.1/r2.2/r3.3/r3.3.1,
+  CD 4.2/5.0/5.2/XM 5.12/6.01, Gymnasie Admin, PKArc/WordStar).
+- **XIOS-version-tidslinje med disk-bevis** (banner-scans, filer i
+  `scratch/rc759-xios/ddhf-cache/new-2026-12/`, IKKE i catalog.json):
+  1.0 Apr-1984 (30009620) · 2.1 Nov-1984 (30007364) · 2.2 Feb-1985
+  (30007365) · 3.2 Sep-1985 (rc700.dk r3.2) · 3.3 Nov-1985 (30007366,
+  30002782/83) · `CR16 XIOS vers 4.1 : 0.54` 1986 (30004193 CD 4.11) ·
+  CDOS 4.2/5.0/5.2 (`Partner Version X.Y`-bannere) · XM 6.01 =
+  `** VERSION 6.0.1 **` + GENSYS 15-Feb-88 med **XIOS386.CON/XIOSXM.CON**
+  (386-variant, 30004760). Krav-strenge på apps: "kræver XIOS version
+  3.0/4.0/5.0 eller senere".
+- **CR Diplomat 16 ("CR16") = GN Netcom A/S' egen maskine** med own XIOS-
+  gren: 2.1 Date 850125 (30005830), 2.2 Date 850214 (30005832, sysgen
+  30005829), CCPM_System_000031/32/34.imd (30005830-32). Tredje
+  maskinfamilie ud over SW1400/SW1500.
+- **v4.0-notes FINDT** (rettelse af §2.3): 30005382 = "Concurrent DOS 4.1
+  PICCOLINE XIOS Release 4.0 - 10.02.1987" — cachet som
+  `CDOS_v4.1_releasenotes.pdf` (vildledende lokalt navn).
+- Partner-discs indeholder `Kan ikke køre på PICCOLINE`-strenge —
+  eksplicit hardware-afvisning imellem de to linier.
+- 30002685-91 (r2.3 enkeltdiske) ER i katalog (dækket af zippene).
+- **rc700.dk** (Peter & Søren Haagerup): `software.php?name=...` +
+  `/software/<navn>/files/<fil>.img.bz2`. Eneste kilde til **r3.2**
+  (RC750_Concurrent_CPM86_v3.1_r3.2_Disk1/2, dansk banner); desuden
+  RC759_ConcurrentDOS5-Disk3 (kun 3/3), Distributionssystem v2.3/v3.1
+  (duplikater af katalog-zippene), ~60 app-discs; `documentation.php` =
+  original-manualer (PDF/TIFF). Ingen ny Piccoline-XIOS.
+- @ravn's scope-regel ("kun versioner med diskettebilleder") giver nu
+  modsat retning: SW1500/Partner- og CR16-versionerne HAR disketter —
+  om de kommer i plan/scope er en beslutning for @ravn (planens scope = SW1400).

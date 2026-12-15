@@ -49,10 +49,42 @@ Fuld gennemgang af alle 192 Bitarkiv-katalogposter + alle lokale orakler
 - **Dækket:** v1.0 (Maj 1984), v2.2 (Januar 1985), v2.3 (Marts 1985), v3.1 (Januar 1987) — henholdsvis XIOS1/XIOS4-varianter. v2.2-oraklet ligger i `scratch/tmp/sw1400-v2.2/` (**tmp — flyt til `dist/`**).
 - **Uden for scope (ingen diskettebilleder med standalone XIOS.CON):**
   - **v3.0** — kun release-notes-PDF i kataloget (30010548/30010547); ingen disk i Bitarkivet.
-  - **v4.0** — ingen binær eller notes; kun app-tjek-strengen "kræver mindst XIOS version 4.0" på CDOS-systemdisken.
+  - **v4.0** — *rettet 2026-12-15 (live-gennemgang, se §2.4): der FINDES notes* — `30005382` = "Concurrent DOS 4.1 PICCOLINE XIOS Release 4.0 - 10.02.1987" PDF, allerede cachet under det vildledende navn `CDOS_v4.1_releasenotes.pdf`. Ingen standalone-binær (CDOS-æraen shipper CCPM.SYS), men udsagnet "ingen notes" var forkert.
   - **v5.0 (August 1988)** — strenge inde i `CDOS-systemdisk.bin`'s CCPM.SYS; ingen standalone XIOS.CON på nogen cachet disk. CDOS-æraen hører under Fase 5 (CCPM.SYS-arkitektur) — ikke en ".CON-mangel" for denne plan.
 - **Ikke-fund (ubiceret mistanke):** "PICCOLINE XIOS Version 1.2"-strengene på `SW1400_Piccoline_v1.2.imd` er CCPM.SYS-config-beskeder — diskens XIOS.CON er **byte-identisk** med v1.0-oraklet (sha256 `47a7ad82be2d`). De "to XIOS CON-mappeposter" er to extents af én fil. Der findes ingen "XIOS v1.2".
 - **CDOS-æraen (1987-1990) shipper CCPM.SYS + DD\*.SYS-drivere**, ikke standalone XIOS.CON — Fase 5 skal derfor planlægges som CCPM.SYS-arkitektur, ikke ".CON-udvidelse".
+
+### 2.4 Live-arkiv-gennemgang 2026-12-15 (Bitarkiv + rc700.dk)
+
+Efter @ravn's spørgsmål om vi havde tjekket Bitarkivet *direkte* og rc700.dk (ikke kun den lokale 192-poste katalog): ja — gennemgang foretaget 2026-12-15. Metoder og fulde fund: `tasks/memory/reference_rc759_xios_version_audit_2026-12-15.md` §"Live".
+
+**Bitarkiv (datamuseum.dk):**
+- **RC759-keyword-siden = præcis de 192 katalogposter** (live-diff tom begge veje) → den lokale cache er komplet som RC759-mærket sæt. Piccoline/SW1400-matricen i §2.1-2.3 står altså uændret.
+- **RC750 (Partner)-keyword-siden: 154 poster, 131 uden for den lokale katalog** → hele SW1500/Partner-distriptionslinien er ukcachet. @ravn pegede på RC750 som relevant ("piccolinens business model") — om Partner-linien skal ind i samleplanen er en scope-beslutning for @ravn; planen omfatter fortsat udelukkende SW1400.
+- `Bits:Keyword/OS/CONCURRENT-DOS`-siderne (24 poster) + REST-søgninger dækket; nye id'er verificeret en ad gangen.
+- **Nedhentet + banner-scannet** (18 filer, `scratch/rc759-xios/ddhf-cache/new-2026-12/`, indtil videre *ikke* indlagt i catalog.json):
+
+| XIOS-version | Banner (verificeret) | Disk | Kilde-id |
+|---|---|---|---|
+| **1.0** (April 1984) | `RC750 XIOS Version 1.0 April 1984` | SW1500 CCP/M-86 v2.0 r1.0 | 30009620 |
+| **2.1** (November 1984) | `Partner XIOS version 2.1 November 1984` | SW1500 r2.1 | 30007364 |
+| **2.2** (Februar 1985) | `Partner XIOS version 2.2 Februar 1985` | SW1500 r2.2 | 30007365 |
+| **3.2** (September 1985) | `XIOS Version 3.2 September 1985` (dansk) | RC750 r3.2 Disk 1/2 | rc700.dk |
+| **3.3** (November 1985) | `XIOS Udgave 3.3 November 1985` (dansk) | SW1500 r3.3 + r3.3.1 | 30007366, 30002782/83 |
+| **4.1** (1986) | `CR16 XIOS vers 4.1 : 0.54` | Concurrent DOS 4.11 | 30004193 |
+| 4.2/5.0/5.2/6.0 | `Partner Version 4.2/5.0/5.2/6.0` (produkt-banner); krav-strenge `kræver XIOS version 3.0/4.0/5.0 eller senere` | SW1500 CD 4.2/5.0/5.2/XM | 30007367/68, 30009621, 30004760 |
+| **6.0.1 + 386-variant** | `** VERSION 6.0.1 **`; GENSYS `[15-Feb-88]` med `XIOS386.CON`/`CDOS386.CON`/`XIOSXM.CON`/`CDOSXM.CON` | SW1500-6 CD XM 6.01 | 30004760 |
+
+- **CR Diplomat 16 ("CR16")** = GN Netcom A/S' egen maskine med own XIOS-gren: `Concurrent CP/M-86 for CR16, XIOS version 2.1 Date: 850125` (30005830), `2.2 Date: 850214` (30005832 + sysgen 30005829), `CCPM_System_000031/32/34.imd` (30005830-32; 30005831 banner `for CR Diplomat 16`). Tredje maskinfamilie i økosystemet ud over SW1400/SW1500.
+- **Partner-diskettebillederne indeholder `Kan ikke køre på PICCOLINE`**-strenge — SW1500-distributionerne bærer eksplicit PICCOLINE-afvisning (hardware-differentiering mellem de to linier).
+- 30002685-91 (SW1400/SW1400-10 r2.3 enkeltdiske) ER i katalog (allerede dækket af r2.3-zippene).
+
+**rc700.dk (Peter & Søren Haagerup, 2012-2026):**
+- `software.php`: **`RC750_Concurrent_CPM86_v3.1_r3.2_Disk1/2.img.bz2`** (båndere ovenfor — den danske r3.2-distribution, unliket i Bitarkiv-kataloget), `RC759_ConcurrentDOS5-Disk3.img.bz2` (kun disk 3/3), `RC759_Distributionssystem_v2.3/v3.1` disks (svarende til katalog-zippene 30004538/30004925/30004107/30004229), + ~60 applikations-/undervisningsdisketter.
+- `documentation.php`: original-manualer (PDF + multipage TIFF) til PICCOLINE/ACP750 — dokumentation, ikke XIOS.
+- Sidst nævnt: rb700.dk's RC759-materiale komplementerer Bitarkivet men tilføjer ingen ny *Piccoline*-XIOS-version; til gengæld den eneste kilde til r3.2.
+
+**Konklusion:** For Piccoline/SW1400-linien (planens scope) er svaret nej — kataloget er live-verificeret komplet, og matricen v1.0/v2.2/v2.3/v3.1 står ved magt (med v4.0-notes-korrektionen ovenfor). For økosystemet som helhed er svaret ja: Partner-linien har XIOS 1.0→3.3 med diskettebilleder (herunder r3.2 fra rc700.dk), CDOS-æraen 4.x-6.x inkl. 386-varianter, og CR Diplomat 16 er en helt tredje XIOS-gren. Alle fundne diske ligger i `new-2026-12/` og kan banner-scannes/yderligere analyseres uden ny download.
 
 ---
 
