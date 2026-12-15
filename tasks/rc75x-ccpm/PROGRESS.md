@@ -1143,3 +1143,11 @@ Samtlige anonyme `sub_...` rutiner i de centrale RSP-moduler er nu fuldt identif
 
 
 
+
+19. **XIOS-versioner: dækningsaudit (2026-12-15)**:
+    - **Spørgsmål**: "er der flere XIOS-versioner vi mangler?" — fuld gennemgang af alle 192 Bitarkiv-katalogposter (`scratch/rc759-xios/ddhf-cache/catalog.json`) + alle lokale orakler (banner-strengs + sha256).
+    - **Dækket**: v1.0 (Maj 1984), v2.2 (Januar 1985), v2.3 (Marts 1985), v3.1 (Januar 1987) — XIOS1/XIOS4-varianter. v2.2-oraklet ligger i `scratch/tmp/sw1400-v2.2/` (tmp — bør flyttes til `dist/`).
+    - **Mangler binært**: v3.0 (kun release-notes-PDF, id 30010548/30010547), v4.0 (kun app-tjek-streng "mindst XIOS version 4.0" på CDOS-disk), v5.0 August 1988 (kun strenge i `CDOS-systemdisk.bin`'s CCPM.SYS; ingen standalone XIOS.CON på nogen cachet disk). Kandidat for v5.0-system: `Dymos_II_CDOS_v5.0.bin` (30003050, ikke cachet).
+    - **Mistanke om "XIOS v1.2" modbevist**: "PICCOLINE XIOS Version 1.2"-strengene på `SW1400_Piccoline_v1.2.imd` er CCPM.SYS-config-beskeder — diskens XIOS.CON er byte-identisk (sha256 `47a7ad82be2d`) med v1.0-oraklet; de "to XIOS CON-mappeposter" er to extents af én fil. Der findes ikke en "XIOS v1.2".
+    - **CDOS-æraen (1987-1990)** shipper CCPM.SYS + DD\*.SYS-drivere i stedet for standalone XIOS.CON — relevant for Fase 5-planlægningen.
+    - **Værktøjer**: `scratch/rc759-xios/tools/imd_rebuild_extract.py` (IMD 1.18 -> sector-lineær raw -> filekstraktion; sammenligning på tværs af IMD-offsets er UGYLDIG pga. framing-bytes — det forvoldt en falsk "+24 byte"-diskrepans indtil rebuilt-raw-metoden). Detaljer + formatreference: `tasks/memory/reference_rc759_xios_version_audit_2026-12-15.md`.

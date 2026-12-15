@@ -1,7 +1,7 @@
 # Plan: Én samlet RC759 XIOS-kildetekst til alle versioner
 
 **Dato:** 2026-12-15
-**Status:** Fase 0–3 udført (v2.2, v2.3 og v3.1 bygger 100 % byte-eksakt fra fælles kildekode); Fase 4 (v1.0) i gang
+**Status:** Fase 0–4 udført (v1.0, v2.2, v2.3 og v3.1 — alle 7 XIOS-varianter bygger 100 % byte-eksakt fra fælles kildekode, verificeret med `build_uasm.sh` 2026-12-15); Fase 5 (ccpm*.sys + CI-matrix) ikke påbegyndt; Fase 6 parkeret
 **Udgangspunkt:** `tasks/rc75x-ccpm/rc/rc759/xios/` (bygger i dag SW1400 v2.3 `XIOS1.CON` og `XIOS4.CON` 100 % byte-eksakt med UASM + LINK-86 v1.4)
 
 ---
@@ -39,6 +39,19 @@ Kortlagt ud fra `scratch/rc759-xios/ddhf-cache/catalog.json` og SHA256-hashes af
 | **SW1458 Concurrent DOS 4.0** (`30002696`–`30002698`) | *Ikke cachet lokalt* | Findes i DDHF Bitarkivet (disk 1/3..3/3) |
 | **CDOS 4.1** (`30005382` release notes + `30002654` `CDOS-systemdisk.bin`) | `PICCOLINE XIOS version 5.0. August 1988.`, `CCPM v5.0 [04/01/86] RC Version 870127`, `XIOS version 3.0 eller senere` / `4.0` | Cachet i `scratch/rc759-xios/ddhf-cache/CDOS-systemdisk.bin` |
 | **SW1458 Concurrent DOS 5.0** (`30004361`) | *Ikke cachet lokalt* | Findes i DDHF Bitarkivet (`SW1458_r5.0.zip`) |
+
+### 2.3 Dækningsaudit 2026-12-15 (hvad vi mangler)
+
+Fuld gennemgang af alle 192 Bitarkiv-katalogposter + alle lokale orakler
+(banner-strengs + sha256). Detaljer: `tasks/memory/reference_rc759_xios_version_audit_2026-12-15.md`.
+
+- **Dækket:** v1.0 (Maj 1984), v2.2 (Januar 1985), v2.3 (Marts 1985), v3.1 (Januar 1987) — henholdsvis XIOS1/XIOS4-varianter. v2.2-oraklet ligger i `scratch/tmp/sw1400-v2.2/` (**tmp — flyt til `dist/`**).
+- **Mangler binært:**
+  - **v3.0** — kun release-notes-PDF i kataloget (30010548/30010547); ingen disk.
+  - **v4.0** — ingen binær eller notes; kun app-tjek-strengen "kræver mindst XIOS version 4.0" på CDOS-systemdisken.
+  - **v5.0 (August 1988)** — strenge inde i `CDOS-systemdisk.bin`'s CCPM.SYS; ingen standalone XIOS.CON på nogen cachet disk. Kandidat for CDOS v5.0-system: `Dymos_II_CDOS_v5.0.bin` (30003050, ikke cachet).
+- **Ikke-fund (ubiceret mistanke):** "PICCOLINE XIOS Version 1.2"-strengene på `SW1400_Piccoline_v1.2.imd` er CCPM.SYS-config-beskeder — diskens XIOS.CON er **byte-identisk** med v1.0-oraklet (sha256 `47a7ad82be2d`). De "to XIOS CON-mappeposter" er to extents af én fil. Der findes ingen "XIOS v1.2".
+- **CDOS-æraen (1987-1990) shipper CCPM.SYS + DD\*.SYS-drivere**, ikke standalone XIOS.CON — Fase 5 skal derfor planlægges som CCPM.SYS-arkitektur, ikke ".CON-udvidelse".
 
 ---
 

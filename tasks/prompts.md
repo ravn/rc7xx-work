@@ -2369,3 +2369,9 @@ venter på ordre.
 - "lad os kigge på rc75x-ccpm" / "de hænger nok"
 - "start mame, så prøver jeg"
 - "jeg nåede det ikke"
+
+## 2026-12-15 (rc75x-ccpm / XIOS-multiversion-undersøgelse)
+
+- "en anden ai var ved at konsolidere de forskelige ccp/m-86 versioner til piccolinen. Undersøg hvor langt vi var nået da den løb tør for tokens"
+- "2+2" / "jeg har godkendt shellcommands" (session-styring)
+- "er der flere xios versioner vi mangler?" (dækningsaudit -> plan §2.3, PROGRESS #19, memory-node)
