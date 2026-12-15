@@ -132,6 +132,8 @@ AUTOCONF_SYS_VARIANT equ 20h		; Bit 5: systemtype-variantflag (nulstilles før s
 ; Piccoline Non-Volatile Memory (NVRAM) Layout (INT 28h Func 3 / xios_nvram_table)
 ; Reference: Piccoline Programmer's Guide v2, §3.2 (p. 16-19)
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=26
+; Partner (RC750) NVM §3.2 (PDF s. 31):
+;   https://github.com/ravn/rc700-gensmedet/blob/main/docs/PARTNER_Programmers_Guide_v3_jun1986.pdf
 ; 256x4 bit batteribackup CMOS RAM. Konfigureres af KONFIG/OKONFIG / KDEF.SYS.
 ; =============================================================================
 NVRAM STRUCT 1
@@ -181,6 +183,9 @@ ENDIF
 
 ; =============================================================================
 ; Digital Research CCP/M-86 Disk Parameter Block (DPB) — 17 bytes
+; Reference: CP/M-86 System Guide §6.1 Table 6-2 (PDF s. 76) & DRI BDOS DATA.BDO
+;   https://github.com/ravn/open-watcom-v2-ccpm86/blob/cpm86-aux-lib/contrib/ravn/CPM-86_System_Guide_Jun83.pdf
+;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/dri/src/DATA.BDO#L153
 ; =============================================================================
 DPB STRUCT 1
 	spt             dw ?		; +0x00 Sektorer/track (128-byte logiske)
@@ -201,6 +206,7 @@ DPB ENDS
 ; Digital Research CCP/M-86 Process Descriptor (PD)
 ; Reference: DRI xios.a86 p. 7 (CCP/M Formats — Process Descriptor Format)
 ;   http://www.cpm.z80.de/download/ccpmv31.zip  (xios/xios.a86)
+;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/dri/src/PD.DEF#L57
 ; =============================================================================
 PROC_DESC STRUCT 1
 	pad_00          db 6 dup (?)	; +0x00
@@ -309,6 +315,7 @@ CCB_DISP_GFX equ 0Ch			; CCB_DISP_MODE: grafik/vindue-tilstand
 ; Digital Research CCP/M-86 SYSDAT Structure Offsets
 ; Reference: DRI xios.a86 p. 6 (CCP/M Formats — SYSDAT Format)
 ;   http://www.cpm.z80.de/download/ccpmv31.zip  (xios/xios.a86, kern/sysdat.a86)
+;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/dri/src/SYSDAT.A86
 ; =============================================================================
 SYSDAT STRUCT 1
 	pad_00          db 7Eh dup (?)	; +0x00
@@ -470,7 +477,8 @@ SIO_CHAN ENDS
 
 ; =============================================================================
 ; BDOS IO_READ / IO_WRITE Stack-ramme (sat via mov bp, sp i disk.asm)
-; Reference: dri/src/BDOSIF.BDO (+2 bytes for near call fra xios_fn_dispatch_entry)
+; Reference: DRI BDOSIF.BDO (+2 bytes for near call fra xios_fn_dispatch_entry)
+;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/dri/src/BDOSIF.BDO#L622
 ; =============================================================================
 DISK_IO_FRAME STRUCT 1
 	disp_ret        dw ?		; +0x00 Near returadresse til xios_fn_dispatch_entry
@@ -486,6 +494,8 @@ DISK_IO_FRAME ENDS
 
 ; =============================================================================
 ; INT 28h Stack-ramme (sat via mov bp, sp i display.asm, disk.asm og rtc.asm)
+; Reference: Piccoline Programmer's Guide v2, App. A (Int-28h Function Interface)
+;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=193
 ; =============================================================================
 INT28_FRAME STRUCT 1
 	disp_ret        dw ?		; +0x00 Near returadresse til int28_handler
@@ -504,6 +514,8 @@ INT28_FRAME ENDS
 
 ; =============================================================================
 ; Digital Research CCP/M-86 Disk Parameter Header (DPH) — 20 bytes
+; Reference: CP/M-86 System Guide §6.1 (PDF s. 75)
+;   https://github.com/ravn/open-watcom-v2-ccpm86/blob/cpm86-aux-lib/contrib/ravn/CPM-86_System_Guide_Jun83.pdf
 ; =============================================================================
 DPH STRUCT 1
 	xlt             dw ?		; +0x00 Sektor-oversættelsestabel (0 = ingen)
@@ -519,6 +531,8 @@ DPH ENDS
 ; =============================================================================
 ; Digital Research CCP/M-86 Console Control Block (DRI_CCB_T) — 44 bytes
 ; Matcher DRI_CCB-makroen i header.asm
+; Reference: DRI kernel VCCB.DEF
+;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/dri/src/VCCB.DEF
 ; =============================================================================
 DRI_CCB_T STRUCT 1
 	c_owner         dw ?		; +0x00 Ejer-PD (0 = fri)
@@ -539,6 +553,8 @@ DRI_CCB_T ENDS
 
 ; =============================================================================
 ; 80186 DMA-deskriptor (12 bytes)
+; Reference: Intel 80186/80188 Hardware Reference Manual (DMA Control Block)
+;   http://www.bitsavers.org/components/intel/80186/270788-001_80186_80188_80C186_80C188_Hardware_Reference_Manual_1990.pdf
 ; =============================================================================
 DMA_DESC STRUCT 1
 	src_lo          dw ?		; +0x00 Kilde 20-bit adresse (lav 16 bit)
@@ -572,6 +588,8 @@ NMI_REG_DUMP ENDS
 
 ; =============================================================================
 ; Digital Research CCP/M-86 Memory Descriptor (MEM_DESC) — 6 bytes (SYSDAT mdul)
+; Reference: DRI kernel MEM.DEF
+;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/dri/src/MEM.DEF#L8
 ; =============================================================================
 MEM_DESC STRUCT 1
 	link            dw ?		; +0x00 Næste post i kæde (0 = slut)
@@ -581,6 +599,8 @@ MEM_DESC ENDS
 
 ; =============================================================================
 ; Digital Research CCP/M-86 Buffer Control Block Header & Post (BCB_HDR / BCB)
+; Reference: DRI BDOS FILE1.BDO (get_bcb / BCB-kæde)
+;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/dri/src/FILE1.BDO#L863
 ; =============================================================================
 BCB_HDR STRUCT 1
 	first           dw ?		; +0x00 Pointer til første BCB
@@ -597,12 +617,41 @@ BCB ENDS
 
 ; =============================================================================
 ; INT 28h fn 24 (iSBX Init) Parameterblok
+; Reference: Piccoline Programmer's Guide v2, App. A Function 24 (p. 201)
+;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=201
 ; =============================================================================
+ISBX_INIT_CH_B STRUCT 1
+	wr1_reg         db ?		; +0x0A WR1 register-nr (1)
+	wr1_val         db ?		; +0x0B WR1 værdi (chan_b_wr1)
+	wr3_reg         db ?		; +0x0C WR3 register-nr (3)
+	wr3_val         db ?		; +0x0D WR3 værdi (chan_b_char_bits)
+ISBX_INIT_CH_B ENDS
+
+ISBX_INIT_CH_A STRUCT 1
+	wr2_reg         db ?		; +0x0A WR2 register-nr (2)
+	wr2_val         db ?		; +0x0B WR2 værdi (40h)
+	wr1_reg         db ?		; +0x0C WR1 register-nr (1)
+	wr1_val         db ?		; +0x0D WR1 værdi (chan_a_wr1)
+	wr3_reg         db ?		; +0x0E WR3 register-nr (3)
+	wr3_val         db ?		; +0x0F WR3 værdi (char_bits)
+ISBX_INIT_CH_A ENDS
+
 ISBX_INIT_PARM STRUCT 1
-	chan_cfg        db ?		; +0x00 Kanal-konfiguration
-	pad_01          db ?		; +0x01
+	chan_cfg        db ?		; +0x00 Kanalnummer (0=kanal B, 1=kanal A / iSBX351)
+	baud_mode       db ?		; +0x01 Baud-tilstand (0 for kanal B; isbx_baud_mode & 0Fh)
 	xon_xoff        db ?		; +0x02 XON/XOFF-tilstand
-	baud_idx        db ?		; +0x03 Baudrate-indeks
-	pad_04          db ?		; +0x04
-	mode_byte       db ?		; +0x05 Mode-byte
+	rx_baud         db ?		; +0x03 RX baudrate-indeks (øvre 4 bits)
+	tx_baud         db ?		; +0x04 TX baudrate-indeks (nedre 4 bits / kopi)
+	reg_count       db ?		; +0x05 Antal (WR-reg, val)-par efterfølgende ved +0x06
+	wr4_reg         db ?		; +0x06 Par 0: WR4 register-nr (4)
+	wr4_val         db ?		; +0x07 Par 0: WR4 værdi (stop_parity)
+	wr5_reg         db ?		; +0x08 Par 1: WR5 register-nr (5)
+	wr5_val         db ?		; +0x09 Par 1: WR5 værdi (rts_initial)
+	UNION
+		ch_b    ISBX_INIT_CH_B <>
+		ch_a    ISBX_INIT_CH_A <>
+	ENDS
 ISBX_INIT_PARM ENDS
+IF (SIZEOF ISBX_INIT_PARM) NE 16
+	.ERR <ISBX_INIT_PARM size mismatch (expected 16)>
+ENDIF

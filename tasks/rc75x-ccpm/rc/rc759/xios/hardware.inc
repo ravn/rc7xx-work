@@ -99,6 +99,7 @@ RTC_REG_TEST            equ 17h		; Test mode (kun fabriksbrug)
 RTC_ADDR_READ_MODE      equ 80h		; Bit 7 af PORT_RTC_ADDR: 1 = læse-mode (sættes ved alle read-trin)
 RTC_ADDR_RPULSE         equ 20h		; Bit 5 af PORT_RTC_ADDR: 1 = aktivér internal read-puls
 RTC_ADDR_WPULSE         equ 40h		; Bit 6 af PORT_RTC_ADDR: 1 = aktivér internal write-puls
+RTC_ADDR_REG_MASK       equ 1Fh		; Bits 4:0 af PORT_RTC_ADDR: register-adresse (A4:A0)
 
 ; -----------------------------------------------------------------------------
 ; Intel 82730 Text Coprocessor (CRT)
@@ -221,6 +222,27 @@ PORT_ISBX_MCS1_04       equ 0314h	; iSBX MCS1 register 4 (e.g. 8253 timer)
 PORT_ISBX_MCS1_06       equ 0316h	; iSBX MCS1 register 6 (e.g. 8253 timer)
 PORT_ISBX_DMA_ACK       equ 0320h	; iSBX DMA Acknowledge
 PORT_ISBX_TC            equ 0330h	; iSBX Terminal Count
+
+; Intel 8274 MPSC / Z80 SIO Write Register-numre & WR5-bits (NVRAM-konfigurationsformat)
+SIO_WR1                 equ 1		; WR1: Interrupt / DMA-tilstand
+SIO_WR2                 equ 2		; WR2: Interrupt-vektor (kanal B) / DMA-mode (kanal A)
+SIO_WR3                 equ 3		; WR3: RX kontrol (bits 7:6 = databits/tegn, bit 0 = RxEN)
+SIO_WR4                 equ 4		; WR4: Rammeformat (bits 3:2 = stopbits, bits 1:0 = paritet)
+SIO_WR5                 equ 5		; WR5: TX kontrol (DTR, Send Break, TxEN, RTS)
+SIO_WR5_DTR             equ 80h		; WR5 bit 7: DTR aktiv
+SIO_WR5_SBRK            equ 10h		; WR5 bit 4: Send Break
+SIO_WR5_TX_EN           equ 08h		; WR5 bit 3: TX enable
+SIO_WR5_RTS             equ 02h		; WR5 bit 1: RTS aktiv
+
+; Intel 8253 PIT & 8251A USART på iSBX 351 multimodul
+PIT_CW_C2_MODE3         equ 0B6h	; 8253 Control Word: Counter 2 | LSB+MSB | Mode 3 (Square Wave) | Binary
+USART8251_MODE_BAUD16X  equ 02h		; 8251A Mode Instruction: asynkron ×16 baudrate-faktor (bits 1:0 = 10b)
+USART8251_CMD_TX_EN     equ 01h		; 8251A Command bit 0: TxEN (Transmit Enable)
+USART8251_CMD_DTR       equ 02h		; 8251A Command bit 1: DTR
+USART8251_CMD_SBRK      equ 08h		; 8251A Command bit 3: Send Break
+USART8251_CMD_ERR_RST   equ 10h		; 8251A Command bit 4: Error Reset (PE/OE/FE)
+USART8251_CMD_RTS       equ 20h		; 8251A Command bit 5: RTS
+USART8251_CMD_IR        equ 40h		; 8251A Command bit 6: Internal Reset (tilbage til Mode-ventetilstand)
 
 ; -----------------------------------------------------------------------------
 ; Intel 80186 On-Chip Peripheral Control Block (PCB at 0xFF00 - 0xFFFF)

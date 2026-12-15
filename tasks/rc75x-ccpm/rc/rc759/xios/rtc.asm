@@ -3,74 +3,71 @@
 ; =============================================================================
 
 xios_autoconfig_table AUTOCONF <256*1024, 256*1024 + 32*1024, 0, 0, 0, 0, 0, 0, 0, 00h, 01h, 0001h>
-	db 25 dup (0)			; Ekstra padding efter 24-byte AUTOCONF
+	db 25 dup (0)					; Ekstra padding efter 24-byte AUTOCONF
 xios_nvram_table NVRAM <0, 0, , 0, 66h, 0, 47h, 0AAh, 17h, 61h, 60h, 47h, 0AAh, 17h, 61h, 10h, 0A1h, 3Ch, 0, 0, 0, 0, 0, 02h, 0, 0FFh>
 ; INT 28h fn 3: Returner ES:SI -> NVRAM-konfigurationstabel (xios_nvram_table).
 int28_fn_03_get_nvram:
-	mov es, word ptr cs:[xios_sysdat_segment_val]
+	mov es, word ptr cs:[xios_sysdat_segment_val]	; ES:SI = sysdat:xios_nvram_table;
 	mov si, offset xios_nvram_table
-	ret
+	ret						; return ES:SI;
 
 ; INT 28h fn 4: Returner ES:SI -> autokonfigurations-tabel (xios_autoconfig_table).
 int28_fn_04_get_autoconfig:
-	mov es, word ptr cs:[xios_sysdat_segment_val]
+	mov es, word ptr cs:[xios_sysdat_segment_val]	; ES:SI = sysdat:xios_autoconfig_table;
 	mov si, offset xios_autoconfig_table
-	ret
+	ret						; return ES:SI;
 
 ; INT 28h fn 32 (reserveret): registrer bruger-timer-hook CX:DX (kaldes fra IRST).
 int28_fn_32_reserved:
 	pushf
-	cli
-	mov cs:[xios_hook_timer_off], dx
+	cli						; irq_save_disable();
+	mov cs:[xios_hook_timer_off], dx		; xios_hook_timer = MK_FP(cx, dx);
 	mov word ptr cs:[xios_hook_timer_seg], cx
-	popf
-	ret
+	popf						; irq_restore();
+	ret						; return;
 
 ; INT 28h fn 33 (reserveret): nulstil bruger-timer-hook til tom far-ret.
 int28_fn_33_reserved:
 	pushf
-	cli
+	cli						; irq_save_disable();
 	mov ax, offset xios_hook_far_ret
-	mov cs:[xios_hook_timer_off], ax
+	mov cs:[xios_hook_timer_off], ax		; xios_hook_timer = MK_FP(cs, xios_hook_far_ret);
 	mov word ptr cs:[xios_hook_timer_seg], cs
-	popf
-	ret
+	popf						; irq_restore();
+	ret						; return;
 
 ; INT 28h fn 34 (reserveret): registrer sekund-/diagnose-hook CX:DX.
 int28_fn_34_reserved:
 	pushf
-	cli
-	mov cs:[xios_hook_sec_off], dx
+	cli						; irq_save_disable();
+	mov cs:[xios_hook_sec_off], dx			; xios_hook_sec = MK_FP(cx, dx);
 	mov word ptr cs:[xios_hook_sec_seg], cx
-	popf
-	ret
+	popf						; irq_restore();
+	ret						; return;
 	pushf
-	cli
+	cli						; /* ubrugt/tilstødende stub: nulstil sekund-hook */
 	mov ax, offset xios_hook_far_ret
-	mov cs:[xios_hook_sec_off], ax
+	mov cs:[xios_hook_sec_off], ax			; xios_hook_sec = MK_FP(cs, xios_hook_far_ret);
 	mov word ptr cs:[xios_hook_sec_seg], cs
 	popf
-	ret
+	ret						; return;
 
+; Tom far-return stub for uregistrerede timer-/sekund-hooks.
 xios_hook_far_ret:
-	retf
+	retf						; return far;
 
 xios_hook_timer_off     dw xios_hook_far_ret
-; xios_fixup_target_1 = xios_hook_timer_seg: FIXUP_CODE-makroen (xios.asm) patcher dette segment-ord
-xios_fixup_target_1:
 xios_hook_timer_seg:
-	dw seg xios_hook_far_ret	; Segment (fixed up at load time)
+	dw seg xios_hook_far_ret			; Segment (fixed up at load time)
 xios_hook_sec_off       dw xios_hook_far_ret
-; xios_fixup_target_2 = xios_hook_sec_seg: FIXUP_CODE-makroen (xios.asm) patcher dette segment-ord
-xios_fixup_target_2:
 xios_hook_sec_seg:
-	dw seg xios_hook_far_ret	; Segment (fixed up at load time)
+	dw seg xios_hook_far_ret			; Segment (fixed up at load time)
 ; System-tick ISR (60 Hz / 1-sekunds tæller): opdaterer 32-bit tick-tæller og falder ind i rtc_1sec_isr.
 xios_tick_isr:
-	call xios_switch_to_priv_stack
-	inc cs:[xios_tick_low]
-	jne rtc_1sec_isr
-	inc cs:[xios_tick_high]
+	call xios_switch_to_priv_stack			; xios_switch_to_priv_stack();
+	inc cs:[xios_tick_low]				; if (++xios_tick_low == 0)
+	jne rtc_1sec_isr				;   goto rtc_1sec_isr;
+	inc cs:[xios_tick_high]				; xios_tick_high++; /* fald ind i rtc_1sec_isr */
 
 ; -----------------------------------------------------------------------------
 ; Realtidsur (RTC) 1-Sekunds Afbrydelsesrutine (IR3 / Vektor 0x8C)
@@ -81,16 +78,16 @@ xios_tick_isr:
 ; - Signalerer CCP/M-86 Flag 2 ("Second"), som opdaterer systemtid og tidsstyring.
 ; -----------------------------------------------------------------------------
 rtc_1sec_isr:
-	mov cs:[crt_vsync_counter], 0
-	call crt_check_screen_blank_tick
-	call fdc_motor_timeout_tick
-	call fdc_recalibrate_all_drives
-	call dpc_release_shared_devices
+	mov cs:[crt_vsync_counter], 0			; crt_vsync_counter = 0
+	call crt_check_screen_blank_tick		; opdatér skærmblanking-nedtæller
+	call fdc_motor_timeout_tick			; tæl floppy-motortimer ned
+	call fdc_recalibrate_all_drives			; rekalibrér ventende drev
+	call dpc_release_shared_devices			; frigiv DPC hvis timeout udløb
 	mov bx, offset xios_autoconfig_table
-	cmp [bx].AUTOCONF.rtc_present, 0FFh
+	cmp [bx].AUTOCONF.rtc_present, 0FFh		; if (autoconf.rtc_present == 0xFF)
 	je rtc_1sec_isr__rtc_1sec_notify
 	mov al, RTC_REG_STATUS
-	call rtc_read_reg
+	call rtc_read_reg				;   rtc_read_reg(RTC_REG_STATUS);
 	jmp short rtc_1sec_isr__rtc_1sec_done
 
 rtc_1sec_isr__rtc_1sec_notify:
@@ -100,13 +97,13 @@ rtc_1sec_isr__rtc_1sec_notify:
 	;   0xC4 = 0x80 (skudårs-flag, bit 7) | 0x44 (nedre nibble: ukendt, ugyldigt BCD).
 	;   Hvorfor 0x44 genskrives på hvert sek. ukendt — original kildekode er tabt.
 	mov al, RTC_REG_MONTH
-	mov ah, 0C4h			; bit 7 = skudårs-flag; 0x44-del RC759-specifik, orig. kilde tabt
-	call rtc_write_reg
+	mov ah, 0C4h					; bit 7 = skudårs-flag; 0x44-del RC759-specifik, orig. kilde tabt
+	call rtc_write_reg				;   rtc_write_reg(RTC_REG_MONTH, 0xC4);
 
 rtc_1sec_isr__rtc_1sec_done:
-	call eoi_helper
+	call eoi_helper					; eoi_helper();
 	mov dx, 2
-	call rtm_set_flag
+	call rtm_set_flag				; rtm_set_flag(2); /* "Second"-flag */
 	jmp near ptr xios_isr_exit_iret
 
 ; -----------------------------------------------------------------------------
@@ -118,108 +115,109 @@ rtc_1sec_isr__rtc_1sec_done:
 ; -----------------------------------------------------------------------------
 eoi_helper:
 	mov al, PIC_EOI_NONSPEC
-	out PORT_PIC_CMD, al
+	out PORT_PIC_CMD, al				; outb(PORT_PIC_CMD, PIC_EOI_NONSPEC);
 	mov dx, PORT_PCB_EOI
 	mov ax, PCB_EOI_NONSPEC
-	out dx, ax
-	ret
+	out dx, ax					; outw(PORT_PCB_EOI, PCB_EOI_NONSPEC);
+	ret						; return;
 
 ; Skift fra brugerens stak til XIOS' private ISR-stak og gem registre (DS=SYSDAT).
 xios_switch_to_priv_stack:
-	pop cs:[xios_tick_subcount]
-	mov cs:[xios_saved_ss], ss
+	pop cs:[xios_tick_subcount]			; ret_addr = pop();
+	mov cs:[xios_saved_ss], ss			; xios_saved_ss = SS; xios_saved_sp = SP;
 	mov cs:[xios_saved_sp], sp
 	push cs
 	pop ss
-	mov sp, offset xios_saved_stack_guard
+	mov sp, offset xios_saved_stack_guard		; SS:SP = CS:xios_saved_stack_guard;
 	push ds
 	push es
-	pusha
-	mov ds, word ptr cs:[xios_sysdat_segment_val]
-	jmp word ptr cs:[xios_tick_subcount]
+	pusha						; /* gem DS, ES, alle GP-registre */
+	mov ds, word ptr cs:[xios_sysdat_segment_val]	; DS = sysdat_segment;
+	jmp word ptr cs:[xios_tick_subcount]		; goto *ret_addr;
 
 ; Afslut ISR ved at gendanne stak/registre og hoppe via SYSDAT-dispatcher.
 xios_isr_exit_dispatch:
 	popa
 	pop es
-	pop ds
-	mov ss, cs:[xios_saved_ss]
+	pop ds						; /* gendan GP-registre, ES, DS */
+	mov ss, cs:[xios_saved_ss]			; SS:SP = xios_saved_ss:xios_saved_sp;
 	mov sp, cs:[xios_saved_sp]
-	jmp dword ptr cs:[sysdat_dispatcher]
+	jmp dword ptr cs:[sysdat_dispatcher]		; goto *sysdat_dispatcher;
 
 ; Afslut ISR ved at gendanne stak/registre og returnere med IRET.
 xios_isr_exit_iret:
 	popa
 	pop es
-	pop ds
-	mov ss, cs:[xios_saved_ss]
+	pop ds						; /* gendan GP-registre, ES, DS */
+	mov ss, cs:[xios_saved_ss]			; SS:SP = xios_saved_ss:xios_saved_sp;
 	mov sp, cs:[xios_saved_sp]
-	iret
-	db 96 dup (0)			; 0AF5E..0AFBD ISR-stakskift guard-område
-xios_saved_stack_guard  dw 0000h	; ISR stakskift-markør (overskrevet ved stak-swap, kontrolleret ved retur)
-xios_saved_ss           dw 0000h	; Gemt SS-register (bruger-stak segment, gemmes ved ISR-entry)
-xios_saved_sp           dw 0000h	; Gemt SP-register (bruger-stakpeger, gemmes ved ISR-entry)
-xios_tick_subcount      dw 0000h	; Systemtakt deltæller (nedtæller til næste sekund-tick)
-xios_tick_low           dw 0000h	; Systemtakt tæller lavt ord (opdateres ved hvert sekund-tick)
-xios_tick_high          dw 0000h	; Systemtakt tæller højt ord (tid siden boot i timer)
+	iret						; return from interrupt;
+	db 96 dup (0)					; 0AF5E..0AFBD ISR-stakskift guard-område
+xios_saved_stack_guard  dw 0000h			; ISR stakskift-markør (overskrevet ved stak-swap, kontrolleret ved retur)
+xios_saved_ss           dw 0000h			; Gemt SS-register (bruger-stak segment, gemmes ved ISR-entry)
+xios_saved_sp           dw 0000h			; Gemt SP-register (bruger-stakpeger, gemmes ved ISR-entry)
+xios_tick_subcount      dw 0000h			; Systemtakt deltæller (nedtæller til næste sekund-tick)
+xios_tick_low           dw 0000h			; Systemtakt tæller lavt ord (opdateres ved hvert sekund-tick)
+xios_tick_high          dw 0000h			; Systemtakt tæller højt ord (tid siden boot i timer)
 
 ; -----------------------------------------------------------------------------
 ; National Semiconductor MM58167A Real Time Clock (RTC) I/O Rutiner
 ; Reference: 1989 National Real Time Clock Handbook (indeholder MM58167A datablad)
 ;   http://www.bitsavers.org/components/national/_dataBooks/1989_National_Real_Time_Clock_Handbook.pdf
 ; -----------------------------------------------------------------------------
+; Skriv værdi AH til MM58167A RTC-register AL (0..1Fh).
 rtc_write_reg:
-	mov dx, PORT_RTC_ADDR
-	and al, 1Fh
-	out dx, al
-	sub dx, 2
+	mov dx, PORT_RTC_ADDR				; /* DX = PORT_RTC_ADDR (0x5C) */
+	and al, RTC_ADDR_REG_MASK			; reg &= 0x1F; /* write-mode (bit 7=0) */
+	out dx, al					; outb(PORT_RTC_ADDR, reg);
+	sub dx, 2					; /* DX = PORT_RTC_DATA (0x5A) */
 	xchg ah, al
-	out dx, al
+	out dx, al					; outb(PORT_RTC_DATA, val);
 	xchg ah, al
 	add dx, 2
-	or al, 40h
-	out dx, al
+	or al, RTC_ADDR_WPULSE				; /* bit 6 = RTC_ADDR_WPULSE (skrivepuls ON) */
+	out dx, al					; outb(PORT_RTC_ADDR, reg | WPULSE);
+	nop						; /* 4x nop (~2 us @ 6 MHz): >=950 ns (tWRY+tRY; refman: 1 us) */
 	nop
 	nop
 	nop
-	nop
-	and al, 1Fh
-	out dx, al
-	ret
+	and al, RTC_ADDR_REG_MASK			; /* bit 6 = 0 (skrivepuls OFF) */
+	out dx, al					; outb(PORT_RTC_ADDR, reg);
+	ret						; return;
 
 ; Læs MM58167A RTC-register AL -> returner værdi i AL.
 rtc_read_reg:
-	mov dx, PORT_RTC_ADDR
-	or al, 80h
-	out dx, al
-	or al, 0A0h
-	out dx, al
+	mov dx, PORT_RTC_ADDR				; /* DX = PORT_RTC_ADDR (0x5C) */
+	or al, RTC_ADDR_READ_MODE			; ctrl = reg | READ_MODE; /* bit 7=1 (læs) */
+	out dx, al					; outb(PORT_RTC_ADDR, ctrl); /* sæt adresse */
+	or al, RTC_ADDR_READ_MODE OR RTC_ADDR_RPULSE	; ctrl |= RPULSE; /* bit 5=1 (læsepuls ON) */
+	out dx, al					; outb(PORT_RTC_ADDR, ctrl);
+	nop						; /* 4x nop (~2 us @ 6 MHz): >=950 ns (tRRY+tRYD; refman: 1 us) */
 	nop
 	nop
 	nop
-	nop
-	xchg ah, al
-	in al, dx
-	xchg ah, al
-	and al, 9Fh
-	out dx, al
-	xchg ah, al
-	ret
+	xchg ah, al					; /* gem ctrl i AH */
+	in al, dx					; val = inb(PORT_RTC_ADDR); /* læs data */
+	xchg ah, al					; /* gem val i AH, hent ctrl i AL */
+	and al, RTC_ADDR_READ_MODE OR RTC_ADDR_REG_MASK	; ctrl &= ~RPULSE; /* bit 5=0 (læsepuls OFF) */
+	out dx, al					; outb(PORT_RTC_ADDR, ctrl);
+	xchg ah, al					; /* flyt data tilbage til AL */
+	ret						; return val;
 
 ; INT 28h fn 12: send byte DL til SN76489A lydchip via RTC/SOUND I/O-bus.
 int28_fn_12_sound:
-	mov ah, dl
-	in al, PORT_SOUND
-	call io_bus_delay
+	mov ah, dl					; /* gem lydbyte DL i AH */
+	in al, PORT_SOUND				; (void)inb(PORT_SOUND); /* aktivér lyd-latch */
+	call io_bus_delay				; io_bus_delay();
 	xor al, al
-	out PORT_RTC_ADDR, al
-	call io_bus_delay
+	out PORT_RTC_ADDR, al				; outb(PORT_RTC_ADDR, 0); /* nulstil adresse-latch */
+	call io_bus_delay				; io_bus_delay();
 	xchg ah, al
-	out PORT_RTC_DATA, al
-	call io_bus_delay
-	out PORT_SOUND, al
-	call io_bus_delay
-	ret
+	out PORT_RTC_DATA, al				; outb(PORT_RTC_DATA, data); /* skriv lydbyte */
+	call io_bus_delay				; io_bus_delay();
+	out PORT_SOUND, al				; outb(PORT_SOUND, data); /* latch til SN76489A */
+	call io_bus_delay				; io_bus_delay();
+	ret						; return;
 
 ; -----------------------------------------------------------------------------
 ; Bus-Genopretningsforsinkelse for langsomme NMOS/CMOS periferikredsløb
@@ -227,20 +225,20 @@ int28_fn_12_sound:
 ; MM58167A: http://www.bitsavers.org/components/national/_dataBooks/1989_National_Real_Time_Clock_Handbook.pdf
 ; -----------------------------------------------------------------------------
 io_bus_delay:
-	mov cx, 1Eh
+	mov cx, 1Eh					; for (cx = 0x1E; cx > 0; cx--)
 
 io_bus_delay__delay_loop:
-	loop io_bus_delay__delay_loop
-	ret
+	loop io_bus_delay__delay_loop			;   ;
+	ret						; return;
 
 ; INT 28h fn 19: returner 32-bit tick-tæller (DX:AX/BX) og VSYNC-deltæller (CX).
 int28_fn_19_timer:
-	mov dx, cs:[xios_tick_high]
-	mov ax, cs:[xios_tick_low]
-	mov cl, cs:[crt_vsync_counter]
+	mov dx, cs:[xios_tick_high]			; DX = xios_tick_high;
+	mov ax, cs:[xios_tick_low]			; AX = xios_tick_low;
+	mov cl, cs:[crt_vsync_counter]			; CX = (uint16_t)crt_vsync_counter;
 	xor ch, ch
-	mov bx, ax
-	ret
+	mov bx, ax					; BX = xios_tick_low;
+	ret						; return;
 
 ; Intel iSBX 351 Serial Multimodule Board (INT 28H Func 23/24/50)
 ; Reference: iSBX 351 Serial Multimodule Board Hardware Reference Manual (Oct 1980)
@@ -248,108 +246,133 @@ int28_fn_19_timer:
 ; INT 28H Function 23 — Returns status of iSBX351 controller (if installed) (Manual p. 201)
 ; Entry: AL=23; Return: AX=status
 int28_fn_23_isbx_status:
-con_data_read:
 	mov dx, PORT_ISBX_MCS0_02
-	in al, dx
+	in al, dx					; st = inb(PORT_ISBX_MCS0_02); /* 8251A status */
 	mov bl, al
 	xchg al, ah
-	xor al, al
+	xor al, al					; ax = (st << 8) & 0x7000; /* PE/OE/FE -> AH bits 6:4 */
 	shl ah, 1
 	and ah, 70h
-	test bl, 1
+	test bl, 1					; if (st & USART_TXRDY)
 	je con_data_read__con_read_loop
-	or al, 20h
+	or al, 20h					;   al |= 0x20;
 
 con_data_read__con_read_loop:
-	test bl, 2
+	test bl, 2					; if (st & USART_RXRDY)
 	je con_data_read__con_read_check_status
-	or al, 1
+	or al, 1					;   al |= 0x01;
 
 con_data_read__con_read_check_status:
-	test bl, 4
+	test bl, 4					; if (st & USART_TXE)
 	je con_data_read__con_read_done
-	or al, 4
+	or al, 4					;   al |= 0x04;
 
 con_data_read__con_read_done:
-	test bl, 80h
+	test bl, 80h					; if (st & USART_DSR)
 	je con_data_read__ret
-	or al, 8
+	or al, 8					;   al |= 0x08;
 con_data_read__ret:
-	ret
+	ret						; return ax;
 
 ; INT 28H Function 50 — Reset iSBX351 controller (Manual p. 210)
 ; Entry: AL=50; Return: Undefined
 int28_fn_50_isbx_reset:
-	mov al, 1
-	call diag_format_error_record
+	mov al, 1					; AL=1: kanal A / iSBX351
+	call diag_format_error_record			; diag_format_error_record(1); /* DI = &diag_err_record_buf */
 	push cs
 	push di
-	mov ax, 18h
-	int 28h
+	mov ax, 18h					; fn 24 = int28_fn_24_isbx_init
+	int 28h						; int28(24, MK_FP(CS, DI));
 	add sp, 4
-	ret
+	ret						; return;
 
 ; Formatér iSBX351-konfigurations-/fejlpost i diag_err_record_buf (AL=0 -> fra NVRAM).
 diag_format_error_record:
 	mov di, offset diag_err_record_buf
-	mov [di], al
+
+	mov [di].ISBX_INIT_PARM.chan_cfg, al		; chan_cfg = AL (0=kanal B, 1=iSBX351)
+
 	mov bx, offset xios_nvram_table
 	or al, al
 	jne diag_format_error_record__diag_format_custom
-	mov byte ptr [di + 1], 0
-	mov byte ptr [di + 2], 0
+
+	mov [di].ISBX_INIT_PARM.baud_mode, 0		; 0 = virtuel konsol
+	mov [di].ISBX_INIT_PARM.xon_xoff, 0		; XON/XOFF fra
+
 	mov al, [bx].NVRAM.chan_b_baud
 	mov ah, al
 	and al, 0F0h
 	mov cl, 4
 	shr al, cl
-	mov [di + 3], al
+	mov [di].ISBX_INIT_PARM.rx_baud, al		; rx_baud = øvre 4 bits af nvram.chan_b_baud (>> 4)
+
 	and ah, 0Fh
-	mov [di + 4], ah
-	mov byte ptr [di + 5], 4
-	mov byte ptr [di + 6], 4
+	mov [di].ISBX_INIT_PARM.tx_baud, ah		; tx_baud = nederste 4 bits af nvram.chan_b_baud (& 0Fh)
+
+	mov [di].ISBX_INIT_PARM.reg_count, 4		; reg_count = 4 (4 WR-par: WR4, WR5, WR1, WR3)
+
+	mov [di].ISBX_INIT_PARM.wr4_reg, SIO_WR4	; par 0: WR4
 	mov al, [bx].NVRAM.chan_b_stop_parity
-	mov [di + 7], al
-	mov byte ptr [di + 8], 5
+	mov [di].ISBX_INIT_PARM.wr4_val, al		; par 0: WR4 = chan_b_stop_parity
+
+	mov [di].ISBX_INIT_PARM.wr5_reg, SIO_WR5	; par 1: WR5
+
 	mov al, [bx].NVRAM.chan_b_rts_initial
-	mov [di + 9], al
-	mov byte ptr [di + 0Ah], 1
+	mov [di].ISBX_INIT_PARM.wr5_val, al		; par 1: WR5 = chan_b_rts_initial
+
+	mov [di].ISBX_INIT_PARM.ch_b.wr1_reg, SIO_WR1	; par 2: WR1
+
 	mov al, [bx].NVRAM.chan_b_wr1
-	mov [di + 0Bh], al
-	mov byte ptr [di + 0Ch], 3
+	mov [di].ISBX_INIT_PARM.ch_b.wr1_val, al	; par 2: WR1 = chan_b_wr1
+
+	mov [di].ISBX_INIT_PARM.ch_b.wr3_reg, SIO_WR3	; par 3: WR3
+
 	mov al, [bx].NVRAM.chan_b_char_bits
-	mov [di + 0Dh], al
+	mov [di].ISBX_INIT_PARM.ch_b.wr3_val, al	; par 3: WR3 = chan_b_char_bits
 	ret
 
 diag_format_error_record__diag_format_custom:
 	mov al, [bx].NVRAM.isbx_baud_mode
 	mov ah, al
 	and al, 0Fh
-	mov [di + 1], al
-	mov byte ptr [di + 2], 0
+	mov [di].ISBX_INIT_PARM.baud_mode, al		; baud_mode = nederste 4 bits af nvram.isbx_baud_mode (& 0Fh)
+
+	mov [di].ISBX_INIT_PARM.xon_xoff, 0		; XON/XOFF fra
+
 	and ah, 0F0h
 	mov cl, 4
 	shr ah, cl
-	mov [di + 3], ah
-	mov [di + 4], ah
-	mov byte ptr [di + 5], 5
-	mov byte ptr [di + 6], 4
+	mov [di].ISBX_INIT_PARM.rx_baud, ah		; rx_baud = øvre 4 bits af nvram.isbx_baud_mode (>> 4)
+	mov [di].ISBX_INIT_PARM.tx_baud, ah		; tx_baud = samme (øvre 4 bits af nvram.isbx_baud_mode)
+
+	mov [di].ISBX_INIT_PARM.reg_count, 5		; reg_count = 5 (5 WR-par: WR4, WR5, WR2, WR1, WR3)
+
+	mov [di].ISBX_INIT_PARM.wr4_reg, SIO_WR4	; par 0: WR4
+
 	mov al, [bx].NVRAM.stop_parity
-	mov [di + 7], al
-	mov byte ptr [di + 8], 5
+	mov [di].ISBX_INIT_PARM.wr4_val, al		; par 0: WR4 = stop_parity
+
+	mov [di].ISBX_INIT_PARM.wr5_reg, SIO_WR5	; par 1: WR5
+
 	mov al, [bx].NVRAM.rts_initial
-	mov [di + 9], al
-	mov byte ptr [di + 0Ah], 2
-	mov byte ptr [di + 0Bh], 40h
-	mov byte ptr [di + 0Ch], 1
+	mov [di].ISBX_INIT_PARM.wr5_val, al		; par 1: WR5 = rts_initial
+
+	mov [di].ISBX_INIT_PARM.ch_a.wr2_reg, SIO_WR2	; par 2: WR2
+
+	mov [di].ISBX_INIT_PARM.ch_a.wr2_val, 40h	; par 2: WR2 = 8274 int-vektor 40h; ignoreres på Piccoline
+
+	mov [di].ISBX_INIT_PARM.ch_a.wr1_reg, SIO_WR1	; par 3: WR1
+
 	mov al, [bx].NVRAM.chan_a_wr1
-	mov [di + 0Dh], al
-	mov byte ptr [di + 0Eh], 3
+	mov [di].ISBX_INIT_PARM.ch_a.wr1_val, al	; par 3: WR1 = chan_a_wr1
+
+	mov [di].ISBX_INIT_PARM.ch_a.wr3_reg, SIO_WR3	; par 4: WR3
+
 	mov al, [bx].NVRAM.char_bits
-	mov [di + 0Fh], al
+	mov [di].ISBX_INIT_PARM.ch_a.wr3_val, al	; par 4: WR3 = char_bits
 	ret
 
-diag_err_record_buf     db 16 dup (0)	; ................
+diag_err_record_buf     db 16 dup (0)			; ................
 ; INT 28H Function 24 — Initializes iSBX351 controller (if installed) (Manual p. 201)
 ; Entry: AL=24, [SP+0]=parameter block offset, [SP+2]=parameter block segment
 ; Return: Undefined
@@ -358,25 +381,25 @@ int28_fn_24_isbx_init:
 	mov bp, sp
 	add bp, 2
 	les di, dword ptr [bp].INT28_FRAME.buf_off
-	mov cl, es:[di]
+	mov cl, es:[di].ISBX_INIT_PARM.chan_cfg
 	mov dl, es:[di].ISBX_INIT_PARM.xon_xoff
 	call int28_fn_18_reserved
-	mov bl, es:[di].ISBX_INIT_PARM.baud_idx
+	mov bl, es:[di].ISBX_INIT_PARM.rx_baud
 	xor bh, bh
 	shl bx, 1
-	mov ax, cs:[bx + diag_dummy_isr_stub]
+	mov ax, cs:[bx + diag_dummy_isr_stub]		; hent 8253-divisor for baudrate-indeks
 	push ax
 	mov dx, PORT_ISBX_MCS1_06
-	mov al, 0B6h
+	mov al, PIT_CW_C2_MODE3				; 8253 Counter 2: LSB+MSB, Mode 3 (baudrate-generator)
 	out dx, al
 	pop ax
 	mov dx, PORT_ISBX_MCS1_04
-	out dx, al
+	out dx, al					; skriv divisor LSB
 	xchg ah, al
-	out dx, al
-	mov cl, es:[di].ISBX_INIT_PARM.mode_byte
+	out dx, al					; skriv divisor MSB
+	mov cl, es:[di].ISBX_INIT_PARM.reg_count
 	xor ch, ch
-	add di, 6
+	add di, 6					; peg på wr4_reg (+6)
 	cmp cx, 0
 	je isbx_init_skip_drives
 	mov bx, offset xios_nvram_table
@@ -390,30 +413,30 @@ isbx_init_skip_drives:
 
 ; Initialiser iSBX351 seriel multimodul ud fra boot-parametre (ES:DI, CX poster).
 xios_init:
-	mov al, es:[di]
+	mov al, es:[di]					; for (; cx > 0; cx--) {
 	inc di
 	mov ah, es:[di]
 	inc di
-	cmp al, 3
+	cmp al, SIO_WR3					;   if (tag == WR3) nvram.char_bits = val;
 	jne xios_init__init_fdc_drives
 	mov [bx].NVRAM.char_bits, ah
 	jmp short xios_init__init_drive_params
 
 xios_init__init_fdc_drives:
-	cmp al, 4
+	cmp al, SIO_WR4					;   else if (tag == WR4) nvram.stop_parity = val;
 	jne xios_init__init_next_drive
 	mov [bx].NVRAM.stop_parity, ah
 	jmp short xios_init__init_drive_params
 
 xios_init__init_next_drive:
-	cmp al, 5
+	cmp al, SIO_WR5					;   else if (tag == WR5) nvram.rts_initial = val;
 	jne xios_init__init_drive_params
 	mov [bx].NVRAM.rts_initial, ah
 
 xios_init__init_drive_params:
-	loop xios_init
+	loop xios_init					; }
 	mov dx, PORT_ISBX_MCS0_02
-	mov al, 2
+	mov al, 2					; reset 8251A USART på iSBX351 (02h, 02h, 42h = IR)
 	out dx, al
 	nop
 	nop
@@ -422,58 +445,58 @@ xios_init__init_drive_params:
 	nop
 	nop
 	nop
-	add al, 40h
+	add al, USART8251_CMD_IR			; 02h + 40h = 42h (Internal Reset -> Mode-ventetilstand)
 	out dx, al
 	push bx
-	mov al, [bx].NVRAM.stop_parity
+	mov al, [bx].NVRAM.stop_parity			; byg 8251A Mode Instruction fra 8274 WR4 + WR3:
 	mov bl, [bx].NVRAM.char_bits
 	mov cl, 6
-	shr bl, cl
+	shr bl, cl					; WR3 bits 7:6 -> tegnlængde (0=5, 1=7, 2=6, 3=8 bits)
 	cmp bl, 1
 	je xios_init__init_drive_type2
 	cmp bl, 2
 	jne xios_init__init_drive_fcr_store
-	mov bl, 1
+	mov bl, 1					; 8274 WR3=2 (6 bits) -> 8251A Mode=1 (6 bits)
 	jmp short xios_init__init_drive_fcr_store
 
 xios_init__init_drive_type2:
-	mov bl, 2
+	mov bl, 2					; 8274 WR3=1 (7 bits) -> 8251A Mode=2 (7 bits)
 
 xios_init__init_drive_fcr_store:
 	mov cl, 2
-	shl bl, cl
-	or bl, 2
+	shl bl, cl					; flyt tegnlængde til 8251A Mode bits 3:2
+	or bl, USART8251_MODE_BAUD16X			; bits 1:0 = 10b (×16 baud-faktor)
 	mov cl, 4
-	shl al, cl
+	shl al, cl					; flyt WR4 bits 3:0 (stopbits/paritet) til Mode bits 7:4
 	or al, bl
-	out dx, al
+	out dx, al					; skriv 8251A Mode Instruction
 	pop bx
-	mov al, [bx].NVRAM.char_bits
+	mov al, [bx].NVRAM.char_bits			; byg 8251A Command Instruction:
 	mov cl, 2
-	shl al, cl
+	shl al, cl					; WR3 bit 0 (RxEN) -> 8251A Command bit 2 (RxE)
 	mov bl, [bx].NVRAM.rts_initial
-	test bl, 80h
+	test bl, SIO_WR5_DTR				; WR5 DTR -> 8251A Command DTR
 	je xios_init__init_drive_check_step
-	or al, 2
+	or al, USART8251_CMD_DTR
 
 xios_init__init_drive_check_step:
-	test bl, 10h
+	test bl, SIO_WR5_SBRK				; WR5 Send Break -> 8251A Command Send Break
 	je xios_init__init_drive_step_rate
-	or al, 8
+	or al, USART8251_CMD_SBRK
 
 xios_init__init_drive_step_rate:
-	test bl, 8
+	test bl, SIO_WR5_TX_EN				; WR5 TxEN -> 8251A Command TxEN
 	je xios_init__init_drive_store_step
-	or al, 1
+	or al, USART8251_CMD_TX_EN
 
 xios_init__init_drive_store_step:
-	test bl, 2
+	test bl, SIO_WR5_RTS				; WR5 RTS -> 8251A Command RTS
 	je xios_init__init_drive_done
-	or al, 20h
+	or al, USART8251_CMD_RTS
 
 xios_init__init_drive_done:
-	or al, 10h
-	out dx, al
+	or al, USART8251_CMD_ERR_RST			; Error Reset (nulstil PE/OE/FE)
+	out dx, al					; skriv 8251A Command Instruction
 
 isbx_init_exit:
 	pop bp
@@ -482,99 +505,103 @@ isbx_init_exit:
 ; Diagnostik timer-periode tabeller (11 × dw, valgt ved boot baseret på PCB T0_MAXA):
 ; Bruges til REPT-ISR frekvenstest og lydsignal; valgt i init: T0_MAXA=0x1A → chain, ellers timer.
 ; Værdier er timer-genindlæsningsperioder for en eksponentiel frekvens-sweep.
-diag_dummy_isr_timer    dw 03A8h, 0270h, 01AAh, 0138h, 009Ch, 004Eh	; — 11 × dw, 50Hz-systemtakt variant
+diag_dummy_isr_timer:
+	dw 03A8h, 0270h, 01AAh, 0138h, 009Ch, 004Eh	; — 11 × dw, 50Hz-systemtakt variant
 	dw 0027h, 0013h, 000Ah, 0005h, 0005h
-diag_dummy_isr_chain    dw 04E0h, 0340h, 0238h, 01A0h, 00D0h, 0068h	; — 11 × dw, 60Hz-systemtakt (kædet timer) variant
+diag_dummy_isr_chain:
+	dw 04E0h, 0340h, 0238h, 01A0h, 00D0h, 0068h	; — 11 × dw, 60Hz-systemtakt (kædet timer) variant
 	dw 0034h, 001Ah, 000Dh, 0006h, 0003h
-diag_timer_isr_ptr      dw diag_dummy_isr_timer	; — pointer til aktiv tabel + 11 × timer-genindlæsning ; peger på enten timer- eller chain-tabel
+diag_timer_isr_ptr label word
+	dw diag_dummy_isr_timer				; — pointer til aktiv tabel + 11 × timer-genindlæsning ; peger på enten timer- eller chain-tabel
 	dw 1388h, 0D05h, 08E1h, 0683h, 0341h, 01A0h	; timer-reload: 5000→1000Hz, 3333→1500Hz, 2273→2200Hz, 1667→3000Hz...
-	dw 00D0h, 0068h, 0034h, 001Ah, 000Dh	; ...fortsat eksponentiel sweep til ~38kHz
-diag_dummy_isr_stub     dw 0400h, 0400h, 02BAh, 0200h, 0100h	; — 10 × dw, iSBX DMA-overførselstal (1024→8, halveret)
+	dw 00D0h, 0068h, 0034h, 001Ah, 000Dh		; ...fortsat eksponentiel sweep til ~38kHz
+diag_dummy_isr_stub label word
+	dw 0400h, 0400h, 02BAh, 0200h, 0100h		; — 10 × dw, iSBX DMA-overførselstal (1024→8, halveret)
 	dw 0080h, 0040h, 0020h, 0010h, 0008h
 ; Hurtig blokkopiering (rep movsb/movsw + iret) kaldt via diagnose-/systemvektor.
 diag_fast_movsb_iret:
-	rep movsb
-	iret
+	rep movsb					; memcpy(es:di, ds:si, cx);
+	iret						; return from interrupt;
 
 diag_fast_movsw_iret:
-	rep movsw
-	iret
+	rep movsw					; memcpy_words(es:di, ds:si, cx);
+	iret						; return from interrupt;
 
 ; Kald sekund-hook og reset maskinen via 80186 reset-vektor FFFF:0000 (Ctrl+Alt+0Eh).
 xios_diag_enter_menu:
 	push bx
-	call dword ptr cs:[xios_hook_sec_off]
+	call dword ptr cs:[xios_hook_sec_off]		; (*xios_hook_sec)();
 	pop bx
-	stc
-	jmp dword ptr cs:[diag_abort_hook_target]
+	stc						; CF = 1;
+	jmp dword ptr cs:[diag_abort_hook_target]	; goto 0xFFFF:0000; /* CPU reset */
 
-diag_abort_hook_target  dw 0000h, 0FFFFh	; 80186 reset far-pointer (FFFF:0000)
+diag_abort_hook_target  dw 0000h, 0FFFFh		; 80186 reset far-pointer (FFFF:0000)
 ; Fejl-/interrupt-opfangningsvektor: sender EOI og nulstiller åbningsflag i SYSDAT.
 diag_err_intercept_entry:
 	push ds
-	mov ds, word ptr cs:[xios_sysdat_segment_val]
-	mov cs:[xios_saved_ss], ss
+	mov ds, word ptr cs:[xios_sysdat_segment_val]	; DS = sysdat_segment;
+	mov cs:[xios_saved_ss], ss			; xios_saved_ss = SS; xios_saved_sp = SP;
 	mov cs:[xios_saved_sp], sp
-	mov ss, word ptr cs:[xios_sysdat_segment_val]
+	mov ss, word ptr cs:[xios_sysdat_segment_val]	; SS:SP = sysdat:xios_saved_stack_guard;
 	mov sp, offset xios_saved_stack_guard
 	push ax
 	push bx
 	push si
 	xor ax, ax
-	call eoi_helper
-	mov bx, cs:[sysdat_openvec]
-	test bx, bx
+	call eoi_helper					; eoi_helper();
+	mov bx, cs:[sysdat_openvec]			; bx = sysdat_openvec;
+	test bx, bx					; if (bx != NULL && (diag_err_status_buf[2] & 0x3A) == 0) {
 	je diag_err_intercept_entry__diag_hook_ret
 	mov si, offset diag_err_status_buf
 	mov al, [si + 2]
 	test al, 3Ah
 	jne diag_err_intercept_entry__diag_hook_ret
-	and [bx].PROC_DESC.flag, word ptr 0FFFDh
-	or [bx].PROC_DESC.flag, 80h
+	and [bx].PROC_DESC.flag, word ptr 0FFFDh	;   bx->flag &= ~0x0002;
+	or [bx].PROC_DESC.flag, 80h			;   bx->flag |= 0x0080;
 
-diag_err_intercept_entry__diag_hook_ret:
-	mov byte ptr [si + 2], 0
+diag_err_intercept_entry__diag_hook_ret:		; }
+	mov byte ptr [si + 2], 0			; diag_err_status_buf[2] = 0;
 	pop si
 	pop bx
 	pop ax
-	mov ss, cs:[xios_saved_ss]
+	mov ss, cs:[xios_saved_ss]			; SS:SP = xios_saved_ss:xios_saved_sp;
 	mov sp, cs:[xios_saved_sp]
 	pop ds
-	iret
+	iret						; return from interrupt;
 
-diag_err_status_buf     db 14 dup (0)	; ..............
+diag_err_status_buf     db 14 dup (0)			; ..............
 ; Uventet interrupt-handler: formaterer "Interrupt=<nr> <proces> <CS:IP>", udskriver og genaktiverer proces.
 xios_int3_handler:
-	cli
+	cli						; irq_disable();
 	mov ax, cs
 	mov es, ax
-	mov ds, ax
-	mov si, cs:[sysdat_rlr]
-	mov bp, [si].PROC_DESC.uda
+	mov ds, ax					; DS = ES = CS;
+	mov si, cs:[sysdat_rlr]				; pd = sysdat_rlr;
+	mov bp, [si].PROC_DESC.uda			; uda = pd->uda;
 	lea si, [si].PROC_DESC.proc_name
 	mov di, offset xios_diag_slot_process
 	mov cx, 4
-	rep movsw
+	rep movsw					; memcpy(slot_process, pd->proc_name, 8);
 	pop ax
-	sub ax, word ptr 1
+	sub ax, word ptr 1				; int_num = pop() - 1;
 	mov di, offset xios_diag_slot_int_num
-	call hex_to_ascii_word
+	call hex_to_ascii_word				; hex_to_ascii_word(slot_int_num, int_num);
 	pop ax
 	pop ax
-	pop ax
+	pop ax						; /* spring over gemte registre på stakken */
 	mov di, offset xios_diag_slot_ip
-	call hex_to_ascii_word
+	call hex_to_ascii_word				; hex_to_ascii_word(slot_ip, ret_ip);
 	pop ax
 	mov di, offset xios_diag_slot_cs
-	call hex_to_ascii_word
+	call hex_to_ascii_word				; hex_to_ascii_word(slot_cs, ret_cs);
 	mov si, offset xios_diag_str_interrupt
 	mov es, bp
-	call con_puts
+	call con_puts					; con_puts(uda, xios_diag_str_interrupt);
 	mov bx, cs:[sysdat_rlr]
-	and [bx].PROC_DESC.flag, 0FDFDh
+	and [bx].PROC_DESC.flag, 0FDFDh			; pd->flag &= ~0x0202;
 	mov cx, RTM_SVC_PROC_READY
 	mov dx, 0FFFFh
-	jmp near ptr rtm_process_svc_call
+	jmp near ptr rtm_process_svc_call		; return rtm_process_svc_call(RTM_SVC_PROC_READY, 0xFFFF);
 
 xios_diag_str_interrupt db (xios_diag_str_end - xios_diag_str_start)	; Pascal længdebyte (34 / 0x22)
 xios_diag_str_start     db "Interrupt="
@@ -589,24 +616,24 @@ hex_to_ascii_word:
 	cld
 	push ax
 	mov al, ah
-	call hex_to_ascii_byte
-	pop ax
+	call hex_to_ascii_byte				; hex_to_ascii_byte(es:di, ax >> 8);
+	pop ax						; /* fald igennem til lav byte */
 
 hex_to_ascii_byte:
 	push ax
 	mov cl, 4
 	shr al, cl
-	call hex_to_ascii_nibble
-	pop ax
+	call hex_to_ascii_nibble			; hex_to_ascii_nibble(es:di, al >> 4);
+	pop ax						; /* fald igennem til lav nibble */
 
 hex_to_ascii_nibble:
-	and al, 0Fh
-	add al, 90h
+	and al, 0Fh					; nibble = al & 0x0F;
+	add al, 90h					; /* DAA-trick: konverter 0..15 til '0'..'9','A'..'F' */
 	daa
 	adc al, 40h
 	daa
-	stosb
-	ret
+	stosb						; *es:di++ = hex_char;
+	ret						; return;
 ; =============================================================================
 ; RC759 Piccoline Skærmtrimning & Diagnostic Menu (0x0B34B - 0x0B4FC)
 ; Reference: Piccoline Programmer's Guide v2, §4.3 Skærmtrimning (p. 50-54)
@@ -639,21 +666,26 @@ xios_vmenu_opt_white    db "hvid   "
 xios_vmenu_opt_no       db "NEJ "
 xios_vmenu_opt_yes      db "JA  "
 xios_vmenu_str_console  db " Konsol="
-vmenu_buf_con_num       db 00h, " "	; Konsolnummer-buffer: [0]=cifre (ASCII), [1]=mellemrum separator
-vmenu_buf_mode_str      db 8 dup (00h)
+vmenu_buf_con_num       db 00h, " "			; Konsolnummer-buffer: [0]=cifre (ASCII), [1]=mellemrum separator
+vmenu_buf_mode_str:
+	db 8 dup (00h)
 	db " "
-vmenu_buf_process_name  db 8 dup (00h)
+vmenu_buf_process_name:
+	db 8 dup (00h)
 	db " "
-vmenu_buf_mode_flag     db 00h		; Procesbeskrivelse type-flag (0=normal process, non-zero=system)
-vmenu_buf_drive_map     db 16 dup (00h)
+vmenu_buf_mode_flag     db 00h				; Procesbeskrivelse type-flag (0=normal process, non-zero=system)
+vmenu_buf_drive_map:
+	db 16 dup (00h)
 	db " "
 vmenu_buf_status_flags  db 3 dup (00h)
-vmenu_buf_prn_status    db 5 dup (00h)
+vmenu_buf_prn_status:
+	db 5 dup (00h)
 	db " "
 xios_vmenu_str_printer  db "Skriver="
-vmenu_buf_prn_num       dw 0000h	; Skriver-nummer buffer: 2 ASCII-cifre
-	db " "				; Mellemrum separator
-vmenu_buf_kbd_lock      db 4 dup (00h)
+vmenu_buf_prn_num       dw 0000h			; Skriver-nummer buffer: 2 ASCII-cifre
+	db " "						; Mellemrum separator
+vmenu_buf_kbd_lock:
+	db 4 dup (00h)
 	db " "
 xios_vmenu_str_time     db "00:00:00 "
 xios_vmenu_opt_dynamic  db "Dynamisk"
@@ -674,7 +706,7 @@ xios_msg_shared_fdc:
 	db_pstr " ** Venter på fælles diskettestation"	; længde 36 / 0x24
 
 xios_msg_shared_prn:
-	db_pstr " ** Venter på fælles skriver"	; længde 28 / 0x1C
+	db_pstr " ** Venter på fælles skriver"		; længde 28 / 0x1C
 
 IF NUM_VIR_CONS EQ 1
 boot_msg_single_con_no_wm:
@@ -682,13 +714,13 @@ boot_msg_single_con_no_wm:
 ENDIF
 
 boot_msg_printer_not_ready:
-	db_pstr " ** Skriver ikke klar"	; længde 21 / 0x15
+	db_pstr " ** Skriver ikke klar"			; længde 21 / 0x15
 
 boot_msg_printer_reserved:
-	db_pstr " ** Skriver Reserveret"	; længde 22 / 0x16
+	db_pstr " ** Skriver Reserveret"		; længde 22 / 0x16
 
 boot_msg_graphics_reserved:
-	db_pstr " ** Grafikskærm reserveret"	; længde 26 / 0x1A
+	db_pstr " ** Grafikskærm reserveret"		; længde 26 / 0x1A
 
 boot_msg_printer_retry:
 	db_pstr " ** Skriver ikke klar. 1=gentag,2=afbryd,3=ignorer"	; længde 50 / 0x32
@@ -698,44 +730,44 @@ boot_msg_printer_retry:
 ; =============================================================================
 xios_boot_banner:
 	db_dk "PICCOLINE XIOS version 2.3 - Marts 1985 "
-	db 0Dh, 0Ah, 0Ah		; CR, LF, LF (banner-afslutning med ekstra linjeskift)
+	db 0Dh, 0Ah, 0Ah				; CR, LF, LF (banner-afslutning med ekstra linjeskift)
 boot_msg_main_memory:
 	db_dk "      K bytes hoved lager"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 boot_msg_user_memory:
 	db_dk "      K bytes bruger lager"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 boot_msg_floppy_drives:
 	db_dk "      Diskette station(er)"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 boot_msg_winchester_drives:
 	db_dk "      Winchester disk station(er)"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 boot_msg_data_buffers:
 	db_dk "      Data buffer(e)"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 boot_msg_dir_buffers:
 	db_dk "      Katalog buffer(e)"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 boot_msg_mdisk_kbytes:
 	db_dk "      K bytes M-disk"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 boot_msg_mdisk_low_mem:
 	db_dk "  *** For lidt lager til M-disk"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
-boot_msg_crlf_lan       db 0Dh, 0Ah	; CR, LF (foranstillet linjeskift)
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
+boot_msg_crlf_lan       db 0Dh, 0Ah			; CR, LF (foranstillet linjeskift)
 	db_dk "Lokalnet adaptor installeret"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
-boot_msg_crlf_fpu       db 0Dh, 0Ah	; CR, LF (foranstillet linjeskift)
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
+boot_msg_crlf_fpu       db 0Dh, 0Ah			; CR, LF (foranstillet linjeskift)
 	db_dk "Numerisk Regneenhed installeret"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 	db_dk "Winchester disk  X er ikke initialiseret"
 IF NUM_VIR_CONS EQ 1
 xios_saved_fkeys_buf:
 ENDIF
-xios1_saved_fkeys_buf   db 0Dh, 0Ah, 0	; CR, LF, NUL
+xios1_saved_fkeys_buf   db 0Dh, 0Ah, 0			; CR, LF, NUL
 	db_dk "Winchester disk  x har dårlig konfigurations sektor"
-	db 0Dh, 0Ah, 0			; CR, LF, NUL
+	db 0Dh, 0Ah, 0					; CR, LF, NUL
 xios1_saved_fkeys_buf__screen_state_ret:
 IF NUM_VIR_CONS EQ 4
 	db 71 dup (0)
@@ -748,75 +780,75 @@ ENDIF
 ; Initialiser Intel 82730 CRTC-hardwareblok, DMA-descriptorer og skærmbuffere ved boot.
 crt_init_hardware_display:
 	push cs
-	pop ds
+	pop ds						; DS = CS;
 	cld
 	mov bx, offset xios_autoconfig_table
 	mov dx, [bx].AUTOCONF.crt_buf_seg
 	mov cl, 0Ch
-	shl dx, cl
+	shl dx, cl					; ES = autoconf.crt_buf_seg << 12;
 	mov es, dx
-	mov di, [bx].AUTOCONF.crt_buf_offset
-	mov byte ptr es:[di + 1], 5
+	mov di, [bx].AUTOCONF.crt_buf_offset		; DI = autoconf.crt_buf_offset; /* 82730 SCP */
+	mov byte ptr es:[di + 1], 5			; scp->sysbus = 5;
 	mov dx, cs
 	mov ax, offset crt_82730_cb_status
-	call crt_calc_20bit_phys_addr
+	call crt_calc_20bit_phys_addr			; cx:ax = phys_addr(CS:crt_82730_cb_status);
 	add di, 0Eh
-	stosw
+	stosw						; scp->cbp_low = ax;
 	mov ax, cx
-	stosw
+	stosw						; scp->cbp_high = cx; /* fald ind i crt_mode_switch */
 
 ; Trigger 82730 Channel Attention og genopbyg linje-/timing-DMA-descriptorer.
 crt_mode_switch:
 	mov dx, PORT_CRT_CA
-	out dx, al
+	out dx, al					; out(PORT_CRT_CA, al); /* Channel Attention */
 	push cs
 	pop es
 	mov di, offset crt_82730_line_desc_table
 	mov ax, offset crt_82730_buf1_hdr
-	call crt_dma_make_phys_desc
+	call crt_dma_make_phys_desc			; line_desc[0] -> buf1_hdr
 	mov ax, offset crt_82730_buf2_hdr
-	call crt_dma_make_phys_desc
+	call crt_dma_make_phys_desc			; line_desc[1] -> buf2_hdr
 	mov di, offset crt_82730_dpb_desc_table
 	mov ax, offset crt_82730_text_timing_block
-	call crt_dma_make_phys_desc
+	call crt_dma_make_phys_desc			; dpb_desc[0] -> text_timing_block
 	mov ax, offset crt_dma_desc_block
-	call crt_dma_make_phys_desc
+	call crt_dma_make_phys_desc			; dpb_desc[1] -> crt_dma_desc_block
 	mov ax, offset crt_82730_buf_tail_desc
 	push ax
 	mov di, offset crt_82730_buf1_hdr
-	call crt_dma_make_phys_desc
+	call crt_dma_make_phys_desc			; buf1_hdr -> buf_tail_desc
 	pop ax
 	mov di, offset crt_82730_buf2_hdr
-	call crt_dma_make_phys_desc
+	call crt_dma_make_phys_desc			; buf2_hdr -> buf_tail_desc
 	mov ax, cs:[xios_vram_base_seg]
 	mov es, ax
 	xor di, di
 	mov cx, 4000h
 	mov ax, 0FFh
-	rep stosw
+	rep stosw					; clear_vram(0x00FF, 16K words)
 	push ds
 	mov ax, cs:[xios_vram_base_seg]
-	mov es, ax
+	mov es, ax					; ES = xios_vram_base_seg;
 	lds bx, dword ptr cs:[xios_crt_font_ptr]
-	lds si, dword ptr [bx]
-	lodsb
+	lds si, dword ptr [bx]				; DS:SI = *(*xios_crt_font_ptr);
+	lodsb						; ch = *si++;
 
-crt_mode_switch__upload_font_loop:
+crt_mode_switch__upload_font_loop:			; while (ch != 0) {
 	mov cl, 5
 	xor ah, ah
 	shl ax, cl
-	mov di, ax
+	mov di, ax					;   di = ch << 5; /* 32 bytes/tegn i font-RAM */
 	mov cx, 0Ah
-	mov al, 0FFh
+	mov al, 0FFh					;   /* attribut/maske = 0xFF */
 
-crt_mode_switch__upload_font_scanlines:
+crt_mode_switch__upload_font_scanlines:			;   for (row = 10; row > 0; row--)
 	mov ah, [si]
-	stosw
+	stosw						;     *es:di++ = (*si++ << 8) | 0xFF;
 	inc si
 	loop crt_mode_switch__upload_font_scanlines
-	lodsb
+	lodsb						;   ch = *si++;
 	or al, al
-	jne crt_mode_switch__upload_font_loop
+	jne crt_mode_switch__upload_font_loop		; }
 	push es
 	push ds
 	push cs
@@ -824,19 +856,19 @@ crt_mode_switch__upload_font_scanlines:
 	mov al, 33h
 	mov cx, 97h
 	mov dx, offset int_vec_backup_97
-	int 28h
+	int 28h						; int28_get_font(0x97, &int_vec_backup_97);
 	mov cx, 98h
 	mov al, 33h
 	mov dx, offset int_vec_backup_98
-	int 28h
+	int 28h						; int28_get_font(0x98, &int_vec_backup_98);
 	mov al, 34h
 	mov cx, 97h
 	mov dx, offset int_vec_backup_98
-	int 28h
+	int 28h						; int28_def_font(0x97, &int_vec_backup_98); /* byt 97h/98h */
 	mov al, 34h
 	mov cx, 98h
 	mov dx, offset int_vec_backup_97
-	int 28h
+	int 28h						; int28_def_font(0x98, &int_vec_backup_97);
 	pop ds
 	pop es
 	mov ax, es
@@ -844,160 +876,161 @@ crt_mode_switch__upload_font_scanlines:
 	xor si, si
 	mov di, 2000h
 	mov cx, 3000h
-	rep movsw
+	rep movsw					; memcpy_words(VRAM:0x2000, VRAM:0x0000, 0x3000);
 	pop ds
 	mov bx, offset xios_autoconfig_table
-	test [bx].AUTOCONF.monitor_type, 1
+	test [bx].AUTOCONF.monitor_type, 1		; if (!(autoconf.monitor_type & 1)) { /* farveskærm */
 	jne crt_mode_switch__clear_vmenu_item
-	mov cs:[xios_is_color_display], 0FFh
-	mov cs:[xios_default_fg_color], 38h
+	mov cs:[xios_is_color_display], 0FFh		;   xios_is_color_display = 0xFF;
+	mov cs:[xios_default_fg_color], 38h		;   xios_default_fg_color = 0x38;
 	mov bx, offset xios_nvram_table
 	mov al, [bx].NVRAM.default_fg_color
 	mov cl, 4
 	rol al, cl
-	and al, 0F0h
+	and al, 0F0h					;   bg = (nvram.default_fg_color << 4) & 0xF0;
 	jne crt_mode_switch__set_default_bg_color
-	mov al, 60h
+	mov al, 60h					;   if (bg == 0) bg = 0x60;
 
 crt_mode_switch__set_default_bg_color:
-	mov cs:[xios_default_bg_color], al
+	mov cs:[xios_default_bg_color], al		;   xios_default_bg_color = bg;
 	jmp short crt_mode_switch__setup_crt_scanlines
 
-crt_mode_switch__clear_vmenu_item:
-	mov cs:[vmenu_item_table + 8], 0
+crt_mode_switch__clear_vmenu_item:			; } else { /* monokrom skærm: skjul farvepunkt i menu */
+	mov cs:[vmenu_item_table + 8], 0		;   vmenu_item_table[8] = 0;
 
-crt_mode_switch__setup_crt_scanlines:
+crt_mode_switch__setup_crt_scanlines:			; }
 	mov bx, offset xios_nvram_table
-	mov al, [bx].AUTOCONF.num_floppies
+	mov al, [bx].AUTOCONF.num_floppies		; /* NVRAM-byte på offset AUTOCONF.num_floppies */
 	mov dl, al
 	and al, 1
-	mov cs:[xios_crt_50hz_60hz_flag], al
+	mov cs:[xios_crt_50hz_60hz_flag], al		; xios_crt_50hz_60hz_flag = val & 1;
 	mov cl, 4
 	shr dl, cl
-	dec dl
+	dec dl						; dl = (val >> 4) - 1;
 	cmp dl, 9
-	jbe crt_mode_switch__store_font_height
-	mov dl, 9
+	jbe crt_mode_switch__store_font_height		; if (dl > 9)
+	mov dl, 9					;   dl = 9;
 
 crt_mode_switch__store_font_height:
-	mov cs:[xios_font_height_scanlines], dl
+	mov cs:[xios_font_height_scanlines], dl		; xios_font_height_scanlines = dl;
 	mov al, 0Ah
 	mov ah, 9
 	sub ah, dl
-	mov cs:[crt_82730_text_mode_params], ax
+	mov cs:[crt_82730_text_mode_params], ax		; crt_82730_text_mode_params = { 10, 9 - dl };
 	mov al, 0
 	test [bx].NVRAM.scroll_mode, 0F0h
 	je crt_mode_switch__setup_screen_width
 	mov al, 1
 
 crt_mode_switch__setup_screen_width:
-	mov cs:[xios_crt_font_alt_flag], al
+	mov cs:[xios_crt_font_alt_flag], al		; xios_crt_font_alt_flag = (nvram.scroll_mode & 0xF0) ? 1 : 0;
 	mov dx, word ptr cs:[xt_alloc]
-	mov cs:[xios_sysdat_segment_ptr], dx
+	mov cs:[xios_sysdat_segment_ptr], dx		; xios_sysdat_segment_ptr = xt_alloc;
 	mov es, dx
 	mov cx, NUM_VIR_CONS
-	mov bx, offset ccb_console_0	; Konsol 0 CCB
-	mov di, 0F00h
+	mov bx, offset ccb_console_0			; Konsol 0 CCB
+	mov di, 0F00h					; /* skærmbuffer-offset i SYSDAT */
 
-crt_mode_switch__setup_screen_done:
+crt_mode_switch__setup_screen_done:			; for (con = 0; con < NUM_VIR_CONS; con++) {
 	xor si, si
 	push cx
 	mov cx, 1Ah
-	mov [bx].XIOS_CCB.line_table, di
+	mov [bx].XIOS_CCB.line_table, di		;   ccb->line_table = di;
 
-crt_mode_switch__init_crt_controller:
-	mov [bx + si], di
+crt_mode_switch__init_crt_controller:			;   for (row = 0; row < 26; row++) {
+	mov [bx + si], di				;     ccb->line_ptrs[row] = di;
 	push cx
 	mov cx, 50h
 	mov ax, 820h
 	cld
-	rep stosw
+	rep stosw					;     memset_words(es:di, 0x0820, 80); di += 160;
 	inc si
 	inc si
 	pop cx
-	loop crt_mode_switch__init_crt_controller
+	loop crt_mode_switch__init_crt_controller	;   }
 	push di
-	call palette_init_default_colors
+	call palette_init_default_colors		;   palette_init_default_colors(ccb);
 	mov al, cs:[xios_default_bg_color]
-	mov [bx].XIOS_CCB.char_attr, al
-	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_ATTR_DIRTY
+	mov [bx].XIOS_CCB.char_attr, al			;   ccb->char_attr = xios_default_bg_color;
+	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_ATTR_DIRTY	; ccb->flags |= CCB_FLG_ATTR_DIRTY;
 	shr al, 4
-	mov [bx].XIOS_CCB.video_mode, al
+	mov [bx].XIOS_CCB.video_mode, al		;   ccb->video_mode = ccb->char_attr >> 4;
 	mov al, cs:[xios_crt_font_alt_flag]
-	mov [bx].XIOS_CCB.scroll_mode, al
+	mov [bx].XIOS_CCB.scroll_mode, al		;   ccb->scroll_mode = xios_crt_font_alt_flag;
 	mov al, cs:[xios_crt_50hz_60hz_flag]
-	mov [bx].XIOS_CCB.blink_flag, al
+	mov [bx].XIOS_CCB.blink_flag, al		;   ccb->blink_flag = xios_crt_50hz_60hz_flag;
 	mov ax, cs:[crt_82730_text_mode_params]
-	mov word ptr [bx].XIOS_CCB.cursor_lines, ax
+	mov word ptr [bx].XIOS_CCB.cursor_lines, ax	;   ccb->cursor_lines = crt_82730_text_mode_params;
 	pop di
-	add bx, CCB_SIZEOF
+	add bx, CCB_SIZEOF				;   ccb++;
 	pop cx
-	loop crt_mode_switch__setup_screen_done
+	loop crt_mode_switch__setup_screen_done		; }
 	push ds
 	pop es
 IF NUM_VIR_CONS EQ 4
 	mov di, offset xios4_clip_map
 	mov cx, CLIP_MAP_SIZE
 	mov al, 0Fh
-	rep stosb
+	rep stosb					; memset(xios4_clip_map, 0x0F, CLIP_MAP_SIZE);
 ENDIF
 	mov di, offset window_zorder_list
 	mov cx, ZORDER_LIST_SIZE
 	xor al, al
-	rep stosb
+	rep stosb					; memset(window_zorder_list, 0, ZORDER_LIST_SIZE);
 	mov di, offset window_zorder_list
 	mov dx, NUM_VIR_CONS - 1
 
-crt_mode_switch__init_palette_loop:
+crt_mode_switch__init_palette_loop:			; for (dx = NUM_VIR_CONS - 1; dx >= 0; dx--)
 	mov bx, dx
 	shl bx, 1
 	mov bx, word ptr cs:[bx + xios_ccb_table]
-	call window_zorder_update_table
+	call window_zorder_update_table			;   window_zorder_update_table(xios_ccb_table[dx]);
 	dec dl
 	jns crt_mode_switch__init_palette_loop
 	mov di, offset xios_saved_fkeys_buf
 	push di
 	xor ax, ax
 	mov cx, 1C8h
-	rep stosw
+	rep stosw					; memset_words(xios_saved_fkeys_buf, 0, 0x1C8);
 	pop di
 	add di, 0F0h
 	mov si, offset kbd_init_seq
 	mov cx, 34h
-	rep movsb
+	rep movsb					; memcpy(xios_saved_fkeys_buf + 0xF0, kbd_init_seq, 0x34);
 
 crt_mode_switch__init_done:
-	cmp cs:[crt_82730_cb_status], 1
+	cmp cs:[crt_82730_cb_status], 1			; while (crt_82730_cb_status == 1) ;
 	je crt_mode_switch__init_done
 	mov ah, 4
-	call xios_crt_trigger_ca
+	call xios_crt_trigger_ca			; xios_crt_trigger_ca(4);
 	mov ah, 6
-	call xios_crt_trigger_ca
-	mov bx, offset ccb_console_0	; Konsol 0 CCB
-	call crt_switch_active_window
-	call io_statline_clear
+	call xios_crt_trigger_ca			; xios_crt_trigger_ca(6);
+	mov bx, offset ccb_console_0			; Konsol 0 CCB
+	call crt_switch_active_window			; crt_switch_active_window(&ccb_console_0);
+	call io_statline_clear				; io_statline_clear();
 	mov dx, PORT_PCB_T1_CON
 	mov ax, 200h
 	sub dx, 2
-	out dx, ax
+	out dx, ax					; outw(PORT_PCB_T1_MAXB, 0x0200);
 	sub dx, 2
-	out dx, ax
-	ret
+	out dx, ax					; outw(PORT_PCB_T1_MAXA, 0x0200);
+	ret						; return;
 
-kbd_init_seq            db 1Bh, 'H', 00h, 00h	; — 3 × 16-byte rækker af 4-byte tastaturkoder ; ESC H (cursor home)
-	db 1Bh, 'A', 00h, 00h		; ESC A (cursor op)
+kbd_init_seq:
+	db 1Bh, 'H', 00h, 00h				; — 3 × 16-byte rækker af 4-byte tastaturkoder ; ESC H (cursor home)
+	db 1Bh, 'A', 00h, 00h				; ESC A (cursor op)
 	db 8 dup (0)
-	db 1Bh, 'D', 00h, 00h		; ESC D (cursor venstre)
-	db 13, 00h, 00h, 00h		; CR (0x0D = Carriage Return)
-	db 1Bh, 'C', 00h, 00h		; ESC C (cursor højre)
+	db 1Bh, 'D', 00h, 00h				; ESC D (cursor venstre)
+	db 13, 00h, 00h, 00h				; CR (0x0D = Carriage Return)
+	db 1Bh, 'C', 00h, 00h				; ESC C (cursor højre)
 	db 4 dup (0)
 	db 4 dup (0)
-	db 1Bh, 'B', 00h, 00h		; ESC B (cursor ned)
-	db 9, 00h, 00h, 00h		; TAB (0x09 = Horizontal Tab)
-	db 7Fh, 'L', 00h, 00h		; DEL + 'L'
-kbd_init_seq_end        db 7Fh, 00h, 00h, 00h	; terminator
-int_vec_backup_97       db 32 dup (0)	; 0BBC4..0BBE2 (32 bytes padding)
-int_vec_backup_98       db 32 dup (0)	; 0BBE4..0BC02 (32 bytes padding)
+	db 1Bh, 'B', 00h, 00h				; ESC B (cursor ned)
+	db 9, 00h, 00h, 00h				; TAB (0x09 = Horizontal Tab)
+	db 7Fh, 'L', 00h, 00h				; DEL + 'L'
+kbd_init_seq_end        db 7Fh, 00h, 00h, 00h		; terminator
+int_vec_backup_97       db 32 dup (0)			; 0BBC4..0BBE2 (32 bytes padding)
+int_vec_backup_98       db 32 dup (0)			; 0BBE4..0BC02 (32 bytes padding)
 rtc_time_buf_seg        dw 0000h
 rtc_time_buf_val        db 00h
 rtc_day_of_year         dw 0000h

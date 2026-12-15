@@ -9,100 +9,100 @@
 ;   http://www.cpm.z80.de/download/ccpmv31.zip  (xios/xios.a86)
 ; -----------------------------------------------------------------------------
 
-kbd_handler:				; / 000002F3
-	call xios_switch_to_priv_stack	; Skift til intern XIOS stak
-	cmp cs:[crt_is_blanked_flag], 0FFh	; Skærm slukket / blanked pga. inaktivitet?
+kbd_handler:						; / 000002F3
+	call xios_switch_to_priv_stack			; Skift til intern XIOS stak
+	cmp cs:[crt_is_blanked_flag], 0FFh		; Skærm slukket / blanked pga. inaktivitet?
 	jne kbd_handler__kbd_not_disabled
-	call crt_unblank_screen		; Væk skærmen igen
+	call crt_unblank_screen				; Væk skærmen igen
 
 kbd_handler__kbd_not_disabled:
 	push ds
 	pop es
-	call eoi_helper			; Send EOI til 8259 PIC
-	in al, PORT_KBD_DATA		; Læs scancode fra tastatur-port (0x20)
-	mov cs:[kbd_raw_scancode], al	; Gem rå scancode
-	cmp cs:[kbd_prefix_flag], 0FFh
+	call eoi_helper					; Send EOI til 8259 PIC
+	in al, PORT_KBD_DATA				; Læs scancode fra tastatur-port (0x20)
+	mov cs:[kbd_raw_scancode], al			; Gem rå scancode
+	cmp cs:[kbd_prefix_flag], 0FFh			; if (kbd_prefix_flag) {
 	jne kbd_handler__check_mouse_packet
-	test al, KBD_RELEASE_BIT
+	test al, KBD_RELEASE_BIT			;   if (key_up) goto check_scancode;
 	jne kbd_handler__check_scancode_valid
-	mov cs:[kbd_prefix_flag], 0
-	mov bx, offset kbd_translate_table	; kbd_translate_table
+	mov cs:[kbd_prefix_flag], 0			;   kbd_prefix_flag = 0;
+	mov bx, offset kbd_translate_table		; kbd_translate_table
 	xlat byte ptr [bx]
-	mov cs:[kbd_prefix_char], al
+	mov cs:[kbd_prefix_char], al			;   kbd_prefix_char = translate[al];
 	mov dx, 13h
-	call rtm_set_flag
-	jmp near ptr kbd_handler__exit
+	call rtm_set_flag				;   rtm_set_flag(0x13);
+	jmp near ptr kbd_handler__exit			;   return; }
 
 kbd_handler__check_mouse_packet:
-	cmp cs:[kbd_alt_flag], 0FFh
+	cmp cs:[kbd_alt_flag], 0FFh			; if (kbd_alt_flag) { /* musepakke */
 	jne kbd_handler__check_mouse_prefix
 	mov cs:[kbd_alt_flag], 0
-	call mouse_process_packet_byte
-	jmp near ptr kbd_handler__exit
+	call mouse_process_packet_byte			;   mouse_process_packet_byte(al);
+	jmp near ptr kbd_handler__exit			;   return; }
 
 kbd_handler__check_mouse_prefix:
-	cmp al, KBD_SCAN_ALT OR KBD_RELEASE_BIT	; Alt key-up scancode (0xE3)
+	cmp al, KBD_SCAN_ALT OR KBD_RELEASE_BIT		; if (al == 0xE3) { /* muse-præfiks */
 	jne kbd_handler__check_diag_keys
-	mov cs:[kbd_alt_flag], 0FFh
+	mov cs:[kbd_alt_flag], 0FFh			;   kbd_alt_flag = 0xFF; return; }
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__check_diag_keys:
-	cmp al, 0Eh
+	cmp al, 0Eh					; if (al == BackSpace && Ctrl && Alt)
 	jne kbd_handler__check_scancode_valid
 	test cs:[kbd_shift_state], KBD_SHIFT_CTRL
 	je kbd_handler__check_scancode_valid
 	test cs:[kbd_shift_state], KBD_SHIFT_ALT
 	je kbd_handler__check_scancode_valid
 	mov bx, offset crt_82730_cb_status
-	jmp near ptr xios_diag_enter_menu
+	jmp near ptr xios_diag_enter_menu		;   enter_diag_menu();
 	; Unåelig rest i originalbinæren (sandsynligvis efterladt debug-trap
 	; efter jmp xios_diag_enter_menu blev indsat), bevaret for 100% byte-match.
-	db 0CCh				; int 3
+	db 0CCh						; int 3
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__check_scancode_valid:
-	and al, 7Fh
-	cmp al, KBD_SCAN_MAX		; max. gyldig scancode
+	and al, 7Fh					; scancode = al & 0x7F;
+	cmp al, KBD_SCAN_MAX				; if (scancode > KBD_SCAN_MAX) return; /* max. gyldig scancode */
 	jle kbd_handler__check_special_keys
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__check_special_keys:
-	mov cx, 5
+	mov cx, 5					; for (cx = 5, ah = 2, bx = special_keys; cx > 0; cx--) {
 	mov ah, 2
 	mov bx, offset kbd_special_keys_table
 
 kbd_handler__special_keys_loop:
-	cmp al, [bx]
+	cmp al, [bx]					;   if (scancode == *bx) goto handle_special_modifier;
 	jne kbd_handler__next_special_key
 	jmp near ptr kbd_handler__handle_special_modifier
 
 kbd_handler__next_special_key:
-	shl ah, 1
+	shl ah, 1					;   ah <<= 1; bx++;
 	inc bx
-	loop kbd_handler__special_keys_loop
-	mov al, cs:[kbd_raw_scancode]
+	loop kbd_handler__special_keys_loop		; }
+	mov al, cs:[kbd_raw_scancode]			; if (kbd_raw_scancode & 0x80) return; /* key release */
 	or al, al
 	jns kbd_handler__translate_normal_key
 	jmp near ptr kbd_handler__exit
 
 kbd_handler__translate_normal_key:
-	mov bx, offset kbd_ctrl_translate_table	; kbd_shift_translate_table
+	mov bx, offset kbd_ctrl_translate_table		; if (kbd_shift_state & CTRL) bx = kbd_ctrl_translate_table;
 	test cs:[kbd_shift_state], KBD_SHIFT_CTRL
 	jne kbd_handler__do_translate
-	mov bx, offset kbd_shift_translate_table	; kbd_ctrl_translate_table
+	mov bx, offset kbd_shift_translate_table	; else if (kbd_shift_state & SHIFTS) bx = kbd_shift_translate_table;
 	test cs:[kbd_shift_state], KBD_SHIFT_SHIFTS
 	jne kbd_handler__do_translate
-	mov bx, offset kbd_translate_table	; kbd_translate_table
+	mov bx, offset kbd_translate_table		; else bx = kbd_translate_table;
 
 kbd_handler__do_translate:
-	xlat byte ptr [bx]
-	cmp al, 0FFh
+	xlat byte ptr [bx]				; al = bx[scancode];
+	cmp al, 0FFh					; if (al == 0xFF) return; /* ugyldig tast */
 	je kbd_handler__exit
 	cbw
-	mov cs:[kbd_char_buffer_hi], ah
-	test cs:[kbd_lock_state], KBD_LOCK_CAPS
+	mov cs:[kbd_char_buffer_hi], ah			; kbd_char_buffer_hi = sign_ext(al);
+	test cs:[kbd_lock_state], KBD_LOCK_CAPS		; if (kbd_lock_state & CAPS) {
 	je kbd_handler__check_alt_modifier
-	cmp al, '~'
+	cmp al, '~'					;   if ((al >= 'a' && al <= '~') || (al >= 'A' && al <= '^'))
 	ja kbd_handler__check_alt_modifier
 	cmp al, 'a'
 	jae kbd_handler__toggle_caps_case
@@ -112,72 +112,72 @@ kbd_handler__do_translate:
 	jb kbd_handler__check_alt_modifier
 
 kbd_handler__toggle_caps_case:
-	xor al, 20h
+	xor al, 20h					;     al ^= 0x20; } /* skift store/smaa */
 
 kbd_handler__check_alt_modifier:
-	and al, 7Fh
-	test cs:[kbd_shift_state], KBD_SHIFT_ALT
+	and al, 7Fh					; al &= 0x7F;
+	test cs:[kbd_shift_state], KBD_SHIFT_ALT	; if (kbd_shift_state & ALT) {
 	je kbd_handler__store_char
-	test ah, ah
+	test ah, ah					;   if (ah >= 0) al |= 0x80;
 	jns kbd_handler__set_alt_bit
-	cmp al, 0Bh
+	cmp al, 0Bh					;   else if (al <= 0x0B)
 	ja kbd_handler__store_char
-	mov bx, 104Eh			; DS:0x104E = alt-tast oversættelses-tabel for AL=0..0x0B
+	mov bx, 104Eh					;     al = alt_table[al]; /* DS:0x104E = alt-tast oversættelses-tabel for AL=0..0x0B */
 	xlat byte ptr [bx]
 	jmp short kbd_handler__store_char
 
 kbd_handler__set_alt_bit:
-	or al, KBD_RELEASE_BIT		; marker som key-release-tegn
+	or al, KBD_RELEASE_BIT				;   al |= 0x80; /* marker som key-release-tegn */ }
 
 kbd_handler__store_char:
-	mov cs:[kbd_char_buffer], al
-	mov dx, cs:[kbd_con_dest]
-	cmp dx, 18h
+	mov cs:[kbd_char_buffer], al			; kbd_char_buffer = al;
+	mov dx, cs:[kbd_con_dest]			; dx = kbd_con_dest;
+	cmp dx, 18h					; if (dx == 0x18) kbd_event_flag = 0xFF;
 	jne kbd_handler__send_char_event
 	mov cs:[kbd_event_flag], 0FFh
 
 kbd_handler__send_char_event:
-	call rtm_set_flag
+	call rtm_set_flag				; rtm_set_flag(dx);
 
 kbd_handler__exit:
-	jmp near ptr xios_isr_exit_dispatch
+	jmp near ptr xios_isr_exit_dispatch		; return; /* ISR exit */
 
 kbd_handler__handle_special_modifier:
-	cmp al, 28h
+	cmp al, 28h					; if (scancode == 0x28) goto handle_caps_lock;
 	je kbd_handler__handle_caps_lock
-	test cs:[kbd_raw_scancode], KBD_RELEASE_BIT
+	test cs:[kbd_raw_scancode], KBD_RELEASE_BIT	; if (key_up)
 	je kbd_handler__set_shift_modifier
-	not ah
+	not ah						;   kbd_shift_state &= ~ah;
 	and cs:[kbd_shift_state], ah
 	jmp short kbd_handler__done_modifier
 
 kbd_handler__set_shift_modifier:
-	or cs:[kbd_shift_state], ah
+	or cs:[kbd_shift_state], ah			; else kbd_shift_state |= ah;
 	jmp short kbd_handler__done_modifier
 
 kbd_handler__handle_caps_lock:
-	test cs:[kbd_raw_scancode], KBD_RELEASE_BIT
+	test cs:[kbd_raw_scancode], KBD_RELEASE_BIT	; if (!key_up) {
 	jne kbd_handler__done_modifier
-	xor cs:[kbd_lock_state], ah
-	cmp cs:[vmenu_active_flag], 0FFh
+	xor cs:[kbd_lock_state], ah			;   kbd_lock_state ^= ah;
+	cmp cs:[vmenu_active_flag], 0FFh		;   if (vmenu_active_flag != 0xFF)
 	je kbd_handler__done_modifier
-	call io_statline_clear
+	call io_statline_clear				;     io_statline_clear(); }
 
 kbd_handler__done_modifier:
-	jmp short kbd_handler__exit
+	jmp short kbd_handler__exit			; return;
 
 ; --- Tastatur- og konsoldata (CS:0x103E..0x1059) ---
-kbd_char_buffer         db 00h		; 0x103E (char lo)
-kbd_char_buffer_hi      db 00h		; 0x103F (char hi / translated scan code)
-kbd_prefix_char         db 00h		; 0x1040 (prefix character)
-kbd_con_dest            dw 0005h	; RTM-flag destination for tastaturhændelse: 5=terminal, 0x18=diagnostik
-kbd_event_flag          db 00h		; RTM-event semafor: 0xFF=hændelse afventer, 0=ingen
-kbd_raw_scancode        db 00h		; Rå scan-kode fra tastatur (inden oversættelse)
-kbd_shift_state         db 00h		; Shift-status bitmask (bit 0=L-shift, bit 1=R-shift)
-kbd_lock_state          db 00h		; Lock-taster bitmask (bit 0=CapsLock, bit 1=NumLock)
-kbd_prefix_flag         db 00h		; Forlænger-tast ventestatus (non-zero = næste scan-kode er prefixed)
-kbd_alt_flag            db 00h		; Alt-tast trykt flag (non-zero = Alt nede)
-kbd_special_keys_table:			; RC759 special/modifier scan-kode tabel (16 bytes)
+kbd_char_buffer         db 00h				; 0x103E (char lo)
+kbd_char_buffer_hi      db 00h				; 0x103F (char hi / translated scan code)
+kbd_prefix_char         db 00h				; 0x1040 (prefix character)
+kbd_con_dest            dw 0005h			; RTM-flag destination for tastaturhændelse: 5=terminal, 0x18=diagnostik
+kbd_event_flag          db 00h				; RTM-event semafor: 0xFF=hændelse afventer, 0=ingen
+kbd_raw_scancode        db 00h				; Rå scan-kode fra tastatur (inden oversættelse)
+kbd_shift_state         db 00h				; Shift-status bitmask (bit 0=L-shift, bit 1=R-shift)
+kbd_lock_state          db 00h				; Lock-taster bitmask (bit 0=CapsLock, bit 1=NumLock)
+kbd_prefix_flag         db 00h				; Forlænger-tast ventestatus (non-zero = næste scan-kode er prefixed)
+kbd_alt_flag            db 00h				; Alt-tast trykt flag (non-zero = Alt nede)
+kbd_special_keys_table:					; RC759 special/modifier scan-kode tabel (16 bytes)
 	; 0x1D = afgrænsning; mellemliggende bytes = scan-koder for specialtaster med modifier
 	db 1Dh, '6', '*', '7', '(', '#', '$', '%', '&', "'", '(', ')', '*', '+', ',', 1Dh
 
@@ -187,53 +187,54 @@ kbd_special_keys_table:			; RC759 special/modifier scan-kode tabel (16 bytes)
 ;   https://archive.org/download/bitsavers_inteldataBrocessorandPeripheralHandbookVolume2_98878032/1987_Intel_Microprocessor_and_Peripheral_Handbook_Volume_2.pdf
 ; -----------------------------------------------------------------------------
 	push ds
-	call xios_switch_to_priv_stack
+	call xios_switch_to_priv_stack			; Skift til intern XIOS stak
 	cld
 
 ; CRT VSYNC/IRST afbrydelsesrutine (vektor 0x88): nulstiller IRST, sender CA,
 ; opdaterer evt. timer/system-tick flag 1 og kalder brugerens timer-hook.
 crt_init_irst_ca:
-	mov dx, PORT_CRT_RESET
+	mov dx, PORT_CRT_RESET				; outw(PORT_CRT_RESET, ax); /* nulstil IRST */
 	out dx, ax
-	mov dx, PORT_CRT_CA
+	mov dx, PORT_CRT_CA				; outw(PORT_CRT_CA, ax); /* Channel Attention */
 	out dx, ax
-	inc cs:[crt_vsync_counter]
-	cmp cs:[crt_timer_flag], 0
+	inc cs:[crt_vsync_counter]			; crt_vsync_counter++;
+	cmp cs:[crt_timer_flag], 0			; if (crt_timer_flag != 0) {
 	je crt_init_irst_ca__check_system_tick
 	mov dx, PORT_PCB_T1_CON
-	cmp cs:[crt_timer_divider], 0
+	cmp cs:[crt_timer_divider], 0			;   if (crt_timer_divider == 0) {
 	jne crt_init_irst_ca__dec_timer_divider
-	mov cs:[crt_timer_divider], 8
-	mov ax, 0C003h
+	mov cs:[crt_timer_divider], 8			;     crt_timer_divider = 8;
+	mov ax, 0C003h					;     outw(PORT_PCB_T1_CON, 0xC003); }
 	out dx, ax
 
 crt_init_irst_ca__dec_timer_divider:
-	dec cs:[crt_timer_divider]
+	dec cs:[crt_timer_divider]			;   if (--crt_timer_divider == 0) {
 	jne crt_init_irst_ca__check_system_tick
-	mov ax, 0C002h
+	mov ax, 0C002h					;     outw(PORT_PCB_T1_CON, 0xC002);
 	out dx, ax
-	dec cs:[crt_timer_flag]
+	dec cs:[crt_timer_flag]				;     crt_timer_flag--; } }
 
 crt_init_irst_ca__check_system_tick:
-	cmp cs:[xt_tick], 0
+	cmp cs:[xt_tick], 0				; if (xt_tick != 0)
 	je crt_init_irst_ca__call_timer_hook
 	mov dx, 1
-	call rtm_set_flag
+	call rtm_set_flag				;   rtm_set_flag(1);
 
 crt_init_irst_ca__call_timer_hook:
-	call dword ptr cs:[xios_hook_timer_off]
-	call eoi_helper
-	jmp near ptr xios_isr_exit_dispatch
+	call dword ptr cs:[xios_hook_timer_off]		; (*xios_hook_timer)();
+	call eoi_helper					; eoi_helper();
+	jmp near ptr xios_isr_exit_dispatch		; return; /* ISR exit */
 
 ; --- Special- og funktionstast scanningstabel (CS:10B1..10F6, 70 bytes) ---
 ; Tastenummer-opslagstabel til tastatur-dekodning (scannes med repne scasb ved CS:17E2)
 ; Reference: Piccoline Programmer's Guide v2, §4.1 Tastatur (p. 42-45)
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=52
-crt_timer_flag          db 00h		; 0x10B1: CRT timer aktiv flag
-crt_timer_divider       db 00h		; 0x10B2: CRT timer divider (nedtæller fra 8)
-crt_vsync_counter       db 00h		; 0x10B3: VSYNC / IRST tick tæller
-	db 00h				; 0x10B4: reserveret / padding
-key_scan_code_table     db ";<=>?@ABCDEFGHIJ"	; CS:10B5: 66 ASCII-tegn til ESC-sekvenser og tegnoversættelse
+crt_timer_flag          db 00h				; 0x10B1: CRT timer aktiv flag
+crt_timer_divider       db 00h				; 0x10B2: CRT timer divider (nedtæller fra 8)
+crt_vsync_counter       db 00h				; 0x10B3: VSYNC / IRST tick tæller
+	db 00h						; 0x10B4: reserveret / padding
+key_scan_code_table:
+	db ";<=>?@ABCDEFGHIJ"				; CS:10B5: 66 ASCII-tegn til ESC-sekvenser og tegnoversættelse
 	db "KLMNOPQRSUVWXYZ"
 	db "[\]^"
 	db "abcdefghijklmnopqrstuvwxyz"
@@ -241,97 +242,97 @@ key_scan_code_table     db ";<=>?@ABCDEFGHIJ"	; CS:10B5: 66 ASCII-tegn til ESC-s
 
 ; Hent funktionstast-strengpointer (SI) og makslængde (CL) for tast AL på CCB BX.
 fkey_get_str_ptr:
-	mov si, [bx].XIOS_CCB.fkey_table
-	mov cl, 14h
-	cmp al, 0Ch
+	mov si, [bx].XIOS_CCB.fkey_table		; si = bx->fkey_table;
+	mov cl, 14h					; cl = 20; /* standard F-tast: 20 bytes */
+	cmp al, 0Ch					; if (al >= 12) {
 	jb fkey_get_str_ptr__calc_str_offset
-	sub al, 0Ch
-	add si, 0F0h
-	mov cl, 4
+	sub al, 0Ch					;   al -= 12;
+	add si, 0F0h					;   si += 12 * 20;
+	mov cl, 4					;   cl = 4; } /* kort tast: 4 bytes */
 
 fkey_get_str_ptr__calc_str_offset:
-	mul cl
+	mul cl						; si += al * cl;
 	add si, ax
-	ret
+	ret						; return (si, cl);
 
 ; INT 28h fn 15 (reserveret): returner ES:BX -> CCB's funktionstast-tabel.
 int28_fn_15_reserved:
-	call get_cur_process_ccb
-	mov bx, [bx].XIOS_CCB.fkey_table
+	call get_cur_process_ccb			; bx = get_cur_process_ccb();
+	mov bx, [bx].XIOS_CCB.fkey_table		; bx = bx->fkey_table;
 	push ds
-	pop es
-	ret
+	pop es						; es = ds;
+	ret						; return es:bx;
 
 ; DRI XIOS fn 3 (IO_CONST): delegerer til seriel RX-status.
 io_const:
-	jmp near ptr sio_check_rx_status
+	jmp near ptr sio_check_rx_status		; return sio_check_rx_status();
 
 ; DRI XIOS fn 4 (IO_CONIN): læs tegn fra konsol DL (eller AUX hvis DL >= NUM_VIR_CONS).
 io_conin:
-	cmp dl, NUM_VIR_CONS
+	cmp dl, NUM_VIR_CONS				; if (dl < NUM_VIR_CONS) goto conin_valid_con;
 	jb conin_valid_con
-	jmp near ptr io_auxout_loop
+	jmp near ptr io_auxout_loop			; return io_auxout_loop();
 
 ; Håndter aktiv virtuel konsol-input: venter på tast, tolker specialtaster ('{'/'}'/'~') og F-taster.
 conin_valid_con:
 	mov bx, cs:[xios4_cur_window_ptr]
-	cmp [bx].XIOS_CCB.esc_param_cnt, 0
+	cmp [bx].XIOS_CCB.esc_param_cnt, 0		; if (bx->esc_param_cnt == 0) {
 	jne conin_valid_con__read_fkey_char
 
 conin_valid_con__wait_key:
-	push bx
+	push bx						;   do {
 	mov dx, 5
-	call rtm_timer_wait
+	call rtm_timer_wait				;     rtm_timer_wait(5);
 	pop bx
 	mov ax, cs:[crt_blank_timeout_sec]
-	mov cs:[crt_blank_countdown], ax	; genindlæs inaktivitetsnedtæller
-	mov ax, word ptr cs:[kbd_char_buffer]
-	test ah, ah
+	mov cs:[crt_blank_countdown], ax		; genindlæs inaktivitetsnedtæller
+	mov ax, word ptr cs:[kbd_char_buffer]		;     ax = kbd_char_buffer;
+	test ah, ah					;   } while (ah == 0);
 	je conin_valid_con__ret
-	cmp al, 'z'
+	cmp al, 'z'					;   if (al == 'z') ww_full_window();
 	je xios_handle_con_switch_key
-	cmp al, '{'
-	je xios_handle_vir_con_switch	; spring til virtuel konsol omskifter
-	cmp al, '}'
-	je vmenu_display_menu_entry	; je target_7d
-	cmp al, '~'
+	cmp al, '{'					;   if (al == '{') vir_con_switch();
+	je xios_handle_vir_con_switch			; spring til virtuel konsol omskifter
+	cmp al, '}'					;   if (al == '}') vmenu();
+	je vmenu_display_menu_entry			; je target_7d
+	cmp al, '~'					;   if (al == '~') screen_dump();
 	jne conin_valid_con__skip_7e
-	jmp near ptr screen_dump_to_printer	; jmp near target_7e
+	jmp near ptr screen_dump_to_printer		; jmp near target_7e
 
 conin_valid_con__skip_7e:
-	cmp al, 'p'
+	cmp al, 'p'					;   if (al >= 'p')
 	jb conin_valid_con__check_charconv
-	and al, NUM_VIR_CONS - 1
+	and al, NUM_VIR_CONS - 1			;     return al & (NUM_VIR_CONS - 1);
 
 conin_valid_con__ret:
 	ret
 
 conin_valid_con__check_charconv:
-	test [bx].XIOS_CCB.flags, CCB_FLG_CHARCONV
+	test [bx].XIOS_CCB.flags, CCB_FLG_CHARCONV	; if (CHARCONV)
 	je conin_valid_con__get_fkey_def
 	mov bx, offset key_scan_code_table
-	xlat byte ptr [bx]
+	xlat byte ptr [bx]				;     return key_scan_code[al] | 0x80;
 	xor ah, ah
 	or al, 80h
 	jmp short conin_valid_con__ret
 
 conin_valid_con__get_fkey_def:
-	call fkey_get_str_ptr
+	call fkey_get_str_ptr				;   si = fkey_str, cl = len
 
 conin_valid_con__store_fkey_ptr:
-	mov [bx].XIOS_CCB.fkey_ptr, si
-	mov [bx].XIOS_CCB.esc_param_cnt, cl
+	mov [bx].XIOS_CCB.fkey_ptr, si			;   bx->fkey_ptr = si;
+	mov [bx].XIOS_CCB.esc_param_cnt, cl		;   bx->esc_param_cnt = cl; }
 
 conin_valid_con__read_fkey_char:
-	mov si, [bx].XIOS_CCB.fkey_ptr
+	mov si, [bx].XIOS_CCB.fkey_ptr			; al = *bx->fkey_ptr++;
 	lodsb
 	mov [bx].XIOS_CCB.fkey_ptr, si
-	dec [bx].XIOS_CCB.esc_param_cnt
+	dec [bx].XIOS_CCB.esc_param_cnt			; bx->esc_param_cnt--;
 	xor ah, ah
-	or al, al
+	or al, al					; if (al == 0) goto wait_key;
 	jne conin_valid_con__ret
-	mov [bx].XIOS_CCB.esc_param_cnt, al
-	jmp short conin_valid_con__wait_key
+	mov [bx].XIOS_CCB.esc_param_cnt, al		;   bx->esc_param_cnt = 0;
+	jmp short conin_valid_con__wait_key		;   goto wait_key;
 
 ; -----------------------------------------------------------------------------
 ; Sektion 3B.1: Konsol-switch (Chunk 1), Skærmtrimning og Konsol-opdatering (Chunk 2)
@@ -342,187 +343,187 @@ conin_valid_con__read_fkey_char:
 
 IF NUM_VIR_CONS EQ 4
 ; Skift aktivt vindue til fuld skærm for nuværende virtuelle konsol ('z'-tast).
-xios_handle_con_switch_key:		; XIOS4 konsol switch-tast
-	mov dl, cs:[xios4_active_vir_con]
+xios_handle_con_switch_key:				; XIOS4 konsol switch-tast
+	mov dl, cs:[xios4_active_vir_con]		; ww_full_window(xios4_active_vir_con);
 	call ww_full_window
-	jmp short conin_valid_con__wait_key
+	jmp short conin_valid_con__wait_key		; goto wait_key;
 
 ; Væk virtuel konsol-omskifter via RTM-flag 18h ('{'-tast).
-xios_handle_vir_con_switch:		; XIOS4 virtuel konsol omskifter
-	cmp cs:[xios4_vir_con_mode], 1
+xios_handle_vir_con_switch:				; XIOS4 virtuel konsol omskifter
+	cmp cs:[xios4_vir_con_mode], 1			; if (xios4_vir_con_mode < 1) goto skip_switch;
 	jc xios_handle_vir_con_switch__skip_switch
-	call ccb_check_background_active
+	call ccb_check_background_active		; if (ccb_check_background_active() != 0) goto skip_switch;
 	jnz xios_handle_vir_con_switch__skip_switch
-	mov cs:[xios4_vir_con_mode], 2
-	mov dx, 18h
+	mov cs:[xios4_vir_con_mode], 2			; xios4_vir_con_mode = 2;
+	mov dx, 18h					; kbd_con_dest = 0x18;
 	mov cs:[kbd_con_dest], dx
-	mov cs:[kbd_event_flag], 0FFh
-	call rtm_set_flag
+	mov cs:[kbd_event_flag], 0FFh			; kbd_event_flag = 0xFF;
+	call rtm_set_flag				; rtm_set_flag(0x18);
 	pushf
-	call dword ptr cs:[sysdat_dispatcher]
+	call dword ptr cs:[sysdat_dispatcher]		; sysdat_dispatcher();
 xios_handle_vir_con_switch__skip_switch:
-	jmp near ptr conin_valid_con__wait_key
+	jmp near ptr conin_valid_con__wait_key		; goto wait_key;
 ELSE
 ; 1-konsol: konsol-/vinduesskift er no-op, fortsæt tasteløkke.
 xios_handle_con_switch_key:
-	jmp short conin_valid_con__wait_key
+	jmp short conin_valid_con__wait_key		; goto wait_key;
 
 xios_handle_vir_con_switch:
-	jmp near ptr conin_valid_con__wait_key
+	jmp near ptr conin_valid_con__wait_key		; goto wait_key;
 ENDIF
 
-vmenu_retry_delay:			; Fælles retur til menu-genopfriskning
-	call rtm_delay_1_tick
+vmenu_retry_delay:					; Fælles retur til menu-genopfriskning
+	call rtm_delay_1_tick				; rtm_delay_1_tick();
 
 ; -----------------------------------------------------------------------------
 ; Skærmtrimningsmenu (VMenu / Display Trim Menu)
 ; Reference: Piccoline Programmer's Guide v2, §4.3 Skærmtrimning (p. 50-54)
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=60
 ; -----------------------------------------------------------------------------
-vmenu_display_menu_entry:		; / 000005C7
-	mov al, 0FFh
+vmenu_display_menu_entry:				; / 000005C7
+	mov al, 0FFh					; if (xchg(vmenu_active_flag, 0xFF) == 0xFF)
 	xchg cs:[vmenu_active_flag], al
 	cmp al, 0FFh
-	je vmenu_retry_delay
-	mov cs:[vmenu_saved_bx], bx
-	mov cs:[vmenu_active_flag], al
-	mov bp, es
+	je vmenu_retry_delay				;   { rtm_delay_1_tick(); goto retry; }
+	mov cs:[vmenu_saved_bx], bx			; vmenu_saved_bx = bx;
+	mov cs:[vmenu_active_flag], al			; vmenu_active_flag = al;
+	mov bp, es					; bp = es; /* gem es */
 	push cx
 	push ds
 	pop es
 	mov di, offset vmenu_line_render_buffer
 	push di
-	mov ax, 0820h			; Tegn+attribut: char=0x20 (mellemrum), attr=0x08
-	mov cx, 50h			; 80 tegn/linje
-	rep stosw
+	mov ax, 0820h					; Tegn+attribut: char=0x20 (mellemrum), attr=0x08
+	mov cx, 50h					; 80 tegn/linje
+	rep stosw					; blank linjebuffer (80 * 0x0820)
 	pop di
-	mov si, offset xios_vmenu_title	; vmenu titeltekst
+	mov si, offset xios_vmenu_title			; vmenu titeltekst
 	lodsb
-	call vmenu_render_string
+	call vmenu_render_string			; tegn menutitel
 
 vmenu_display_menu_entry__restart_items:
-	mov si, offset vmenu_item_table	; pointer til menupunkt-tabel
+	mov si, offset vmenu_item_table			; for (item in vmenu_item_table) {
 
 vmenu_display_menu_entry__next_item:
 	lodsw
-	or ax, ax
+	or ax, ax					;   if (item == 0) goto restart_items;
 	je vmenu_display_menu_entry__restart_items
 	xchg di, ax
 	push si
 	push di
-	mov si, [di - 4]
+	mov si, [di - 4]				;   tegn menupunkt-label
 	lodsb
 	mov di, offset vmenu_line_render_buf_mid
 	call vmenu_render_string
-	mov cx, 14h
+	mov cx, 14h					;   memset_w(di, 0x0820, 20); /* ryd midterfelt */
 	mov al, 20h
 	rep stosw
 	pop di
-	mov bx, cs:[xios4_cur_window_ptr]
-	mov si, [di - 6]
+	mov bx, cs:[xios4_cur_window_ptr]		;   bx = cur_ccb;
+	mov si, [di - 6]				;   val = cur_ccb[item->ccb_offset]
 	mov bl, [bx + si]
 	xor bh, bh
-	shl bx, 1
+	shl bx, 1					;   bx = val * 2;
 	pop si
 	jmp short vmenu_display_menu_entry__show_value
 
 vmenu_display_menu_entry__wrap_value_zero:
-	xor bx, bx
+	xor bx, bx					;   bx = 0; /* wrap til 1. vaerdi */
 
 vmenu_display_menu_entry__show_value:
-	mov ax, [bx + di]
+	mov ax, [bx + di]				;   if ((si = item->values[bx/2]) == 0)
 	or ax, ax
-	je vmenu_display_menu_entry__wrap_value_zero
+	je vmenu_display_menu_entry__wrap_value_zero	;     goto wrap_value_zero;
 	push si
 	push di
 	mov si, ax
 	mov al, [di - 7]
 	mov di, offset vmenu_line_render_buf_end
-	call vmenu_render_string
-	mov cx, 8
+	call vmenu_render_string			;   vmenu_render_string(buf_end, si, item->val_len);
+	mov cx, 8					;   memset_w(di, 0x0820, 8);
 	mov al, 20h
 	rep stosw
 	mov dx, cs:[kbd_con_dest]
 	push bx
 	mov es, bp
-	call rtm_timer_wait
+	call rtm_timer_wait				;   rtm_timer_wait(kbd_con_dest);
 	mov bp, es
 	push ds
 	pop es
 	pop bx
 	pop di
 	pop si
-	mov ax, word ptr cs:[kbd_char_buffer]
-	cmp ax, 0FF7Dh
+	mov ax, word ptr cs:[kbd_char_buffer]		;   ax = kbd_char_buffer;
+	cmp ax, 0FF7Dh					;   if (ax == 0xFF7D) goto apply_item_and_exit; /* '}' */
 	je vmenu_display_menu_entry__apply_item_and_exit
-	cmp ax, word ptr 1Bh
+	cmp ax, word ptr 1Bh				;   if (ax == 0x1B) continue; /* ESC: naeste punkt */
 	je vmenu_display_menu_entry__next_item
-	cmp ax, word ptr 0Dh
+	cmp ax, word ptr 0Dh				;   if (ax == 0x0D) goto apply_item_next; /* CR: gem & naeste */
 	je vmenu_display_menu_entry__apply_item_next
-	cmp ax, word ptr 20h
+	cmp ax, word ptr 20h				;   if (ax != ' ') goto show_value;
 	jne vmenu_display_menu_entry__show_value
-	inc bx
+	inc bx						;   bx += 2; goto show_value; /* SPACE: naeste vaerdi */
 	inc bx
 	jmp near ptr vmenu_display_menu_entry__show_value
 
 vmenu_display_menu_entry__apply_item_next:
-	call vmenu_exec_action
-	jmp near ptr vmenu_display_menu_entry__next_item
+	call vmenu_exec_action				;   vmenu_exec_action();
+	jmp near ptr vmenu_display_menu_entry__next_item	;  continue;
 
 vmenu_display_menu_entry__apply_item_and_exit:
-	call vmenu_exec_action
+	call vmenu_exec_action				; vmenu_exec_action(); }
 	mov es, bp
 	mov cx, 0FFFFh
-	call io_statline
+	call io_statline				; io_statline(0xFFFF);
 	pop cx
-	jmp near ptr io_conin
+	jmp near ptr io_conin				; return io_conin();
 
 ; Kald valgt menupunkts handler-rutine (index = BX/2 -> AX) på aktiv XIOS_CCB.
 vmenu_exec_action:
-	shr bx, 1
+	shr bx, 1					; ax = bx >> 1;
 	xchg bx, ax
 	push si
-	mov bx, cs:[xios4_cur_window_ptr]
-	call word ptr [di - 2]
+	mov bx, cs:[xios4_cur_window_ptr]		; bx = xios4_cur_window_ptr;
+	call word ptr [di - 2]				; item->handler(bx, ax);
 	pop si
-	ret
+	ret						; return;
 
 ; Skriv længde-præfikset streng (AL=længde, SI=tekst) med grøn/normal attr 08h til DI.
 vmenu_render_string:
 	cbw
-	xchg cx, ax
-	mov ah, 8
+	xchg cx, ax					; cx = (int8_t)al;
+	mov ah, 8					; ah = 0x08; /* attribut */
 
 vmenu_render_string__char_loop:
-	lodsb
+	lodsb						; while (cx--) { *di++ = (0x08 << 8) | *si++; }
 	stosw
 	loop vmenu_render_string__char_loop
-	ret
+	ret						; return;
 
 ; VMenu punkt 1: skift markørblink og opdatér 82730-registre.
 vmenu_action_item_1:
-	mov [bx].XIOS_CCB.blink_flag, al
-	jmp near ptr crt_load_cursor_hardware_regs
+	mov [bx].XIOS_CCB.blink_flag, al		; bx->blink_flag = al;
+	jmp near ptr crt_load_cursor_hardware_regs	; return crt_load_cursor_hardware_regs(bx);
 
 ; VMenu punkt 2: sæt markørhøjde (AL = startlinje, bundlinje = 0Ah).
 vmenu_action_item_2:
-	mov ch, al
+	mov ch, al					; cx = (al << 8) | 0x0A;
 	mov cl, 0Ah
 
 vmenu_set_cursor_lines:
-	mov word ptr [bx].XIOS_CCB.cursor_lines, cx
-	jmp near ptr crt_load_cursor_hardware_regs
+	mov word ptr [bx].XIOS_CCB.cursor_lines, cx	; bx->cursor_lines = cx;
+	jmp near ptr crt_load_cursor_hardware_regs	; return crt_load_cursor_hardware_regs(bx);
 
 ; VMenu punkt 3: vælg rulningsmodus / alternativt tegnsæt.
 vmenu_action_item_3:
-	mov [bx].XIOS_CCB.scroll_mode, al
-	mov cs:[xios_crt_font_alt_flag], al
-	ret
+	mov [bx].XIOS_CCB.scroll_mode, al		; bx->scroll_mode = al;
+	mov cs:[xios_crt_font_alt_flag], al		; xios_crt_font_alt_flag = al;
+	ret						; return;
 
 ; VMenu punkt 4: skift videomodus på aktiv XIOS_CCB.
 vmenu_action_item_4:
-	mov [bx].XIOS_CCB.video_mode, al
-	ret
+	mov [bx].XIOS_CCB.video_mode, al		; bx->video_mode = al;
+	ret						; return;
 
 ; -----------------------------------------------------------------------------
 ; Chunk 2: Opdatering af virtuel konsolindeks-mapping (CS:1288)
@@ -531,25 +532,25 @@ vmenu_action_item_5:
 	push bx
 	push cx
 	xor ah, ah
-	mov bx, offset ccb_console_0	; Konsol 0 CCB
+	mov bx, offset ccb_console_0			; Konsol 0 CCB: ccb0->blank_timeout = al;
 	mov [bx].XIOS_CCB.blank_timeout, al
 IF NUM_VIR_CONS EQ 4
-	mov bx, offset ccb_console_1	; Konsol 1 CCB
+	mov bx, offset ccb_console_1			; Konsol 1 CCB: ccb1->blank_timeout = al;
 	mov [bx].XIOS_CCB.blank_timeout, al
-	mov bx, offset ccb_console_2	; Konsol 2 CCB
+	mov bx, offset ccb_console_2			; Konsol 2 CCB: ccb2->blank_timeout = al;
 	mov [bx].XIOS_CCB.blank_timeout, al
-	mov bx, offset ccb_console_3	; Konsol 3 CCB
+	mov bx, offset ccb_console_3			; Konsol 3 CCB: ccb3->blank_timeout = al;
 	mov [bx].XIOS_CCB.blank_timeout, al
 ENDIF
 	mov bx, ax
 	mov cl, 4
 	shl bx, cl
-	sub bx, ax			; bx = al * 15
+	sub bx, ax					; bx = al * 15
 	mov cl, 2
-	shl bx, cl			; bx = al * 60 (sekunder i timeout)
-	mov cs:[crt_blank_timeout_sec], bx
-	mov cs:[crt_blank_countdown], bx
+	shl bx, cl					; bx = al * 60 (sekunder i timeout)
+	mov cs:[crt_blank_timeout_sec], bx		; crt_blank_timeout_sec = bx;
+	mov cs:[crt_blank_countdown], bx		; crt_blank_countdown = bx;
 	pop cx
 	pop bx
-	ret
+	ret						; return;
 
