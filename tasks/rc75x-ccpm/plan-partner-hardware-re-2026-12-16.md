@@ -19,6 +19,35 @@ Relateret: `plan-xios-multiversion-2026-12-15.md` §3 (Partner-integrationsfors�
    swappes ind i en kopi af afbildningen.
 4. **Piccoline-regressions-gaten grøn** hele vejen (`build_uasm.sh`, 7 orakler byte-identiske).
 
+**Hvorfor v1.0 som første identitets-mål — revisiteret 2026-12-16.** @ravn:
+"det behøver ikke være 1.0 først, det var bare mit gæt på det der var nemmest."
+Præmissen holder: "ældste = nemmest" er *ikke* grunden. Scope-insighten (plan §3)
+viste, at den dominerende omkostning — hardware-driver-RE — er **version-uafhængig**
+(samme maskine på tværs af v1.0 -> r3.3), så valget af første identitets-mål påvirker
+kun det billige logik-lag, ikke hovedparten af arbejdet. v1.0-for-sig standser dog af
+tre mere konkrete grunde:
+
+1. **Skelet-match [verificeret, PROGRESS #25]:** v1.0's entry-header @`0x0C80` matcher
+   kildens eksisterende `IF NOT HAS_CCPM31`-gren (xt_xpcns=0 / xt_nvcns=4 / xt_nccbs=6,
+   dispatch `jmp +0x34`) — mindste afstand fra den grønne Piccoline-baseline.
+2. **Eneste boot-verificerede MAME-pairing [verificeret]:** `mame/floppies/SW1500_2.0.imd`
+   booter i MAME rc750 (drev A; DIR virker) og bærer præcis den v1.0-XIOS, som oraklet
+   er extraheret fra. Første "byte-identisk + booter i MAME"-milepæl er dermed ét samlet,
+   straks provbart sted. r3.3-diskene *findes* visse IMD-form
+   (`scratch/rc759-xios/ddhf-cache/new-2026-12/extracted/30007366/SW1500_CCPM-86_v3.1_r3.3/
+   data/disk1.imd` + `disk2.imd`), men bootbarhed i MAME rc750 er **ubekræftet**
+   (to-disk layout, CCP/M-86 3.1 modsat den boot-verificerede 2.0) — et WP0-diagnostik
+   afklarer det billigt (se WP0).
+3. **Ingen ulåste strukturelle blokkeringer:** v1.0's dispatch er verificeret. r3.3 bærer
+   den ulåste K-tabel-placering (PROGRESS #23: "tabel-filplacering (K) findes ikke endnu")
+   + 67 funktioner at dække — en ærligt større first-identity.
+
+**Produktions-destinationen er r3.3** (nyeste discsæt; VEDL-familien kræver "XIOS version
+3.0 eller senere"; WDVEDL 3.5). Stigen r2.1 -> r2.2 -> r3.2 -> r3.3 er veien derned;
+v1.0 er beviset på hele kæden (kilde -> byte-identisk -> MAME-boot), ikke målet i sig
+selv. Beslutningen er **reversibel**: WP1-WP7 (hardware-RE) er identiske uanset rækkefølge,
+så et spring til r3.3-first kan til enhver tid tilvages uden spildt arbejde.
+
 ## 1. Korrektion (2026-12-16): Partner-display er 82730 - IKKE 6845
 
 Den hidtidige påstand "Partner = 6845 CRTC + 24 KB frame-buffer i system-RAM"
@@ -136,9 +165,15 @@ kendt vs vurdaret. MAME køres **alene** via wrapper-script (hårde regel - se C
 Wrapper `scripts/rc750_re.sh` (hårde rule-flage: `-window -skip_gameinfo -sound none`;
 nyeste-mtime-binær; A: = `SW1500_2.0.imd`; valgfri B:). Verificér debug-build reproducibilitet.
 Lua-port-taps til stede (82730 CA/irst, FDC, PPI; 8274-probe). **Læs sys_type @`0000:0050`
-på kørende rc750** (uafklarer maskin-værdien for Partner). NB: `rc759.cpp` har en
-ukommitteret 1-linjes WIP (384K->512K RAM, RCGENNET) - røre ikke, commit ikke i denne linje.
-Gate: wrapper kører; sys_type noteret.
+på kørende rc750** (uafklarer maskin-værdien for Partner). **Diagnostik (billig; afklarer
+stigens top):** prøv om r3.3-systemdiskene booter i MAME rc750 — IMD'erne findes allerede
+(`scratch/rc759-xios/ddhf-cache/new-2026-12/extracted/30007366/SW1500_CCPM-86_v3.1_r3.3/
+data/disk1.imd` + `disk2.imd`), men er boot-uafprøvede (kun `SW1500_2.0.imd` er testet).
+Hvis de booter: runtime-oraklet udvides tidligere op ad stigma + hardware-config (512K,
+monitor) bekræftes. Hvis ikke: tidlig RE-finding (hvorfor ikke? — boot-sektor, drev-layout
+eller RAM). NB: `rc759.cpp` har en ukommitteret 1-linjes WIP (384K->512K RAM, RCGENNET)
+- røre ikke, commit ikke i denne linje.
+Gate: wrapper kører; sys_type noteret; r3.3-bootbarhed afklaret (ja/nej + grund).
 
 **WP1 - Statisk skeletkort over XIOS v1.0 (1-2 sessioner).**
 Fold-disassembler; modul-grænsekort mod Piccoline v1.0
