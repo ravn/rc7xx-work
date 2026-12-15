@@ -184,3 +184,59 @@ kilde berettiget; kompileret pr. maskine, ikke ét universelt binær).
   på disk). Korrelerer i stedet med XIOS1-only 24 KB skærmbuffer-kopiering.
 - Detaljer + matrix: `tasks/rc75x-ccpm/plan-xios-multiversion-2026-12-15.md`
   §3 undersektion "Partner (SW1500/RC750) vs. Piccoline (SW1400)"; PROGRESS #21.
+
+## Partner r3.3 vs. r3.3.1: verifieret diff + RC750 CP/M-86-diskformat (2026-12-15)
+
+Spørgsmål: "v3.3.1 er formentligt en bugfix, hvis ikke i xios, så i nogen
+brugerprogrammer. Måske netværktøjerne?" — svar: halv korrekt (brugerprogram
+JA — backup-modulet WDVEDL; netværktøjer NEJ — kun serial-restamps; XIOS
+NEJ — byte-identisk). Detaljer: PROGRESS #22.
+
+### RC750 CP/M-86-diskformat [verificeret mod orakler]
+
+- Geometri: 1232×1024 B-sektorer = 77 spor × 2 sider × 8 sektorer; .bin-raw
+  er **track-outer sektor-lineær**: addr = tr·16 + side·8 + (log-1). IMD
+  interleave-map (2,3,4,5,6,7,8,1) på alle 154 spor i begge Partner-IMD'er.
+  `imd_parse.py --rebuild` skriver SIDE-OUTER-rækkefølge — forkert til
+  .bin-sammenligning; brug track-outer-rebuild (sidx nøglet (tr, side, log)).
+- Blad: 32 B-poster i sektor-addr 32-36 (23-24 poster/sektor, sidste halv).
+  e[0]=bruger, e[1:9]=navn, e[9:12]=ext, e[12]=extent, **e[14:16]=rekordantal
+  STORT-ENIAN** (antal×128 B; maks 128 poster = 16 KB/extent), e[16:32]=8 LE
+  16-bits allokeringbloknumre.
+- **1 blok = 2048 B**; blok L på fysiske sektorer (2L+32, 2L+33). Worked
+  example: XIOS.CON ext0 blokke 547-554 -> sektorer 1126-1141 = fil-byte
+  0-16383; hel fil kontant 1126..1163 (0 afvigende byte mod oracle).
+- Volumemærkat: alle fire diske (r3.3 d1/d2 + r3.3.1 d1/d2) har identisk
+  mærkat "Udgave 3.3 1" (dir-addr 32 rec 0) — skelner IKKE udgivelser.
+- Værktøj: `scratch/rc759-xios/tools/partner_dir_extract.py` (parse_files /
+  extract / --list). Oracle-valideret: reproducerer r3.3 XIOS.CON
+  (`38c6cc7e5de9`, 38784 B) og r3.3 d2 CCPM.SYS (`c0f5e8cc2470`, 150528 B)
+  eksakt.
+
+### Lærdom: extraktor-validering før diff
+
+Den første per-fil-diff i sessionen (12/13 filer "ændrede", herunder
+XIOS.CON) var en parser-artefakt — bloksemantikken (2048 B-blokke, BE
+rekordantal, track-outer) var ikke afklaret, og extraktoren gav plausible
+men forkerte fil indhold. Den blev fanget fordi oracle-sha'erne ikke
+matchede. **Regel: validér enhver diskekstraktor mod kendte oracle-shas
+først; en diff bygger på extraktoren, ikke omvendt.** (Den forkerte liste
+blev aldrig skrevet til nogen projekfil.)
+
+### r3.3 -> r3.3.1 diff-verdict [verificeret]
+
+- Ingen filer tilføjet/fjernet. d1: 3/62 ændrede; d2: 13/54 ændrede.
+- **XIOS.CON byte-identisk** (`38c6cc7e5de9`, 38784 B).
+- 15 filer med præcis 4-byte diff = serial-restamp `1034-0261-008287` ->
+  `1034-0261-009900` (systemmoduler; net-værktøjer har præfiks `1029-`):
+  CCPM.SYS ×2, GRAPHICS.CMD, BDOS/CIO/MEM/RTM/SUP.CON, GENCCPM.CMD,
+  DRNET/LOGON/NETON/RNET/RSNET/SNET.CMD. Net-værktøjer: ingen kodeændringer.
+- **Eneste reelle ændring: WDVEDL.CMD** (d1; backup/bånd-module,
+  "Sikkerhedskopiering"-katalog): 71808 -> 72960 B (+1152), Version
+  3.3 -> 3.5, ny `"Sikkerhedskopi fejlbeh{ftet. Tryk RETUR"`, typo
+  Truk -> Tryk, fjernet `"L{se fejl p} b}nd. Tryk RETUR"`. Øvrige
+  øvrige filer i VEDL-familien (DISKVEDL/MENUVEDL/WDINIT/NETVEDL/SYSVEDL m.fl.) alle
+  "Version 3.3", uændrede.
+- CCPM.SYS har XIOS-kode indlejret (36/38 af XIOS' 512 B-blokke i CCPM.SYS;
+  GENCCPM fletter .CON-moduler) — "orphan"-region 78..111 = CCPM.SYS'
+  blokke 23..39, ikke datafejl.
