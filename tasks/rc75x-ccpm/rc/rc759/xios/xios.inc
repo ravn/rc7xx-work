@@ -10,6 +10,30 @@ IF (NUM_VIR_CONS NE 1) AND (NUM_VIR_CONS NE 4)
     .ERR <NUM_VIR_CONS skal vaere 1 eller 4>
 ENDIF
 
+; =============================================================================
+; Maskin-akse: SW1400 (RC759 Piccoline) vs. SW1500 (RC750 Partner)
+;
+; Én kildetekst kompileret pr. maskine (plan §3, Partner-verdi 2026-12-15).
+; Maskinvalget styrer hardware-INCLUDE-modulerne (82730 display-lister vs.
+; 6845-CRTC + 24 KB frame-buffer, FDC, SIO) samt maskinkonditionerede stier.
+; Konkret verificeret eksempel fra original-kilden (mod4_xios.asm 0BFD2):
+;   cmp byte [bx+0x17],0x50 ('P'=Partner) -> mov word [cs:0x593d],0x18
+;   (24 KB frame-buffer-reservation, fradraget total RAM-KB i 0C0C9).
+;
+;   0 = SW1400 / RC759 Piccoline  (default; byte-identisk med alle 7 orakler)
+;   1 = SW1500 / RC750 Partner    (hardware-moduler endnu ikke ekstraheret)
+; Parametres via -DMACHINE=<n>, samme mekanisme som XIOS_VER / NUM_VIR_CONS.
+; Afledte flags (tilfojes naar Partner-moduler lander): IS_PARTNER,
+; HAS_6845_CRTC, HAS_FRAME_BUF_24K, ...
+; =============================================================================
+IFNDEF MACHINE
+MACHINE EQU 0
+ENDIF
+
+IF (MACHINE NE 0) AND (MACHINE NE 1)
+    .ERR <MACHINE skal vaere 0 (SW1400/Piccoline) eller 1 (SW1500/Partner)>
+ENDIF
+
 HAS_CCPM31 EQU (XIOS_VER GE 220)		; CCP/M-86 3.1+ (vinduesstyring, INT 28h 0..53+, 9 CCB'er)
 HAS_V31_EXT EQU (XIOS_VER GE 310)		; v3.1+ udvidelser (Multi-iSBX, Drev L, Illegal-trap)
 
