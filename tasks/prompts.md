@@ -2387,3 +2387,12 @@ venter på ordre.
 - "'VEDL' er med meget stor sandsynlighed 'VEDLIGEHOLD'" (bekræftet med strenge fra begge bags: System Vedligeholdelse/Diskettevedligeholdelse/Menuvedligeholdelse -> PROGRESS #22)
 - "hvordan taler wdvedl med en båndstation?" (dybgående RE: ingen port-I/O i WDVEDL; int E0h-køer MXcass (maskingård) + Tmp?; int28h fn56 = versions-gatel capability-probe (kun når XIOS >= 3.0); fn56 i genbygningen = scroll-mode-NVRAM -> bånd-mekanismen FORBLEVER UAFKLARDET; Partner dispatch + reject-set-kortlagt -> PROGRESS #23)
 - "stop for nu og gem din nye viden i projektet og så tilbage til xios piccoline/partner fælles" (WDVEDL-bånd-undersøgelse sat på pause; viden gemt; tilbage til fælles XIOS-kilde)
+
+## 2026-12-16 (rc75x-ccpm / Partner-hardware-RE + 6845->82730-korrektion)
+
+- "mod4_xios.asm er den oprindelige db-styrede disassemblering, den er langt ældre end piccoline xios" (proveniens-note; mod4_xios.asm genfundet i scratch/tmp/mod4_xios.asm — byte-disassembly af CCPM.SYS' XIOS-modul -> PROGRESS #24)
+- "den er ikke ældre som i en gammel xios verison, men den stammer fra før alt det arbejde der er lavet med at gøre xios læselig. Stop og gør status" (præcisering: mod4_xios.asm = for-læsbarheds-arbejdet, ikke en ældre XIOS-version; status leveret)
+- "ret noterne" (noter rettet: proveniens for mod4_xios.asm)
+- "jeg tænker at den ældste xios version til partneren du ahr fundet er nok den enkleste, prøv at se om du kan få den ind i den fælles xioskildetekst" (Partner v1.0-analyse: delt v1.0-rammeværk verificeret; men dominerende omkostning = hardware-driver-RE, version-uafhængig -> scope-fork (a/b/c) til @ravn; PROGRESS #25, plan §3)
+- "jeg vil gerne have en plan for fuld hardware-re. Du kan bruge mame til at forstå hardwareforskellene" (go-ahead for (a): plan-partner-hardware-re-2026-12-16.md leveret — WP0-WP7, MAME rc750 som dynamisk orakel; undervejs 6845->82730-korrektion verificeret mod Partner Guide §4.1; PROGRESS #26)
+- "rc750 fontene har flere pixels end rc759 fontene" (bekræftet: 9×14 DK914 vs 7×10 DK710; font loades af boot-ROM, XIOS har ingen font-data; crtdata.asm forudsiger allerede begge geometrier -> hardware-RE-plan + memory-node reference_partner_display_82730.md)
