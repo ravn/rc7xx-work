@@ -617,8 +617,10 @@ fdc_dma_scroll_cmd__init_mdisk_setup_dpb:
 	add bx, 40h					; min_kb = (sysdat_endseg >> 6) + 64;
 	cmp ax, bx					; if (rem_kb <= min_kb) {
 	ja fdc_dma_scroll_cmd__init_mdisk_avail_mem
+IF XIOS_VER GE 230
 	mov si, offset boot_msg_mdisk_low_mem
 	call boot_print_str				;   boot_print_str(boot_msg_mdisk_low_mem);
+ENDIF
 	jmp near ptr fdc_dma_scroll_cmd__init_mdisk_exit	;  goto init_mdisk_exit; }
 
 fdc_dma_scroll_cmd__init_mdisk_avail_mem:

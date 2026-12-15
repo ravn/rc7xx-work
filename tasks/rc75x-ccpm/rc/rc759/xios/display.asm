@@ -326,7 +326,11 @@ crt_char_handler__handle_esc_char:
 crt_char_handler__handle_bell_char:
 	cmp cl, 7					; if (cl == '\a') {
 	jne crt_char_handler__handle_printable_char
+IF XIOS_VER GE 230
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE	;   if (!INACTIVE) crt_timer_flag++;
+ELSE
+	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW	;   if (!WINDOW) crt_timer_flag++;
+ENDIF
 	jne crt_char_handler__ret
 	inc cs:[crt_timer_flag]
 crt_char_handler__ret:
@@ -488,8 +492,10 @@ crt_esc_update_cursor:
 
 ; ESC E - Clear Screen, Cursor Home (s. 51 / App. F): Ryd skærm og sæt cursor til (0,0)
 crt_esc_E_cls:
+IF XIOS_VER GE 230
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW	; if (!(bx->flags & CCB_FLG_WINDOW)) {
 	jne crt_esc_cls_home
+ENDIF
 	call palette_init_default_colors		;   palette_init_default_colors();
 	mov al, [bx].XIOS_CCB.char_attr
 	call crt_set_char_attr				;   crt_set_char_attr(bx->char_attr); }
@@ -808,10 +814,17 @@ crt_esc_set_scroll_range_handler:
 
 ; ESC 0 - Status Line Off / 25 Line Mode (s. 58 / App. F): 25-linjers skærmtilstand
 crt_esc_0_25_lines:
+IF XIOS_VER GE 230
 	mov si, 18h
 	call crt_clear_line_range			; crt_clear_line_range(24);
 	call ccb_acquire_lock				; ccb_acquire_lock();
 	call rtm_delay_1_tick
+ELSE
+	call ccb_acquire_lock				; ccb_acquire_lock();
+	call rtm_delay_1_tick
+	mov si, 18h
+	call crt_clear_line_range			; crt_clear_line_range(24);
+ENDIF
 	mov ax, 19h
 	call crt_update_scroll_bottom			; crt_update_scroll_bottom(25);
 	mov [bx].XIOS_CCB.active, 0			; bx->active = 0;
@@ -824,7 +837,9 @@ crt_esc_1_24_lines:
 	cmp [bx].XIOS_CCB.col, 18h			; if (bx->col == 24) {
 	jne crt_esc_1_24_lines__set_24_lines
 	dec [bx].XIOS_CCB.col				;   bx->col--;
+IF XIOS_VER GE 230
 	mov [bx].XIOS_CCB.active, 0			;   bx->active = 0;
+ENDIF
 	call crt_update_cursor				;   crt_update_cursor(); }
 
 crt_esc_1_24_lines__set_24_lines:
@@ -836,7 +851,11 @@ crt_esc_1_24_lines__set_24_lines:
 ; Skift bundlinje for rulning (24 el. 25 linjer) og genopfrisk display-buffere.
 crt_update_scroll_bottom:
 	mov [bx].XIOS_CCB.scroll_bottom, ax		; bx->scroll_bottom = ax;
+IF XIOS_VER GE 230
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE OR CCB_FLG_WINDOW OR CCB_FLG_CLIPPED
+ELSE
+	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE OR CCB_FLG_CLIPPED
+ENDIF
 	jne crt_update_scroll_bottom__ret		; if (INACTIVE | WINDOW | CLIPPED) return;
 	call crt_refresh_all_lines			; crt_refresh_all_lines();
 	xor byte ptr cs:[crt_line_buf_toggle], 80h	; /* skift aktiv 82730 DMA-linjebuffer */
@@ -861,11 +880,13 @@ crt_esc_3_restore_attrs:
 	mov [bx].XIOS_CCB.flags, ax			; bx->flags = (saved_flags & 0xFF00) | lo(flags);
 	mov al, [bx].XIOS_CCB.saved_attr
 	call crt_set_char_attr				; crt_set_char_attr(bx->saved_attr);
+IF XIOS_VER GE 230
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE	; if (INACTIVE) return;
 	je crt_esc_3_restore_attrs__restore_hw_cursor
 	ret
 
 crt_esc_3_restore_attrs__restore_hw_cursor:
+ENDIF
 	mov word ptr cs:[crt_cursor_col_cache], 0FFFFh	; crt_cursor_col_cache = 0xFFFF;
 	jmp near ptr crt_update_cursor_dispatch		; return crt_update_cursor_dispatch();
 
@@ -987,7 +1008,9 @@ crt_esc_scroll_end_row__exec_scroll:
 	pop di
 	pop si
 	call word ptr [bx].XIOS_CCB.esc_param_fn	; bx->esc_param_fn(start_row, end_row);
+IF XIOS_VER GE 230
 	call crt_draw_cursor_graphics			; crt_draw_cursor_graphics();
+ENDIF
 	call crt_update_cursor				; crt_update_cursor();
 	jmp near ptr crt_esc_finish			; return crt_esc_finish();
 
@@ -1605,6 +1628,7 @@ crt_render_char_bitmap:
 	jmp short crt_render_char_bitmap__setup_scanline_count
 
 crt_render_char_bitmap__check_medium_res_palette:
+IF XIOS_VER GE 230
 	cmp cl, 3					; else if (cl < 3)
 	jge crt_render_char_bitmap__setup_med_res_attr
 	mov bp, 3
@@ -1617,6 +1641,11 @@ crt_render_char_bitmap__setup_med_res_attr:
 	mov cs:[crt_screen_attr], 0			;   med_attr = 0; cl >>= 1; }
 	ror bp, cl
 	shr cl, 1
+ELSE
+	mov bp, 0FFh
+	ror bp, cl
+	shr cl, 1
+ENDIF
 
 crt_render_char_bitmap__setup_scanline_count:
 	mov ch, 0Ah					; for (scan = 10; scan > 0; scan--) {
@@ -1629,6 +1658,7 @@ crt_render_char_bitmap__scanline_loop:
 
 crt_render_char_bitmap__check_reverse_video:
 	and ax, 0FE00h					;   mask 7 pixel-bits (bits 9..15)
+IF XIOS_VER GE 230
 	cmp cs:[crt_mode_ah], 2				;   if (mode==2 && crt_screen_attr)
 	jne crt_render_char_bitmap__shift_and_mask_pixels
 	cmp cs:[crt_screen_attr], 0
@@ -1645,6 +1675,11 @@ crt_render_char_bitmap__shift_and_mask_pixels:
 	jne crt_render_char_bitmap__store_pixels_hires
 	cmp cs:[crt_screen_attr], 0
 	je crt_render_char_bitmap__store_pixels_medres
+ELSE
+	ror ax, cl					;   px >>>= cl;
+	cmp cs:[crt_mode_ah], 2
+	je crt_render_char_bitmap__store_pixels_medres
+ENDIF
 
 crt_render_char_bitmap__store_pixels_hires:
 	mov dh, [si]					;   /* hi-res: skriv 2 byte-kolonner (si, di) */
@@ -1714,9 +1749,14 @@ crt_hide_cursor_graphics:
 	jmp short crt_hide_cursor_graphics__cursor_hide_done
 
 crt_hide_cursor_graphics__cursor_hide_medres:
+IF XIOS_VER GE 230
 	xor [di], dl					; else { *di ^= lo(dx);
 	mov al, cs:[crt_cursor_al]
 	xor byte ptr [si + 200h], al			;   *(si + 0x200) ^= crt_cursor_al; }
+ELSE
+	xor byte ptr [di], 0FFh				; else { *di ^= 0xFF;
+	xor byte ptr [si + 200h], dl			;   *(si + 0x200) ^= lo(dx); }
+ENDIF
 
 crt_hide_cursor_graphics__cursor_hide_done:
 	pop ds
@@ -1748,6 +1788,7 @@ crt_draw_cursor_graphics:
 	jmp short crt_draw_cursor_graphics__cursor_save_positions
 
 crt_draw_cursor_graphics__cursor_draw_medres:
+IF XIOS_VER GE 230
 	mov dx, 0FFFCh					; else {
 	mov ah, dl
 	xor al, al
@@ -1757,6 +1798,13 @@ crt_draw_cursor_graphics__cursor_draw_medres:
 	xor [di], dl
 	xor byte ptr [si + 200h], al
 	mov cs:[crt_cursor_al], al			;   crt_cursor_al = al; }
+ELSE
+	mov dx, 0FE00h					; else {
+	ror dx, cl					;   dx = 0xFE00 >>> cl;
+	xor [si], dh
+	xor byte ptr [di], 0FFh
+	xor byte ptr [si + 200h], dl			; }
+ENDIF
 
 crt_draw_cursor_graphics__cursor_save_positions:
 	mov cs:[crt_cursor_dx], dx			; gem markør-maske og VRAM-offsets til hide
@@ -1844,11 +1892,15 @@ vram_setup_page_segments:
 ; CRT ESC-sekvens scratch-variable (gemt/genoprettet ved ESC-dispatch):
 crt_state_flags         dw 0000h			; CRT tilstandsflag (bit 0 = escape aktiv, etc.)
 crt_cursor_dx           dw 0000h			; Gemt DX (kolonne/parameter) under ESC-behandling
+IF XIOS_VER GE 230
 crt_cursor_al           db 00h				; Gemt AL (tegnkode) under ESC-behandling
+ENDIF
 crt_cursor_si           dw 0000h			; Gemt SI under ESC-behandling
 crt_cursor_di           dw 0000h			; Gemt DI under ESC-behandling
 crt_mode_ah             db 00h				; Gemt AH (tilstandsbyte) under ESC-behandling
+IF XIOS_VER GE 230
 crt_screen_attr         db 00h				; Aktuel tegnattribut til næste skærmudskrift
+ENDIF
 
 ; Opslagstegn AL i ESC-tabel DI (Pascal-længde først) og hop via jump-tabel SI.
 crt_dispatch_esc_char:
@@ -2301,7 +2353,15 @@ int28_fn_00_graphics_mode__fill_entry_words:
 	cmp dl, 10h
 	jb int28_fn_00_graphics_mode__fill_display_list_loop	; }
 	mov word ptr es:[di], 8100h			; 82730: cmd=0x81 EOF (end of frame), param=0
+IF XIOS_VER GE 230
 	mov ax, 0CCC0h					; default mono-palet (0xC0, 0xCC)
+ELSE
+IF NUM_VIR_CONS EQ 1
+	mov ax, 0C480h					; default mono-palet i v2.2 XIOS1 (0x80, 0xC4)
+ELSE
+	mov ax, 00CC0h					; default mono-palet i v2.2 XIOS4 (0xC0, 0x0C)
+ENDIF
+ENDIF
 	cmp cs:[xios_is_color_display], 0FFh		; if (color_display)
 	jne int28_fn_00_graphics_mode__setup_palette
 	mov ax, 1240h					;   farvepalet (0x40, 0x12)

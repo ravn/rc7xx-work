@@ -114,7 +114,7 @@ xios_function_table:
 	dw io_poll					; Func 13: Poll hardware device
 	dw int28_stub_ret				; Func 14: Uimplementeret
 	dw int28_stub_ret				; Func 15: Uimplementeret
-IF NUM_VIR_CONS EQ 4
+IF (NUM_VIR_CONS EQ 4) OR (XIOS_VER LT 230)
 	dw ww_pointer					; Func 16: Hent vindues-CCB
 	dw ww_key					; Func 17: Tjek konsol-hændelse
 	dw ww_statline					; Func 18: Menukommando
@@ -218,10 +218,15 @@ int28h_jump_table:
 int28_stub_ret:
 	ret						; return; (no-op)
 
-; INT 28h fn 53: Returner XIOS-version (AX=8523h -> CCP/M-86 v2.3, BX=0206h).
+; INT 28h fn 53: Returner XIOS-version (v2.3: AX=8523h, BX=0206h; v2.2: AX=8522h, BX=0118h).
 int28_fn_53_version:
-	mov ax, 8523h					; CCPM-86 version: 0x85xx = Concurrent flag, 0x23 = v2.3 i BCD (år 1985)
-	mov bx, 206h					; BX: supplerende version/revision-information
+IF XIOS_VER GE 230
+	mov ax, 8523h					; CCPM-86 version: 0x8523 = 1985 v2.3 i BCD
+	mov bx, 206h					; BX: revision 02/06 (6. feb. 1985)
+ELSE
+	mov ax, 8522h					; CCPM-86 version: 0x8522 = 1985 v2.2 i BCD
+	mov bx, 118h					; BX: revision 01/18 (18. jan. 1985)
+ENDIF
 	ret						; return (ax, bx);
 
 ; RTM supervisor call-numre (CL-parameter til rtm_process_svc_call):

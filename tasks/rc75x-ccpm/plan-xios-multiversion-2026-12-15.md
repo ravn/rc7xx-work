@@ -1,7 +1,7 @@
 # Plan: Én samlet RC759 XIOS-kildetekst til alle versioner
 
 **Dato:** 2026-12-15
-**Status:** Undersøgelse og etapeplan (ingen kodeændringer endnu)
+**Status:** Fase 0–2 udført (v2.2 og v2.3 bygger 100 % byte-eksakt fra fælles kildekode); Fase 3 i gang
 **Udgangspunkt:** `tasks/rc75x-ccpm/rc/rc759/xios/` (bygger i dag SW1400 v2.3 `XIOS1.CON` og `XIOS4.CON` 100 % byte-eksakt med UASM + LINK-86 v1.4)
 
 ---
@@ -23,9 +23,9 @@ Kortlagt ud fra `scratch/rc759-xios/ddhf-cache/catalog.json` og SHA256-hashes af
 
 | Release (Bitarkiv-ID) | XIOS-banner i binær | Filer & størrelser | SHA256 (kort) | Status i repoet |
 |---|---|---|---|---|
-| **SW1400 v1.2** (`30004536`) | `PICCOLINE XIOS Version 1.0 Maj 1984` | `xios.con` (`25.216 B`, kun 1-konsol) | `47a7ad82be2d` | Cachet i `tasks/rc75x-ccpm/dist/sw1400-v1.2/xios.con` |
+| **SW1400 v1.2** (`30004536`) | `PICCOLINE XIOS Version 1.0 Maj 1984` *(CCP/M-86 2.0)* | `xios.con` (`25.216 B`, kun 1-konsol) | `47a7ad82be2d` | Cachet i `tasks/rc75x-ccpm/dist/sw1400-v1.2/xios.con` |
 | **Piccoline v1.40** (`30004324`) | `PICCOLINE XIOS version 2.3 - Marts 1985` | Indlejret i `Piccoline_v1.40.imd` | *(v2.3-familien)* | Cachet i `ddhf-cache/` — ikke ny XIOS-version |
-| **SW1400 r2.2** (`30004537`) | *Ukendt (ikke hentet endnu)* | `SW1400_r2.2.zip` i Bitarkivet | — | **Ikke cachet lokalt endnu** (hentes i Fase 0) |
+| **SW1400 r2.2** (`30004537`) | `PICCOLINE XIOS version 2.2 - Januar 1985` | `XIOS1.CON` (`25.472 B`)<br>`XIOS4.CON` (`29.056 B`) | `91e0053ed63e`<br>`5ad68f6811e3` | Cachet i `ddhf-cache/SW1400_r2.2.zip` (`disk2.imd`) |
 | **SW1400 r2.3 / SW1400-10 r2.3** (`30004925`, `30004538`) | `PICCOLINE XIOS version 2.3 - Marts 1985` | `XIOS1.CON` (`25.728 B`)<br>`XIOS4.CON` (`29.440 B`) | `6e52c1cac382`<br>`7ac3a6b99254` | **Bygges allerede 100 % byte-eksakt** fra `tasks/rc75x-ccpm/rc/rc759/xios/` |
 | **SW1400 r3.0** (`30010548`) | *Kun release-notes PDF i kataloget* | Ingen diskimages i `catalog.json` | — | Ingen binær fundet i Bitarkivet |
 | **SW1400 r3.1 & r3.1a** (`30004107`, `30004229`) | `PICCOLINE XIOS version 3.1   Januar 1987` | `xios1.con` (`32.256 B`)<br>`xios4.con` (`36.224 B`) | `d29edbd7bc72`<br>`2caa56f69f13` | Cachet i `rr3.1-d2/`, `rr3.1a-d2/`, `sw1400r3.1-d2/`, `sw1400r3.1a-d2/` — **100 % identisk XIOS i r3.1 og r3.1a** |
@@ -72,29 +72,33 @@ For at undgå uoverskuelig `IF`-spaghetti styres kildeteksten af:
 
 ## 4. Etapeplan
 
-### Fase 0 — Komplet orakelsæt (CCP/M-86 3.1)
-1. Hent `SW1400_r2.2.zip` (`30004537`) fra DDHF Bitarkivet til `scratch/rc759-xios/ddhf-cache/`, udpak `xios*.con` og tjek om `v2.2` adskiller sig fra `v2.3`.
-2. Saml en entydig `SHA256SUMS`-oversigt over alle unikke `XIOS*.CON`-orakler (`v1.0`, evt. `v2.2`, `v2.3_1`, `v2.3_4`, `v3.1_1`, `v3.1_4`).
+### Fase 0 — Komplet orakelsæt (udført)
+1. Hentet `SW1400_r2.2.zip` (`30004537`) til `scratch/rc759-xios/ddhf-cache/` og udtrukket `XIOS1.CON` (`25.472 B`, `91e0053ed63e`) og `XIOS4.CON` (`29.056 B`, `5ad68f6811e3`).
+2. Kortlagt alle 7 unikke `XIOS*.CON`-orakler og verificeret at `SW1400 v1.2` (`XIOS v1.0`) er **Concurrent CP/M-86 2.0** (`xt_nvcns=4`, `xt_nccbs=6`, 264 B CCB-tabel uden vinduesstyring, `INT 28h 0..32`, 0 B tail-fixups).
 
-### Fase 1 — Automatiseret funktions- og fixup-diff
-1. Skriv et adresse-normaliseret Python-diffværktøj, der matcher alle rutiner i `v1.0` og `v3.1` mod vores nuværende `v2.3`-kildetekst og klassificerer dem i: *(a) 100 % identiske*, *(b) mindre patch-diffs*, *(c) nye eller fjernede rutiner*.
-2. Kortlæg `LINK-86`-fixups i `v1.0` (0 B non-zero tail-fixups) og `v3.1` (`24 B` / `55 B` non-zero tail-fixups) samt header-udvidelsen i `v3.1` (`+0x88` B).
+### Fase 1 — Automatiseret funktions- og fixup-diff (udført)
+1. Kørt rutine-diff på 429 koderutiner i `v2.3_1`: `v2.2_1` har **93,7 %** (`402/429`) eksakt/relok/patchet match og kun 5 lokaliserede delta-vinduer; `v3.1_1` har **82,8 %** (`355/429`) og udvider `INT 28h` fra `0..53` til `0..76`.
+2. Verificeret at `v2.2`, `v2.3` og `v3.1` alle bruger samme `LINK-86` `.CON`-fixup-struktur (2 segment-relokeringer til `xios_hook_timer_seg` / `xios_hook_sec_seg`).
 
-### Fase 2 — Integrér `v1.0` (SW1400 v1.2) og evt. `v2.2`
-1. Indfør `XIOS_VER` + første sæt feature-flags i `xios.asm` / `xios.inc`.
-2. Tilpas de berørte moduler i `tasks/rc75x-ccpm/rc/rc759/xios/` til `v1.0` (og `v2.2`, hvis forskellig fra `v2.3`).
-3. Udvid `build_uasm.sh` til at bygge og byte-verificere både `v1.0` (`25.216 B`) og `v2.3` (`25.728 B` / `29.440 B`).
+### Fase 2 — Integrér `v2.2` (`SW1400 r2.2` `XIOS1.CON` & `XIOS4.CON`) (udført)
+1. Indfør `XIOS_VER` (default `230`, `220` for r2.2) i `xios.asm` / `xios.inc`.
+2. Indsæt `IF XIOS_VER GE 230` / `ELSE` / `ENDIF` i de 5 forskelsområder + `int28_fn_53_version`.
+3. Udvid `build_uasm.sh` til at bygge og byte-verificere både `v2.2` (`25.472 B` / `29.056 B`) og `v2.3` (`25.728 B` / `29.440 B`).
 
 ### Fase 3 — Integrér `v3.1` (`XIOS1.CON` 32.256 B & `XIOS4.CON` 36.224 B)
 1. Udskil nye `v3.1`-undersystemer (Multi-iSBX, modem-skriver, illegal Int-28/XIOS trap) i egne `INCLUDE`-filer under `IF HAS_...`.
-2. Indfør `v3.1`-ændringerne i eksisterende moduler ét modul ad gangen, så `v1.0` og `v2.3` holdes grønne i hele forløbet.
-3. Udvid `build_uasm.sh` til at bygge og byte-verificere **samtlige** `XIOS*.CON`-varianter i CCP/M-86 3.1-familien fra samme kildetekst.
+2. Indfør `v3.1`-ændringerne i eksisterende moduler ét modul ad gangen, så `v2.2` og `v2.3` holdes grønne i hele forløbet.
+3. Udvid `build_uasm.sh` til at bygge og byte-verificere `v2.2`, `v2.3` og `v3.1` (`XIOS1` + `XIOS4`).
 
-### Fase 4 — Fuld `ccpm*.sys`-bygning & CI-matrix
-1. Kontrollér om DRI-kernemodulerne og de 7 RSP'er i `SW1400 v1.2` og `r3.1`/`r3.1a` er identiske med `v2.3`, eller om dele af dem også kræver versionsparametre.
-2. Udvid `tasks/rc75x-ccpm/build_all.sh` og GitHub Actions til at bygge og verificere hele CCP/M-86 3.1-versionsmatricen automatisk.
+### Fase 4 — Integrér `v1.0` (`SW1400 v1.2`, Concurrent CP/M-86 2.0)
+1. Tilpas header/CCB (`xt_nvcns=4`, `xt_nccbs=6`, 264 B CCB uden vinduesstyring, `INT 28h 0..32`, ingen far-hooks) under `IF HAS_CCPM31` / `IF HAS_WINDOW_MGR`.
+2. Genbrug fælles hardware-moduler (`disk`, `rtc`, `init`, `cassette`, `serial`) og verificér `v1.0` (`25.216 B`) 100 % byte-eksakt.
 
-### Fase 5 (senere — parkeret) — Concurrent DOS (`SW1458` 4.0 / 4.1 / 5.0)
+### Fase 5 — Fuld `ccpm*.sys`-bygning & CI-matrix
+1. Kontrollér om DRI-kernemodulerne og de 7 RSP'er i `SW1400 v1.2`, `r2.2` og `r3.1`/`r3.1a` afviger fra `v2.3`, eller om dele af dem også kræver versionsparametre.
+2. Udvid `tasks/rc75x-ccpm/build_all.sh` og GitHub Actions til at bygge og verificere hele CCP/M-86-versionsmatricen automatisk.
+
+### Fase 6 (senere — parkeret) — Concurrent DOS (`SW1458` 4.0 / 4.1 / 5.0)
 - **Hvorfor den gemmes til sidst:** Concurrent DOS (`CDOS.SYS` / `CCPM v5.0`) indfører MS-DOS-kompatibilitet og større arkitekturændringer i både kerne-interface og XIOS (`XIOS version 3.0/4.0/5.0`), som ligger ud over CCP/M-86 3.1.
 - **Forarbejde når Fase 0–4 er i mål:**
   1. Hent `SW1458` 4.0 (`30002696`–`30002698`) og `5.0` (`30004361`) fra Bitarkivet og udtræk `XIOS*.CON` fra dem samt fra den allerede cachede `CDOS-systemdisk.bin` (`v5.0 August 1988`).

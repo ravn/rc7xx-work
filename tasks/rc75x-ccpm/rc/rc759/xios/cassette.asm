@@ -524,6 +524,7 @@ vmenu_clear_line_buffer:
 ; Entry: AL=41, AH=1 (reserver) eller AH=2 (frigiv)
 ; Return: Undefined
 int28_fn_41_dpc_parallel:				; Reserver/frigiv DPC interface
+IF XIOS_VER GE 230
 	push ax
 	push es
 	call int28_fn_04_get_autoconfig			; autoconf = get_autoconfig();
@@ -533,6 +534,7 @@ int28_fn_41_dpc_parallel:				; Reserver/frigiv DPC interface
 	pop es
 	pop ax
 	je dpc_prn_reserve_done				; if (autoconf[AUTOCONF.num_floppies] == 0) return -1;
+ENDIF
 	cmp ah, 1
 	jne dpc_prn_reserve_wait			; if (ah != 1) goto check_release;
 	mov cs:[xios_prn_client_mode], 0FFh		; xios_prn_client_mode = 0xFF;
@@ -614,6 +616,7 @@ dpc_release_printer__ret:
 ; Entry: AL=42, AH=1 (reserver) eller AH=2 (frigiv)
 ; Return: Undefined
 int28_fn_42_shared_disk:				; Reserver/frigiv delt disk
+IF XIOS_VER GE 230
 	push ax
 	push es
 	call int28_fn_04_get_autoconfig			; autoconf = get_autoconfig();
@@ -623,6 +626,7 @@ int28_fn_42_shared_disk:				; Reserver/frigiv delt disk
 	pop es
 	pop ax
 	je shared_disk_error_ret			; if (autoconf->num_floppies == 0) return -1;
+ENDIF
 	cmp ah, 1
 	jne shared_disk_client_mode			; if (ah != 1) goto check_release;
 	mov cs:[xios_fdc_client_mode], 0FFh		; xios_fdc_client_mode = 0xFF;

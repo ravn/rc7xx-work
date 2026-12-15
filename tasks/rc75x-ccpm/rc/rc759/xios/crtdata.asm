@@ -130,7 +130,5 @@ vmenu_screen_line_table:
 xios_crt_font_ptr:
 	dw 0000h					; = xios_crt_font_rom_ptr (default font far-pointer, 0xFFF8:0000) ; Offset i Boot-ROM
 	dw 0FFF8h					; Segment 0xFFF8 (fysisk 0xFFF80 i EPROM)
-xios_crt_custom_font_ptrs dw (NUM_VIR_CONS * 2) dup (0000h)	; Custom font far pointers (2 words pr. konsol)
-
-xios_int3_padding       db 256 dup (0CCh)		; int3 padding
+	dw 0000h, 0000h					; 4 nul-bytes efter xios_crt_font_ptr (resten til XIOS_INT3 aligns med 00h)
 

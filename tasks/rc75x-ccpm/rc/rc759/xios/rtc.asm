@@ -4,7 +4,11 @@
 
 xios_autoconfig_table AUTOCONF <256*1024, 256*1024 + 32*1024, 0, 0, 0, 0, 0, 0, 0, 00h, 01h, 0001h>
 	db 25 dup (0)					; Ekstra padding efter 24-byte AUTOCONF
+IF XIOS_VER GE 230
 xios_nvram_table NVRAM <0, 0, , 0, 66h, 0, 47h, 0AAh, 17h, 61h, 60h, 47h, 0AAh, 17h, 61h, 10h, 0A1h, 3Ch, 0, 0, 0, 0, 0, 02h, 0, 0FFh>
+ELSE
+xios_nvram_table NVRAM <0, 0, , 0, 66h, 0, 47h, 0AAh, 17h, 61h, 60h, 47h, 0AAh, 17h, 61h, 10h, 0E1h, 3Ch, 0, 0, 0, 0, 0, 02h, 0, 0FFh>
+ENDIF
 ; INT 28h fn 3: Returner ES:SI -> NVRAM-konfigurationstabel (xios_nvram_table).
 int28_fn_03_get_nvram:
 	mov es, word ptr cs:[xios_sysdat_segment_val]	; ES:SI = sysdat:xios_nvram_table;
@@ -729,7 +733,11 @@ boot_msg_printer_retry:
 ; RC759 Piccoline Boot Banner & Hardware Rapport (0x0B5E1 - 0x0B79D)
 ; =============================================================================
 xios_boot_banner:
+IF XIOS_VER GE 230
 	db_dk "PICCOLINE XIOS version 2.3 - Marts 1985 "
+ELSE
+	db_dk "PICCOLINE XIOS version 2.2 - Januar 1985 "
+ENDIF
 	db 0Dh, 0Ah, 0Ah				; CR, LF, LF (banner-afslutning med ekstra linjeskift)
 boot_msg_main_memory:
 	db_dk "      K bytes hoved lager"
@@ -752,9 +760,11 @@ boot_msg_dir_buffers:
 boot_msg_mdisk_kbytes:
 	db_dk "      K bytes M-disk"
 	db 0Dh, 0Ah, 0					; CR, LF, NUL
+IF XIOS_VER GE 230
 boot_msg_mdisk_low_mem:
 	db_dk "  *** For lidt lager til M-disk"
 	db 0Dh, 0Ah, 0					; CR, LF, NUL
+ENDIF
 boot_msg_crlf_lan       db 0Dh, 0Ah			; CR, LF (foranstillet linjeskift)
 	db_dk "Lokalnet adaptor installeret"
 	db 0Dh, 0Ah, 0					; CR, LF, NUL
@@ -770,9 +780,15 @@ xios1_saved_fkeys_buf   db 0Dh, 0Ah, 0			; CR, LF, NUL
 	db 0Dh, 0Ah, 0					; CR, LF, NUL
 xios1_saved_fkeys_buf__screen_state_ret:
 IF NUM_VIR_CONS EQ 4
+IF XIOS_VER GE 230
 	db 71 dup (0)
 xios4_clip_map          db CLIP_MAP_SIZE dup (0)
 xios_saved_fkeys_buf    db (3300 - 71 - CLIP_MAP_SIZE) dup (0)
+ELSE
+	db 104 dup (0)
+xios4_clip_map          db CLIP_MAP_SIZE dup (0)
+xios_saved_fkeys_buf    db (3300 - 104 - CLIP_MAP_SIZE) dup (0)
+ENDIF
 ELSE
 	db 500 dup (0)
 ENDIF
@@ -849,6 +865,7 @@ crt_mode_switch__upload_font_scanlines:			;   for (row = 10; row > 0; row--)
 	lodsb						;   ch = *si++;
 	or al, al
 	jne crt_mode_switch__upload_font_loop		; }
+IF XIOS_VER GE 230
 	push es
 	push ds
 	push cs
@@ -871,6 +888,7 @@ crt_mode_switch__upload_font_scanlines:			;   for (row = 10; row > 0; row--)
 	int 28h						; int28_def_font(0x98, &int_vec_backup_97);
 	pop ds
 	pop es
+ENDIF
 	mov ax, es
 	mov ds, ax
 	xor si, si
@@ -995,8 +1013,12 @@ crt_mode_switch__init_palette_loop:			; for (dx = NUM_VIR_CONS - 1; dx >= 0; dx-
 	pop di
 	add di, 0F0h
 	mov si, offset kbd_init_seq
+IF XIOS_VER GE 230
 	mov cx, 34h
-	rep movsb					; memcpy(xios_saved_fkeys_buf + 0xF0, kbd_init_seq, 0x34);
+ELSE
+	mov cx, 24h
+ENDIF
+	rep movsb					; memcpy(xios_saved_fkeys_buf + 0xF0, kbd_init_seq, cx);
 
 crt_mode_switch__init_done:
 	cmp cs:[crt_82730_cb_status], 1			; while (crt_82730_cb_status == 1) ;
@@ -1029,8 +1051,10 @@ kbd_init_seq:
 	db 9, 00h, 00h, 00h				; TAB (0x09 = Horizontal Tab)
 	db 7Fh, 'L', 00h, 00h				; DEL + 'L'
 kbd_init_seq_end        db 7Fh, 00h, 00h, 00h		; terminator
+IF XIOS_VER GE 230
 int_vec_backup_97       db 32 dup (0)			; 0BBC4..0BBE2 (32 bytes padding)
 int_vec_backup_98       db 32 dup (0)			; 0BBE4..0BC02 (32 bytes padding)
+ENDIF
 rtc_time_buf_seg        dw 0000h
 rtc_time_buf_val        db 00h
 rtc_day_of_year         dw 0000h

@@ -254,14 +254,20 @@ mouse_cursor_char_table:				; 32 bytes IRGB-palet-opslagstabel til mus-cursor ov
 	; Hvert byte = packed (hi_nibble | lo_nibble) IRGB-paletværdi
 	db 48h, 40h, 00h, 04h, 08h, 0Ch, 44h, 4Ch, 80h, 84h, 88h, 8Ch, 0C0h, 0C4h, 0C8h, 0CCh
 	; Anden 16 bytes: overlay-palet for baggrundsblanding ved cursor-display
+IF XIOS_VER GE 230
 	db 0Ch, 0C0h, 00h, 0Ch, 0Ch, 0Ch, 0CCh, 0Ch, 0C0h, 0C0h, 0CCh, 0Ch, 0C0h, 0C0h, 0C0h, 0CCh
+ELSE
+	db 0Ch, 0C0h, 00h, 0Ch, 0Ch, 0Ch, 0CCh, 0Ch, 0C0h, 00Ch, 0CCh, 0Ch, 0C0h, 00Ch, 00Ch, 0CCh
+ENDIF
 
 ; Oversæt farvepalet-byte i AL til monokrom gråtoneværdi hvis monokrom fuldskærm.
 palette_translate_mono_color:
 	cmp cs:[xios_is_color_display], 0FFh		; if (xios_is_color_display == 0xFF) return;
 	je palette_translate_mono_color__ret
+IF XIOS_VER GE 230
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW	; if (ccb->flags & CCB_FLG_WINDOW) return;
 	jne palette_translate_mono_color__ret
+ENDIF
 	push es
 	push di
 	push cx

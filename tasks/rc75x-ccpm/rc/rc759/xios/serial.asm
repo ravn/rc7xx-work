@@ -593,6 +593,7 @@ io_list__list_out_done:
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=82
 ; -----------------------------------------------------------------------------
 prn_dpc_out:
+IF XIOS_VER GE 230
 	mov dx, PORT_DPC_PRN_CTRL
 	mov al, 8					; outb(PORT_DPC_PRN_CTRL, 0x08); /* aktiver IRQ */
 	out dx, al
@@ -608,6 +609,22 @@ prn_dpc_out:
 	out dx, al
 	mov al, 88h					; outb(PORT_DPC_PRN_CTRL, 0x88); /* STROBE lav */
 	out dx, al
+ELSE
+	mov al, cl
+	mov dx, PORT_DPC_PRN_DATA
+	out dx, al					; outb(PORT_DPC_PRN_DATA, cl);
+	mov al, 89h					; outb(PORT_DPC_PRN_CTRL, 0x89); /* STROBE høj */
+	mov dx, PORT_DPC_PRN_CTRL
+	out dx, al
+	mov al, 88h					; outb(PORT_DPC_PRN_CTRL, 0x88); /* STROBE lav */
+	out dx, al
+	mov cx, 3
+	loop $						; /* kort strobe-puls forsinkelse */
+	mov al, 8					; outb(PORT_DPC_PRN_CTRL, 0x08); /* aktiver IRQ */
+	out dx, al
+	mov dx, 19h
+	call rtm_timer_wait				; rtm_timer_wait(0x19);
+ENDIF
 	cli
 	push ds
 	mov ds, word ptr cs:[xios_sysdat_segment_val]
@@ -641,6 +658,7 @@ prn_dpc_done:
 ;   https://rc700.dk/files/documentation/PICCOLINE_Programmers_Guide_v2.pdf#page=82
 ; -----------------------------------------------------------------------------
 prn_centronics_out:
+IF XIOS_VER GE 230
 	mov dx, PORT_PRN_CTRL
 	mov al, 8					; outb(PORT_PRN_CTRL, 0x08); /* aktiver IRQ */
 	out dx, al
@@ -656,6 +674,22 @@ prn_centronics_out:
 	out dx, al
 	mov al, 88h					; outb(PORT_PRN_CTRL, 0x88); /* STROBE lav */
 	out dx, al
+ELSE
+	mov al, cl
+	mov dx, PORT_PRN_DATA
+	out dx, al					; outb(PORT_PRN_DATA, cl);
+	mov al, 89h					; outb(PORT_PRN_CTRL, 0x89); /* STROBE høj */
+	mov dx, PORT_PRN_CTRL
+	out dx, al
+	mov al, 88h					; outb(PORT_PRN_CTRL, 0x88); /* STROBE lav */
+	out dx, al
+	mov cx, 3
+	loop $						; /* kort strobe-puls forsinkelse */
+	mov al, 8					; outb(PORT_PRN_CTRL, 0x08); /* aktiver IRQ */
+	out dx, al
+	mov dx, 0Ch
+	call rtm_timer_wait				; rtm_timer_wait(0x0C);
+ENDIF
 
 prn_centronics_poll:
 	ret

@@ -120,11 +120,15 @@ ELSE
 	pop ds
 	ret
 
-io_auxist__ret_busy:
+ww_new_window:
 	ret
+ww_cursor_view:
 	ret
+ww_wrap_column:
 	ret
-	jmp near ptr io_auxist__ret_busy
+ww_full_window:
+	jmp near ptr ww_new_window
+ww_switch_display:
 	ret
 ENDIF
 
