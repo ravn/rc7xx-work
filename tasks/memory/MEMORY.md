@@ -141,6 +141,7 @@
 - **[2 KB PROM hard limit](project_rc702_2kb_prom_hard_limit.md) — HARD: no A11 bridge; PROM0+PROM1 capped at 2048 B each**
 - **[User's RC702 HAS SEM702](project_user_rc702_has_sem702.md) — define_sextants() essential (~79 ms); don't gate/remove it**
 - **[Verify machine-specific facts before concluding](feedback_verify_machine_specific_before_concluding.md) — HARD: read OWN authoritative memory map FIRST**
+- **[Verify constant before attributing](feedback_verify_constant_before_attributing.md) — grep the equ/definition; 0x50='P' ASCII trap; plausible story ≠ evidence**
 
 ## 11. cpnos / cpnet / DRI facts
 

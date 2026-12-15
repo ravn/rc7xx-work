@@ -176,12 +176,15 @@ kilde berettiget; kompileret pr. maskine, ikke ét universelt binær).
   v1.2<->par v2.0; (d) parallelt versions-vokabular uden fælles release-tog.
 - **Ikke ét universelt binær**: maskinnavne er kompileret ind, Partner er
   konsekvent 1,1-2,5 KB større. "Kan ikke køre på PICCOLINE" på Partner-discs.
-- **0x593d-modstrid [uløst]**: `mov word [0x593d],0x18` (24 KB-reservation;
+- **0x593d-modstrid [afklaret 2026-12-16]**: `mov word [0x593d],0x18` (24 KB-reservation;
   exhaustivt encodings-søgt: C7 06, CS/ES-præfiks, A3, register-medieret)
-  findes KUN i pic v2.3 XIOS1 + v2.3 ccpm.sys — ikke i Partner-binærer —
-  modsat screen-arkitektur-nodeens tilskrivning "Partner 24 KB
-  frame-buffer-reservation" (mod4_xios.asm:17084; disassembly ikke længere
-  på disk). Korrelerer i stedet med XIOS1-only 24 KB skærmbuffer-kopiering.
+  findes KUN i pic v2.3 XIOS1 + v2.3 ccpm.sys — ikke i Partner-binærer.
+  **Løsning:** gate-verifikationen (`cmp byte [bx+0x17],0x50` -> reservation)
+  viser `0x50` = `AUTOCONF_SYS_RC759` = **Piccoline** — ikke 'P'=Partner.
+  Reservationen er Piccoline-specifik; screen-arkitektur-nodeens
+  "Partner 24 KB frame-buffer-reservation" var vendt og er rettet (se
+  `reference_rc759_screen_architecture_piccoline_vs_partner.md` §1-2).
+  Formålet for reservationen forbliver uafklaret.
 - Detaljer + matrix: `tasks/rc75x-ccpm/plan-xios-multiversion-2026-12-15.md`
   §3 undersektion "Partner (SW1500/RC750) vs. Piccoline (SW1400)"; PROGRESS #21.
 

@@ -17,25 +17,26 @@ Kilder:
 
 ## 1. Dynamisk Maskin-ID Detektion
 
-Regnecentralen vedligeholdt ét samlet XIOS-binær (`XIOS1.CON` / `XIOS4.CON`), der understøttede både RC759 Piccoline og RC750 Partner. XIOS forgrener sig dynamisk baseret på **Auto-Configuration Map**:
-- Placeret af boot-ROM ved `0000:0050h` (kopieres til `SYSDAT:4225h` under boot).
-- **Byte offset 0x17 (23 dec)**:
-  - ASCII `'P'` (`0x50`): **RC750 Partner** (bærbar PC-kompatibel arbejdsstation).
-  - Enhver anden værdi: **RC759 Piccoline** (skolearbejdsstation).
+Regnecentralen vedligeholdt ét samlet XIOS-*kildesæt*, kompileret pr. maskine (se §Binær-verifikation). XIOS forgrener sig dynamisk baseret på **Auto-Configuration Map**:
+- Placeret af boot-ROM ved `0000:0050h` (kopieres til `SYSDAT:4225h` / `xios_autoconfig_table` under boot).
+- **Byte offset 0x17 (`AUTOCONF.sys_type`)**:
+  - `0x50` = `AUTOCONF_SYS_RC759` (xios.inc:161, kommentar "RC759 Piccoline"): **RC759 Piccoline**. Bit 5 (`0x20`, `AUTOCONF_SYS_VARIANT`) er et variant-flag, der nulstilles (`and 0xDF`) før sammenligning.
+  - Enhver anden værdi: ikke-RC759 (herunder RC750 Partner; Partners konkrete `sys_type`-værdi er **ikke verificeret**).
+
+**Korrection (2026-12-16, gate-verifikation):** dette nodes oprindelige læsning "`'P'` (`0x50`) = RC750 Partner" var **vendt**. `0x50` er `AUTOCONF_SYS_RC759` = Piccoline — `0x50` falder bare tilfældigvis sammen med ASCII 'P'. Vores kilde (`init.asm:469-473` og `507-511`) gater 24 KB-reservationen på `sys_type == AUTOCONF_SYS_RC759`, dvs. **Piccoline**. Læren: opslå konstantens definition, læs ikke mening i en rå byte.
 
 ---
 
 ## 2. To Fundamentale Arkitekturforskelle
 
-### Forskel 1: Skærmhukommelse (0 KB vs. 24 KB System-RAM)
-* **RC759 Piccoline (0 KB reservation i system-RAM)**:
+### Forskel 1: Skærmbilled hukommelse og 24 KB-reservation
+* **RC759 Piccoline (24 KB reservation i system-RAM, gatel af RC759)**:
+  - XIOS reserverer 24 KB i system-RAM via `[cs:0x593d] = 0x18` paragraffer, **gatel af `sys_type == 0x50` (RC759)**; fratrækkes total-RAM-KB ved hukommelsespulje-beregning (`init.asm:610-615`, `xios_mx_low_mem_reserve`).
   - Benytter en avanceret **Intel 82730 tekstprocessor** og 32 KB dedikeret, dual-ported CRT-RAM placeret uden for system-RAM (i I/O-adresserummet `0xD0000`–`0xD7FFF`).
-  - Hverken tekst eller displaylister stjæler systemhukommelse fra CCP/M-86.
-  - Al tekstbehandling sker som et Micro-DMA kanalprogram med hardwarecursor, attributter og flydende scanline-rulning.
-* **RC750 Partner (24 KB reservation i system-RAM)**:
-  - Benytter en simplere Motorola 6845 CRTC og et 24 KB frame-buffer, der er mappet direkte ind i toppen af systemets almindelige RAM (`0x593d = 0x18` paragraffer = 24 KB).
-  - XIOS trækker de 24 KB fra CCP/M's hukommelsespulje, hvilket reducerer tilgængelig TPA for applikationer.
-  - Ingen dedikeret CRT-coprocessor; tekst tegnes direkte i frame-bufferet via CPU'en.
+  - **Formålet med 24 KB-reservationen er ikke verificeret.** Da Piccoline har dedikeret CRT-RAM, er den *ikke* indlysende en skærmbuffer. Kandidater (ubekræftet): xios_mx RTM-subsystem-buffere, 82730 DMA-descriptorer.
+* **RC750 Partner**:
+  - Partner-XIOS.CON indeholder **ikke** 24 KB-reservationen (write-instruktionen `mov word [0x593d],0x18` mangler i Partner-bytene). Hvordan Partner fratrækker hukommelse — om hele taget — er **ikke verificeret**.
+  - Den oprindelige påstand "Partner 24 KB frame-buffer-reservation" var **vendt** (se §Binær-verifikation pkt. 2 + korrektionen i §1). Partner-hardwaren (6845 CRTC mv.) er ikke genbesøgt i denne correction.
 
 ### Forskel 2: Interrupthåndtering & ROM Debugger
 * **RC750 Partner**:
@@ -104,10 +105,12 @@ dette-node tjekket mod alle 15 distribuerede binærer (se
 2. **`0x593d = 0x18`-tilskrivningen "Partner frame-buffer-reservation" er
    ikke bakket op af binærerne**: `mov word [0x593d],0x18` (alle encodings
    søgt) findes KUN i Piccoline v2.3 XIOS1 + v2.3 ccpm.sys — ikke i nogen
-   Partner-binær. Det korrelerer med XIOS1-only 24 KB skærmbuffer-kopiering
-   (PROGRESS chunk 4). Citerede mod4_xios.asm:17084 findes ikke længere på
-   disk (tasks/rc759-xios/ er væk) -> påstanden forbliver *[uverified]* og
-   skal behandles med varsomhed indtil den kan genattleses.
+   Partner-binær. **AFKLARET 2026-12-16:** gate-verifikationen (`cmp byte
+   [bx+0x17],0x50` -> `mov word [cs:0x593d],0x18` i mod4 0BFD2-0BFD8, spejlet
+   i `init.asm:507-511`) viser at `0x50` = `AUTOCONF_SYS_RC759` =
+   **Piccoline** — ikke 'P'=Partner. Reservationen er Piccoline-specifik;
+   byte-scan-asymmetrien forklares deraf. Formålet for reservationen
+   forbliver *[uverified]* (se §2 Forskel 1).
 
 Verificeret og consistent med node-toppen: IVT-save-listen (INT 1, INT 3,
 INT 0xE1) matcher `mov cx,3`-backup-loopet i alle binærer; de to platforms
