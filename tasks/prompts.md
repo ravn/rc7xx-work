@@ -2375,3 +2375,4 @@ venter på ordre.
 - "en anden ai var ved at konsolidere de forskelige ccp/m-86 versioner til piccolinen. Undersøg hvor langt vi var nået da den løb tør for tokens"
 - "2+2" / "jeg har godkendt shellcommands" (session-styring)
 - "er der flere xios versioner vi mangler?" (dækningsaudit -> plan §2.3, PROGRESS #19, memory-node)
+- "vi er ligeglade med versioner der ikke findes diskettebilleder der indeholder" (afgrænsning: matrice = v1.0/v2.2/v2.3/v3.1; v3.0/v4.0/v5.0 uden for scope)

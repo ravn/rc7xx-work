@@ -45,11 +45,12 @@ Kortlagt ud fra `scratch/rc759-xios/ddhf-cache/catalog.json` og SHA256-hashes af
 Fuld gennemgang af alle 192 Bitarkiv-katalogposter + alle lokale orakler
 (banner-strengs + sha256). Detaljer: `tasks/memory/reference_rc759_xios_version_audit_2026-12-15.md`.
 
+- **Afgrænsningsbeslutning (@ravn 2026-12-15):** *vi er ligeglade med versioner der ikke findes diskettebilleder for.* Samleplanens versionmatrice er derfor kun **v1.0, v2.2, v2.3, v3.1** — fire versioner med reale diskettebilleder/orakler. v3.0/v4.0/v5.0 er uden for scope (begunder herunder) og kræver ingen yderligere indsamling.
 - **Dækket:** v1.0 (Maj 1984), v2.2 (Januar 1985), v2.3 (Marts 1985), v3.1 (Januar 1987) — henholdsvis XIOS1/XIOS4-varianter. v2.2-oraklet ligger i `scratch/tmp/sw1400-v2.2/` (**tmp — flyt til `dist/`**).
-- **Mangler binært:**
-  - **v3.0** — kun release-notes-PDF i kataloget (30010548/30010547); ingen disk.
+- **Uden for scope (ingen diskettebilleder med standalone XIOS.CON):**
+  - **v3.0** — kun release-notes-PDF i kataloget (30010548/30010547); ingen disk i Bitarkivet.
   - **v4.0** — ingen binær eller notes; kun app-tjek-strengen "kræver mindst XIOS version 4.0" på CDOS-systemdisken.
-  - **v5.0 (August 1988)** — strenge inde i `CDOS-systemdisk.bin`'s CCPM.SYS; ingen standalone XIOS.CON på nogen cachet disk. Kandidat for CDOS v5.0-system: `Dymos_II_CDOS_v5.0.bin` (30003050, ikke cachet).
+  - **v5.0 (August 1988)** — strenge inde i `CDOS-systemdisk.bin`'s CCPM.SYS; ingen standalone XIOS.CON på nogen cachet disk. CDOS-æraen hører under Fase 5 (CCPM.SYS-arkitektur) — ikke en ".CON-mangel" for denne plan.
 - **Ikke-fund (ubiceret mistanke):** "PICCOLINE XIOS Version 1.2"-strengene på `SW1400_Piccoline_v1.2.imd` er CCPM.SYS-config-beskeder — diskens XIOS.CON er **byte-identisk** med v1.0-oraklet (sha256 `47a7ad82be2d`). De "to XIOS CON-mappeposter" er to extents af én fil. Der findes ingen "XIOS v1.2".
 - **CDOS-æraen (1987-1990) shipper CCPM.SYS + DD\*.SYS-drivere**, ikke standalone XIOS.CON — Fase 5 skal derfor planlægges som CCPM.SYS-arkitektur, ikke ".CON-udvidelse".
 

@@ -22,7 +22,14 @@ gennemgang af `scratch/rc759-xios/ddhf-cache/` (192 katalogposter) og alle lokal
 XIOS1/XIOS4 = NUM_VIR_CONS 1/4 (1 vs. 4 virtuelle konsoller) — matcher
 `XIOS_VER`-flag i `tasks/rc75x-ccpm/rc/rc759/xios/`.
 
-## Manglende versioner
+## Afgrænsningsbeslutning (@ravn 2026-12-15)
+
+**"Vi er ligeglade med versioner der ikke findes diskettebilleder derinde."**
+Samleplanens matrice er kun v1.0/v2.2/v2.3/v3.1 (fire versioner med reale
+diskettebilleder). v3.0/v4.0/v5.0 er uden for scope — ingen yderligere
+indsamling behøves. (v5.0 hører under Fase 5/CDOS-arkitekturen alligevel.)
+
+## Manglende versioner (historisk — nu uden for scope)
 
 - **v3.0** (mellem Marts 1985 og Januar 1987): kun PDF-dokumentation i
   kataloget (`SW1400_CCP_M86_3_1_PICCOLINE_XIOS_Release_3_0.pdf`, id
