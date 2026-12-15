@@ -264,9 +264,16 @@ ENDIF
 palette_translate_mono_color:
 	cmp cs:[xios_is_color_display], 0FFh		; if (xios_is_color_display == 0xFF) return;
 	je palette_translate_mono_color__ret
+IF HAS_V31_EXT
+	cmp cs:[mono_palette_bw_flag], 0FFh
+	jne palette_translate_mono_color__ret
+	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW
+	jne palette_translate_mono_color__ret
+ELSE
 IF XIOS_VER GE 230
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_WINDOW	; if (ccb->flags & CCB_FLG_WINDOW) return;
 	jne palette_translate_mono_color__ret
+ENDIF
 ENDIF
 	push es
 	push di
@@ -284,6 +291,36 @@ ENDIF
 palette_translate_mono_color__ret:
 	ret
 
+IF HAS_V31_EXT
+mono_palette_bw_flag    db 0FFh
+
+; INT 28h fn 46: Skift monokrom palettilstand (AH==0 -> gråtone 40h, AH!=0 -> s/h 0C0h).
+int28_fn_46_mono_palette_mode:
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	je int28_fn_46_mono_palette_mode__ret
+	cmp ah, 0
+	je int28_fn_46_mono_palette_mode__gray
+	mov cs:[mono_palette_bw_flag], 0FFh
+	mov cs:[xios_default_bg_color], 0C0h
+	mov cs:[xios_default_fg_color], 0C0h
+	jmp near ptr int28_fn_46_mono_palette_mode__apply
+int28_fn_46_mono_palette_mode__gray:
+	mov cs:[mono_palette_bw_flag], 0
+	mov cs:[xios_default_bg_color], 40h
+	mov cs:[xios_default_fg_color], 40h
+int28_fn_46_mono_palette_mode__apply:
+	call get_cur_process_ccb
+	call palette_init_default_colors
+	mov al, cs:[xios_default_bg_color]
+	mov [bx].XIOS_CCB.char_attr, al
+	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_ATTR_DIRTY
+	shr al, 4
+	mov [bx].XIOS_CCB.video_mode, al
+	call palette_load_hardware_regs
+int28_fn_46_mono_palette_mode__ret:
+	ret
+ENDIF
+
 ; Skriv CCB BX's 16 paletregistre til hardware-paletten (PORT_PALETTE_BASE).
 palette_load_hardware_regs:
 	lea si, [bx].XIOS_CCB.palette			; si = ccb->palette;
@@ -292,7 +329,12 @@ palette_load_hardware_regs:
 
 palette_load_hardware_regs__load_next_reg:
 	lodsb						;   al = *si++;
+IF HAS_V31_EXT
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	je palette_load_hardware_regs__out
+ENDIF
 	call palette_translate_mono_color		;   al = palette_translate_mono_color(al);
+palette_load_hardware_regs__out:
 	out dx, al					;   outb(dx, al);
 	inc dx
 	inc dx
@@ -307,15 +349,96 @@ crt_load_cursor_hardware_regs:
 	test byte ptr [bx].XIOS_CCB.flags, CCB_FLG_INACTIVE	; if (ccb->flags & CCB_FLG_INACTIVE) return;
 	jne crt_load_cursor_hardware_regs__ret
 	mov al, [bx].XIOS_CCB.scan_ctrl
+IF HAS_V31_EXT
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+	jne crt_load_cursor_hardware_regs__std
+	mov byte ptr cs:[crt_82730_text_al0_params], al
+	mov al, [bx].XIOS_CCB.blink_flag
+	mov byte ptr cs:[crt_82730_text_drm_params], al
+	mov cx, word ptr [bx].XIOS_CCB.cursor_lines
+	mov word ptr cs:[crt_82730_text_mode_params], cx
+	jmp near ptr crt_load_cursor_hardware_regs__ca
+crt_load_cursor_hardware_regs__std:
+	mov byte ptr cs:[crt_82730_10line_text_timing + 2Ch], al
+	mov al, [bx].XIOS_CCB.blink_flag
+	mov byte ptr cs:[crt_82730_10line_text_timing + 28h], al
+	mov cx, word ptr [bx].XIOS_CCB.cursor_lines
+	mov word ptr cs:[crt_82730_10line_text_timing + 12h], cx
+crt_load_cursor_hardware_regs__ca:
+ELSE
 	mov byte ptr cs:[crt_82730_text_al0_params], al	; crt_82730_text_al0_params = ccb->scan_ctrl;
 	mov al, [bx].XIOS_CCB.blink_flag
 	mov byte ptr cs:[crt_82730_text_drm_params], al	; crt_82730_text_drm_params = ccb->blink_flag;
 	mov cx, word ptr [bx].XIOS_CCB.cursor_lines
 	mov cs:[crt_82730_text_mode_params], cx		; crt_82730_text_mode_params = ccb->cursor_lines;
+ENDIF
 	mov ah, 4
 	call xios_crt_trigger_ca			; xios_crt_trigger_ca(4);
 crt_load_cursor_hardware_regs__ret:
 	ret
+
+IF HAS_V31_EXT
+; INT 28h fn 44: Flyt/justér 82730 billedposition (CL=højre, CH=venstre).
+int28_fn_44_crt_pos:
+	and cx, 7F7Fh
+	test cl, cl
+	jne int28_fn_44_crt_pos__right
+	mov bx, offset crt_82730_10line_text_timing
+	mov al, cs:[bx + 5]
+	sub al, 3
+	cmp ch, al
+	jbe int28_fn_44_crt_pos__sub_apply
+	mov ch, al
+int28_fn_44_crt_pos__sub_apply:
+	call int28_fn_44__sub_block
+	mov bx, offset crt_82730_text_timing_block
+	call int28_fn_44__sub_block
+	mov bx, offset crt_82730_gfx_timing_block
+	call int28_fn_44__sub_block
+	mov bx, offset crt_82730_14line_gfx_timing
+	call int28_fn_44__sub_block
+	mov bx, cs:[xios4_cur_window_ptr]
+	call crt_load_cursor_hardware_regs
+	ret
+
+int28_fn_44_crt_pos__right:
+	mov bx, offset crt_82730_10line_text_timing
+	mov al, [bx + 5]
+	add al, cl
+	cmp al, 0Bh
+	jbe int28_fn_44_crt_pos__add_apply
+	mov cl, 0Bh
+	sub cl, [bx + 5]
+int28_fn_44_crt_pos__add_apply:
+	call int28_fn_44__add_block
+	mov bx, offset crt_82730_text_timing_block
+	call int28_fn_44__add_block
+	mov bx, offset crt_82730_gfx_timing_block
+	call int28_fn_44__add_block
+	mov bx, offset crt_82730_14line_gfx_timing
+	call int28_fn_44__add_block
+	mov bx, cs:[xios4_cur_window_ptr]
+	call crt_load_cursor_hardware_regs
+	ret
+
+int28_fn_44__sub_block:
+	cli
+	sub byte ptr cs:[bx + 4], ch
+	sub byte ptr cs:[bx + 5], ch
+	sub byte ptr cs:[bx + 6], ch
+	sub byte ptr cs:[bx + 7], ch
+	sti
+	ret
+
+int28_fn_44__add_block:
+	cli
+	add byte ptr cs:[bx + 4], cl
+	add byte ptr cs:[bx + 5], cl
+	add byte ptr cs:[bx + 6], cl
+	add byte ptr cs:[bx + 7], cl
+	sti
+	ret
+ENDIF
 
 ; =============================================================================
 ; Sektion 4C: Display Lists, Konsol-deskriptorer (CCB) & CRT Output Buffere
@@ -355,10 +478,18 @@ ELSE
 ENDIF
 
 xios_is_color_display   db 00h				; 0=monokrom/grøn skærm, 0xFF=farveskærm (sættes af hardware-detektion)
+IF HAS_V31_EXT
+xios_font_height_scanlines db 00h
+ELSE
 xios_font_height_scanlines db 09h			; Tegnsnitshøjde = 9 scanlinjer (0-baseret: 10 scanlinjer/tegnrække, LPR=9)
+ENDIF
 xios_crt_50hz_60hz_flag db 01h				; 1 = 50 Hz skærmtakt (PAL); 0 = 60 Hz (NTSC)
 xios_default_fg_color   db 0C0h				; Standard forgrundsfarve: 0xC0 → farveindeks 24 (CCB_ATTR_COLOR_MASK: attr>>3)
+IF HAS_V31_EXT
+xios_default_bg_color   db 00h
+ELSE
 xios_default_bg_color   db 0C0h				; Standard baggrundsfarve: 0xC0 → farveindeks 24
+ENDIF
 xios_scroll_ccb_ptr     dw 0000h			; Pointer til CCB under aktiv rulning (nul = ingen rulning aktiv)
 xios_scroll_row_start   dw 0000h			; Øverste rulningsrække (pixels fra top)
 xios_scroll_row_end     dw 0000h			; Nederste rulningsrække (pixels fra top)
@@ -376,30 +507,55 @@ xios_graphics_owner_con db 00h				; Konsolnummer der ejer grafik-tilstanden (0 =
 xios_vram_active_page   dw 0D000h			; Aktiv visningsside segment (skiftes ved side-flip)
 xios_vram_back_page     dw 0000h			; Bagsideuffer segment (nul = enkelt-side tilstand)
 
+IF HAS_V31_EXT
+kbd_caps_upper_limit    db '~'				; 0x7E
+ENDIF
+
 kbd_translate_table:
 	db KBD_KEY_NONE, 09h, '1','2','3','4','5','6','7','8','9','0','-','`', 08h, 1Bh	; Scan-kode 0..98 → ASCII (normal)
 	db 'q','w','e','r','t','y','u','i','o','p','{','}', 0Dh, KBD_KEY_NONE, 'a','s'
 	db 'd','f','g','h','j','k','l',';', KBD_KEY_NONE, ':', KBD_KEY_NONE, '|','z','x','c','v'
 	db 'b','n','m',',','.','/', KBD_KEY_NONE, KBD_KEY_NONE, '~', ' ', KBD_KEY_CTRL_BRK, KBD_KEY_F1, KBD_KEY_F2, KBD_KEY_F3, KBD_KEY_F4, KBD_KEY_F5
 	db KBD_KEY_F6, KBD_KEY_F7, KBD_KEY_F8, KBD_KEY_F9, KBD_KEY_F10, KBD_KEY_F11, KBD_KEY_F12, KBD_KEY_NUMLK, KBD_KEY_UP, KBD_KEY_DOWN, KBD_KEY_PGDN, KBD_KEY_INS, KBD_KEY_NONE, KBD_KEY_LEFT, KBD_KEY_RIGHT, KBD_KEY_END
+IF HAS_V31_EXT
+	db KBD_KEY_DEL, KBD_KEY_HOME, 98h, 0C2h, 0C3h, 0C4h, 0C5h, 0C6h, 0C7h, 0C8h, 0C9h, 0CAh, KBD_KEY_NUMDOT, 0CBh, 0CCh, 0CDh
+	db KBD_KEY_PGUP, 0CEh, 0CFh
+ELSE
 	db KBD_KEY_DEL, KBD_KEY_HOME, KBD_KEY_NUMENT, '7','8','9','-','+','4','5','6',',', KBD_KEY_NUMDOT, '1','2','3'
 	db KBD_KEY_PGUP, '0','.'
+ENDIF
 
 kbd_shift_translate_table:
 	db KBD_KEY_NONE, 0Ch, '!','"','#','$','%','&',"'",'(',')', '_','=','@', 08h, 1Bh	; Scan-kode 0..98 → ASCII (shift)
 	db 'Q','W','E','R','T','Y','U','I','O','P','[',']', 0Dh, KBD_KEY_NONE, 'A','S'
 	db 'D','F','G','H','J','K','L','+', KBD_KEY_NONE, '*', KBD_KEY_NONE, '\','Z','X','C','V'
 	db 'B','N','M','<','>','?', KBD_KEY_NONE, KBD_KEY_NONE, '^', ' ', KBD_KEY_CTRL_BRK, KBD_KEY_SHF1, KBD_KEY_SHF2, KBD_KEY_SHF3, KBD_KEY_SHF4, KBD_KEY_SHF5
+IF HAS_V31_EXT
+	db KBD_KEY_SHF6, KBD_KEY_SHF7, KBD_KEY_SHF8, KBD_KEY_SHF9, KBD_KEY_SHF10, KBD_KEY_SHF11, KBD_KEY_SHF12, 0E6h, KBD_KEY_SHUP, KBD_KEY_SHDOWN, KBD_KEY_SHPGDN, KBD_KEY_SHINS, KBD_KEY_NONE, KBD_KEY_LEFT, KBD_KEY_RIGHT, KBD_KEY_END
+ELSE
 	db KBD_KEY_SHF6, KBD_KEY_SHF7, KBD_KEY_SHF8, KBD_KEY_SHF9, KBD_KEY_SHF10, KBD_KEY_SHF11, KBD_KEY_SHF12, KBD_KEY_NUMLK, KBD_KEY_SHUP, KBD_KEY_SHDOWN, KBD_KEY_SHPGDN, KBD_KEY_SHINS, KBD_KEY_NONE, KBD_KEY_LEFT, KBD_KEY_RIGHT, KBD_KEY_END
+ENDIF
+IF HAS_V31_EXT
+	db KBD_KEY_DEL, KBD_KEY_HOME, 0E7h, 0C2h, 0C3h, 0C4h, 0C5h, 0C6h, 0C7h, 0C8h, 0C9h, 0CAh, KBD_KEY_NUMDOT, 0CBh, 0CCh, 0CDh
+	db KBD_KEY_PGUP, 0CEh, 0CFh
+ELSE
 	db KBD_KEY_DEL, KBD_KEY_HOME, KBD_KEY_NUMENT, '7','8','9','-','+','4','5','6',',', KBD_KEY_NUMDOT, '1','2','3'
 	db KBD_KEY_PGUP, '0','.'
+ENDIF
 
 kbd_ctrl_translate_table:
 	db KBD_KEY_NONE, 09h, KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE, 1Fh, KBD_KEY_NONE, 00h, 7Fh, 1Bh	; Scan-kode 0..98 → ASCII (ctrl)
 	db 'Q' AND 1Fh, 'W' AND 1Fh, 'E' AND 1Fh, 'R' AND 1Fh, 'T' AND 1Fh, 'Y' AND 1Fh, 'U' AND 1Fh, 'I' AND 1Fh, 'O' AND 1Fh, 'P' AND 1Fh, '[' AND 1Fh, ']' AND 1Fh, 'M' AND 1Fh, KBD_KEY_NONE, 'A' AND 1Fh, 'S' AND 1Fh
 	db 'D' AND 1Fh, 'F' AND 1Fh, 'G' AND 1Fh, 'H' AND 1Fh, 'J' AND 1Fh, 'K' AND 1Fh, 'L' AND 1Fh, KBD_KEY_NONE, KBD_KEY_NONE, KBD_KEY_NONE, KBD_KEY_NONE, '\' AND 1Fh, 'Z' AND 1Fh, 'X' AND 1Fh, 'C' AND 1Fh, 'V' AND 1Fh
 	db 'B' AND 1Fh, 'N' AND 1Fh, 'M' AND 1Fh, KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE, '^' AND 1Fh, ' ', KBD_KEY_SF6, KBD_KEY_CTF1, KBD_KEY_CTF2, KBD_KEY_CTF3, KBD_KEY_CTF4, KBD_KEY_CTF5
+IF HAS_V31_EXT
+	db KBD_KEY_CTF6, KBD_KEY_CTF7, KBD_KEY_CTF8, KBD_KEY_CTF9, KBD_KEY_CTF10, KBD_KEY_CTF11, KBD_KEY_CTF12, KBD_KEY_NUMLK, KBD_KEY_SF3, KBD_KEY_NONE, KBD_KEY_SF1, KBD_KEY_SF2, KBD_KEY_NONE, KBD_KEY_LEFT, KBD_KEY_RIGHT, KBD_KEY_END
+	db 95h, 8Ch, 98h
+	db 9 dup (KBD_KEY_NONE)
+	db 96h, 0F6h, 0F7h, 0F8h, KBD_KEY_PGUP, 0F5h, KBD_KEY_NONE
+ELSE
 	db KBD_KEY_CTF6, KBD_KEY_CTF7, KBD_KEY_CTF8, KBD_KEY_CTF9, KBD_KEY_CTF10, KBD_KEY_CTF11, KBD_KEY_CTF12, KBD_KEY_NUMLK, KBD_KEY_SF3, KBD_KEY_NONE, KBD_KEY_SF1, KBD_KEY_SF2, KBD_KEY_NONE, KBD_KEY_LEFT, KBD_KEY_RIGHT, KBD_KEY_END
 	db KBD_KEY_DEL, KBD_KEY_HOME, KBD_KEY_NUMENT, KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE,KBD_KEY_NONE, KBD_KEY_NUMDOT, 0F1h, 0F2h, 0F3h
 	db KBD_KEY_PGUP, 0F0h, KBD_KEY_NONE
+ENDIF
 

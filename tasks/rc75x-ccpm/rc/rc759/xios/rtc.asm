@@ -56,6 +56,119 @@ int28_fn_34_reserved:
 	popf
 	ret						; return;
 
+IF HAS_V31_EXT
+; v3.1+ funktioner (55B3h..5695h): joystick/iSBX og seriel ISR indgang.
+rtc_v31_get_7120:
+	mov es, word ptr cs:[L_711E + 02h]
+	mov bx, 0
+	mov cx, word ptr cs:[L_711E + 04h]
+	mov ax, 94h
+	ret
+
+rtc_v31_get_7241:
+	mov ax, word ptr cs:[xios_mx_div_table + 0Ah]
+	and al, 80h
+	ret
+
+rtc_v31_joy_io:
+	mov bx, offset xios_nvram_table
+	mov al, [bx + 33h]
+	and al, 0Fh
+	cmp al, 3
+	jne rtc_v31_joy_fail
+	cmp ah, 0FFh
+	je rtc_v31_joy_read_338
+	cmp ah, 0FEh
+	je rtc_v31_joy_read_all
+	mov al, ah
+	and al, 7
+	cmp al, 5
+	ja rtc_v31_joy_fail
+	mov cl, 3
+	shr ah, cl
+	and ah, 7
+	cmp ah, 5
+	ja rtc_v31_joy_fail
+	push ax
+	shl ah, cl
+	or al, ah
+	mov dx, 338h
+	out dx, al
+	pop cx
+	mov cl, ch
+	xor ch, ch
+	call rtc_v31_joy_set_vecs
+	xor ax, ax
+	jmp short rtc_v31_joy_ret_es
+
+rtc_v31_joy_fail:
+	mov ax, 0FFFFh
+	ret
+
+rtc_v31_joy_read_all:
+	mov dx, 336h
+	in al, dx
+	mov bl, al
+	sub dx, 2
+	in al, dx
+	mov ah, al
+	sub dx, 2
+	in al, dx
+	jmp short rtc_v31_joy_ret_es
+
+rtc_v31_joy_read_338:
+	mov dx, 338h
+	in al, dx
+	mov ah, al
+
+rtc_v31_joy_ret_es:
+	push cs
+	pop es
+	mov dx, offset rtc_v31_joy_vecs
+	ret
+
+rtc_v31_joy_set_vecs:
+	cli
+	call rtc_v31_joy_copy_vecs
+	sti
+	ret
+
+rtc_v31_joy_copy_vecs:
+	push ds
+	push es
+	push cx
+	push bx
+	push ax
+	xor ax, ax
+	mov es, ax
+	push cs
+	pop ds
+	mov ax, cx
+	mov cl, 3
+	shl ax, cl
+	mov si, offset rtc_v31_joy_vecs
+	add si, ax
+	mov di, 34h
+	cld
+	mov cx, 4
+	rep movsb
+	mov di, 3Ch
+	mov cx, 4
+	rep movsb
+	pop ax
+	pop bx
+	pop cx
+	pop es
+	pop ds
+	ret
+
+rtc_v31_joy_vecs        db 49 dup (0)			; 565Fh..568Fh
+
+xios_v31_serial_isr_entry:
+	call xios_switch_to_priv_stack
+	jmp near ptr L_4BC4
+ENDIF
+
 ; Tom far-return stub for uregistrerede timer-/sekund-hooks.
 xios_hook_far_ret:
 	retf						; return far;
@@ -82,6 +195,49 @@ xios_tick_isr:
 ; - Signalerer CCP/M-86 Flag 2 ("Second"), som opdaterer systemtid og tidsstyring.
 ; -----------------------------------------------------------------------------
 rtc_1sec_isr:
+IF HAS_V31_EXT
+	mov byte ptr cs:[crt_vsync_counter], 0
+	call crt_check_screen_blank_tick
+	call fdc_motor_timeout_tick
+	call fdc_recalibrate_all_drives
+	call L_4F93
+	call dpc_release_shared_devices
+	mov bx, offset xios_autoconfig_table
+	cmp [bx].AUTOCONF.rtc_present, 0FFh
+	je rtc_1sec_isr__rtc_1sec_notify
+	mov al, RTC_REG_STATUS
+	call rtc_read_reg
+	jmp short rtc_1sec_isr__rtc_1sec_done
+
+rtc_1sec_isr__rtc_1sec_notify:
+	mov al, RTC_REG_MONTH
+	mov ah, 0C4h
+	call rtc_write_reg
+
+rtc_1sec_isr__rtc_1sec_done:
+	call eoi_helper
+	mov dx, 2
+	call rtm_set_flag
+	mov bx, offset L_5498
+	cmp byte ptr [bx + 2], 0
+	je rtc_v31_prn1_zero
+	dec byte ptr [bx + 2]
+rtc_v31_prn1_zero:
+	mov bx, offset L_54A3
+	cmp byte ptr [bx + 2], 0
+	je rtc_v31_prn2_zero
+	dec byte ptr [bx + 2]
+rtc_v31_prn2_zero:
+	mov bx, offset L_54A9
+	cmp byte ptr [bx + 2], 0
+	jne rtc_v31_prn3_dec
+	mov word ptr cs:[xios_prn_abort_flag], 0
+	jmp short rtc_v31_prn_done
+rtc_v31_prn3_dec:
+	dec byte ptr [bx + 2]
+rtc_v31_prn_done:
+	jmp near ptr xios_isr_exit_iret
+ELSE
 	mov cs:[crt_vsync_counter], 0			; crt_vsync_counter = 0
 	call crt_check_screen_blank_tick		; opdatér skærmblanking-nedtæller
 	call fdc_motor_timeout_tick			; tæl floppy-motortimer ned
@@ -109,6 +265,7 @@ rtc_1sec_isr__rtc_1sec_done:
 	mov dx, 2
 	call rtm_set_flag				; rtm_set_flag(2); /* "Second"-flag */
 	jmp near ptr xios_isr_exit_iret
+ENDIF
 
 ; -----------------------------------------------------------------------------
 ; Fælles End-Of-Interrupt (EOI) Hjælperutine
@@ -239,7 +396,11 @@ io_bus_delay__delay_loop:
 int28_fn_19_timer:
 	mov dx, cs:[xios_tick_high]			; DX = xios_tick_high;
 	mov ax, cs:[xios_tick_low]			; AX = xios_tick_low;
+IF HAS_V31_EXT
+	mov cl, byte ptr cs:[crt_vsync_counter]
+ELSE
 	mov cl, cs:[crt_vsync_counter]			; CX = (uint16_t)crt_vsync_counter;
+ENDIF
 	xor ch, ch
 	mov bx, ax					; BX = xios_tick_low;
 	ret						; return;
@@ -297,6 +458,36 @@ diag_format_error_record:
 	mov [di].ISBX_INIT_PARM.chan_cfg, al		; chan_cfg = AL (0=kanal B, 1=iSBX351)
 
 	mov bx, offset xios_nvram_table
+IF HAS_V31_EXT
+	mov al, [bx].NVRAM.isbx_baud_mode
+	mov ah, al
+	and al, 0Fh
+	mov [di].ISBX_INIT_PARM.baud_mode, al
+	mov al, [bx + 42h]
+	and al, 0Fh
+	mov [di].ISBX_INIT_PARM.xon_xoff, al
+	and ah, 0F0h
+	mov cl, 4
+	shr ah, cl
+	mov [di].ISBX_INIT_PARM.rx_baud, ah
+	mov [di].ISBX_INIT_PARM.tx_baud, ah
+	mov [di].ISBX_INIT_PARM.reg_count, 5
+	mov [di].ISBX_INIT_PARM.wr4_reg, SIO_WR4
+	mov al, [bx].NVRAM.stop_parity
+	mov [di].ISBX_INIT_PARM.wr4_val, al
+	mov [di].ISBX_INIT_PARM.wr5_reg, SIO_WR5
+	mov al, [bx].NVRAM.rts_initial
+	mov [di].ISBX_INIT_PARM.wr5_val, al
+	mov [di].ISBX_INIT_PARM.ch_a.wr2_reg, SIO_WR2
+	mov [di].ISBX_INIT_PARM.ch_a.wr2_val, 40h
+	mov [di].ISBX_INIT_PARM.ch_a.wr1_reg, SIO_WR1
+	mov al, [bx].NVRAM.chan_a_wr1
+	mov [di].ISBX_INIT_PARM.ch_a.wr1_val, al
+	mov [di].ISBX_INIT_PARM.ch_a.wr3_reg, SIO_WR3
+	mov al, [bx].NVRAM.char_bits
+	mov [di].ISBX_INIT_PARM.ch_a.wr3_val, al
+	ret
+ELSE
 	or al, al
 	jne diag_format_error_record__diag_format_custom
 
@@ -375,12 +566,128 @@ diag_format_error_record__diag_format_custom:
 	mov al, [bx].NVRAM.char_bits
 	mov [di].ISBX_INIT_PARM.ch_a.wr3_val, al	; par 4: WR3 = char_bits
 	ret
+ENDIF
 
 diag_err_record_buf     db 16 dup (0)			; ................
+IF HAS_V31_EXT
+isbx_v31_helper_58dc:
+	push ax
+	push bx
+	push cx
+	push dx
+	call L_4FC1
+	pop dx
+	pop cx
+	pop bx
+	pop ax
+ENDIF
 ; INT 28H Function 24 — Initializes iSBX351 controller (if installed) (Manual p. 201)
 ; Entry: AL=24, [SP+0]=parameter block offset, [SP+2]=parameter block segment
 ; Return: Undefined
 int28_fn_24_isbx_init:
+IF HAS_V31_EXT
+	push bp
+	mov bp, sp
+	add bp, 2
+	les di, dword ptr [bp].INT28_FRAME.buf_off
+	mov cl, es:[di].ISBX_INIT_PARM.chan_cfg
+	mov dl, es:[di].ISBX_INIT_PARM.xon_xoff
+	call int28_fn_18_reserved
+	mov bl, es:[di].ISBX_INIT_PARM.rx_baud
+	xor bh, bh
+	shl bx, 1
+	mov ax, cs:[bx + diag_dummy_isr_stub]
+	push ax
+	mov dx, PORT_ISBX_MCS1_06
+	mov al, 076h
+	out dx, al
+	pop ax
+	mov dx, 0312h
+	mov byte ptr cs:[diag_timer_isr_ptr], al
+	out dx, al
+	xchg ah, al
+	mov byte ptr cs:[diag_timer_isr_ptr + 1], al
+	out dx, al
+	mov bl, es:[di].ISBX_INIT_PARM.tx_baud
+	xor bh, bh
+	shl bx, 1
+	mov ax, cs:[bx + diag_dummy_isr_stub]
+	push ax
+	mov dx, PORT_ISBX_MCS1_06
+	mov al, PIT_CW_C2_MODE3
+	out dx, al
+	pop ax
+	mov dx, PORT_ISBX_MCS1_04
+	mov byte ptr cs:[diag_timer_isr_ptr + 2], al
+	out dx, al
+	xchg ah, al
+	mov byte ptr cs:[diag_timer_isr_ptr + 3], al
+	out dx, al
+	mov cl, es:[di].ISBX_INIT_PARM.reg_count
+	xor ch, ch
+	add di, 6
+	cmp cx, 0
+	je isbx_v31_skip
+	mov bx, offset xios_nvram_table
+	jmp near ptr isbx_v31_loop
+isbx_v31_skip:
+	jmp near ptr isbx_init_exit
+isbx_v31_loop:
+	mov al, es:[di]
+	inc di
+	mov ah, es:[di]
+	inc di
+	cmp al, SIO_WR3
+	jne isbx_v31_chk_wr4
+	cmp byte ptr cs:[L_528D + 10h], 0
+	je isbx_v31_wr3_nv
+	and ah, 0FEh
+	or ah, byte ptr cs:[L_528D + 12h]
+	mov byte ptr cs:[L_528D + 29h], ah
+isbx_v31_wr3_nv:
+	mov [bx].NVRAM.char_bits, ah
+	jmp short isbx_v31_next
+isbx_v31_chk_wr4:
+	cmp al, SIO_WR4
+	jne isbx_v31_chk_wr5
+	mov [bx].NVRAM.stop_parity, ah
+	jmp short isbx_v31_next
+isbx_v31_chk_wr5:
+	cmp al, SIO_WR5
+	jne isbx_v31_next
+	cmp byte ptr cs:[L_528D + 10h], 0
+	je isbx_v31_wr5_nv
+	and ah, 75h
+	or ah, byte ptr cs:[L_528D + 11h]
+	mov byte ptr cs:[L_528D + 2Bh], ah
+isbx_v31_wr5_nv:
+	mov [bx].NVRAM.rts_initial, ah
+isbx_v31_next:
+	loop isbx_v31_loop
+	mov dx, PORT_ISBX_MCS0_02
+	mov al, 2
+	out dx, al
+	nop
+	nop
+	nop
+	out dx, al
+	nop
+	nop
+	nop
+	add al, USART8251_CMD_IR
+	out dx, al
+	push bx
+	mov al, [bx].NVRAM.stop_parity
+	mov bl, [bx].NVRAM.char_bits
+	mov cl, 6
+	shr bl, cl
+	cmp bl, 1
+	je xios_init__init_drive_type2
+	cmp bl, 2
+	jne xios_init__init_drive_fcr_store
+	mov bl, 1
+	jmp short xios_init__init_drive_fcr_store
+ELSE
 	push bp
 	mov bp, sp
 	add bp, 2
@@ -462,6 +769,7 @@ xios_init__init_drive_params:
 	jne xios_init__init_drive_fcr_store
 	mov bl, 1					; 8274 WR3=2 (6 bits) -> 8251A Mode=1 (6 bits)
 	jmp short xios_init__init_drive_fcr_store
+ENDIF
 
 xios_init__init_drive_type2:
 	mov bl, 2					; 8274 WR3=1 (7 bits) -> 8251A Mode=2 (7 bits)
@@ -473,6 +781,9 @@ xios_init__init_drive_fcr_store:
 	mov cl, 4
 	shl al, cl					; flyt WR4 bits 3:0 (stopbits/paritet) til Mode bits 7:4
 	or al, bl
+IF HAS_V31_EXT
+	mov byte ptr cs:[L_4CD7 + 1], al
+ENDIF
 	out dx, al					; skriv 8251A Mode Instruction
 	pop bx
 	mov al, [bx].NVRAM.char_bits			; byg 8251A Command Instruction:
@@ -500,6 +811,9 @@ xios_init__init_drive_store_step:
 
 xios_init__init_drive_done:
 	or al, USART8251_CMD_ERR_RST			; Error Reset (nulstil PE/OE/FE)
+IF HAS_V31_EXT
+	mov byte ptr cs:[L_4CD7], al
+ENDIF
 	out dx, al					; skriv 8251A Command Instruction
 
 isbx_init_exit:
@@ -510,6 +824,74 @@ isbx_init_exit:
 ; Bruges til REPT-ISR frekvenstest og lydsignal; valgt i init: T0_MAXA=0x1A → chain, ellers timer.
 ; Værdier er timer-genindlæsningsperioder for en eksponentiel frekvens-sweep.
 diag_dummy_isr_timer:
+IF HAS_V31_EXT
+	mov ax, word ptr cs:[diag_timer_isr_ptr]
+	mov bx, word ptr cs:[diag_timer_isr_ptr + 2]
+	mov cl, byte ptr cs:[L_4CD7 + 1]
+	mov ch, byte ptr cs:[L_4CD7]
+	ret
+diag_timer_isr_ptr      dw 0, 0
+diag_dummy_isr_stub label word
+	dw 0400h, 0400h, 02BAh, 0200h, 0100h
+	dw 0080h, 0040h, 0020h, 0010h, 0008h
+diag_fast_movsb_iret:
+	rep movsb
+	iret
+diag_fast_movsw_iret:
+	rep movsw
+	iret
+xios_diag_enter_menu:
+	cli
+	call dword ptr cs:[xios_hook_sec_off]
+	push ds
+	pop es
+	mov bx, offset crt_82730_cb_status
+	stc
+	jmp dword ptr cs:[diag_abort_hook_target]
+diag_abort_hook_target  dw 0000h, 0FFFFh
+diag_err_intercept_entry:
+xios_v31_int94_stub:
+	call xios_switch_to_priv_stack
+	int 31h
+	call eoi_helper
+	jmp near ptr xios_isr_exit_iret
+xios_fpu_err_isr:
+	push cs
+	pop ds
+	nop
+	db 0DBh, 0E1h					; fninit
+	nop
+	db 2Eh, 0D9h, 36h
+	dw offset diag_err_status_buf			; fstsw word ptr cs:[diag_err_status_buf]
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	wait
+	db 0DBh, 0E2h					; fnclex
+	mov si, offset diag_err_status_buf
+	mov bx, cs:[sysdat_openvec]
+	test bx, bx
+	jz xios_fpu_err_done
+	mov al, [si + 2]
+	test al, 3Ah
+	jnz xios_fpu_err_done
+	and [bx].PROC_DESC.flag, word ptr 0FFFDh
+	or [bx].PROC_DESC.flag, 80h
+xios_fpu_err_done:
+	mov byte ptr [si + 2], 0
+	wait
+	db 2Eh, 0D9h, 26h
+	dw offset diag_err_status_buf			; fldenv cs:[diag_err_status_buf]
+	wait
+	iret
+diag_err_status_buf     db 14 dup (0)
+ELSE
 	dw 03A8h, 0270h, 01AAh, 0138h, 009Ch, 004Eh	; — 11 × dw, 50Hz-systemtakt variant
 	dw 0027h, 0013h, 000Ah, 0005h, 0005h
 diag_dummy_isr_chain:
@@ -574,8 +956,46 @@ diag_err_intercept_entry__diag_hook_ret:		; }
 	iret						; return from interrupt;
 
 diag_err_status_buf     db 14 dup (0)			; ..............
+ENDIF
 ; Uventet interrupt-handler: formaterer "Interrupt=<nr> <proces> <CS:IP>", udskriver og genaktiverer proces.
 xios_int3_handler:
+IF HAS_V31_EXT
+	cli
+	mov ax, cs
+	mov es, ax
+	mov ds, ax
+	pop ax
+	dec ax
+	mov di, offset xios_diag_slot_int_num
+	call hex_to_ascii_byte
+	pop ax
+	pop ax
+	pop bx
+	pop ax
+	mov di, offset xios_diag_slot_process
+	mov si, offset xios_diag_str_interrupt
+xios_diag_format_proc_and_csip:
+	push si
+	mov si, cs:[sysdat_rlr]
+	mov bp, [si].PROC_DESC.uda
+	lea si, [si].PROC_DESC.proc_name
+	mov cx, 4
+	rep movsw
+	inc di
+	call hex_to_ascii_word
+	mov al, ':'
+	stosb
+	mov ax, bx
+	call hex_to_ascii_word
+	pop si
+	mov es, bp
+	call con_puts
+	mov bx, cs:[sysdat_rlr]
+	and [bx].PROC_DESC.flag, 0FDFDh
+	mov cx, RTM_SVC_PROC_READY
+	mov dx, 0FFFFh
+	jmp near ptr rtm_process_svc_call
+ELSE
 	cli						; irq_disable();
 	mov ax, cs
 	mov es, ax
@@ -606,13 +1026,22 @@ xios_int3_handler:
 	mov cx, RTM_SVC_PROC_READY
 	mov dx, 0FFFFh
 	jmp near ptr rtm_process_svc_call		; return rtm_process_svc_call(RTM_SVC_PROC_READY, 0xFFFF);
+ENDIF
 
 xios_diag_str_interrupt db (xios_diag_str_end - xios_diag_str_start)	; Pascal længdebyte (34 / 0x22)
+IF HAS_V31_EXT
+xios_diag_str_start     db "Interrupt="
+xios_diag_slot_int_num  db 4 dup (" ")
+xios_diag_slot_process  db "abcdefgh "
+xios_diag_slot_cs       db "xxxx:"
+xios_diag_slot_ip       db "xxxx"
+ELSE
 xios_diag_str_start     db "Interrupt="
 xios_diag_slot_int_num  db 6 dup (" ")
 xios_diag_slot_process  db 9 dup (" ")
 xios_diag_slot_cs       db "    :"
 xios_diag_slot_ip       db "    "
+ENDIF
 xios_diag_str_end:
 
 ; Konverter 16-bit ord AX (eller byte AL / nibble) til hex-ASCII ved ES:DI.
@@ -681,17 +1110,31 @@ vmenu_buf_mode_flag     db 00h				; Procesbeskrivelse type-flag (0=normal proces
 vmenu_buf_drive_map:
 	db 16 dup (00h)
 	db " "
-vmenu_buf_status_flags  db 3 dup (00h)
+vmenu_buf_status_flags  db 2 dup (00h)
+IF HAS_V31_EXT
+	db " ", 0, 0, "=   "
+vmenu_buf_prn_status:
+xios_vmenu_str_printer  db "Skriver="
+ELSE
+	db 00h
 vmenu_buf_prn_status:
 	db 5 dup (00h)
 	db " "
 xios_vmenu_str_printer  db "Skriver="
+ENDIF
 vmenu_buf_prn_num       dw 0000h			; Skriver-nummer buffer: 2 ASCII-cifre
 	db " "						; Mellemrum separator
 vmenu_buf_kbd_lock:
 	db 4 dup (00h)
 	db " "
 xios_vmenu_str_time     db "00:00:00 "
+IF HAS_V31_EXT
+	dw 0FFFFh
+	db 00h
+	dw 0008h, 000Ah, 0013h, 001Ch, 001Dh, 002Eh, 002Eh, 0031h
+	dw 0034h, 0037h, 003Fh, 0042h, 0047h, 004Ah, 004Dh, 004Fh
+	dw 0050h, 0052h
+ENDIF
 xios_vmenu_opt_dynamic  db "Dynamisk"
 xios_vmenu_opt_buffered db "Bufferet"
 xios_vmenu_opt_buffer   db "Buffer  "
@@ -710,7 +1153,11 @@ xios_msg_shared_fdc:
 	db_pstr " ** Venter på fælles diskettestation"	; længde 36 / 0x24
 
 xios_msg_shared_prn:
+IF HAS_V31_EXT
+	db_pstr " ** Venter på fælles skriver. Tryk ESC for at afbryde. "
+ELSE
 	db_pstr " ** Venter på fælles skriver"		; længde 28 / 0x1C
+ENDIF
 
 IF NUM_VIR_CONS EQ 1
 boot_msg_single_con_no_wm:
@@ -721,18 +1168,102 @@ boot_msg_printer_not_ready:
 	db_pstr " ** Skriver ikke klar"			; længde 21 / 0x15
 
 boot_msg_printer_reserved:
+IF HAS_V31_EXT
+	db_pstr " ** Skriver reserveret"		; længde 22 / 0x16
+ELSE
 	db_pstr " ** Skriver Reserveret"		; længde 22 / 0x16
+ENDIF
 
 boot_msg_graphics_reserved:
 	db_pstr " ** Grafikskærm reserveret"		; længde 26 / 0x1A
 
 boot_msg_printer_retry:
+IF HAS_V31_EXT
+	db_pstr " ** Skriver ikke klar. 1=gentag,2=ignorer"
+boot_msg_printer_not_local:
+	db_pstr " ** Skriver er ikke lokal"
+boot_msg_illegal_int28:
+	db_pstr "Illegal Int-28 funktion = xx  procname segm:offs"
+boot_msg_illegal_xios:
+	db_pstr "Illegal Xios funktion = xx  procname segm:offs"
+ELSE
 	db_pstr " ** Skriver ikke klar. 1=gentag,2=afbryd,3=ignorer"	; længde 50 / 0x32
+ENDIF
 
 ; =============================================================================
 ; RC759 Piccoline Boot Banner & Hardware Rapport (0x0B5E1 - 0x0B79D)
 ; =============================================================================
 xios_boot_banner:
+IF HAS_V31_EXT
+	db_dk "PICCOLINE XIOS version 3.1   Januar 1987 "
+	db 0Dh, 0Ah, 0Ah
+boot_msg_main_memory:
+	db_dk "      K bytes hovedlager"
+	db 0Dh, 0Ah, 0
+boot_msg_mhz_cpu:
+	db_dk "      Mhz CPU"
+	db 0Dh, 0Ah, 0
+boot_msg_user_memory:
+	db_dk "      K bytes brugerlager"
+	db 0Dh, 0Ah, 0
+boot_msg_floppy_drives:
+	db_dk "      Diskettestation(er)"
+	db 0Dh, 0Ah, 0
+boot_msg_winchester_drives:
+	db_dk "      Winchesterdisk-station(er)"
+	db 0Dh, 0Ah, 0
+boot_msg_data_buffers:
+	db_dk "      Databuffer(e)"
+	db 0Dh, 0Ah, 0
+boot_msg_dir_buffers:
+	db_dk "      Katalogbuffer(e)"
+	db 0Dh, 0Ah, 0
+boot_msg_mdisk_kbytes:
+	db_dk "      K bytes M-disk"
+	db 0Dh, 0Ah, 0
+boot_msg_crlf_lan:
+	db_dk "Lokalnet-adaptor installeret"
+	db 0Dh, 0Ah, 0
+boot_msg_crlf_fpu:
+	db_dk "Numerisk regneenhed installeret"
+	db 0Dh, 0Ah, 0
+boot_msg_ldisk_kbytes:
+	db "    ", 0
+boot_msg_ldisk_mb:
+	db " M bytes lagerdisk", 0
+boot_msg_mdisk_low_mem:
+	db_dk "  *** For lidt lager til M-disk"
+	db 0Dh, 0Ah, 0
+boot_msg_v31_hardware:
+	db "Modem installeret som skriver ", 0, 0Dh, 0Ah, 0
+	db "Seriel kommunikationsport (V24) installeret", 0Dh, 0Ah, 0
+	db "Multi iSBX installeret", 0Dh, 0Ah, 0
+	db "   Kanal 0: ", 0, 0, 0
+	dw boot_msg_isbx351, boot_msg_isbx488, boot_msg_adam, boot_msg_bbc
+boot_msg_isbx351:
+	db "iSBX351 (seriel kommunikationsport, V24)", 0Dh, 0Ah, 0
+boot_msg_isbx488:
+	db "iSBX488 (IEEE488 instrumentbus)", 0Dh, 0Ah, 0
+boot_msg_adam:
+	db "PICCOLINE ADAM-modul", 0Dh, 0Ah, 0
+boot_msg_bbc:
+	db "PICCOLINE BBC-interface", 0Dh, 0Ah, 0
+boot_msg_ldisk_table:
+	dw boot_msg_ldisk_cpm, boot_msg_ldisk_ram, boot_msg_ldisk_cpm, boot_msg_ldisk_cpm
+boot_msg_ldisk_ram:
+	db " (som lager)", 0Dh, 0Ah, 0
+boot_msg_ldisk_cpm:
+	db " (som CPM-disk)", 0Dh, 0Ah, 0, 0
+diag_dummy_isr_chain EQU diag_dummy_isr_timer
+IF NUM_VIR_CONS EQ 4
+	db 41 dup (0)
+xios4_clip_map          db CLIP_MAP_SIZE dup (0)
+xios_saved_fkeys_buf    db (3559 - 41 - CLIP_MAP_SIZE) dup (0)
+ELSE
+	db 34 dup (0)
+xios_saved_fkeys_buf    db 465 dup (0)
+ENDIF
+ELSE
 IF XIOS_VER GE 230
 	db_dk "PICCOLINE XIOS version 2.3 - Marts 1985 "
 ELSE
@@ -792,9 +1323,343 @@ ENDIF
 ELSE
 	db 500 dup (0)
 ENDIF
+ENDIF
 
 ; Initialiser Intel 82730 CRTC-hardwareblok, DMA-descriptorer og skærmbuffere ved boot.
 crt_init_hardware_display:
+IF HAS_V31_EXT
+	push cs
+	pop ds
+	mov word ptr cs:[crt_v31_geom_params + 0Ah], 0
+	mov bx, offset xios_autoconfig_table
+	test byte ptr [bx + 12h], 2
+	jz crt_v31_check_14line
+	mov word ptr cs:[crt_v31_geom_params + 0Ah], 0FFFFh
+crt_v31_check_14line:
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	je crt_v31_init_14line
+	mov byte ptr cs:[crt_v31_geom_params + 01h], 0Ah
+	mov byte ptr cs:[crt_v31_geom_params + 02h], 7
+	mov word ptr cs:[crt_v31_geom_params + 03h], 23h
+	mov word ptr cs:[crt_v31_geom_params + 05h], 10h
+	mov word ptr cs:[crt_v31_geom_params + 07h], 100h
+	mov byte ptr cs:[crt_v31_geom_params + 0Ch], 6
+	mov byte ptr cs:[xios_default_bg_color], 0C0h
+	mov byte ptr cs:[vmenu_statline_attr], 8
+	mov byte ptr cs:[xios_default_fg_color], 0C0h
+	mov byte ptr cs:[xt_ticks_sec], 32h
+	mov byte ptr cs:[51h], 32h
+	mov byte ptr cs:[fdc_v31_spinup_ticks], 32h
+	jmp near ptr crt_v31_finish_geom
+crt_v31_init_14line:
+	mov byte ptr cs:[crt_v31_geom_params + 01h], 0Eh
+	mov byte ptr cs:[crt_v31_geom_params + 02h], 9
+	mov word ptr cs:[crt_v31_geom_params + 03h], 2Dh
+	mov word ptr cs:[crt_v31_geom_params + 05h], 16h
+	mov word ptr cs:[crt_v31_geom_params + 07h], 160h
+	mov byte ptr cs:[crt_v31_geom_params + 0Ch], 8
+	mov byte ptr cs:[xios_default_bg_color], 40h
+	mov byte ptr cs:[vmenu_statline_attr], 0
+	mov byte ptr cs:[xios_default_fg_color], 48h
+	mov byte ptr cs:[xt_ticks_sec], 3Ch
+	mov byte ptr cs:[51h], 3Ch
+	mov byte ptr cs:[fdc_v31_spinup_ticks], 3Ch
+crt_v31_finish_geom:
+	mov cl, byte ptr cs:[crt_v31_geom_params + 02h]
+	sub cl, 7
+	mov al, 0FFh
+	shr al, cl
+	mov byte ptr cs:[crt_v31_geom_params + 09h], al
+	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	dec al
+	mov byte ptr cs:[xios_font_height_scanlines], al
+	xor ah, ah
+	mov word ptr cs:[crt_dma_desc_count], ax
+	mov cx, 4
+	mov bx, offset xios_ccb_table
+	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	xor ah, ah
+crt_v31_set_ccb_scanlines:
+	mov si, [bx]
+	mov [si + 72h], ax
+	inc bx
+	inc bx
+	loop crt_v31_set_ccb_scanlines
+	cld
+	mov bx, offset xios_autoconfig_table
+	mov dx, [bx].AUTOCONF.crt_buf_seg
+	mov cl, 0Ch
+	shl dx, cl
+	mov es, dx
+	mov di, [bx].AUTOCONF.crt_buf_offset
+	mov byte ptr es:[di + 1], 5
+	mov dx, cs
+	mov ax, offset crt_82730_cb_status
+	call crt_calc_20bit_phys_addr
+	add di, 0Eh
+	stosw
+	mov ax, cx
+	stosw
+crt_mode_switch:
+	mov dx, PORT_CRT_CA
+	out dx, al
+	push cs
+	pop es
+	mov di, offset crt_82730_line_desc_table
+	mov ax, offset crt_82730_buf1_hdr
+	call crt_dma_make_phys_desc
+	mov ax, offset crt_82730_buf2_hdr
+	call crt_dma_make_phys_desc
+	mov di, offset crt_82730_dpb_desc_table
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	jne crt_v31_dpb_10line
+	mov ax, offset crt_82730_text_timing_block
+	jmp near ptr crt_v31_dpb_set
+crt_v31_dpb_10line:
+	mov ax, offset crt_82730_10line_text_timing
+crt_v31_dpb_set:
+	call crt_dma_make_phys_desc
+	mov ax, offset crt_dma_desc_block
+	call crt_dma_make_phys_desc
+	mov ax, offset crt_82730_buf_tail_desc
+	push ax
+	mov di, offset crt_82730_buf1_hdr
+	call crt_dma_make_phys_desc
+	pop ax
+	mov di, offset crt_82730_buf2_hdr
+	call crt_dma_make_phys_desc
+	mov ax, cs:[xios_vram_base_seg]
+	mov es, ax
+	xor di, di
+	mov cx, 4000h
+	xor ah, ah
+	mov al, byte ptr cs:[crt_v31_geom_params + 09h]
+	rep stosw
+	push ds
+	mov ax, cs:[xios_vram_base_seg]
+	mov es, ax
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	jne crt_v31_font_10line
+	lds bx, dword ptr cs:[xios_crt_font_ptr_14line]
+	jmp near ptr crt_v31_font_load
+crt_v31_font_10line:
+	lds bx, dword ptr cs:[xios_crt_font_ptr_10line]
+crt_v31_font_load:
+	lds si, dword ptr [bx]
+	lodsb
+crt_v31_font_char:
+	mov cl, 5
+	xor ah, ah
+	shl ax, cl
+	mov di, ax
+	mov cl, byte ptr cs:[crt_v31_geom_params + 01h]
+	xor ch, ch
+	mov al, byte ptr cs:[crt_v31_geom_params + 09h]
+crt_v31_font_row:
+	mov ah, [si]
+	stosw
+	inc si
+	loop crt_v31_font_row
+	lodsb
+	or al, al
+	jne crt_v31_font_char
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	jne crt_v31_altfont_done
+crt_v31_altfont_char:
+	lodsb
+	mov cl, 5
+	xor ah, ah
+	shl ax, cl
+	mov di, ax
+	xor ch, ch
+	mov cl, byte ptr cs:[crt_v31_geom_params + 01h]
+	rep movsw
+	lodsb
+	or al, al
+	jne crt_v31_altfont_char + 1
+crt_v31_altfont_done:
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	je crt_v31_skip_97_98
+	push es
+	push ds
+	push cs
+	pop ds
+	mov al, 33h
+	mov cx, 97h
+	mov dx, offset int_vec_backup_97
+	int 28h
+	mov cx, 98h
+	mov al, 33h
+	mov dx, offset int_vec_backup_98
+	int 28h
+	mov al, 34h
+	mov cx, 97h
+	mov dx, offset int_vec_backup_98
+	int 28h
+	mov al, 34h
+	mov cx, 98h
+	mov dx, offset int_vec_backup_97
+	int 28h
+	pop ds
+	pop es
+crt_v31_skip_97_98:
+	mov ax, es
+	mov ds, ax
+	xor si, si
+	mov di, 2000h
+	mov cx, 3000h
+	rep movsw
+	pop ds
+	mov bx, offset xios_autoconfig_table
+	test [bx].AUTOCONF.monitor_type, 1
+	jne crt_v31_mono_setup
+	mov cs:[xios_is_color_display], 0FFh
+	mov cs:[xios_default_fg_color], 38h
+	mov bx, offset xios_nvram_table
+	mov al, [bx].NVRAM.default_fg_color
+	mov cl, 4
+	rol al, cl
+	and al, 0F0h
+	jne crt_v31_set_bg
+	mov al, 60h
+crt_v31_set_bg:
+	mov cs:[xios_default_bg_color], al
+	jmp short crt_v31_scanlines
+crt_v31_mono_setup:
+	mov word ptr cs:[vmenu_item_table_alt + 08h], 0
+	mov word ptr cs:[vmenu_item_table + 08h], 0
+crt_v31_scanlines:
+	mov bx, offset xios_nvram_table
+	mov al, [bx].AUTOCONF.num_floppies
+	mov dl, al
+	and al, 1
+	mov cs:[xios_crt_50hz_60hz_flag], al
+	mov cl, 4
+	shr dl, cl
+	dec dl
+	cmp dl, byte ptr cs:[crt_v31_geom_params + 01h]
+	jb crt_v31_store_h
+	mov dl, byte ptr cs:[crt_v31_geom_params + 01h]
+	dec dl
+crt_v31_store_h:
+	mov cs:[xios_font_height_scanlines], dl
+	mov al, byte ptr cs:[crt_v31_geom_params + 01h]
+	mov ah, al
+	dec ah
+	sub ah, dl
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	jne crt_v31_store_10line_cur
+	mov word ptr cs:[crt_82730_text_mode_params], ax
+	jmp near ptr crt_v31_check_blink
+crt_v31_store_10line_cur:
+	mov word ptr cs:[crt_82730_10line_text_timing + 012h], ax
+crt_v31_check_blink:
+	mov al, 0
+	test [bx].NVRAM.scroll_mode, 0F0h
+	je crt_v31_store_scroll
+	mov al, 1
+crt_v31_store_scroll:
+	mov cs:[xios_crt_font_alt_flag], al
+	mov dx, word ptr cs:[xt_alloc]
+	mov cs:[xios_sysdat_segment_ptr], dx
+	mov es, dx
+	mov cx, NUM_VIR_CONS
+	mov bx, offset ccb_console_0
+	mov di, 0F00h
+crt_v31_setup_con_loop:
+	xor si, si
+	push cx
+	mov cx, 1Ah
+	mov [bx].XIOS_CCB.line_table, di
+crt_v31_setup_row_loop:
+	mov [bx + si], di
+	push cx
+	mov cx, 50h
+	mov ax, 820h
+	cld
+	rep stosw
+	inc si
+	inc si
+	pop cx
+	loop crt_v31_setup_row_loop
+	push di
+	call palette_init_default_colors
+	mov al, cs:[xios_default_bg_color]
+	mov [bx].XIOS_CCB.char_attr, al
+	or byte ptr [bx].XIOS_CCB.flags, CCB_FLG_ATTR_DIRTY
+	shr al, 4
+	mov [bx].XIOS_CCB.video_mode, al
+	mov al, cs:[xios_crt_font_alt_flag]
+	mov [bx].XIOS_CCB.scroll_mode, al
+	mov al, cs:[xios_crt_50hz_60hz_flag]
+	mov [bx].XIOS_CCB.blink_flag, al
+	cmp word ptr cs:[crt_v31_geom_params + 0Ah], -1
+	jne crt_v31_load_10cur
+	mov ax, word ptr cs:[crt_82730_text_mode_params]
+	jmp near ptr crt_v31_set_cur
+crt_v31_load_10cur:
+	mov ax, word ptr cs:[crt_82730_10line_text_timing + 012h]
+crt_v31_set_cur:
+	mov word ptr [bx].XIOS_CCB.cursor_lines, ax
+	pop di
+	add bx, CCB_SIZEOF
+	pop cx
+	loop crt_v31_setup_con_loop
+	push ds
+	pop es
+IF NUM_VIR_CONS EQ 4
+	mov di, offset xios4_clip_map
+	mov cx, CLIP_MAP_SIZE
+	mov al, 0Fh
+	rep stosb
+ENDIF
+	mov di, offset window_zorder_list
+	mov cx, ZORDER_LIST_SIZE
+	xor al, al
+	rep stosb
+	mov di, offset window_zorder_list
+	mov dx, NUM_VIR_CONS - 1
+crt_v31_palette_loop:
+	mov bx, dx
+	shl bx, 1
+	mov bx, word ptr cs:[bx + xios_ccb_table]
+	call window_zorder_update_table
+	dec dl
+	jns crt_v31_palette_loop
+	mov di, offset xios_saved_fkeys_buf
+	push di
+	xor ax, ax
+	mov cx, 294h
+	rep stosb
+	pop di
+	push di
+	add di, 0F0h
+	mov si, offset kbd_init_seq
+	mov cx, 34h
+	rep movsb
+	pop di
+	add di, 1C8h
+	mov si, offset kbd_numpad_init_seq
+	mov cx, 38h
+	rep movsb
+crt_mode_switch__init_done:
+	cmp byte ptr cs:[crt_82730_cb_status], 1
+	je crt_mode_switch__init_done
+	mov ah, 4
+	call xios_crt_trigger_ca
+	mov ah, 6
+	call xios_crt_trigger_ca
+	mov bx, offset ccb_console_0
+	call crt_switch_active_window
+	call io_statline_clear
+	mov dx, PORT_PCB_T1_CON
+	mov ax, 200h
+	sub dx, 2
+	out dx, ax
+	sub dx, 2
+	out dx, ax
+	ret
+ELSE
 	push cs
 	pop ds						; DS = CS;
 	cld
@@ -1037,6 +1902,7 @@ crt_mode_switch__init_done:
 	sub dx, 2
 	out dx, ax					; outw(PORT_PCB_T1_MAXA, 0x0200);
 	ret						; return;
+ENDIF
 
 kbd_init_seq:
 	db 1Bh, 'H', 00h, 00h				; — 3 × 16-byte rækker af 4-byte tastaturkoder ; ESC H (cursor home)
@@ -1051,6 +1917,13 @@ kbd_init_seq:
 	db 9, 00h, 00h, 00h				; TAB (0x09 = Horizontal Tab)
 	db 7Fh, 'L', 00h, 00h				; DEL + 'L'
 kbd_init_seq_end        db 7Fh, 00h, 00h, 00h		; terminator
+IF HAS_V31_EXT
+kbd_numpad_init_seq:
+	db '7', 0, 0, 0,  '8', 0, 0, 0,  '9', 0, 0, 0,  '-', 0, 0, 0
+	db '+', 0, 0, 0,  '4', 0, 0, 0,  '5', 0, 0, 0,  '6', 0, 0, 0
+	db ',', 0, 0, 0,  '1', 0, 0, 0,  '2', 0, 0, 0,  '3', 0, 0, 0
+	db '0', 0, 0, 0,  '.', 0, 0, 0
+ENDIF
 IF XIOS_VER GE 230
 int_vec_backup_97       db 32 dup (0)			; 0BBC4..0BBE2 (32 bytes padding)
 int_vec_backup_98       db 32 dup (0)			; 0BBE4..0BC02 (32 bytes padding)

@@ -308,8 +308,12 @@ xios_init_entry__init_dph_tables:
 	mov ax, bx
 	stosw
 	mov di, 84h
+IF HAS_V31_EXT
+	mov ax, offset kbd_handler
+ELSE
 	mov ax, 0EF3h
-	stosw						; ivt[0x21] = MK_FP(cs, 0EF3h);
+ENDIF
+	stosw						; ivt[0x21] = MK_FP(cs, kbd_handler);
 	mov ax, bx
 	stosw
 	mov di, IVT_INT23
@@ -323,8 +327,12 @@ xios_init_entry__init_dph_tables:
 	mov ax, bx
 	stosw
 	mov di, 90h
+IF HAS_V31_EXT
+	mov ax, offset crt_irst_isr
+ELSE
 	mov ax, 105Ah
-	stosw						; ivt[0x24] = MK_FP(cs, 105Ah);
+ENDIF
+	stosw						; ivt[0x24] = MK_FP(cs, crt_irst_isr);
 	mov ax, bx
 	stosw
 	mov di, 98h
@@ -348,8 +356,12 @@ xios_init_entry__init_dph_tables:
 	mov ax, bx
 	stosw
 	mov di, 0A0h
+IF HAS_V31_EXT
+	mov ax, offset int28h_dispatcher
+ELSE
 	mov ax, 0C91h
-	stosw						; ivt[0x28] = MK_FP(cs, 0C91h);
+ENDIF
+	stosw						; ivt[0x28] = MK_FP(cs, int28h_dispatcher);
 	mov ax, bx
 	stosw
 	mov word ptr cs:[xios_hook_sec_seg], cs		; xios_hook_sec_seg = cs;
@@ -452,6 +464,36 @@ xios_init_entry__init_day_of_month:
 	mov es, word ptr cs:[xios_sysdat_segment_val]
 	mov es:[7Eh], ax				; sysdat->tod_day = rtc_day_of_year + rtc_cur_day;
 	pop es
+IF HAS_V31_EXT
+	call crt_init_hardware_display
+	mov bx, offset xios_autoconfig_table
+	and [bx].AUTOCONF.sys_type, (NOT AUTOCONF_SYS_VARIANT) AND 0FFh
+	cmp [bx].AUTOCONF.sys_type, AUTOCONF_SYS_RC759
+	jne init_v31_chk_mhz
+	mov cs:[xios_mx_low_mem_reserve], 18h
+	jmp short init_v31_chk_mhz
+
+init_v31_chk_mhz:
+	mov bx, offset xios_nvram_table
+	cmp byte ptr [bx + 35h], 0FEh
+	jne init_v31_6mhz
+	mov word ptr cs:[xios_cpu_mhz_const], 3E8h
+	mov word ptr cs:[xios_cpu_mhz], 8
+	jmp near ptr init_v31_calc_mhz
+
+init_v31_6mhz:
+	mov word ptr cs:[xios_cpu_mhz_const], 2EEh
+	mov word ptr cs:[xios_cpu_mhz], 6
+
+init_v31_calc_mhz:
+	mov ax, word ptr cs:[xios_cpu_mhz_const]
+	shl ax, 1
+	mov word ptr cs:[xios_cpu_mhz_const + 6], ax
+	add ax, word ptr cs:[xios_cpu_mhz_const]
+	mov word ptr cs:[xios_cpu_mhz_const + 2], ax
+	shr ax, 1
+	mov word ptr cs:[xios_cpu_mhz_const + 4], ax
+ELSE
 	mov dx, PORT_PCB_T0_MAXA
 	in ax, dx					; diag_timer_isr_ptr = (inw(PORT_PCB_T0_MAXA) == 0x1A)
 	mov si, offset diag_dummy_isr_chain		;   ? diag_dummy_isr_chain : diag_dummy_isr_timer;
@@ -479,6 +521,7 @@ xios_init_entry__init_check_min_ticks:
 	mov dx, PORT_ISBX_MCS0_02
 	in al, dx
 	mov [bx].SIO_CHAN.ext_status, al		;   sio_chan_a.ext_status = inb(PORT_ISBX_MCS0_02); }
+ENDIF
 
 xios_init_entry__init_sec_ticks_done:
 	mov es, cs:[rtc_time_buf_seg]			; es = sysdat_seg
@@ -533,6 +576,9 @@ xios_init_entry__init_sec_ticks_done:
 	mov cl, RTM_SVC_MX_RELEASE
 	mov dx, offset xios_mx_alt_msg
 	call rtm_process_svc_call			; rtm_mx_release(&xios_mx_alt_msg);
+IF HAS_V31_EXT
+	INCLUDE init_v31.asm
+ELSE
 	mov al, cs:[fdc_active_drive_fcr]		; al = fdc_active_drive_fcr; /* falder ind i fdc_dma_scroll_cmd */
 
 ; Skriv FDC-kontrolbyte AL, ryd evt. status/printer-lås og markér aktive diskettedrev.
@@ -958,6 +1004,7 @@ boot_print_str__loop:
 
 boot_print_str__done:
 	ret						; return;
+ENDIF
 
 ; Konverter binær byte i AL (0..99) til BCD i AL.
 binary_to_bcd_byte:
@@ -1021,14 +1068,80 @@ boot_format_dec__done:
 
 
 	db 64 dup (00h)
+IF HAS_V31_EXT
+init_v31_bcb_setup:
+	call init_v31_dtabcb
+	call init_v31_dirbcb
+	mov dx, 0FF28h
+	mov ax, 41h
+	out dx, ax
+	pop ax
+	mov dx, 2
+	out dx, ax
+	retf
+
+init_v31_dtabcb:
+	mov bx, offset fdc_dtabcb_drive_a
+	mov ax, [bx]
+	mov cl, [bx + 2]
+	xor ch, ch
+init_v31_dtabcb_loop:
+	mov bx, ax
+	db 05h, 10h, 00h				; add ax, 0010h
+	push ax
+	mov di, bx
+	push cx
+	mov cx, 8
+	xor ax, ax
+	push ds
+	pop es
+	rep stosw
+	pop cx
+	mov byte ptr [bx], 0FFh
+	mov ax, cs:[xios_mx_mem_free]
+	mov [bx + 0Ah], ax
+	add cs:[xios_mx_mem_free], 40h
+	pop ax
+	mov [bx + 0Ch], ax
+	loop init_v31_dtabcb_loop
+	mov word ptr [bx + 0Ch], 0
+	ret
+
+init_v31_dirbcb:
+	mov bx, offset fdc_dirbcb_drive_a
+	mov ax, [bx]
+	mov cl, [bx + 2]
+init_v31_dirbcb_loop:
+	mov bx, ax
+	db 05h, 10h, 00h				; add ax, 0010h
+	mov byte ptr [bx], 0FFh
+	mov [bx + 0Ah], ax
+	add ax, 400h
+	mov [bx + 0Ch], ax
+	loop init_v31_dirbcb_loop
+	mov word ptr [bx + 0Ch], 0
+	ret
+ENDIF
 xios_mx_mem_free        dw 0000h			; Antal ledige bytes i XIOS dynamisk hukommelses-pulje
 xios_mx_low_mem_reserve dw 0000h			; Antal bytes reserveret til lav-hukommelse (sættes ved boot)
 xios_mx_mem_avail       dw 0000h			; Tilgængelig hukommelse udover reserve (mem_free - low_mem_reserve)
 xios_mx_alloc_ptr:					; Start på XIOS dynamisk hukommelsesallokering (efter XIOS-data)
+IF HAS_V31_EXT
+	dw xios_saved_fkeys_buf + (NUM_VIR_CONS + 1) * 294h
+ELSE
 	dw xios_saved_fkeys_buf + (NUM_VIR_CONS + 1) * CON_STATE_BUF_SIZE	; 4F54h (XIOS1) / 6007h (XIOS4)
+ENDIF
+IF HAS_V31_EXT
+xios_mx_free_ptr        dw init_v31_bcb_setup
+ELSE
 xios_mx_free_ptr        dw xios_mx_mem_free
+ENDIF
 xios_mx_div_table       dw 10000, 1000, 100, 10, 1	; Divisorer til decimal-output (5 × word)
+IF HAS_V31_EXT
+xios_cpu_mhz            dw 0006h, 0000h
+ELSE
 xios_mx_mem_limit       dw 0000h			; Øvre grænse for hukommelsesallokering (segment-par, 0=ingen grænse)
+ENDIF
 xios_mx_sound_qcb:
 	RTM_MX_QCB "MXsound "
 xios_mx_sound_msg:
@@ -1063,4 +1176,7 @@ xios_cas_last_bit       db 00h, 00h, 00h		; Sidst læste bit-state (3 bytes: sta
 xios_cas_byte_count     dw 0000h			; Antal bytes overført i akt. blok
 xios_cas_block_num      dw 0000h			; Aktuel bloknummer på båndet
 xios_cas_state          db 01h				; Båndtilstand: 1=klar/initialiseret
+IF HAS_V31_EXT
+xios_cpu_mhz_const      dw 4 dup (0)			; 740Ah..7411h
+ENDIF
 

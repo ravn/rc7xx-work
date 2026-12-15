@@ -2,6 +2,9 @@
 ; RC759 Piccoline XIOS — Modul SERIAL: Seriel I/O (SIO/AUX), Netværksprinter & Centronics/DPC
 ; =============================================================================
 
+IF HAS_V31_EXT
+	INCLUDE serial_v31.asm
+ELSE
 ; DRI XIOS fn (IO_AUXIN): returner EOF (1Ah) for standard AUX.
 io_auxin:
 	mov al, 1Ah					; return 0x1A; /* EOF */
@@ -780,4 +783,5 @@ xios_crt_isr:
 	mov dx, 19h
 	call rtm_set_flag				; rtm_set_flag(0x19);
 	jmp near ptr xios_isr_exit_dispatch		; dispatch();
+ENDIF
 

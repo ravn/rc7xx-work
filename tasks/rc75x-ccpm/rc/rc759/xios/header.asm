@@ -75,7 +75,12 @@ xt_dphtab:
 	dw dph_drive_b					; Drev B (Floppy 1 DPH)
 	dw 0000h, 0000h, 0000h, 0000h			; Drev C, D, E, F
 	dw 0000h, 0000h, 0000h, 0000h			; Drev G, H, I, J
-	dw 0000h, 0000h					; Drev K, L
+	dw 0000h					; Drev K
+IF HAS_V31_EXT
+	dw dph_drive_l					; Drev L (L-Disk DPH)
+ELSE
+	dw 0000h					; Drev L
+ENDIF
 	dw dph_drive_m					; Drev M (Memory Disk / M-Disk DPH)
 	dw 0000h, 0000h, 0000h				; Drev N, O, P
 xt_alloc:
@@ -85,11 +90,24 @@ xt_alloc:
 xios_fn_dispatch_entry:
 	cld						; DF = 0 (fremad)
 	cbw
+IF HAS_V31_EXT
+	push bx
+	mov bx, ax
+	shl bx, 1
+	lea bx, [bx + xios_function_table]
+	cmp bx, offset xios_function_table_end		; if (&table[fn] >= end) goto illegal_xios_fn;
+	pop bx
+	jnb illegal_xios_fn
+ENDIF
 	shl al, 1
 	xchg bx, ax					; bx = fn * 2
 	call word ptr cs:[bx + xios_function_table]	; ax = xios_function_table[fn]()
 	mov bx, ax					; bx = ax (DRI XIOS returværdi)
 	retf						; return; (far)
+IF HAS_V31_EXT
+illegal_xios_fn:
+	jmp near ptr illegal_xios_fn_handler
+ENDIF
 
 ; =============================================================================
 ; Digital Research CCP/M-86 XIOS Function Dispatch Table (CS:0C47h, 37 entries)
@@ -132,6 +150,7 @@ ENDIF
 	dw 5 dup (int28_stub_ret)			; Func 25..29: Reserveret
 	dw io_setblank					; Func 30: Skærmblanking / skærmsluk
 	dw 6 dup (int28_stub_ret)			; Func 31..36: Reserveret
+xios_function_table_end:
 
 ; -----------------------------------------------------------------------------
 ; INT 28H Dispatcher (RC759 Udvidet Hardware/BIOS Funktioner)
@@ -148,9 +167,20 @@ int28h_dispatcher:
 	xor bx, bx
 	mov bl, al
 	shl bx, 1					; bx = fn * 2
+IF HAS_V31_EXT
+	push ax
+	lea ax, [bx + int28h_jump_table]
+	cmp ax, offset int28h_jump_table_end		; if (&table[fn] >= end) goto illegal_int28_fn;
+	pop ax
+	jnb illegal_int28_fn
+ENDIF
 	call word ptr cs:[bx + int28h_jump_table]	; int28h_jump_table[fn]()
 	pop ds
 	iret						; return from interrupt;
+IF HAS_V31_EXT
+illegal_int28_fn:
+	jmp near ptr illegal_int28_fn_handler
+ENDIF
 
 ; =============================================================================
 ; INT 28H Function Dispatch Table (54 Funktioner: 0..53)
@@ -175,15 +205,24 @@ int28h_jump_table:
 	dw int28_fn_13_disk_stats			; Func 13: Get address of disk driver statistics (Manual p. 197)
 	dw int28_fn_14_reserved				; Func 14: Reserved
 	dw int28_fn_15_reserved				; Func 15: Reserved
+IF HAS_V31_EXT
+	dw illegal_int28_fn_pop_ret			; Func 16: Ulovlig INT 28h funktion
+	dw illegal_int28_fn_pop_ret			; Func 17: Ulovlig INT 28h funktion
+ELSE
 	dw int28_stub_ret				; Func 16: Reserved stub
 	dw int28_stub_ret				; Func 17: Reserved stub
+ENDIF
 	dw int28_fn_18_reserved				; Func 18: Reserved
 	dw int28_fn_19_timer				; Func 19: Returns 16 ms counter (Manual p. 199)
 	dw int28_fn_20_def_alt_char			; Func 20: Defines a character in alternative character set (Manual p. 200)
 	dw int28_fn_21_get_disp_list			; Func 21: Returns pointer to console display list (Manual p. 200)
 	dw int28_fn_22_set_disp_list			; Func 22: Returns current cursor position (Manual p. 200)
 	dw int28_fn_23_isbx_status			; Func 23: Returns status of iSBX351 controller (Manual p. 201)
+IF HAS_V31_EXT
+	dw isbx_v31_helper_58dc			; Func 24: Initializes iSBX351 controller (v3.1 wrapper)
+ELSE
 	dw int28_fn_24_isbx_init			; Func 24: Initializes iSBX351 controller (Manual p. 201)
+ENDIF
 	dw int28_fn_25_reserved				; Func 25: Reserved
 	dw int28_fn_26_cas_read_hdr			; Func 26: Read file header record from cassette tape (Manual p. 202)
 	dw int28_fn_27_cas_write_hdr			; Func 27: Write file header on cassette tape (Manual p. 202)
@@ -202,10 +241,17 @@ int28h_jump_table:
 	dw int28_fn_40_cas_write_eof			; Func 40: Write end of file record on cassette tape (Manual p. 208)
 	dw int28_fn_41_dpc_parallel			; Func 41: Reserve/release DPC parallel interface (Manual p. 209)
 	dw int28_fn_42_shared_disk			; Func 42: Reserve/release shared disk (Manual p. 209)
+IF HAS_V31_EXT
+	dw int28_fn_43					; Func 43: Dynamisk M-disk allokering
+	dw int28_fn_44_crt_pos				; Func 44: Flyt/justér 82730 billedposition
+	dw rtc_v31_joy_io				; Func 45: Joystick/AD-kort I/O
+	dw int28_fn_46_mono_palette_mode		; Func 46: Skift monokrom palettilstand
+ELSE
 	dw int28_stub_ret				; Func 43: Reserved stub
 	dw int28_stub_ret				; Func 44: Reserved stub
 	dw int28_stub_ret				; Func 45: Reserved stub
 	dw int28_stub_ret				; Func 46: Reserved stub
+ENDIF
 	dw int28_stub_ret				; Func 47: Reserved stub
 	dw int28_stub_ret				; Func 48: Reserved stub
 	dw int28_stub_ret				; Func 49: Reserved stub
@@ -213,19 +259,93 @@ int28h_jump_table:
 	dw int28_fn_51_get_font				; Func 51: Get font from font RAM (Manual p. 211)
 	dw int28_fn_52_def_font				; Func 52: Define font in font RAM (Manual p. 211)
 	dw int28_fn_53_version				; Func 53: Get XIOS version (Manual p. 212)
+IF HAS_V31_EXT
+	dw int28_fn_54					; Func 54: Konfigurér iSBX351/seriel port
+	dw int28_fn_55					; Func 55: Hent seriel/iSBX portstatus
+	dw int28_fn_56_check_scroll_mode		; Func 56: Tjek scroll mode i NVRAM
+	dw int28_fn_57_lookup_fkey			; Func 57: Slå funktionstast op
+	dw xios_diag_enter_menu				; Func 58: Skærmtrimning/diagnosemenu
+	dw int28_fn_59_remap_esc_char			; Func 59: Omskriv ESC-tegn i tabel
+	dw illegal_int28_fn_pop_ret			; Func 60: Ulovlig INT 28h funktion
+	dw int28_fn_61_set_fill_char			; Func 61: Sæt CCB fill-tegn
+	dw int28_fn_62_get_statline_buf			; Func 62: Hent statuslinje-buffer
+	dw int28_fn_63_kbd_put_char			; Func 63: Indsæt tast i tastaturbuffer
+	dw int28_fn_64_kbd_scancode			; Func 64: Processér rå tastatur-scancode
+	dw int28_fn_65					; Func 65: Hent seriel bufferstatus
+	dw int28_fn_66_get_palette			; Func 66: Læs konsol-palet
+	dw rtc_v31_get_7120				; Func 67: Hent L_7120/L_7122 bufferinfo
+	dw L_4CDC					; Func 68: Seriel v3.1-funktion
+	dw int28_fn_69_statline_prompt			; Func 69: Vis besked på statuslinje
+	dw int28_fn_70					; Func 70: Sæt/nulstil seriel styresignaler
+	dw 4 dup (int28_stub_ret)			; Func 71..74: Reserveret
+	dw rtc_v31_get_7241				; Func 75: Hent CPU MHz flag
+ENDIF
+int28h_jump_table_end:
 
 ; Fælles tom stub for ubenyttede/reserverede INT 28h-funktioner.
 int28_stub_ret:
 	ret						; return; (no-op)
 
-; INT 28h fn 53: Returner XIOS-version (v2.3: AX=8523h, BX=0206h; v2.2: AX=8522h, BX=0118h).
+IF HAS_V31_EXT
+; Rapporter ulovligt XIOS- eller INT 28h-funktionskald (printer procname og segm:offs).
+illegal_xios_fn_handler:
+	mov bx, ax
+	mov si, offset boot_msg_illegal_xios
+	mov di, offset boot_msg_illegal_xios + 19h
+	push ax
+	jmp short illegal_fn_format
+
+illegal_int28_fn_pop_ret:
+	pop bx						; fjern CALL-returadresse fra stakken (fn 16, 17, 60)
+illegal_int28_fn_handler:
+	mov bx, ax
+	mov si, offset boot_msg_illegal_int28
+	mov di, offset boot_msg_illegal_int28 + 1Bh
+
+illegal_fn_format:
+	mov ax, cs
+	mov ds, ax
+	mov es, ax
+	cld
+	mov ax, bx
+	call byte_to_hex_ascii				; skriv funktionsnr. som 2 hex-cifre
+	inc di
+	inc di
+	pop ax
+	pop bx
+	pop ax
+	jmp near ptr xios_diag_format_proc_and_csip
+
+; Konverter AL til to hex-ASCII tegn og skriv dem til ES:DI.
+byte_to_hex_ascii:
+	push ax
+	mov cl, 4
+	shr al, cl
+	call byte_to_hex_ascii__nibble
+	pop ax
+byte_to_hex_ascii__nibble:
+	and al, 0Fh
+	add al, 90h
+	daa
+	adc al, 40h
+	daa
+	stosb
+	ret
+ENDIF
+
+; INT 28h fn 53: Returner XIOS-version (v3.1: 8631h/0115h; v2.3: 8523h/0206h; v2.2: 8522h/0118h).
 int28_fn_53_version:
+IF XIOS_VER GE 310
+	mov ax, 8631h					; CCPM-86 version: 0x8631 = 1986 v3.1 i BCD
+	mov bx, 115h					; BX: revision 01/15 (15. jan. 1986)
+ELSE
 IF XIOS_VER GE 230
 	mov ax, 8523h					; CCPM-86 version: 0x8523 = 1985 v2.3 i BCD
 	mov bx, 206h					; BX: revision 02/06 (6. feb. 1985)
 ELSE
 	mov ax, 8522h					; CCPM-86 version: 0x8522 = 1985 v2.2 i BCD
 	mov bx, 118h					; BX: revision 01/18 (18. jan. 1985)
+ENDIF
 ENDIF
 	ret						; return (ax, bx);
 

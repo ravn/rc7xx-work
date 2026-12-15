@@ -42,19 +42,23 @@ cp "$LINK86" "$TMP_DIR/link86.cmd"
 FAIL=0
 
 build_variant() {
-    local ncons="$1"
-    local outname="$2"
-    local oracle="$3"
+    local ver="$1"
+    local ncons="$2"
+    local outname="$3"
+    local oracle="$4"
+    local vdir="$TMP_DIR/v${ver}"
+    mkdir -p "$vdir"
+    cp "$LINK86" "$vdir/link86.cmd"
 
-    echo "=== Bygger ${outname}.CON (NUM_VIR_CONS=${ncons}) via xios.asm + LINK-86 ==="
+    echo "=== Bygger ${outname}.CON (XIOS_VER=${ver}, NUM_VIR_CONS=${ncons}) via xios.asm + LINK-86 ==="
     (
         cd "$SCRIPT_DIR"
-        "$UASM_BIN" -q -nomlib -omf -DNUM_VIR_CONS="$ncons" -I. \
-            -Fo="$TMP_DIR/${outname}.OBJ" "xios.asm"
+        "$UASM_BIN" -q -nomlib -omf -DXIOS_VER="$ver" -DNUM_VIR_CONS="$ncons" -I. \
+            -Fo="$vdir/${outname}.OBJ" "xios.asm"
     )
 
     (
-        cd "$TMP_DIR"
+        cd "$vdir"
         "$EMU2" link86.cmd "${outname}=${outname} [DATA[ORIGIN[0]]]" > /dev/null
         local lower
         lower="$(echo "$outname" | tr '[:upper:]' '[:lower:]')"
@@ -66,24 +70,33 @@ build_variant() {
         done
     )
 
-    local built="$TMP_DIR/$(echo "$outname" | tr '[:upper:]' '[:lower:]').cmd"
-    if cmp -s "$built" "$oracle"; then
-        local sz sha
-        sz=$(wc -c < "$built" | tr -d ' ')
-        sha=$(shasum -a 256 "$built" | awk '{print $1}')
+    local built="$vdir/$(echo "$outname" | tr '[:upper:]' '[:lower:]').cmd"
+    local sz sha
+    sz=$(wc -c < "$built" | tr -d ' ')
+    sha=$(shasum -a 256 "$built" | awk '{print $1}')
+
+    if [ ! -f "$oracle" ]; then
+        echo "  [OK] ${outname}.CON ($sz bytes, sha256=$sha) — bygget (intet lokalt orakel ved $oracle)"
+    elif cmp -s "$built" "$oracle"; then
         echo "  [OK] ${outname}.CON ($sz bytes, sha256=$sha) — 100% byte-identisk!"
     else
-        local ndiff sz_b sz_o
-        sz_b=$(wc -c < "$built" | tr -d ' ')
+        local ndiff sz_o
         sz_o=$(wc -c < "$oracle" | tr -d ' ')
         ndiff=$(cmp -l "$built" "$oracle" 2>/dev/null | wc -l | tr -d ' ' || true)
-        echo "  [FEJL] ${outname}.CON afviger! built=${sz_b}B oracle=${sz_o}B diffs=${ndiff}" >&2
+        echo "  [FEJL] ${outname}.CON afviger! built=${sz}B oracle=${sz_o}B diffs=${ndiff}" >&2
         cmp -l "$built" "$oracle" 2>/dev/null | head -n 15 >&2 || true
         FAIL=1
     fi
 }
 
-build_variant 1 "XIOS1" "$DIST_KIT/xios1.con"
-build_variant 4 "XIOS4" "$DIST_KIT/xios4.con"
+V22_DIR="$ROOT_DIR/scratch/tmp/sw1400-v2.2"
+V31_DIR="$CCPM_DIR/dist/sw1400r3.1-d2"
+
+build_variant 220 1 "XIOS1" "$V22_DIR/XIOS1.CON"
+build_variant 220 4 "XIOS4" "$V22_DIR/XIOS4.CON"
+build_variant 230 1 "XIOS1" "$DIST_KIT/xios1.con"
+build_variant 230 4 "XIOS4" "$DIST_KIT/xios4.con"
+build_variant 310 1 "XIOS1" "$V31_DIR/XIOS1.CON"
+build_variant 310 4 "XIOS4" "$V31_DIR/XIOS4.CON"
 
 exit "$FAIL"

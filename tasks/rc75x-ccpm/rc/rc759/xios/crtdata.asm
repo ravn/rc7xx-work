@@ -19,6 +19,30 @@ crt_82730_dpb_desc_table db 8 dup (0)
 ;   https://archive.org/download/bitsavers_inteldataBrocessorandPeripheralHandbookVolume2_98878032/1987_Intel_Microprocessor_and_Peripheral_Handbook_Volume_2.pdf#page=1172
 ;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/docs/82730/page_1172.png
 crt_82730_text_timing_block:
+IF HAS_V31_EXT
+	; 14-linjers tekst timing-blok (791Eh..794Bh)
+	dw 5000h, 3805h, 0633h, 0633h, 0000h, 000Dh, 000Eh, 0006h, 070Dh
+crt_82730_text_mode_params label word
+	dw 000Dh, 000Dh, 0D0Dh, 0000h, 0179h, 0004h, 0018h, 0176h, 0000h, 0000h, 4701h
+crt_82730_text_drm_params:
+	dw 4703h, 0FA04h
+crt_82730_text_al0_params dw 0FFF8h
+crt_82730_14line_gfx_timing:
+	; 14-linjers grafik timing-blok (794Ch..7979h)
+	dw 5000h, 3805h, 0633h, 0633h, 0000h, 000Fh, 0010h, 0006h, 070Dh
+	dw 0C0Dh, 000Dh, 0D0Dh, 0000h, 0179h, 0004h, 0018h, 0176h, 0000h, 0000h, 4701h
+	dw 4703h, 0FF00h, 0FFFFh
+	; 10-linjers tekst timing-blok (797Ah..79A7h)
+crt_82730_10line_text_timing:
+	dw 1000h, 2F03h, 0629h, 0629h, 0000h, 0009h, 000Ah, 0005h, 0609h
+	dw 0009h, 0009h, 0909h, 0000h, 0138h, 0005h, 0024h, 011Eh, 0000h, 0000h, 4701h
+	dw 4703h, 0FA04h, 0FFF9h
+crt_82730_gfx_timing_block:
+	; 10-linjers grafik timing-blok (79A8h..79D5h)
+	dw 1000h, 2F03h, 0629h, 0629h, 001Fh, 000Fh, 0010h, 0005h, 0609h
+	dw 0809h, 0009h, 0909h, 0000h, 0138h, 0005h, 0020h, 0120h, 0000h, 0000h, 4701h
+	dw 4703h, 0FF00h, 0FFFFh
+ELSE
 	dw 1000h					; MB_INIT timing (tekst, 9 ord = 18 bytes) — Fig.10 MPTR 0–16 ; MPTR 0:  burst_length=16, burst_space=0
 	dw 2F03h					; MPTR 2:  line_length=47, hsyncstp=3
 	dw 0629h					; MPTR 4:  hfldstrt=6, hfldstp=41
@@ -71,6 +95,7 @@ crt_82730_gfx_timing_block:
 	dw 4703h					; MPTR 40: duty_cyc=4, char_blink=7, flags=0x03
 	dw 0FF00h					; MPTR 42: attribute_bit_selects=0xFF00
 	dw 0FFFFh					; MPTR 44: abs_line_count=0xFF, invisible_char/underline=0xFF (alle sæt)
+ENDIF
 crt_82730_buf1_hdr      db 4 dup (0)
 crt_dma_line_buf_0:
 	db 125 dup (0)
@@ -87,7 +112,11 @@ crt_82730_buf_tail_desc:
 	dw 0000h					; tegn-data: char=0x00, attr=0x00
 	dw 8301h					; cmd=0x83 FULROWDESCRPT, param=0x01
 ; Intel 82730 CRT Text Coprocessor DMA Descriptors
+IF HAS_V31_EXT
+crt_dma_desc_count      dw 0000h			; Antal aktive scanlinjer pr. tegnrække (sættes ved init)
+ELSE
 crt_dma_desc_count      dw 0009h			; Antal aktive scanlinjer pr. tegnrække (tekst: 9, grafik: 15)
+ENDIF
 crt_dma_desc_buf_ptr    dw 8750h			; Buffer-pointer til skærmattributter / tegnram
 crt_dma_desc_attr_ptr   dw 8800h			; Attribut-deskriptor adresse
 
@@ -117,6 +146,15 @@ crt_dma_line_table_entry:
 xios_vmenu_line_offsets:
 	dw 0*160, 1*160, 2*160, 3*160, 4*160, 5*160, 6*160	; Byte-offset pr. skærmlinje (13 rækker × 80 tegn × 2 bytes)
 	dw 7*160, 8*160, 9*160, 10*160, 11*160, 12*160
+IF HAS_V31_EXT
+	dw 13*160, 14*160, 15*160, 16*160, 17*160, 18*160
+	dw 19*160, 20*160, 21*160, 22*160, 23*160
+	dw vmenu_line_render_buffer			; 7BD6h
+xios_crt_font_ptr_10line dd 0FFF80000h			; 7BD8h
+xios_crt_font_ptr_14line dd 0FFF80004h			; 7BDCh
+crt_v31_geom_params     db 14 dup (0)			; 7BE0h..7BEDh
+fdc_v31_spinup_ticks    dw 003Ch			; 7BEEh..7BEFh
+ELSE
 
 ; -----------------------------------------------------------------------------
 ; Terminal Linje-Tabel & int3 Padding
@@ -131,4 +169,5 @@ xios_crt_font_ptr:
 	dw 0000h					; = xios_crt_font_rom_ptr (default font far-pointer, 0xFFF8:0000) ; Offset i Boot-ROM
 	dw 0FFF8h					; Segment 0xFFF8 (fysisk 0xFFF80 i EPROM)
 	dw 0000h, 0000h					; 4 nul-bytes efter xios_crt_font_ptr (resten til XIOS_INT3 aligns med 00h)
+ENDIF
 

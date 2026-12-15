@@ -10,11 +10,17 @@ IF (NUM_VIR_CONS NE 1) AND (NUM_VIR_CONS NE 4)
     .ERR <NUM_VIR_CONS skal vaere 1 eller 4>
 ENDIF
 
+HAS_V31_EXT EQU (XIOS_VER GE 310)		; v3.1+ udvidelser (Multi-iSBX, Drev L, Illegal-trap)
+
 ; =============================================================================
 ; Parametre for XIOS1 og XIOS4
 ; =============================================================================
 ZORDER_LIST_SIZE EQU (1 SHL NUM_VIR_CONS)	; 2^N kombinationer (2 i XIOS1, 16 i XIOS4)
+IF HAS_V31_EXT
+CON_STATE_BUF_SIZE EQU 0294h		; 660 bytes pr. konsol-tilstandsbuffer (v3.1)
+ELSE
 CON_STATE_BUF_SIZE EQU 01C8h		; 456 bytes pr. konsol-tilstandsbuffer
+ENDIF
 CLIP_MAP_SIZE EQU (80 * 24)		; 0x0780 = 1920 bytes (80x24 klippekort i XIOS4)
 DRI_CCB_SIZE EQU 2Ch			; 44 bytes pr. DRI CCB-post i SYSDAT
 
@@ -297,11 +303,15 @@ XIOS_CCB STRUCT 1
 	palette_size    dw ?		; +0x81 Antal aktive palet-indgange
 	blank_timeout   db ?		; +0x83 Screen blanking timeout in minutes
 	palette         db 16 dup (?)	; +0x84 Farvepalet / attribut-tabel
+IF HAS_V31_EXT
+	fkey_term       db ?		; +0x94 ESC F0 funktionstast-terminator
+	fill_char       db ?		; +0x95 ESC / fn 61 fill-tegn
+ENDIF
 XIOS_CCB ENDS
 
-CCB_SIZEOF equ (SIZEOF XIOS_CCB)		; 94h (148 bytes)
-IF CCB_SIZEOF NE 94h
-    .ERR <CCB_SIZEOF skal vaere 94h>
+CCB_SIZEOF equ (SIZEOF XIOS_CCB)		; 94h (148 B) i v1-v2; 96h (150 B) i v3.1+
+IF (HAS_V31_EXT AND (CCB_SIZEOF NE 96h)) OR ((NOT HAS_V31_EXT) AND (CCB_SIZEOF NE 94h))
+    .ERR <CCB_SIZEOF stemmer ikke med XIOS_VER>
 ENDIF
 
 CCB_ATTR_UNDERLINE equ 01h		; Bit 0: Understregning (ESC g / ESC h)
@@ -391,14 +401,21 @@ def_ccb MACRO p1, p2, p3, p4, p5
 	dw p4				; +0x6A CCB_ATTR (lo) | CCB_FLAGS (hi): initial attribut og flags
 	db 4 dup (0)			; +0x6C CCB_SAVED_FLAGS/CCB_SAVED_ATTR (nul ved init)
 	db 0Dh, 01h			; +0x6F-0x70: reserveret
+IF HAS_V31_EXT
+	dw crt_v31_geom_params + 1	; +0x71..+0x72 pointer til v3.1 skærmgeometri
+ELSE
 	db 0Ah				; +0x71 CCB_SCROLL_MODE: scroll mode 10
 	db 00h				; +0x72 CCB_CURSOR_LINES: cursor start = scanline 0
+ENDIF
 	db 01h				; +0x73 CCB_CURSOR_HEIGHT: cursor højde = 1 scanline
 	db 0F8h				; +0x74 CCB_BLINK_FLAG: blink aktiveret
 	dw p5
 	db 9 dup (0)			; +0x77 CCB_VIDEO_MODE/CCB_ESC_PARAM_FN/CCB_ESC_PARAM_BUF (nul ved init)
 	db 02h, 00h, 0Fh		; +0x80 CCB_CHAR_ATTR=0x02 (alt.tegnsæt), +0x81=0, +0x82 skærmblanknings-timeout=15 min
 	db 16 dup (0)			; +0x83 CCB_BLANK_TIMEOUT..CCB_PALETTE+n (nul ved init)
+IF HAS_V31_EXT
+	db 00h, 20h			; +0x94 fkey_term=0, +0x95 fill_char=' '
+ENDIF
 ENDM
 
 ; spt, bsh, blm, exm, dsm, drm, al0, al1, cks, off, psh, pmk

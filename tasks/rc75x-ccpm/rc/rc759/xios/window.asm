@@ -24,7 +24,11 @@ xios4_fn_19_auxist__send_char_msg:			; }
 	mov al, dl
 	cmp al, 4					; if (dl >= 4) return;
 	jnc xios4_fn_19_auxist__exit
+IF HAS_V31_EXT
+	add al, 75h
+ELSE
 	add al, 70h					; al = 0x70 + dl (konsol-event)
+ENDIF
 	mov ah, 0FFh
 	mov word ptr cs:[kbd_char_buffer], ax		; kbd_char_buffer = 0xFF00 | (0x70 + dl);
 	mov dx, 5
@@ -407,7 +411,11 @@ IF NUM_VIR_CONS EQ 4
 ; Kompilér synlige (ikke-overlappede) tekst-spans pr. konsol ud fra xios4_clip_map.
 xios4_clip_calc_visible_spans:
 	push bx
+IF HAS_V31_EXT
+	mov si, offset xios_boot_banner + 0C8h
+ELSE
 	mov si, offset xios_boot_banner			; si = span-buffer (genbruges efter boot)
+ENDIF
 	mov cs:[xios4_clip_calc_visible_spans__xios4_clip_v2], 3	; con = 3
 xios4_clip_calc_visible_spans__console_loop:		; for (con = 3; con >= 0; con--) {
 	mov dl, cs:[xios4_clip_calc_visible_spans__xios4_clip_v2]
@@ -643,7 +651,11 @@ window_draw_horiz_border__draw_horiz_chars_loop:
 	jne window_draw_horiz_border__right_corner
 	push ax
 	push cx
+IF HAS_V31_EXT
+	mov ah, byte ptr cs:[vmenu_statline_attr]
+ELSE
 	mov ah, 8
+ENDIF
 	mov al, 20h
 	call xios_clip_draw_char			;   draw(' ');
 	mov al, [bx].XIOS_CCB.con_idx
@@ -734,7 +746,11 @@ window_draw_title:
 	mov di, si
 	add di, di					; di = ccb->link * 2;
 	mov cx, 8					; for (i = 0; i < 8; i++) {
+IF HAS_V31_EXT
+	mov ah, byte ptr cs:[vmenu_statline_attr]
+ELSE
 	mov ah, 8
+ENDIF
 
 window_draw_title__draw_title_chars_loop:
 	xchg si, bp

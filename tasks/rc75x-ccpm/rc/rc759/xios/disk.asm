@@ -88,6 +88,10 @@ io_read__read_start:
 io_read__read_dma_loop:
 	cmp al, FDC_UNIT_MDISK				; if (unit == FDC_UNIT_MDISK) return fdc_dma_buf_loop();
 	je io_read__read_done
+IF HAS_V31_EXT
+	cmp al, 0B0h					; if (unit == L-disk)
+	je io_read__ldisk
+ENDIF
 	cmp al, FDC_UNIT_WDISK				; if (unit == FDC_UNIT_WDISK) return fdc_dma_alt_buf_loop();
 	je io_read__read_next_sector
 	jmp near ptr io_read__read_transfer_done
@@ -97,6 +101,11 @@ io_read__read_done:
 
 io_read__read_next_sector:
 	jmp near ptr fdc_dma_alt_buf_loop
+
+IF HAS_V31_EXT
+io_read__ldisk:
+	jmp near ptr ldisk_read
+ENDIF
 
 io_read__read_transfer_done:
 	mov cs:[fdc_rw_flags], 8
@@ -177,6 +186,10 @@ io_write__write_dma_loop:
 	je io_write__write_done
 	cmp al, 0D0h					; if (unit == W-disk) return fdc_dma_alt_buf_done();
 	je io_write__write_next_sector
+IF HAS_V31_EXT
+	cmp al, 0B0h					; if (unit == L-disk)
+	je io_write__ldisk
+ENDIF
 	jmp near ptr io_write__write_transfer_done
 
 io_write__write_done:
@@ -184,6 +197,11 @@ io_write__write_done:
 
 io_write__write_next_sector:
 	jmp near ptr fdc_dma_alt_buf_done
+
+IF HAS_V31_EXT
+io_write__ldisk:
+	jmp near ptr ldisk_write
+ENDIF
 
 io_write__write_transfer_done:
 	mov cs:[fdc_rw_flags], 8
@@ -487,7 +505,11 @@ fdc_clear_stats_counters__stats_done:
 fdc_select_drive_unit:
 	cli
 	push ax
+IF HAS_V31_EXT
+	call dpc_reserve_fdc + 6			; dpc_reserve_fdc() v3.1
+ELSE
 	call dpc_reserve_fdc				; dpc_reserve_fdc();
+ENDIF
 	pop ax
 	sti
 	mov cl, ah
@@ -515,7 +537,12 @@ fdc_fcr_setup:
 	out dx, al					; outb(PORT_FDC_CTRL, fcr);
 	cmp ch, 0					; if (!was_on)
 	jne fdc_fcr_setup__ret
+IF HAS_V31_EXT
+	mov dl, byte ptr cs:[fdc_v31_spinup_ticks]
+	xor dh, dh
+ELSE
 	mov dx, 3Ch
+ENDIF
 	mov cl, RTM_SVC_SLEEP
 	pusha
 	call rtm_process_svc_call			;   rtm_sleep(60); /* 1s opstart */
@@ -644,7 +671,12 @@ fdc_set_motor_enable__motor_enable_port_write:
 	not ah
 	or al, ah
 	out dx, al					; outb(PORT_FDC_CTRL, (fcr & mask) | ~mask);
+IF HAS_V31_EXT
+	mov dl, byte ptr cs:[fdc_v31_spinup_ticks]
+	xor dh, dh
+ELSE
 	mov dx, 3Ch
+ENDIF
 	mov cl, RTM_SVC_SLEEP
 	pusha
 	call rtm_process_svc_call			; rtm_sleep(60); /* 1s motor-opstart */
@@ -1038,10 +1070,166 @@ int28_fn_13_disk_stats:
 int28_fn_14_reserved:
 	ret
 
+IF HAS_V31_EXT
+ldisk_bank_reg_ptr      dd 0E8000000h			; Bank-register (E800:0000)
+
+ldisk_read:
+	xor ch, ch
+	mov cl, [bp].DISK_IO_FRAME.mult_cnt
+ldisk_read_loop:
+	push cx
+	call ldisk_calc_addr
+	push es
+	les di, dword ptr cs:[ldisk_bank_reg_ptr]
+	stosw
+	les di, dword ptr [bp].DISK_IO_FRAME.dma_off
+	xor si, si
+	push ds
+	mov ds, bx
+	cld
+	mov cx, 200h
+ldisk_read_copy:
+	mov ax, [si]
+	lodsw
+	stosw
+	loop ldisk_read_copy
+	pop ds
+	pop es
+	pop cx
+	inc word ptr [bp].DISK_IO_FRAME.sector
+	add word ptr [bp].DISK_IO_FRAME.dma_off, 400h
+	loop ldisk_read_loop
+	xor ax, ax
+	ret
+
+ldisk_write:
+	xor ch, ch
+	mov cl, [bp].DISK_IO_FRAME.mult_cnt
+ldisk_write_loop:
+	push cx
+	call ldisk_calc_addr
+	push es
+	les di, dword ptr cs:[ldisk_bank_reg_ptr]
+	stosw
+	push ds
+	lds si, dword ptr [bp].DISK_IO_FRAME.dma_off
+	mov es, bx
+	xor di, di
+	mov cx, 200h
+	rep movsw
+	pop ds
+	pop es
+	pop cx
+	add word ptr [bp].DISK_IO_FRAME.dma_off, 400h
+	inc word ptr [bp].DISK_IO_FRAME.sector
+	loop ldisk_write_loop
+	xor ax, ax
+	ret
+
+ldisk_calc_addr:
+	mov bx, [bp].DISK_IO_FRAME.track
+	mov cl, 3
+	shl bx, cl
+	mov cx, [bp].DISK_IO_FRAME.sector
+	add bx, [bp].DISK_IO_FRAME.sector
+	push bx
+	mov cl, 5
+	shr bx, cl
+	mov ax, bx
+	pop bx
+	db 81h, 0E3h, 1Fh, 00h				; and bx, 001Fh (4-byte form)
+	mov cl, 6
+	shl bx, cl
+	add bx, 0E000h
+	ret
+
+ldisk_init:
+	mov bx, offset xios_autoconfig_table
+	mov al, [bx + 10h]
+	test al, 7
+	jnz ldisk_init_present
+	mov bx, offset fdc_drive_unit_map
+	mov byte ptr [bx + 0Bh], 0
+	ret
+
+ldisk_init_present:
+	mov cl, al
+	and cl, 7
+	add cl, 30h
+	mov byte ptr cs:[boot_msg_ldisk_kbytes + 04h], cl
+	mov bx, offset xios_nvram_table
+	mov cl, [bx + 4Ch]
+	cmp cl, 1
+	mov bx, offset fdc_drive_unit_map
+	jne ldisk_init_enable
+	mov byte ptr [bx + 0Bh], 0
+	jmp short ldisk_init_done
+
+ldisk_init_enable:
+	mov byte ptr [bx + 0Bh], 0B0h
+	mov ah, al
+	and al, 7
+	mov dl, al
+	xor dh, dh
+	mov cl, 9
+	shl dx, cl
+	dec dx
+	mov bx, offset fdc_dpb_drive_l
+	mov word ptr [bx + 5], dx
+	cmp dx, 200h
+	ja ldisk_init_large
+	mov word ptr [bx + 7], 1FFh
+	mov byte ptr [bx + 0Ah], 0
+	jmp short ldisk_init_clear
+
+ldisk_init_large:
+	mov word ptr [bx + 7], 3FFh
+	mov byte ptr [bx + 0Ah], 0FFh
+
+ldisk_init_clear:
+	test ah, 80h
+	jnz ldisk_init_done
+	push es
+	les di, dword ptr cs:[ldisk_bank_reg_ptr]
+	xor ax, ax
+	stosw
+	cld
+	mov cx, 4000h
+	xor di, di
+	mov ax, 0E000h
+	mov es, ax
+	mov ax, 0E5E5h
+	rep stosw
+	pop es
+ldisk_init_done:
+	ret
+
+ldisk_print_status:
+	mov bx, offset xios_autoconfig_table
+	mov al, [bx + 10h]
+	test al, 7
+	jz ldisk_print_done
+	mov si, offset boot_msg_ldisk_kbytes
+	call boot_print_str
+	mov bx, offset xios_nvram_table
+	mov al, [bx + 4Ch]
+	and al, 3
+	xor ah, ah
+	shl ax, 1
+	mov si, ax
+	mov si, word ptr cs:[si + boot_msg_ldisk_table]
+	call boot_print_str
+ldisk_print_done:
+	ret
+ENDIF
+
 fdc_dma_buf_seg         dw 0000h			; ..
 
 ; M-disk læsning: kopiér CX*64 ord fra RAM-disk segment til callers buffer.
 fdc_dma_buf_loop:
+IF HAS_V31_EXT
+	call mdisk_lazy_clear
+ENDIF
 	call fdc_calc_dma_buffer_offset			; bx = mdisk_seg, cx = words;
 	push es
 	les di, dword ptr [bp].DISK_IO_FRAME.dma_off
@@ -1056,6 +1244,9 @@ fdc_dma_buf_loop:
 
 ; M-disk skrivning: kopiér CX*64 ord fra callers buffer til RAM-disk segment.
 fdc_dma_buf_next:
+IF HAS_V31_EXT
+	call mdisk_lazy_clear
+ENDIF
 	call fdc_calc_dma_buffer_offset			; bx = mdisk_seg, cx = words;
 	push es
 	mov es, bx
@@ -1130,6 +1321,10 @@ fdc_calc_dma_alt_buffer_offset:
 	mov cx, ax					; words = bp->mult_cnt * 64;
 	cld
 	ret
+
+IF HAS_V31_EXT
+	INCLUDE disk_v31.asm
+ENDIF
 
 ; Udfyld 12-byte 80186 DMA-descriptorblok (kilde, destination, antal, kontrolord).
 fdc_setup_dma_transfer_size:
@@ -1377,7 +1572,20 @@ dph_drive_b:
 	dw fdc_dtabcb_drive_a				; DTABCB (Data Buffer Control Block)
 	dw 0						; HASH / reserveret
 
+IF HAS_V31_EXT
+	db 180 dup (0)					; Disk buffere (CSV/ALV for Floppy A og B)
+
+dph_drive_l:
+	dw 0						; XLT (Translation table: none)
+	dw 0, 0, 0					; Scratch words
+	dw fdc_dpb_drive_l				; DPB (Disk Parameter Block for L-Disk)
+	dw 0, 0						; CSV, ALV
+	dw fdc_dirbcb_drive_a				; DIRBCB (Directory Buffer Control Block)
+	dw fdc_dtabcb_drive_a				; DTABCB (Data Buffer Control Block)
+	dw 0						; HASH / reserveret
+ELSE
 	db 200 dup (0)					; Disk buffere (CSV/ALV for Floppy A og B)
+ENDIF
 
 dph_drive_m:
 	dw 0						; XLT (Translation table: none)
@@ -1405,8 +1613,15 @@ fdc_dpb_drive_a:
 fdc_dpb_drive_b:
 	RC759_DPB 18, 5, 1Fh, 1, 0AB0h, 04FFh, 0FFh, 0C0h, 8000h, 4, 2, 3
 	RC759_DPB 18, 5, 1Fh, 0, 0AB0h, 04FFh, 0FFh, 0C0h, 8000h, 4, 2, 3
+IF HAS_V31_EXT
+	db 136 dup (0)					; CSV/ALV buffer-plads
+
+fdc_dpb_drive_l:
+	RC759_DPB 8, 4, 0Fh, 0, 01FFh, 01FFh, 0FFh, 0, 8000h, 0, 3, 7
+ELSE
 	db 152 dup (0)					; CSV/ALV buffer-plads
 	db 00h						; Justeringsbyte (align til 2-byte grænse)
+ENDIF
 
 fdc_dpb_drive_m:
 	dw 8						; spt=8
@@ -1417,8 +1632,13 @@ fdc_dpb_m_param         dw 0000h			; dsm (overskrives af INIT efter RAM-test)
 	dw 0, 0						; cks=0 (fast disk), off=0
 	db 0, 0						; psh=0, pmk=0
 	db 67 dup (0)					; CSV/ALV buffer-plads
+IF HAS_V31_EXT
+fdc_dirbcb_drive_a      db 3 dup (0)
+fdc_dtabcb_drive_a      db 3 dup (0)
+ELSE
 fdc_dirbcb_drive_a      db 15 dup (0)
 fdc_dtabcb_drive_a      db 15 dup (0)
+ENDIF
 ; NMI-handler: gemmer alle CPU-registre i IVT-området 0x0200 og resetter via diag-hook.
 xios_nmi_handler:
 	mov es, cs:[xios_auxin_es]
@@ -1470,4 +1690,226 @@ xios_auxin_bx           dw 0000h			; Gemt BX ved auxin ISR-entry
 xios_auxin_es           dw 0000h			; Gemt ES ved auxin ISR-entry
 xios_auxin_handler:
 	iret
+
+IF HAS_V31_EXT
+serial_reset_buffers_4849:
+	mov bx, offset serial_cb
+	and byte ptr [bx + 1Bh], 0FDh
+	mov word ptr [bx + 4], 0
+	mov word ptr [bx + 6], 0
+	mov ax, [bx + 2]
+	mov [bx + 8], ax
+	mov word ptr [bx + 0Eh], 0
+	mov word ptr [bx + 10h], 0
+	mov ax, [bx + 0Ch]
+	mov [bx + 12h], ax
+	mov byte ptr cs:[L_4CD9], 0
+	mov byte ptr cs:[L_4CDB], 0
+	mov byte ptr cs:[L_4CDA], 0
+	ret
+
+int28_fn_65:
+	mov bx, offset serial_cb
+	mov ah, [bx + 1Dh]
+	cmp cl, 0
+	jne int28_fn_65_tx
+	mov cx, [bx + 8]
+	mov al, [bx + 1Ah]
+	mov bx, [bx + 2]
+	ret
+
+int28_fn_65_tx:
+	mov cx, [bx + 12h]
+	mov al, [bx + 1Bh]
+	mov bx, [bx + 0Ch]
+	push bx
+	mov bx, offset xios_nvram_table
+	mov dh, [bx + 0Dh]
+	and dh, 0Fh
+	pop bx
+	ret
+
+int28_fn_55:
+	call int28_fn_23_isbx_status
+	and al, 8
+	cmp byte ptr cs:[L_529D], 0
+	je int28_fn_55_done
+	mov bl, al
+	mov dx, word ptr cs:[L_52AA]
+	in al, dx
+	test al, 1
+	jz int28_fn_55_no_cts
+	or bl, 4
+int28_fn_55_no_cts:
+	test al, 10h
+	jz int28_fn_55_no_dcd
+	or bl, 2
+int28_fn_55_no_dcd:
+	test byte ptr cs:[L_529E], 80h
+	jz int28_fn_55_no_dtr
+	or bl, 80h
+int28_fn_55_no_dtr:
+	test byte ptr cs:[L_529E], 2
+	jz int28_fn_55_no_rts
+	or bl, 40h
+	or bl, 1
+int28_fn_55_no_rts:
+	mov al, bl
+int28_fn_55_done:
+	mov ch, byte ptr cs:[L_4CD9]
+	mov cl, byte ptr cs:[L_4CDB]
+	mov dh, byte ptr cs:[L_4CDA]
+	ret
+
+int28_fn_54:
+	push bp
+	mov bp, sp
+	add bp, 2
+	les di, dword ptr [bp + 0Ah]
+	mov dl, es:[di + 2]
+	mov cl, 1
+	call int28_fn_18_reserved
+	mov bl, es:[di + 3]
+	xor bh, bh
+	shl bx, 1
+	mov bx, offset diag_err_record_buf
+	mov al, 1
+	mov [bx], al
+	inc bx
+	mov al, es:[di + 1]
+	mov [bx], al
+	inc bx
+	mov al, es:[di + 2]
+	mov [bx], al
+	inc bx
+	mov al, es:[di + 3]
+	mov [bx], al
+	inc bx
+	mov al, es:[di + 4]
+	mov [bx], al
+	inc bx
+	mov byte ptr [bx], 4
+	inc bx
+	mov byte ptr [bx], 4
+	inc bx
+	mov al, 40h
+	mov cl, es:[di + 7]
+	inc cl
+	shl cl, 1
+	shl cl, 1
+	or al, cl
+	mov cl, es:[di + 8]
+	cmp cl, 0
+	jne int28_fn_54_parity_chk
+	or al, 1
+	jmp short int28_fn_54_wr4_store
+int28_fn_54_parity_chk:
+	cmp cl, 1
+	jne int28_fn_54_wr4_store
+	or al, 3
+int28_fn_54_wr4_store:
+	mov [bx], al
+	inc bx
+	mov byte ptr [bx], 5
+	inc bx
+	mov al, 8Ah
+	mov cl, es:[di + 6]
+	cmp cl, 5
+	jne int28_fn_54_tx_6
+	jmp short int28_fn_54_wr5_store
+int28_fn_54_tx_6:
+	cmp cl, 6
+	jne int28_fn_54_tx_7
+	or al, 40h
+	jmp short int28_fn_54_wr5_store
+int28_fn_54_tx_7:
+	cmp cl, 7
+	jne int28_fn_54_tx_8
+	or al, 20h
+	jmp short int28_fn_54_wr5_store
+int28_fn_54_tx_8:
+	cmp cl, 8
+	jne int28_fn_54_wr5_store
+	or al, 60h
+int28_fn_54_wr5_store:
+	mov [bx], al
+	inc bx
+	mov byte ptr [bx], 1
+	inc bx
+	mov byte ptr [bx], 17h
+	inc bx
+	mov byte ptr [bx], 3
+	inc bx
+	mov al, 21h
+	mov cl, es:[di + 5]
+	cmp cl, 5
+	jne int28_fn_54_rx_6
+	jmp short int28_fn_54_wr3_store
+int28_fn_54_rx_6:
+	cmp cl, 6
+	jne int28_fn_54_rx_7
+	or al, 80h
+	jmp short int28_fn_54_wr3_store
+int28_fn_54_rx_7:
+	cmp cl, 7
+	jne int28_fn_54_rx_8
+	or al, 40h
+	jmp short int28_fn_54_wr3_store
+int28_fn_54_rx_8:
+	cmp cl, 8
+	jne int28_fn_54_wr3_store
+	or al, 0C0h
+int28_fn_54_wr3_store:
+	mov [bx], al
+	push cs
+	push offset diag_err_record_buf
+	mov ax, 18h
+	int 28h
+	add sp, 4
+	pop bp
+	ret
+
+int28_fn_70:
+	cmp byte ptr cs:[L_529D], 0
+	jne int28_fn_70_done
+	push dx
+	call L_4C9A
+	pop dx
+	mov al, 0FFh
+	test cl, 8
+	jz int28_fn_70_no_clear_bit5
+	and al, 0DFh
+int28_fn_70_no_clear_bit5:
+	test cl, 10h
+	jz int28_fn_70_no_clear_bit1
+	and al, 0FDh
+int28_fn_70_no_clear_bit1:
+	test cl, 20h
+	jz int28_fn_70_no_clear_bit3
+	and al, 0F7h
+int28_fn_70_no_clear_bit3:
+	xor ah, ah
+	test cl, 1
+	jz int28_fn_70_no_set_bit5
+	or ah, 20h
+int28_fn_70_no_set_bit5:
+	test cl, 2
+	jz int28_fn_70_no_set_bit1
+	or ah, 2
+int28_fn_70_no_set_bit1:
+	test cl, 4
+	jz int28_fn_70_no_set_bit3
+	or ah, 8
+int28_fn_70_no_set_bit3:
+	mov dx, [bx + 25h]
+	pushf
+	cli
+	and byte ptr cs:[L_4CD7], al
+	or byte ptr cs:[L_4CD7], ah
+	mov al, byte ptr cs:[L_4CD7]
+	out dx, al
+	popf
+int28_fn_70_done:
+	ret
+ENDIF
 

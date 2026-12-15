@@ -105,7 +105,11 @@ cas_stop_motor_and_timer__cas_stop_check_motor:
 	call cas_read_bit_period			; period = cas_read_bit_period();
 	jcxz cas_stop_motor_and_timer__cas_stop_turn_off	; if (timeout) continue;
 	mov cx, 512h					; leader_cnt = 0x512;
+IF HAS_V31_EXT
+	mov dx, word ptr cs:[xios_cpu_mhz_const + 4]
+ELSE
 	mov dx, 465h					; thresh = 0x465;
+ENDIF
 
 cas_stop_motor_and_timer__cas_stop_done:
 	push cx
@@ -235,7 +239,11 @@ cas_read_byte__cas_read_bits_loop:
 	pop ax
 	jcxz cas_read_byte__cas_read_bit_done		;   if (timeout) goto err;
 	add bx, ax					;   t_sum = t1 + t2;
+IF HAS_V31_EXT
+	cmp bx, word ptr cs:[xios_cpu_mhz_const + 2]
+ELSE
 	cmp bx, 8CAh					;   CF = (t_sum >= 0x8CA); /* 1-bit hvis lang periode */
+ENDIF
 	cmc
 	lahf
 	pop cx
@@ -288,7 +296,11 @@ cas_write_leader_and_header:
 	mov ax, PCB_TCR_EN OR PCB_TCR_INH OR PCB_TCR_RTG OR PCB_TCR_ALT OR PCB_TCR_CONT	; 0xC013: internt ur, MAXB, continuous
 	mov dx, PORT_PCB_T0_CON
 	out dx, ax
+IF HAS_V31_EXT
+	mov ax, word ptr cs:[xios_cpu_mhz_const + 6]
+ELSE
 	mov ax, 5DCh					; setup_timer0_1500Hz(0x5DC)
+ENDIF
 	mov dx, PORT_PCB_T0_MAXA
 	out dx, ax
 	mov dx, PORT_PCB_T0_MAXB
@@ -393,9 +405,15 @@ cas_write_byte__cas_write_bits_loop:
 
 ; Moduler 1 bit (CF=1 -> 1-puls, CF=0 -> 0-puls) via PCB Timer 0 MAXA/MAXB.
 cas_write_bit:
+IF HAS_V31_EXT
+	mov ax, word ptr cs:[xios_cpu_mhz_const + 6]
+	jb cas_write_bit__cas_write_bit_zero
+	mov ax, word ptr cs:[xios_cpu_mhz_const]
+ELSE
 	mov ax, 5DCh					; half_period = 0x5DC; /* 1-bit */
 	jb cas_write_bit__cas_write_bit_zero		; if (!CF)
 	mov ax, 2EEh					;   half_period = 0x2EE; /* 0-bit */
+ENDIF
 
 cas_write_bit__cas_write_bit_zero:
 	push dx
@@ -484,6 +502,221 @@ rtc_sync_sysdat_clock:
 
 ; Hent callers DS-segment fra stakken og bevar returadresse/BX (bruges af INT 28h fn 26-29).
 stack_swap_context:
+IF HAS_V31_EXT
+	pop ax
+	pop bx
+	pop ds
+	push ds
+	push bx
+	push ax
+	ret
+
+vmenu_clear_line_buffer:
+	mov di, offset vmenu_line_buffer
+	push es
+	push di
+	push di
+	push ds
+	pop es
+	mov cx, 50h
+	mov al, 20h
+	rep stosb
+	lodsb
+	mov cl, al
+	pop di
+	rep movsb
+	pop cx
+	mov dx, cs
+	pop es
+	call io_statline
+	ret
+
+dpc_v31_err_ret:
+	mov ax, 0FFFFh
+	ret
+
+int28_fn_41_dpc_parallel:
+	push ax
+	push es
+	call int28_fn_04_get_autoconfig
+	add si, 13h
+	mov al, [si]
+	cmp al, 0
+	pop es
+	pop ax
+	je dpc_v31_err_ret
+	cmp ah, 1
+	jne dpc_v31_prn_chk_rel
+
+dpc_reserve_printer:
+	cmp byte ptr cs:[xios_prn_abort_flag], 0
+	jne dpc_v31_err_ret
+	mov byte ptr cs:[xios_prn_client_mode], 0FFh
+	cmp byte ptr cs:[xios_prn_abort_flag], 0
+	jne dpc_v31_err_ret
+	mov dx, 0292h
+	mov al, 0FFh
+	out dx, al
+	in al, dx
+	and al, 80h
+	jz dpc_v31_prn_acquired
+	push ds
+	push es
+	push cx
+	push dx
+	push cs
+	pop ds
+	mov si, cs:[sysdat_rlr]
+	mov es, [si + 10h]
+	mov si, offset xios_msg_shared_prn
+	call vmenu_clear_line_buffer
+	pop dx
+	pop cx
+	pop es
+	pop ds
+	mov byte ptr cs:[xios_prn_waiting_flag], 0FFh
+	mov byte ptr cs:[xios_prn_abort_flag], 0
+	mov cl, RTM_SVC_FLAG_WAIT
+	mov dl, 2
+	call rtm_process_svc_call
+	cmp byte ptr cs:[xios_prn_abort_flag], 0
+	jne dpc_v31_prn_aborted
+	mov byte ptr cs:[xios_prn_reserve_flag], 0FFh
+	mov cx, 0FFFFh
+	call io_statline
+
+dpc_v31_prn_acquired:
+	cmp byte ptr cs:[xios_prn_pending_flag], 0FFh
+	mov byte ptr cs:[xios_prn_pending_flag], 0
+	mov byte ptr cs:[xios_prn_reserve_flag], 0FFh
+	mov byte ptr cs:[xios_prn_reserve_timer], 0Ah
+	jnz dpc_v31_prn_ok_ret
+	ret
+dpc_v31_prn_ok_ret:
+	xor ax, ax
+	ret
+
+dpc_v31_prn_chk_rel:
+	cmp ah, 2
+	je dpc_release_printer
+	jmp near ptr dpc_v31_err_ret
+
+dpc_release_printer:
+	mov byte ptr cs:[xios_prn_client_mode], 0
+	ret
+
+dpc_check_prn_release:
+	cmp byte ptr cs:[xios_prn_reserve_flag], 0FFh
+	jne dpc_check_prn_release_ret
+	cmp byte ptr cs:[xios_prn_reserve_timer], 0
+	je dpc_check_prn_try_rel
+	dec byte ptr cs:[xios_prn_reserve_timer]
+	jmp near ptr dpc_check_prn_release_ret
+dpc_check_prn_try_rel:
+	cmp byte ptr cs:[xios_prn_client_mode], 0FFh
+	je dpc_check_prn_release_ret
+	cmp byte ptr cs:[xios_prn_busy_flag], 0FFh
+	je dpc_check_prn_release_ret
+	mov dx, PORT_PRN_RELEASE
+	out dx, al
+	xor ax, ax
+	mov byte ptr cs:[xios_prn_reserve_flag], 0
+	mov byte ptr cs:[xios_prn_reserve_timer], 0
+dpc_check_prn_release_ret:
+	ret
+
+dpc_v31_prn_aborted:
+	mov byte ptr cs:[xios_prn_waiting_flag], 0
+	mov byte ptr cs:[xios_prn_reserve_flag], 0
+	mov byte ptr cs:[xios_prn_client_mode], 0
+	mov cx, 0FFFFh
+	call io_statline
+	mov dx, PORT_PRN_RELEASE
+	out dx, al
+	mov ax, 0FFFFh
+	ret
+
+int28_fn_42_shared_disk:
+	push ax
+	push es
+	call int28_fn_04_get_autoconfig
+	add si, 13h
+	mov al, es:[si]
+	cmp al, 0
+	pop es
+	pop ax
+	je dpc_v31_fdc_err_ret
+	cmp ah, 1
+	jne dpc_v31_fdc_chk_rel
+dpc_reserve_fdc:
+	mov byte ptr cs:[xios_fdc_client_mode], 0FFh
+	mov byte ptr cs:[xios_fdc_reserve_flag], 0
+	mov dx, 028Eh
+	mov al, 0FFh
+	out dx, al
+	in al, dx
+	and al, 80h
+	jz dpc_v31_fdc_done
+	push ds
+	push es
+	push cx
+	push dx
+	push cs
+	pop ds
+	mov si, cs:[sysdat_rlr]
+	mov es, [si + 10h]
+	mov si, offset xios_msg_shared_fdc
+	call vmenu_clear_line_buffer
+	pop dx
+	pop cx
+	pop es
+	pop ds
+	mov dl, 1
+	mov cl, RTM_SVC_FLAG_WAIT
+	call rtm_process_svc_call
+	mov cx, 0FFFFh
+	call io_statline
+dpc_v31_fdc_done:
+	ret
+
+dpc_v31_fdc_chk_rel:
+	cmp ah, 2
+	jne dpc_v31_fdc_err_ret
+	mov byte ptr cs:[xios_fdc_client_mode], 0
+	ret
+dpc_v31_fdc_err_ret:
+	mov ax, 0FFFFh
+	ret
+
+dpc_check_fdc_release:
+	cmp byte ptr cs:[xios_fdc_reserve_flag], 0FFh
+	jne dpc_check_fdc_release_ret
+	cmp byte ptr cs:[xios_fdc_client_mode], 0FFh
+	je dpc_check_fdc_release_ret
+	mov ax, word ptr cs:[sysdat_nlstdev]
+	and ax, 0EFFFh
+	jne dpc_check_fdc_release_ret
+	mov dx, PORT_FDC_RELEASE
+	out dx, al
+	mov byte ptr cs:[xios_fdc_reserve_flag], 0
+dpc_check_fdc_release_ret:
+	ret
+
+dpc_release_shared_devices:
+	call dpc_check_fdc_release
+	call dpc_check_prn_release
+	ret
+
+xios_prn_reserve_flag   db 00h				; 78EEh
+xios_prn_reserve_timer  db 00h				; 78EFh
+xios_fdc_reserve_flag   db 00h				; 78F0h
+xios_prn_client_mode    db 00h				; 78F1h
+xios_fdc_client_mode    db 00h				; 78F2h
+xios_prn_pending_flag   db 00h				; 78F3h
+xios_prn_waiting_flag   db 00h				; 78F4h
+xios_prn_abort_flag     db 00h				; 78F5h
+xios_prn_busy_flag      db 00h				; 78F6h
+ELSE
 	pop ax
 	pop bx
 	pop ds						; ds = caller_ds; /* bevar ret_ip og bx på stakken */
@@ -696,4 +929,5 @@ dpc_release_shared_devices:
 	call dpc_check_fdc_release			; dpc_check_fdc_release();
 	call dpc_release_printer			; dpc_release_printer();
 	ret
+ENDIF
 
