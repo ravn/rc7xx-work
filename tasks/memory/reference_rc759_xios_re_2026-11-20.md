@@ -31,15 +31,14 @@ Fil loades ved paragraph 0x0048 (physical 0x0480). Fem MEMIF-moduler + XIOS:
 **Reassembly-status**: 100% byte-for-byte verificeret via Docker `rc759-nasm`.
 
 > **MOD4-PROVENIENS — VIGTIGT (beskrevet af @ravn 2026-12-16):** `mod4_xios.asm` er den
-> oprindelige db-styrede disassemblering af et **ældre** ccpm.sys-binær — langt ældre end
-> den multi-version Piccoline-XIOS-kilde vi rekonstruerer i `rc/rc759/xios/` (v1.0–v3.1).
+> oprindelige **rå** db-drevne disassemblering af ccpm.sys-modul 4. Den stammer fra *før*
+> arbejdet med at gøre XIOS læselig — den er rå-materialet forud for den læselige
+> kilde-rekonstruktion (`rc/rc759/xios/`, v1.0–v3.1), **ikke** "en gammel XIOS-version".
 > Fil-headeren bekræfter selv at modulet er "RC759 Hardware XIOS" (= Piccoline, **ikke**
 > Partner). Brug derfor **aldrig** mod4 som autoritativ reference for nutids-adfærd —
-> kildekoden (`rc/rc759/xios/`) er dommer. mod4 er historisk kontekst og korroboration af
-> design-stabilitet (fx er 0x593d/24 KB-reservationen til stede i både det gamle mod4 og den
-> nuværende kilde), men mod4's offsetter/linjenumre og features må ikke antages at matche den
-> nuværende kilde. mod4's præcise version er ikke bekræftet. Disassembleren fortolker også
-> data-regioner som instruktioner (støj) — stol den ikke blindt.
+> kildekoden er dommer. mod4's linjenumre/offsetter matcher ikke den læselige kilde, og
+> disassembleren fortolker også data-regioner som instruktioner (støj) — stol den ikke
+> blindt. Hvor mod4's binær forholder sig til kilde-varianterne er ikke bekræftet.
 
 Se også de uddybende referencer oprettet 2026-11-22:
 - [reference_rc759_nvram_map.md](reference_rc759_nvram_map.md) — Fuld 128-byte NVRAM specifikation, checksum ($\sum=0xAA$) og konfiguration.
