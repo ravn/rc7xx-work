@@ -12,11 +12,11 @@ Konklusionerne er opdelt efter verificeret status:
 
 | Parameter | RC759 Piccoline | RC750 Partner | Kilde / Verifikation |
 |---|---|---|---|
-| **Maskin-ID i Auto-Config** | Ikke `'P'` (typisk `'R'` eller `0x00`) | ASCII `'P'` (`0x50`) ved `0000:0050h` offset `0x17` | **[kendt]** `mod4_xios.asm:16825` |
+| **Maskin-ID i Auto-Config (`sys_type` @ `0000:0050h`+`0x17`)** | `0x50` = `AUTOCONF_SYS_RC759` (Piccoline) | ikke-`0x50` (Partner-værdi ikke verificeret) | **[verificeret, korrigeret]** xios.inc:161 + init.asm:507-511; den oprindelige 'P'=Partner-læsning var vendt |
 | **Maskin-ID i NVRAM** | `0xFF` i NVRAM byte 53 (`0x35`) | `0x00` i NVRAM byte 53 (`0x35`) | **[kendt]** *Prog. Guide* s. 20 |
 | **Videocoprocessor / CRTC** | **Intel 82730** Text Coprocessor | Diskret CRTC / integreret video-controller | **[kendt]** Hardware-kort & MAME |
 | **Placering af skærm-RAM** | **Dedikeret Pixel/CRT-RAM** på `0xD0000`–`0xD7FFF` (32 KB) | **Delt i toppen af system-RAM** | **[kendt]** `mod4_xios.asm:17183` |
-| **RAM-fradrag i XIOS (`[cs:0x593d]`)** | **0 KB** (ingen reservation i systemhukommelsen) | **24 KB** (`mov word [cs:0x593d], 0x18`) | **[kendt]** `mod4_xios.asm:17084` |
+| **RAM-fradrag i XIOS (`[cs:0x593d]`)** | **24 KB** (`mov word [cs:0x593d], 0x18`, gatel af `sys_type==0x50`=RC759) | Ingen sådan reservation i XIOS.CON (mekanisme ikke verificeret) | **[verificeret, korrigeret]** mod4 0BFD2-0BFD8 + init.asm:507-511; oprindelig tilskrivning var vendt |
 | **Rullemekanisme (Scroll)** | Både hård linjerulning og **blød scanline-rulning** via `SCROLL.RSP` | Kun hård linjerulning (ingen 82730 scanline-DMA) | **[kendt]** `rsp_scroll.asm` & XIOS |
 | **Skærmopdatering / DMA** | Channel Attention (CA) puls via I/O-port `0x0240` | Direkte frame-buffer / systembus opdatering | **[kendt]** `mod4_xios.asm:10508` |
 | **Tegnmatrix & Tegngenerator** | 512 programmerbare tegn i RAM (9×14 matrix i 80×25 tekst) | Fast ROM-tegnsæt / standard CRTC-matrix | **[kendt]** *Prog. Guide* s. 53 |
@@ -46,12 +46,13 @@ loc_0C0AF:
   sub [cs:0x593f], bx            ; Fratræk skærmreservation fra fri hukommelse!
 ```
 
-* **På Piccoline:** `[cs:0x593d]` initialiseres til `0x0000`. Der fratrækkes **0 KB**. Hvis maskinen har 256 KB RAM, er alle 256 KB til rådighed for CCP/M-86.
-* **På Partner:** Hvis maskin-ID er `'P'`, udføres linje 17084:
+**Korrection (2026-12-16, gate-verifikation):** gate-betingelsen `cmp byte [bx+0x17],0x50` sammenlignes med `AUTOCONF_SYS_RC759 equ 50h` (xios.inc:161) — altså **RC759/Piccoline**, ikke Partner. Vores egen kilde (`init.asm:507-511`) gater `xios_mx_low_mem_reserve = 0x18` på `sys_type == AUTOCONF_SYS_RC759` og fratrækker den fra total-RAM-KB — præcis som mod4. 24 KB-reservationen er **Piccoline-specifik**; den oprindelige tekst her (Piccoline 0 KB / Partner 24 KB) var vendt.
+
+* **På Piccoline (`sys_type==0x50`=RC759):** `[cs:0x593d]` sættes til `0x18` (24 KB) og fratrækkes total-RAM. Med 256 KB RAM får CCP/M-86 `256 - 24 = 232 KB`:
   ```assembly
-  mov word [cs:0x593d], 0x18     ; 0x18 = 24 decimal = 24 KB reservation
+  mov word [cs:0x593d], 0x18     ; 0x18 = 24 decimal = 24 KB reservation (RC759-gate)
   ```
-  De øverste 24 KB reserveres til Partnerens skærmbillede, og CCP/M-86 må kun allokere op til `256 - 24 = 232 KB`.
+* **På Partner (ikke-RC759):** denne XIOS.CON indeholder slet ikke 24 KB-reservationen (0x593d-write mangler i Partner-bytene). Hvordan Partner fratrækker hukommelse — om hele taget — er **ikke verificeret** og skal kortlægges separat.
 
 ---
 
@@ -163,12 +164,12 @@ I 1984 var RAM ekstremt dyrt:
   * Styresystemkernen (`CCPM.SYS` fylder alene ~78 KB i RAM).
   * Systemtabeller, diskbuffere og køer.
   * Flere samtidige virtuelle konsoller og brugerprogrammer.
-* Hvis man stjal **24 KB** fra en 256 KB maskine til skærmen (som på Partner), var der under 150 KB tilbage til brugerens programmer.
+* Hvis man stjal **24 KB** fra en 256 KB maskine til skærmen, var der under 150 KB tilbage til brugerens programmer. *(Note: 24 KB-reservationen `[cs:0x593d]=0x18` er gatel af RC759/Piccoline — **ikke** Partner-specificeret som oprindeligt anført. Formålet er ikke verificeret; da Piccoline har dedikeret CRT-RAM, er det ikke indlysende at det er en skærmbillede-buffer.)*
 * Ved at udstyre Piccoline med **32 KB dedikeret Pixel/CRT-RAM** uden for CPU'ens primære adresserum, bevarede man 100% af de 256 KB system-RAM intakt til multitasking.
 
 ### 3.3 Ingeniørmæssig elegance: Ét samlet operativsystem **[kendt/vurderet]**
 I stedet for at vedligeholde to separate styresystemer og to XIOS-kildekodetræer til henholdsvis Partner og Piccoline, designede Regnecentralen (med Flemming Kraglund i spidsen) **én universel XIOS**:
-* Koden tilpasser sig dynamisk ved opstart via auto-konfigurationsflaget `'P'`.
-* Kører den på en Partner, afgiver den 24 KB system-RAM og respekterer maskinens indbyggede debugger.
-* Kører den på en Piccoline, aktiverer den Intel 82730 coprocessoren, frigiver al system-RAM til programmer, og kobler `SCROLL.RSP` på til blød rulning.
+* Koden tilpasser sig dynamisk ved opstart via auto-konfigurationsflaget (`sys_type`; `0x50`=RC759/Piccoline).
+* Kører den på en **Piccoline** (RC759), reserverer den 24 KB system-RAM (`[cs:0x593d]=0x18`), aktiverer Intel 82730 coprocessoren og kobler `SCROLL.RSP` på til blød rulning.
+* Kører den på en **Partner** (ikke-RC759), udfører denne XIOS ikke 24 KB-reservationen. Hvordan Partnerens hukommelse regnes, og debugger-underbrydelseshåndteringen, er **ikke verificeret** og skal kortlægges separat.
 * Dette sparede Regnecentralen for enorme softwareomkostninger og sikrede, at softwarepakker (som f.eks. RC-Partner/Piccoline integrerede værktøjer) var 100% binært kompatible på tværs af de to platforme.

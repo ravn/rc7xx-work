@@ -15,16 +15,20 @@ ENDIF
 ;
 ; Én kildetekst kompileret pr. maskine (plan §3, Partner-verdi 2026-12-15).
 ; Maskinvalget styrer hardware-INCLUDE-modulerne (82730 display-lister vs.
-; 6845-CRTC + 24 KB frame-buffer, FDC, SIO) samt maskinkonditionerede stier.
-; Konkret verificeret eksempel fra original-kilden (mod4_xios.asm 0BFD2):
-;   cmp byte [bx+0x17],0x50 ('P'=Partner) -> mov word [cs:0x593d],0x18
-;   (24 KB frame-buffer-reservation, fradraget total RAM-KB i 0C0C9).
+; 6845-CRTC + frame-buffer i system-RAM, FDC, SIO) samt maskinkonditionerede
+; stier. Verificeret eksempel på maskinkonditioneret kilde (mod4_xios.asm
+; 0BFCB-0BFD8, spejlet i estaadens init.asm): autoconfig.sys_type (+0x17)
+; maskes for variant-bit (and 0xDF) og sammenlignes med AUTOCONF_SYS_RC759
+; (0x50); kun paa RC759/Piccoline reserveres 24 KB lav-hukommelse:
+;   cmp byte [bx+0x17],0x50 (RC759) -> mov word [cs:0x593d],0x18
+;   (= xios_mx_low_mem_reserve; fradraget total RAM-KB i 0C0C9 / init.asm).
+;   Partner-XIOS.CON indeholder ikke denne reservation (byte-scan).
 ;
 ;   0 = SW1400 / RC759 Piccoline  (default; byte-identisk med alle 7 orakler)
 ;   1 = SW1500 / RC750 Partner    (hardware-moduler endnu ikke ekstraheret)
 ; Parametres via -DMACHINE=<n>, samme mekanisme som XIOS_VER / NUM_VIR_CONS.
 ; Afledte flags (tilfojes naar Partner-moduler lander): IS_PARTNER,
-; HAS_6845_CRTC, HAS_FRAME_BUF_24K, ...
+; HAS_6845_CRTC, ...
 ; =============================================================================
 IFNDEF MACHINE
 MACHINE EQU 0
