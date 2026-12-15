@@ -87,3 +87,29 @@ I Concurrent CP/M-86 på RC759 skriver menusystemet `VMENU.CMD` direkte til disp
    - Tegner understregning på scanline 9 (`lc == 9`), når bit 8 er sat.
    - Forøger lysstyrken (lysende ravgul `rgb_t(0xff, 0xe0, 0x60)`) ved bit 8, 10 eller 14.
    - Håndterer invers video via `m_palette` forgrund/baggrund.
+
+## Binær-verifikation 2026-12-15 (to rettelser til ovenstående)
+
+Efter @ravn's spørgsmål om én fælles kilde for Partner+Piccoline XIOS blev
+dette-node tjekket mod alle 15 distribuerede binærer (se
+`reference_rc759_xios_version_audit_2026-12-15.md` §Partner + plan §3):
+
+1. **"Ét samlet XIOS-binær" gælder kun på kildenniveau.** De distribuerede
+   filer er maskinspecifikke: ingen binær indeholder begge maskinnavne;
+   Partner-discs bærer "Kan ikke køre på PICCOLINE". Ét fælles
+   *kildesæt* kompileret pr. maskine er derimod veldokumenteret (probe/
+   IVT-backup-skelet `cmp byte [bx+0x17],0x50` strukturelt byte-identisk i
+   alle 15 binærer, kun adresse-operander differer; identisk meddelelses-
+   katalog med samme korruptioner).
+2. **`0x593d = 0x18`-tilskrivningen "Partner frame-buffer-reservation" er
+   ikke bakket op af binærerne**: `mov word [0x593d],0x18` (alle encodings
+   søgt) findes KUN i Piccoline v2.3 XIOS1 + v2.3 ccpm.sys — ikke i nogen
+   Partner-binær. Det korrelerer med XIOS1-only 24 KB skærmbuffer-kopiering
+   (PROGRESS chunk 4). Citerede mod4_xios.asm:17084 findes ikke længere på
+   disk (tasks/rc759-xios/ er væk) -> påstanden forbliver *[uverified]* og
+   skal behandles med varsomhed indtil den kan genattleses.
+
+Verificeret og consistent med node-toppen: IVT-save-listen (INT 1, INT 3,
+INT 0xE1) matcher `mov cx,3`-backup-loopet i alle binærer; de to platforms
+hardware-skille (82730 vs 6845/frame-buffer) ses som maskinkonditionerede
+sektioner i den fælles kilde.

@@ -114,6 +114,46 @@ For at undgå uoverskuelig `IF`-spaghetti styres kildeteksten af:
 2. Navngivne **feature-flags** afledt i `xios.inc` (f.eks. `HAS_VMENU`, `HAS_DRNET_STR`, `HAS_MULTI_ISBX`, `HAS_MODEM_PRN`, `HAS_ILLEGAL_TRAP`), så koden tester egenskaber frem for rå versionsnumre.
 3. Større helt nye `v3.1`-undersystemer (Multi-iSBX, modem-skriver, illegal-trap) placeres i separate `INCLUDE`-filer under `IF HAS_...` frem for at blive flettet ind midt i `v2.3`-rutiner.
 
+### Partner (SW1500/RC750) vs. Piccoline (SW1400): giver én fælles kildetekst mening? (2026-12-15)
+
+**Spørgsmål (@ravn):** "jeg vil gerne undersøge om partner xios ligner piccoline xios nok til at det giver mening med en enkelt samlet kildetekst".
+
+**Materiale (udtrukket denne session, shas registreret her fordi impls' erne ligger i gitignored `scratch/`):** 5 Partner-`XIOS.CON` fra disk2-afbildninger — v2.0 (`30009620`, 29.184 B, `4abd0f51544c`), r2.1 (`30007364`, 33.280 B, `c021e8fce082`), r2.2 (`30007365`, 33.280 B, `a155598636af`), r3.2 (rc700.dk, 38.656 B, `3add6a1f16e0`), r3.3 (`30007366`, 38.784 B, `38c6cc7e5de9`) + Partner r3.3 `CCPM.SYS` (150.528 B, `c0f5e8cc2470`). Bitarkiv-"r3.3.1" (`30002783`) XIOS.CON er **byte-identisk** med r3.3's (samme sha) — r3.3.1 ændrede ikke XIOS. Piccoline r2.2-orakler genudtrukket med shas matchende Fase 0-posterne. Alle 12 XIOS-binærer deler identical .CON-struktur (128 B-mappeheader, SYSDAT-præfiks, entry-header @`0x0C80`: `jmp init`, `jmp +0x34`, `xt_ticks=60`).
+
+**Metodisk korrektion (berørger §3's rå tal):** §3's rå 16B-blokmatch er inflation fra degenerate zero-/periodisk-fyld-blocks (andel 14–33 %; v1.2 har 33,4 %). Matricen er genberegnet uden degenerate blocks (periodisk mønster med periode ≤ bloklængde, inkl. ren0). Mere fundamentalt: blokmatch måler **byte-identitet, ikke kilde-identitet** — en identisk kildrutine med andre absolute adresseoperander (RAM-layout forskes pr. maskine/version) fejler på blokniveau. Demonstration: probe/IVT-backup-rutinen (punkt 1 herunder) er strukturelt byte-identisk i alle 15 binærer og afviger kun i `mov di/bx`-operander — og alligevel lav blok-score.
+
+**Korrigeret 16B-matrix (uden fyld, "findable at any offset", mindre → større):**
+
+| Par | Rå (§3-metode) | Korrigeret |
+|---|---|---|
+| par r2.1→r2.2 (samme linje, naboversioner) | 62,3 % | **55,6 %** |
+| par r3.2→r3.3 (samme linje, naboversioner) | 60,6 % | **54,1 %** |
+| pic v2.3 XIOS1→XIOS4 (samme kilde, -D-flag) | 48,9 % | **40,6 %** |
+| CROSS pic v2.2_4→par r2.1 (samme periode) | 44,8 % | **27,8 %** |
+| CROSS pic v2.2_1→par r2.1 | 36,1 % | **25,5 %** |
+| CROSS pic v1.2→par v2.0 (begge v1.0-æra) | 50,3 % | **25,4 %** |
+| CROSS pic v2.3_4→par r3.3 | 38,4 % | **19,4 %** |
+| CROSS pic r3.1_4→par r3.3 | 31,6 % | **15,7 %** |
+
+Læsbars: cross-linje ligger i samme **rå** bånd som den *beviste* samme-kilde-forskel (XIOS1 vs XIOS4: 48,9 % rå); korrigeret er cross ~2/3 af samme-kilde-anden-konfig. Både rå og korrigeret tal undervurderer kilde-fællesskabet af samme årsag (adresseoperander).
+
+**Hård evidencia for fælles kilde (uafhængig af blokmetrik):**
+1. **Maskine-probe + IVT-backup-skelettet er strukturelt byte-identisk i alle 15 binærer** (begge linjer, v1.0→r3.3, incl. begge ccpm.sys): `cmp byte [bx+0x17],0x50` ('P' = Partner) → `jne` → `xor ax,ax` → `push ds/pop es` → `mov di,<RAM-backup-dest>` → **`mov cx,3`** (præcis 3 vektorer: INT 1, INT 3, INT 0xE1) → `mov bx,<ROM-tabel>` → `mov si,[bx]` → `movsw;movsw` → `loop`. Kun adresse-operanderne differer. Dette er den rutine screen-arkitektur-dokumentet §2.3 beskriver (citeret mod4_xios.asm:16823-16892) — verificeret i binærerna selv. *[kendt]*
+2. **Identisk dansk meddeleelseskatalog med de samme tegnkorruptioner:** "Grafiksk{rm reserveret" (æ→{), "Tryk p} en tast" (å→}), "Skriver ikke klar", "DynamiskBufferet", "MXdma", "QWERTY" i alle 12 XIOS-binærer. Korruptions-fingerprint = samme ophav, ikke uafhængige tekststykker. 11/12 har "Winchester disk" + "Katalog buffer" (man kun pic r3.1).
+3. **Fælles feature-evolution:** "Illegal Int-28" kun i r3-era binærer fra BEGGE linjer (pic r3.1 + par r3.2/r3.3); "1=gentag,2=afbryd,3=ignorer" i pic v2.2/v2.3 + par r2.1/r2.2; identiske tastatur-layout-strenge (v1.2↔par v2.0 deler 33 af 39/95 strenge, herunder QWERTYUIOP[], ASDFGHJKL+, / ZXCVBNM<>?).
+4. **Parallel versions-/banner-vokabular:** Piccoline 1.0 Maj 1984 → 2.2 Januar 1985 → 2.3 Marts 1985 → 3.1 Januar 1987; Partner 1.0 April 1984 → 2.1 November 1984 → 2.2 Februar 1985 → 3.2 September 1985 → 3.3 November 1985. Ikke et fælles release-tog (Piccoline har hul Mar 1985→Jan 1987, hvor par r3.x blev udviklet) — men samme versionings-vokabular ("Version"/"Udgave" + samme numrering).
+5. **Projektauens kalibrering (linjen over her):** samme kildetekst med forskellige -D-flags (XIOS1 vs XIOS4, byte-identisk-genbygning bevist i Fase 2-4) giver kun 48,9 % rå / 40,6 % korrigeret blokmatch. Blokmatch er derfor en svag proxy for kilde-identitet; de cross-linje-tal (44,8 % rå / 27,8 % korrigeret for samme-perioder) er kompatible med fælles kilde + maskinkonditionerede sektioner + adresse-relokering.
+
+**Maskinkonditionerede forskelle (strukturerede, ikke tilfældige):**
+- Partner-XIOS er konsekvent 1,1–2,5 KB større (yderligere hardware-veje).
+- Maskinnavne er kompilerings-tid: PICCOLINE-strenge kun i Piccoline-binærer, RC750/"Partner XIOS" kun i Partner-binærer; Partner-discs bærer "Kan ikke køre på PICCOLINE". → **Én kildetekst kompileret pr. maskine — ikke ét universelt binær.** (Screen-dokumentets og memory-nodens "ét samlet XIOS-binær"-formulering holdes ikke i binærerna ved de distribuerede filer; den holdes på kildenniveau.)
+- Hardware: Piccoline = 82730 display-lister + 32 KB dedikeret CRT-RAM + blød rulning; Partner = 6845 CRTC + 24 KB frame-buffer i system-RAM + hard rulning (screen-arkitektur-dokument §2 — *[vurderet]*, men konsistent med binærerne).
+- **Uafklaret modstrid [flagget, uløst]:** `mov word [0x593d],0x18` (24 KB-reservation; alle encodings søgt: `C7 06` direct, CS/ES-præfikser, `A3`, register-medierede former) findes kun i **pic v2.3 XIOS1.CON + v2.3 ccpm.sys** — ikke i nogen Partner-binær, ikke i andre Piccoline-versioner, ikke i XIOS4 v2.3. Screen-dokument + memory-node tilskriver det "Partner frame-buffer-reservation" (citeret mod4_xios.asm:17084 — men den disassembly findes ikke længere på disk; `tasks/rc759-xios/` er væk). Korrelationen med XIOS1-only "24 KB skærm-RAM-kopiering" (PROGRESS chunk 4, `sub_09079`, "kun i XIOS1, omgået i XIOS4") antyder at storet handler om XIOS1's skærmbuffer-mekanisme frem for (eller også) Partner-reservation. Enten er dokument-tilskrivningen forkert, eller 0x593d's semantik er anderledes i de to kontekster. Påvirker ikke verdictet; skal afklares hvis Partner-integration rører hukommelses-reservation.
+
+**Vurdering: JA — én samlet kildetekst er berettiget, og binærvinduet viser at originalerne blev bygget på den måde.** Samme skelet (probe + IVT-backup + meddeleelseskatalog + .CON-struktur + dispatch), maskinkonditionerede hardware-sektioner (82730 vs CRTC/frame-buffer, FDC, SIO), kompilerings-tid maskine-/versions-/konfig-flags. Det er præcis §3's "Arkitekturprincip" (XIOS_VER + feature-flags + INCLUDE-filer) udvidet med en maskine-akse (SW1400/SW1500) ud over den allerede indførte konsol-akse (NUM_VIR_CONS). Blokmålingerne alene undervurderer dette (fyld + adresse-operander-effekt) — instruktionsstruktur- og streng-fingerprint-evidensen er afgørende.
+
+**Hvis udvidet (next step, ikke påbegyndt):** ekstraher Partner's hardware-moduler som maskinkonditionerede INCLUDE-filer (display/6845-CRTC, FDC, 8274-SIO, INT backup/restore-stier); orakler = de 5 Partner XIOS.CON + Partner r3.3 CCPM.SYS (shas logger herover). Scope-beslutning (@ravn): om SW1500 ind i planens matrice er hans beslutning (planens scope = SW1400; §2.4 registrerer Partner-linien som fundet).
+
 ---
 
 ## 4. Etapeplan

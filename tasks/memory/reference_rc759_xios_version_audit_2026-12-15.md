@@ -15,7 +15,7 @@ gennemgang af `scratch/rc759-xios/ddhf-cache/` (192 katalogposter) og alle lokal
 | Version | Banner | Filer | Placering |
 |---|---|---|---|
 | v1.0 | `PICCOLINE XIOS Version 1.0 Maj 1984` | `xios.con` 25.216 B, sha `47a7ad82be2d` | `dist/sw1400-v1.2/` |
-| v2.2 | `version 2.2 - Januar 1985` | `XIOS1.CON` 25.472 B + `XIOS4.CON` 29.056 B | `scratch/tmp/sw1400-v2.2/` (**tmp — flyt til dist!**) |
+| v2.2 | `version 2.2 - Januar 1985` | `XIOS1.CON` 25.472 B + `XIOS4.CON` 29.056 B | `tasks/rc75x-ccpm/dist/sw1400-v2.2/XIOS{1,4}.CON` (flyttet 2026-12-15; shas uændrede `91e0053ed63e`/`5ad68f6811e3`) |
 | v2.3 | `version 2.3 - Marts 1985` | `XIOS1.CON` 25.728 B + `XIOS4.CON` 29.440 B | `dist/` rod + `genccpm-kit/` + `sw1400-v2.3/disk2/` |
 | v3.1 | `version 3.1   Januar 1987` | `xios1.con` 32.256 B + `xios4.con` 36.224 B | `rr3.1-d2/`, `rr3.1a-d2/`, `sw1400r3.1*-d2/` |
 
@@ -147,3 +147,40 @@ cachet**, 1.26 MB, "Dymos II fra 1990 ... CDOS v5.0"). Steffen_Jensen.zip
 - @ravn's scope-regel ("kun versioner med diskettebilleder") giver nu
   modsat retning: SW1500/Partner- og CR16-versionerne HAR disketter —
   om de kommer i plan/scope er en beslutning for @ravn (planens scope = SW1400).
+
+## Partner-XIOS sammenlignet med Piccoline (2026-12-15, efter @ravn's spørgsmål)
+
+"jeg vil gerne undersøge om partner xios ligner piccoline xios nok til at det
+giver mening med en enkelt samlet kildetekst" — **verdict: JA** (én fælles
+kilde berettiget; kompileret pr. maskine, ikke ét universelt binær).
+
+- **Partner-orakler** (`scratch/rc759-xios/partner-xios/`, gitignored; shas
+  fastlagt): v2.0 30009620 `4abd0f51544c` (29.184 B), r2.1 30007364
+  `c021e8fce082`, r2.2 30007365 `a155598636af`, r3.2 rc700.dk `3add6a1f16e0`
+  (38.656 B), r3.3 30007366 `38c6cc7e5de9` + r3.3 CCPM.SYS `c0f5e8cc2470`.
+  Bitarkiv-r3.3.1 (30002783) XIOS ≡ r3.3 byte-identisk (samme sha).
+- **Metodisk læring (genbrugelig)**: rå 16B-blokmatch inflineres 1,5-2,6× af
+  zero-/periodisk-fyld (14-33 % af blocks); korrigeret version kræver
+  fyld-eksklusion (pas på `plen < n`-tautologifælden!). Og blokmatch måler
+  byte-, ikke kilde-identitet — adresse-operander i call/jmp/mov bryder
+  blokke ved 1 bytes forskydning; reference: samme-kilde XIOS1->XIOS4 (v2.3)
+  er kun 48,9 % rå / 40,6 % korrigeret.
+- **Bevis for fælles kilde (binært verificeret)**: (a) probe+IVT-backup-skel
+  `807f1750` (cmp byte [bx+0x17],0x50; INT 1/3/0xE1; `mov cx,3`;
+  `movsw;movsw;loop`) strukturelt identisk i alle 15 binærer på tværs af
+  begge maskinlinjer — kun RAM-adresse-operanderne differer; (b) identisk
+  meddeleelseskatalog med samme korruptioner ("Grafiksk{rm", "Tryk p} en
+  tast", "Skriver ikke klar", "DynamiskBufferet", "MXdma") i alle 12;
+  (c) "Illegal Int-28" kun r3-era på begge linjer, "1=gentag,2=afbryd,
+  3=ignorer" i v2.2/v2.3 + par r2.1/r2.2, identiske keyboard-layouts
+  v1.2<->par v2.0; (d) parallelt versions-vokabular uden fælles release-tog.
+- **Ikke ét universelt binær**: maskinnavne er kompileret ind, Partner er
+  konsekvent 1,1-2,5 KB større. "Kan ikke køre på PICCOLINE" på Partner-discs.
+- **0x593d-modstrid [uløst]**: `mov word [0x593d],0x18` (24 KB-reservation;
+  exhaustivt encodings-søgt: C7 06, CS/ES-præfiks, A3, register-medieret)
+  findes KUN i pic v2.3 XIOS1 + v2.3 ccpm.sys — ikke i Partner-binærer —
+  modsat screen-arkitektur-nodeens tilskrivning "Partner 24 KB
+  frame-buffer-reservation" (mod4_xios.asm:17084; disassembly ikke længere
+  på disk). Korrelerer i stedet med XIOS1-only 24 KB skærmbuffer-kopiering.
+- Detaljer + matrix: `tasks/rc75x-ccpm/plan-xios-multiversion-2026-12-15.md`
+  §3 undersektion "Partner (SW1500/RC750) vs. Piccoline (SW1400)"; PROGRESS #21.

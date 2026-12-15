@@ -2380,3 +2380,4 @@ venter på ordre.
 - "der er også et rc750 keyword der modsvarer partner - piccolinens business model" (bekræftede RC750-relevans; RC750-siden gennemgået — SW1500-linien fundet der)
 - "hvorfor har du opdaget cr16=" (opdagelsesspor: CR/CR16-keyword-grenen + banner-bevis; besvaret)
 - "jeg tror CR/CR16 er rovsing maskiner, dem er jeg ikke interesseret i" (scope-beslutning: CR16/Rovsing UDE af scope; markeret i plan §2.4 + memory-node)
+- "jeg vil gerne undersøge om partner xios ligner piccoline xios nok til at det giver mening med en enkelt samlet kildetekst" (5 Partner-XIOS.CON + r3.3 CCPM.SYS udtrukket og shas-festet; 16B-matrix korrigeret for fyld-bloktefed; probe/IVT-skel + meddeleelseskatalog + feature-evolution verificeret på binærniveau; 0x593d-modstrid flagget; verdict: JA, én fælles kilde berettiget -> plan §3 ny undersektion, PROGRESS #21, memory-noder opdateret; v2.2-oraklet flyttet scratch -> dist/sw1400-v2.2/)
