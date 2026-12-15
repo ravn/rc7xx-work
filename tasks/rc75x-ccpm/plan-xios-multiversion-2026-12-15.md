@@ -174,6 +174,20 @@ Partner-XIOS er konsekvent 1,1-2,5 KB større end Piccoline (yderligere hardware
 5. Byg + byte-verificér mod de 5 Partner XIOS.CON + Partner r3.3 CCPM.SYS (shas logger over).
 6. **Scope-beslutning (@ravn):** om SW1500 ind i planens CI-matrice er hans beslutning (planens scope = SW1400; §2.4 registrerer Partner-linien som fundet). Trin 1-2 er non-committal (lægger ikke SW1500 til matricen); trin 3+ forudsætter et eksplicit_go.
 
+**Partner v1.0 (eldste) integrationsforsøg (2026-12-16):** @ravn: prøv at få den ældste Partner-XIOS ind i den fælles kilde ("den ældste … er nok den enkleste").Præcisering: filnavigationen "v2.0" (id `30009620`) bærer banneren **"RC750 XIOS Version 1.0 April 1984"** — den er XIOS **v1.0** (ikke at forveksle med CCP/M-86 v2.0). Piccoline v1.0 bærer **"PICCOLINE XIOS Version 1.0 Maj 1984"**. Samme XIOS-generation, en måned fra hinanden.
+
+*Verificeret denne session (build + binæranalyse — ikke gættet):*
+- **Baseline grøn:** alle 7 Piccoline-orakler forbliver byte-identiske (`build_uasm.sh`). `MACHINE=1` producerer i dag **identisk** output med `MACHINE=0` (24.960 B) — ingen MACHINE=1-kodestier endnu.
+- **Delt v1.0-rammeværk:** Partner v1.0's entry-header @`0x0C80` matcher kildens `IF NOT HAS_CCPM31`-gren præcise: `xt_xpcns=0`, `xt_nvcns=4`, `xt_nccbs=6`, dispatch-entry `jmp +0x34`. Maskine-probe/IVT-backup-skelettet (`cmp byte [bx+0x17],0x50`) verificeret i **begge** (pic @`0x58b7`, par @`0x668e`).
+- **Delt strengkatalog:** 33 af 39 Piccoline-strenge (85 %) genfindes i Partner — dansk meddeleelseskatalog ("Tryk på en tast", "Winchester disk X er ikke initialiseret" …) + tastatur-layoutsstrenge (QWERTYUIOP[], ASDFGHJKL+ …).
+- **Maskinkonditionerede forskelle (verificerede):** `xt_nlcbs` pic=3 vs par=1; `xt_dphtab` pic=2 drev (A/B @`0x37CA/0x37DE`, 0 bagefter) vs par=4+ drev (A/B/C/D @`0x3D1A/0x3D2E/0x3D42/0x3D56`, 20 B interval); Piccoline har kassette ("MXcass") + skærmtrim-menu, Partner ikke.
+- **Partner-specifik data:** 67 Partner-only "strenge" er primært **6845-CRTC tegnsæt/glyf-data** (8×8-bitmapmønstre) — Partner har bogstaver indlejret pga. CRTC-char-generatoren; Piccoline bruger 82730 display-lister.
+- 16B-blok-overlap kun 3 % — genbekræfter §3's advarsel: blokmatch er en støj-proxy for kilde-identitet (adresse-operander bryder blokke). Stol ikke på den.
+
+**Scope-insight (relevant for beslutningen):** "Den ældste er den enkleste" holder kun delvist. Det **lette** lag (rammeværk + meddeleelseskatalog + tastatur + core-logik) er allerede delt/genskabt — og alligevel mindst i v1.0. Men **dominerende omkostning — hardware-driver-RE (6845-CRTC display + font, Partner-FDC, 8274 MPSC serial, tastatur/RTC) — er version-uafhængig** (samme maskine-hardware på tværs af alle Partner-XIOS-versioner 1.0→r3.3). At sigte v1.0 minimerer kun logik-/konfig-laget; det undgår ikke hovedarbejdet. Byte-identisk v1.0-integration er derfor et **fler-sessioners RE-arbejde** (mindre end en fra bunden, men reelt), ikke ét session.
+
+**Landing denne session:** analyse + baseline + iterations-harness (`scratch/rc759-xios/partner-build/build_and_diff.sh` bygger MACHINE=1 og diff'er mod Partner v1.0-oraklet). Ingen spekulativ kildeændring — hardware-RE kræver binæret som dommer i fokuserede sessioner. **Scope-fork til @ravn (trin 6):** (a) fuld hardware-driver-RE (fler-session), (b) integrer kun konfig-niveau-forskelle nu, (c) parker Partner-linien.
+
 ---
 
 ## 4. Etapeplan
