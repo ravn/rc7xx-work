@@ -98,3 +98,32 @@ time; this fires earlier), [[feedback_grep_repo_docs_before_deriving]]
 [[feedback_extract_rules_from_time_sinks]] (the inverse — propose new
 rules after debug loops; this rule prevents the loop by checking
 first).
+
+---
+
+## 2026-12-16 incident — partial node read re-derived solved facts (b3b)
+
+While writing the b3b FDC/DMA extraction (§9), I read only the HEAD + TAIL
+of `project_rc750_partner_boot_bringup.md` (the 529-line authoritative
+node) and classified four port clusters as "unclassified [G]": 0x240
+(coprocessor mailbox), 0x250/0x260 (walking-bit), 0x100 (completion-poll),
+0x0030-0x0036 (LAN/SIO). ALL FOUR were already resolved in the node's
+September section (82730 CA + mailbox, Centronics readback, LAN interrupt
+poll, SCSI/Winchester — see extraction doc §9.7/§9.8 after correction).
+The committed §9 text contradicted the node's verified facts; corrected
+2026-12-16 in both files.
+
+**Rule (extension of the session-start skill):** when a memory node is
+cited as authority for ANY conclusion, read the FULL node — head+tail is
+not enough. The node's structure (dated sections accumulating corrections)
+hides solved facts in the middle. If a node exceeds ~300 lines, read it in
+full before writing classifications that say "unclassified/unknown".
+
+**Second lesson (oracle hierarchy):** for "is there a gap in MAME's
+behaviour" questions, an empirical oracle (two machines boot and do I/O
+with the pattern in question) outranks source-reading inference. The
+naive-map+even-byte-ROM question was chased through emumem dispatch
+source and hit an unresolved offset-convention contradiction; it was
+closed empirically instead: rc750 (DIR A:, snapshot-verified) and rc759
+(same pattern, working floppy) both boot with the pattern — no gap. The
+dispatch mechanism stayed marked [G]; the behavioural conclusion is [V].
