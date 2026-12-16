@@ -747,3 +747,18 @@ Efter probe-tool-gennemgang af alle 69 markerede regioner (56 UKLAR + ~13 "intet
   RC750 v6.0 = ét dominerende delta +0x100 (37 blokke, 9868 B) + delta 0 (3.9 KB i low-layout): v6.0 er v4.3 +
   256 B-insertion + inkrementel rebuild, IKKE en relink. Cross-decode: søskendens decode overføres per-blok via
   delta (scan'en emitterer begge offsets).
+
+## v4.3->v6.0 "+256 B" dekkomponeret 2026-12-16 (§12.12)
+- **Spørgsmål:** kan 256 B-insertionen modelles med ét IF-DB-ENDIF (crtdata.asm HAS_CCPM31-idiomet)? **Svar: nej [V/G].**
+- **Diff (difflib, zone 0x0FB0-0x1560) [V]:** netto +0x100 = **5 edit-punkter**, ikke én insertion:
+  +6 B config-ord @0x0FF7; +166 B **CCP/M-fejlbeskeder ind i midten af strengtabel** @0x126F
+  ("LOADMEDIUM: DRIVE BAD FILE HEADER IN FILE: CCPM.SYS", "FLOPPY CONTROLLER ERROR", "NOT ENOUGH MEMORY",
+  "NO FILE = CCPM.SYS", "OEM ERROR, BAD DISK FORMAT", "CCPM SYSRc", " Dos X");
+  +32 B nul-padding @0x12A2; +60 B inkl. strengen **"new multicast address"** @0x1417; -8 B (0xFF-run 8->1) @0x1508.
+  6+166+32+60-8 = 256 præcist. Punkterne 2/4 ligger **inde i** existing tables — ikke append-blobs.
+- **Data er ikke hele diffen [V]:** zone 0x3400-0x5400 netto +512 B = 679 små relink-replacements (1-8 B) +
+  ~10 rigtige kode-ændringer: ny kode der skriver RAM-flag @**0x5B7A** + testere det (multicast: `rep movsb`
+  af 6 ord bag flag-guard — matcher "new multicast address"-strengen), ny port-I/O-sekvens, omstruktureret
+  call/vector-tabel, +402 B-insertion @0x5400.
+- **Konklusion for konsolideringen [G]:** v6.0 = **descendant-gren med rigtige features** (multicast, CCP/M-fejlstier),
+  ikke en config-variant af v4.3. Ét IF-DB-ENDIF (endda fem) kan ikke fange det.
