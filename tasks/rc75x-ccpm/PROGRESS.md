@@ -1317,9 +1317,16 @@ Ved kildeændringer: kør `rc/rc759/xios/build_uasm.sh` — 7 varianter skal væ
 ### Åbne tråde — Partner hardware-RE
 - `plan-partner-hardware-re-2026-12-16.md` (WP0-WP7); WP2 = Partner-rulning
   (hard vs. soft genåbnet, da Partner viste sig at have 82730).
-- MAME-submodule har ucommittede ændringer (rc750.cpp, rc759.cpp, rc75x.cpp,
-  mame.lst) fra Partner-display-arbejde — commit i mame-repoet FØR
-  pointer-bump i parent.
+- MAME-submodule: master pushet til origin 2026-12-16 (gitlinken `6ee1c3a1f4e`
+  peger siden 2026-11-23 på et commit der manglede på mame-origin — nu
+  resolvable). Ucommitted rest, stadig
+  dokumenteret i #1233: rc750v6-leverancen (rc750.cpp + mame.lst, afventer
+  @ravn's go-ahead), @ravn's WIP i rc759.cpp (512K RAM, urørt) og en STAGED
+  revert i rc75x.cpp. ADVARSEL om den stagede revert: dens nvram-ændring
+  byte0 0xdf->0x5f er aritmetisk forkert — med dagens bytes[1..95] (sum
+  0xcb) giver 0x5f checksum 0x2A, ikke den dokumenterede 0xAA (nvram_map §2;
+  ERROR: 19 ved boot). 0xdf er den verificerede værdi (mame-commit
+  a5efa30dfe1, 2026-09-05 "fix seeded NVRAM checksum"). Commit den ikke.
 
 ### Åbne tråde — XIOS RE v1.0 (#28)
 - Init-trace @0x6625 (int28h-tabel-kollision + 47DX-sites), CL=84h/85h
