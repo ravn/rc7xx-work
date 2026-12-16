@@ -637,3 +637,33 @@ fra tidligere segmenter og bekræfter §9-deoden. Detaljer: extraction-doc **§1
   `0x76`=0x0A/0x0B = DMA-bus-prioritet (§2.2.3); NVM windowes via `0x70` block-select (§3.2).
 - **Doc opdateret:** extraction-doc §9.1 port-tabel (0x00/0x02/0x70/0x72/0x76/0x10), §9.6
   identitet ([G]->[V]), ny §10 (manual-baseret verifikation). Commitget.
+
+### 2026-12-16 (segment): Port 0x02 reconcilieret — IMR, ikke watchdog (ANSVARSER)
+
+Lukker den åbne konflikt fra manual-segmentet: doc §5's "watchdog/mode port 0x02"
+er **trukket tilbage [V]**. Port `0x02` er 8259A-operation-porten, og **alle** PROM-
+writes til den deoder som 8259A-standarder mod manualens IR-map:
+
+- **Udtømmende `ba 02 00`-scan (12 sites):** init `0x158C` (ICW2=0x20, ICW3=0,
+  ICW4=0x1D — manualens præcise eksempelværdi — efterfulgt af IMR=0xED); IMR-writes
+  `0xED`/`0xFB`/`0xFD`/`0xF9`/`0xCF`/`0xE9`/`0xDF` ved test-dispatcher, test-start/
+  -slut og LAN-init. Hver værdi = maske-bit pr. IR (0xFB = kun IR2/SCSI levne,
+  0xFD = kun IR1/tastatur, 0xED = IR1+IR3, 0xDF = kun IR5/NET ...). Mønsteret er
+  lærebog-intråkmasking, ikke watchdog.
+- **PROM'en kører manualens PIC-sekvens selv** @ `0x1586`-`0x1598` (nås fra reset
+  stub `0x7F80` via `ljmp 0xF951:4`): ICW1=0x19, ICW2=**0x20** (IKKE manualens
+  0x48-eksempel), ICW3=0, ICW4=0x1D, IMR=0xED. Reset stubben rører **aldrig**
+  port 0x02 — §5's "reset stub 0x02"-write kann reproduceres ikke i v4.3-image
+  [V fravær; misattributions].
+- **Uafhængig korroboration af vektor-basen:** dispatch-hjelperen `0x2199` (OCW3
+  0x0B -> læs ISR -> scan sat-bits -> `vektor = IRn + 0x20` -> EOI 0x20) bekræfter
+  ICW2=0x20 internt i PROMen. Tidligere "0x0B @0x219E"-gåde er nu identifieret
+  (OCW3 read-ISRR). EOI-værdien 0x20 = standard non-specific EOI (OCW2) — doc
+  §9.1/§10.1 opgraderet til [V].
+- **IMR read-modify-write lukket:** `0x3130` IN IMR + PUSH (gem) -> maske 0xDF ->
+  restore-helper `0x327C` (POP AX; OUT DX,AL; RET). Mange kritiske sektioner parer
+  IMR-write med `OUT FF22,0x8000` (186-periferi-register; 0x8000 mening [G]).
+- **Doc opdateret:** §5 omskrevet (fuld site-tabel + init-sekvens + tilbagetagelse),
+  §9.1 0x00/0x02-rækker [V], åben pkt. 5 + 8 opdateret, §10.1 PROM-side-bekræftelse
+  + "first vector 0x28" claim rettet (manualens ICW2-kommentar er OCR-garbled;
+  Appendix C dækker 186'ens egne vektorer, ikke 8259A's), §10.4 konflikt lukket.
