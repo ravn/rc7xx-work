@@ -70,3 +70,20 @@ Hvis jeg finder noget mystisk (ukendte porte, uforklarede adfærdsmønstre), ska
 - `scratch/rc759-xios/partner-build/function_map.md` — indeholder FF50-korrektion
 - `scratch/rc759-xios/partner-build/module_region_map.md` — indeholder FF50-korrektion
 - PROGRESS.md entry #28 — registrerer læren
+
+## Afventende: foreslået canonical AGENTS.md-tilføjelse (2026-12-16)
+
+Læringen er cross-project og burde promotes til ravn/AGENTS.md (canonical
+først, derefter spejles til de tre lokale mirrors). Forslag udkastet og
+præsenteret for @ravn 2026-12-16; afgørelse udskudt da brugeren var
+fraværende og canonical-push kræver eksplicit godkendelse:
+
+> **Slow is the default speed.** Before labelling anything (a port, a chip,
+> a byte pattern), search for an existing definition first — grep the
+> sources, check the hardware include/docs — before inferring behaviour. If
+> a label can't be verified, write "[unverified — inferred from X]" rather
+> than stating it as fact. (2026-12-16 FF50 incident: a port was mislabelled
+> "SCSI" when the authoritative definition was one grep away.)
+
+Beslutningsmuligheder: (a) canonical + alle 3 mirrors, (b) kun mirrors,
+(c) lade være — memory-noden er nok. Ingen af delene er udført endnu.
