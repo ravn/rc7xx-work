@@ -667,3 +667,51 @@ writes til den deoder som 8259A-standarder mod manualens IR-map:
   §9.1 0x00/0x02-rækker [V], åben pkt. 5 + 8 opdateret, §10.1 PROM-side-bekræftelse
   + "first vector 0x28" claim rettet (manualens ICW2-kommentar er OCR-garbled;
   Appendix C dækker 186'ens egne vektorer, ikke 8259A's), §10.4 konflikt lukket.
+
+### 2026-12-16 (segment): Manuel region-sweep — alle 69 regioner deodet + R-reach-bruddet løst
+
+Efter probe-tool-gennemgang af alle 69 markerede regioner (56 UKLAR + ~13 "intet nået"):
+**65 KODE / 4 DATA / 0 ubesvarede**. UKLAR-flag i kode-halvdelen er klassifikator-artefakter
+(16-B-vinduer + brudt R-nåbarhed), ikke data. Skrevet som doc §11 + §8-pkt.8 opdateret.
+
+- **⭐ R-reach-bruddet @ `0x157C` er løst — det er et `JMP DI`-chain, ikke et rigtigt brud.**
+  Blokken @ `0x1538`-`0x157C` er en 4-trins config-write-ramp: `OUT 0x70,0x1B` (NVM-index),
+  derefter fire arme `(AL,DI)` = `(9F,35)/(BF,3C)/(DF,43)/(FF,6E)` med fælles writer @ `0x155A`
+  (`XCHG AL,AH; IN 56; OUT 5C,00; OUT 5A,byte; OUT 56,byte` + forsinkelser). **Nøglen: DI-værdierne
+  er IP-rum inden for CS=F951, hvis base er fil `0x1510`** (doc §1: `JMPF F951:0004` -> fil `0x1514`,
+  altså `IP = fil − 0x1510`). Rebased: `35→0x1545` (arm 2), `3C→0x154C` (arm 3), `43→0x1553` (arm 4),
+  `6E→0x157E` (lige efter `JMP DI`). Kæden self-linker: arm 4 fortsætter ved `0x157E` (FDC FCR
+  `OUT 0x210,0x47`, PIC-init @ `0x1586` = §10.1, FF50/52/54, FF56 bit-5-poll). **Tool-regel:
+  indirekte spring-mål skal rebases +0x1510 før de mappes til fil-offsets; den flade IP=fil-model
+  gælder kun relative spring.** R-reach "dør" altså kun fordi sweepen ikke kan følge `JMP DI`.
+- **Filens første 128 byte er DATA, ikke kode** — probe--dommen "ubesvaret 0000-001F" supersederet:
+  `0x0000`-`0x001B` = to 14-B-recorder (samme familie som 4F20-tabellen), `0x001C`-`0x007F` =
+  small-word parameter-tabel (7-B `FF`-run @ `0x39`-`0x3F`). [V hexdump; formål G]
+- **Per-byte-effekt af rampen:** `OUT 0x5C=00` ×4; `OUT 0x5A`/`0x56` = `9F,BF,DF,FF` (bit 6/5/4
+  sættes progressivt). [V bytes] Formål [G]: config/wait-state-enable-ramp på extern latch; porte
+  `0x56/0x5A/0x5C` findes ikke i manualens port-kort.
+- **Nye [0120]-statuskoder uden for §9.8-tabelten** (dækker kun `0x13`-`0x27`): `0x0C`/`0x0D`
+  (result-dispatcher @ `0x2E80`, sentinel `[0139]=FFFF`), `0x11` (checksum `[0065]≠0xAA` -> `[0125]=sum`),
+  `0x0E` (SIO-check fail, porte `0x34`/`0x36`), `0x25`/`0x28` (@ `0x32A8`/`0x32B0`). [V bytes; semantik G]
+- **Disk-I/O-primitiv @ `0x5B22`/`0x5B54`:** alle OUT-portadresser indlæses fra RAM-parameterblokken
+  `[001A]`-`[0027]` (DS=0) — ét primitiv styrer forskellige controllere (FDC/SCSI/winchester) alt efter
+  parameterblok. Kalderes fra `392F/5415/56F2/57EF/5A7D` (->5B22) + `5A23` (->5B54). Lukker §8-pkt.8's
+  "DX-mediated disk I/O"-formulering. [V]
+- **Lost-sync `0x5E68`-`0x5F4B` kalder diagnostik-dump `0x61D3`** (xrefs `5E6B`/`5F17`); `0x61D3`-`0x621F`
+  = dump af hukommelse (print-stubs `183E`/`1959`, XLAT-tabel `3A00:002B`, `'A'`/`','`-format, `[005D]`-flag).
+- **Memory-allocator @ `0x4140`-`0x41FF`:** `[00F6]` hint, `[00F8]` cursor/segment, `[00FC]` block-list-head;
+  header-flags +2; free-list heads `[4B37]/[4B39]/[4B3B]`; atomar XCHG-liste-operation under PUSHF/CLI
+  @ `0x3B40`-`0x3B5F`; RAM-data `0x4B00`-`0x4BFF`. [V struktur; semantik G]
+- **Descriptor-builder @ `0x3FE0`:** entries `{0001, 00F6, seg<<4, seg<<12}` -> `0x3A00:6000` + `0x3000:FFE0`
+  (page/frame-descriptor, 82730 eller 82586 [G]); forklarer klassøatorens MOV=89 %. `0x3A00` = scratch/
+  descriptor-segment (builder 3FE0, copy-kilde 37C0, diag-tabel 61C0, SIO-params 4F49). [V]
+- **Uafhængig korroboration:** LAN-ISR @ `0x4120`-`0x4139` ender `OUT 00,0x20` (non-specific EOI, PIC@0x00
+  = §10.1); SCSI-polling @ `0x58B0`-`0x58DF` (`IN 72; IN 10; [0016]/[0019]` = §10.2). [V]
+- **Indirekte dispatch kan ikke enumereres statisk** (§11.5): register-indirekte `JMP AX @03A3`,
+  `JMP DI @157C` (løst), `JMP BX @1681`, `JMP DI @16F0/@1741`; hukommelse-indirekte `CALL [ES:DI+0890] @2BC9`,
+  `CALL [CS:DI] @3A26`, `JMPF [0031] @3A38`, `CALL [CS:BX+261E] @3BD1`, `JMPF [ES:4B9D] @4D4E`,
+  `CALL [CS:BX+4A5E] @5F67`. De to RAM-baserede far-jumps loader mål fra variabel/scratch-segmenter køretid.
+- **Content-grænse:** sidste kode `62A0`-`62A4` (`JMP 39A2`-stub); `62A5`-`62AF` FF-pad; TOM `62B0`-`7F7F`;
+  reset-stub `7F80`-`7FFF`. [V]
+- **Doc:** ny §11 (11.1 metode/dækning, 11.2 JMP DI-kæden + IP-rebase, 11.3 19 fund, 11.4 DATA-regioner,
+  11.5 låste punkter + hvad der låser dem), §8-pkt.8 mest-lukket. Probe-tool + report slettet (temp).
