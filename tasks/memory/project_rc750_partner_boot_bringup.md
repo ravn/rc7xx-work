@@ -577,8 +577,19 @@ Fortsætter B-ekstraktionen. Extraction-doc opdateret: §1 (segment-mekanisme), 
   [10]=0x1E) → `5996` command-issuer (OUT 0x76,5; exec via 584B; success = [0019]==4 &&
   [0016]&3==0) → gem [0031]←[00F4], [0033]←[00F0], [002A]=FF. Backend = DMA-blok-enhed
   bag FFD0-DA-vinduet; identitet (Winchester/SCSI vs RAM-disk) [G] — "Winchester disk:"-
-  banner + 0x0030-36/0x0040-46 SCSI-cluster taler for Winchester/SCSI, men 584B/5836
-  er ikke sporet til en bestemt chip.
+  banner + 0x0030-36/0x0040-46 SCSI-cluster taler for Winchester/SCSI. Den sporede
+  kommandoprotokol er **custom**: `5996`/`59D9` udsender opcodes `8`/`0xC`/`0xC2`
+  via PPI-handshake (0x72 klar → 0x10 data → 0x76 faser 5/7/6/4), eksekveret af
+  584B [V] — matcher hverken SCSI- eller ATA-komandosættet, så chip-identitet
+  kræver controller-datasheet [G].
+- **5886 skriver port 0x00, ikke 0x20 — PIC-IMR-forklaringen var en misdecode [V]:**
+  extraction-doc §9.1/§9.4 rettet. 5886 (enhed-2 DMA-handler) gør `OUT 0x00,0x20` +
+  `OUT FF22,0x8000` (råbytes `ba 00 00 b0 20 ee` = MOV DX,0; OUT DX,AL) — samme
+  interrupt-end-sekvens som LAN-ISR @ `0x412E` (IN 0x100 → OUT 0x00,0x20 → OUT
+  FF22,0x8000 → IRET). En fuld immediate+DX-scan finder **INGEN OUT til 0x20/0x21**
+  i hele PROMen; 0x20 bliver kun IN-læst (`0x4CE6` delay-loop, `0x19DF`, `0x1E55`).
+  Den gamle doc-line "0x20/0x21 = 8259 PIC, 5886 skriver IMR" var derfor forkert —
+  port 0x00 er skrive-kontrollen (chip/funktion [G]).
 - **Segment-mekanisme præciseret (§1) [V]:** `0x1510` = 2-entry segment-tabel:
   [CS:0000]=0xF800 (PROM data/string-segment), [CS:0002]=0x0000 (RAM variable-segment).
   Streng-printere loader DS=CS:[0000]=F800 (f.eks. `1959`; PROM-tjek-fejlstien gør det
