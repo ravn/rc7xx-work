@@ -715,3 +715,19 @@ Efter probe-tool-gennemgang af alle 69 markerede regioner (56 UKLAR + ~13 "intet
   reset-stub `7F80`-`7FFF`. [V]
 - **Doc:** ny §11 (11.1 metode/dækning, 11.2 JMP DI-kæden + IP-rebase, 11.3 19 fund, 11.4 DATA-regioner,
   11.5 låste punkter + hvad der låser dem), §8-pkt.8 mest-lukket. Probe-tool + report slettet (temp).
+
+## Guide-gennemanalyse 2026-12-16 (Programmer's Guide v3)
+- **Appendix B fundet** (guide-linjer ~7740-7790) = guidens autoritative I/O-port Kort over address 0x00-0x240.
+  Retter tre gamle klassifikationer [V]: 0x30-0x36 = 8274 ch A/B (ikke "SIO"), 0x40-0x46 = 8254 (ikke "SCSI"),
+  0x180-0x19F = palette (ikke wait-state). 0x210 er retnings-multiplexet: write = WD1797-control, read = 8274
+  modem-signal (bit2 CI-A, bit3 DSR-A, bit4 CI-B, bit5 DSR-B) — løser §11.3-fund 11's AND AL,0C.
+- **Sound-silence løst [V]:** guidens §6 `silence:`-routine (9F/BF/DF/FF) er byte-for-byte PROM's config-ramp
+  @0x1538-0x157C; WR @0x155A er identisk med RC759 XIOS int28_fn_12_sound (hardware.inc SOUND=0x56,
+  RTC_ADDR=0x5C, RTC_DATA=0x5A). Rampen er lyd-init (mute alle kilder), ikke config-write.
+- **ICW2-discrepanans flagget [V, åben]:** guide-example ICW1=19/ICW2=48 ("first vector 0:120H")/ICW3=0/ICW4=1D;
+  PROM hex-dekodet @0x1584-0x1598: ICW1/3/4 matcher, **ICW2=0x20** + IMR=0xED (kun IR0 floppy + IR4 CRT åbne).
+  ×4-vektorskalering bekræftet to uafhængigt (8274 0x40->0x100; guide 0x48->0x120), men PROM's dispatch @0x2199
+  beregner IRn+0x20. Statisk uforenelig; [G] PROM ejer IVT indtil OS re-init. Kræver MAME INTA-trace.
+- **Doc:** §12 tilføjet extraction-doc (12.1 App. B-tabel, 12.2 sound-silence, 12.3 lyd-formater, 12.4 0x76-værdier,
+  12.5 PCB FFxx, 12.6 0x210-mux, 12.7 8274, 12.8 NVM-layout, 12.9 interrupts+ICW2, 12.10 corrections-ledger);
+  16 pladsrettelser i §9/§11. Ny åbne punkter: ICW2-scaling, FF56/FF5E bit-5-poll, Timer 1/2-formål, 0x72 "+Comm".
