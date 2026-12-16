@@ -28,6 +28,15 @@ XIOS validerer NVRAM ved boot via sum-modulo-256 over de første 96 bytes (0–9
 $$\sum_{i=0}^{95} \text{byte}[i] \pmod{256} = \text{0xAA}$$
 Hvis summen $\neq \text{0xAA}$, er NVRAM ugyldigt/korrupt, og standardkonfigurationen indlæses automatisk.
 
+> **Partner-side (RC750 boot PROM v4.3) — bekræftet 2026-12-16 [V]:** Partner-bootpromen
+> bruger *samme* regel: `5D92`/`2F52` summerer NVM[0..95] mod 256 og sammenligner med
+> 0xAA; ved fejl sættes error `0x13` "Incorrect checksum", og startup-repair (`6271`)
+> genopretter standardkonfigurationen i NVM'en. Komplet rutine-/caller-kort:
+> `tasks/rc759-bootprom/variants/rc750-4.3-extraction.md` §3. Bemærk: Partner-PROMen har
+> også en **anden, uafhængig** checksum — en PROM-integritets-tjek (`1AE8`: sum af
+> lige/ulige adresse-byte over hele 32 K == 0 → error `0x01` "Prom checksum error") —
+> som **ikke** må forveksles med NVM-checksummen (samme doc §3.3).
+
 ---
 
 ## 2. Kritiske Konfigurationsbytes

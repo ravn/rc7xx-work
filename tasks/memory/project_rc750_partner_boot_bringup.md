@@ -478,7 +478,7 @@ assembly"** — undersøgelse fuldført:
 **Status opdateret:** MAME-debug-tråden parkeret iflg. pivot; `scripts/rc750_re.sh`
 committet; mame-repo urørt (@ravn's WIP ligger stadig ubearbejdet).
 
-## 2026-12-17 (segment): B-ekstraktion udført — NVM-protokol fuldt dekoded
+## 2026-12-16 (segment): B-ekstraktion udført — NVM-protokol fuldt dekoded
 
 Ekstraktionsdokument: `tasks/rc759-bootprom/variants/rc750-4.3-extraction.md`
 (alle detaljer + hexdumps). Disassembler: `variants/rc750-4.3.asm` (14524 linjer).
@@ -517,7 +517,8 @@ Kort version:
   DMA-adresse; 5B89/5BD2=PPI port A window (bit 6-7 NVM, bit 0-2 enable).
   DMA-vinduer: floppy FFC0-CA, enhed 2 FFD0-DA. Geometri 5AB3 fra
   [00ED]/[00DE]/[00E0]/[00E5]/[00E2] → ES:006A-007E. Hoved-flows: 535B
-  floppy-boot/test (9C/9E WRITE SECTOR), 53FA enhed-2 (15360 B via port 0x10).
+  floppy-boot/test (9C/9E = READ SECTOR, side-compare bit1; PROM udsteder aldrig
+  WRITE — se 2026-12-16-segmentet), 53FA enhed-2 (15360 B via port 0x10).
   KLASSE-RETTELSE 2026-12-16: b3b-passens "udekodede" klaser var allerede
   løst i dette nodes september-del (les HELTE noden før konklusioner —
   incidence logget i feedback_check_memory_before_coding): 0x240=82730 CA
@@ -534,5 +535,52 @@ Kort version:
   load-medium @EE4 (A:-E:, N:, P:, K:), netconfig @12B1 (<1>-<6>), boot-fejl 41-47
   @DF0-1240. Kontrol-flow udekoded (ligger i unreached regioner).
 - **Åbnt:** ~~floppy/Winchester-controller-porte + diskgeometri~~ (b3b DONE
-  2026-11-28, klasse-rettelser 2026-12-16 — extraction-doc §9); NVM-entrypoint-callers
-  (indirekte/skjult); default-image binære del-semantik; 0xFFxx-registerkort.
+  2026-11-28, klasse-rettelser 2026-12-16 — extraction-doc §9); ~~NVM-entrypoint-callers
+  (indirekte/skjult)~~ (DONE 2026-12-16 — extraction-doc §3.4); default-image binære
+  del-semantik; 0xFFxx-registerkort.
+
+## 2026-12-16 (segment, forts.): To-checksum-opsplitning + 9C/9E READ + 53FA-lukning
+
+Fortsætter B-ekstraktionen. Extraction-doc opdateret: §1 (segment-mekanisme), §3.3
+(to-checksum), §3.4 (caller-inventar), §8 (poster 2 + 11 lukket), §9.2/§9.6 (9C/9E READ
++ 535B/53FA-flow).
+
+- **TO uafhængige checksummer [V] — retter et tidligere udkast, der bandt "Prom checksum
+  error" til NVM-tjekket:** (1) *NVM-integritet*: `5D92`/`2F52` summerer NVM[0..95]
+  mod 256 == 0xAA → fejl `0x13` "Incorrect checksum" (LIVE: startup-repair `6271`,
+  POST `2F52`). (2) *PROM-integritet*: `1AE8` summerer hele 32 K PROMen (offset
+  0x8000-0xFFFF, ES=F000) i to uafhængige 8-bit-akkumulatorer (lige-adresse-byte→AL,
+  ulige→AH) og kræver begge ≡ 0 mod 256 → fejl `0x01` "Prom checksum error". v4.3-
+  imaget opfylder PROM-tjekket (Σlige=0x00, Σulige=0x00) [V]. `1AE8` er den ENESTE
+  skriver af fejlkode 1 (@ `1B1E`), men har INGEN direkte CALL/JMP-caller; lige så lidt
+  har direktiv-print-stubbet `1B2F` (BX=048F → 16C6 UART-printer). → kode-1-stien er
+  i v4.3 vestigiel/indirekte (reachability OPEN [G]; mulig jump-tabel @ `252C`). Det
+  *live* boot-tjek er NVM-tjekket, som fejler ved **stillet at genoprette defaults**
+  (§3.4 startup-repair), ikke ved at skrive "Prom checksum error".
+- **NVM-caller-inventar bekræftet [V]** (byte-niveau rel-target-scan — listing-tekst-grep
+  mister nogle; extraction-doc §3.4-tabel): `5E15` nås kun via `5D88`; `5D92` kun via
+  `6271`; `5BAE` 12 callers, `5BD2` 8, `5E06` 4, etc. Startup-repair `6271`:
+  verify → (CLC/OK) `5D55` load mirror / (CF) `5DD5` factory-init + `5DBE` defaults +
+  `5D72` writeback + `5D55` load. Config-save `6128` kalder `5D72`.
+- **9C/9E er READ SECTOR, ikke WRITE [V fra MAME `wd_fdc.cpp`]:** upper nibble 0x9 →
+  `read_sector_start` (`do_cmd_w` cases 0x80/0x90); PROMen udsteder ALDRIG WRITE
+  SECTOR/WRITE TRACK/format — FDC behandles som read-only. Bit1 (0x02) = side-compare
+  enable (`(command&2)==0` → side-tjek springes over): `9C` (bit1=0) = side-permissive,
+  `9E` (bit1=1) = side-compare. 535B two-phase track-read [V]: 9C (count =
+  bytes/track − bytes/sector) → `ADD [001A],BX` → `[0002]=1` → 9E (count = bytes/track).
+- **53FA enhed-2 boot-sti fuldt decod [V]:** vælges af boot-device-dispatch @ `3AA6`
+  (selector-byte 1 → 535B floppy, device-kode 1; 0 → 53EA; ellers → 53FA, device-kode
+  0x10 gemt i ES:[BX]). Flow: STI → `5784` init (sætter FFD0-DA vindue) → `5CB6`
+  **machine-type-streng-tjek: sammenligner [00CC] mod "RC750 " / "RC75X "** (jb →
+  `5453`: print streng @ 0xE28) → `5B96` linear-address-setup → `5B22(AX=0010, CX=3C00)`
+  = **15360 B (0x3C00) DMA via port 0x10** → kommandoblok @ [0006] ([7]=0,[8]=0,[9]=1,
+  [10]=0x1E) → `5996` command-issuer (OUT 0x76,5; exec via 584B; success = [0019]==4 &&
+  [0016]&3==0) → gem [0031]←[00F4], [0033]←[00F0], [002A]=FF. Backend = DMA-blok-enhed
+  bag FFD0-DA-vinduet; identitet (Winchester/SCSI vs RAM-disk) [G] — "Winchester disk:"-
+  banner + 0x0030-36/0x0040-46 SCSI-cluster taler for Winchester/SCSI, men 584B/5836
+  er ikke sporet til en bestemt chip.
+- **Segment-mekanisme præciseret (§1) [V]:** `0x1510` = 2-entry segment-tabel:
+  [CS:0000]=0xF800 (PROM data/string-segment), [CS:0002]=0x0000 (RAM variable-segment).
+  Streng-printere loader DS=CS:[0000]=F800 (f.eks. `1959`; PROM-tjek-fejlstien gør det
+  også før hex-printer `16F2`), så en streng-offset som 0x48F mapper til fysisk F848F;
+  fejl-variablerne [0120]/[0125] ligger i DS=0 (RAM)-segmentet i stedet.
