@@ -809,3 +809,17 @@ port-kort, NVRAM-kort) er praecist det Partner-XIOS' hardware-driver-RE
 README indtil Partner-XIOS-kilden eksisterer. Der findes ingen byte-eksakt
 4.3-rekonstruktion (kun statistisk disassemblering), sa 4.3.asm kan ikke
 ind i build_uasm.sh. tasks/rc75x-ccpm/* er @ravn's WIP — laes kun.
+
+### Gensporgsel: "merge rc750 4.3 med rc759 bootprom" (2026-12-16)
+@ravn spurte igen (praeciseret: bootprom, ikke xios). Vurderingen er uendret
+og nu fuldt kvantificeret [V, §12.11]: **NEJ som kilde-/listing-merge** —
+v4.3 deler kun 29-35 % indhold med RC759-ROMerne, blokkene ligger ved
+forskellige offsets med 136-144 distinkte deltas (per-region relink + 1-3 B
+-edits, ikke-en parameteriserbar build), og v2.1-asm's byte-eksakte
+ASM86-orakel ville gaa tabt ved at blande omlinket fremmed kode ind.
+**JA som cross-decode** (allerede vedtaget strategi: soeskende-variant-dækning
+paa 52,2 %) og **v4.3+v6.0 er det eneste realistisk mergebare par**
+(63 % faelles, enkelt +0x100-delta, hele lave layout bevaret) — menoeven
+kraever stadig de 5 edit-punkter + obzone-aendringer fra §12.12.
+Pronjekt-naevea: allerede foldet — alle 6 ROM i et arkiv, et toolchaen,
+reference_rom_variants.md + §12.
