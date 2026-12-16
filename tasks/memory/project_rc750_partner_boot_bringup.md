@@ -772,3 +772,17 @@ Efter probe-tool-gennemgang af alle 69 markerede regioner (56 UKLAR + ~13 "intet
   (5) strengeko-varians med <7>-multicast-menu + 0x5B7A-flag + rep movsb. (Menu-strenge uden direkte reference er NORMAL — v4.3's <1>/<3> har dem heller ikke.)
 - Ubekendt fragment [G]: "CCPM     SYSRc Dos X" før 0xFF-pad (afkodet ikke; "CCPM    " forekommer også som fast-bredde-felt @0x1344 ved PASSWORD).
 - Doc: §12.12-addendum. Lektie: streng-i-PROM = altid tjek (a) proveniens, (b) tabelstruktur, (c) code refs, (d) lineage på tværs af ROMs — 2-minutters scans der afklarer intention vs. gods.
+
+### Delhypotese (2026-12-16): "master-filen er bygget paa en maskine med uinitialiseret RAM"
+Brugeren paapeger at provenansen (punkt 1) kun stoetter paa filnavnsstemplet —
+vi kan ikke verificere hvordan rc700.dk lavede .rom-filen fra ROE114/115.
+Aevidnet: punkt 1 nedgraderes til "konsistent, ubelagt" over for denne variant,
+men konklusionen holder uendret fordi punkt 2-5 er proveniensuhaengige:
+lineage (samme ASCII byte for byte i alle 6 ROM fra forskellige maskiner/tider)
+kan ikke opstaa af én maskines RAM-leak; de fire handler-blokke dekoder som
+velordnede 80186-kode peger bevidst paa strengene og kalder haelpere i det delte
+v4.3/v6.0-blok; uinitialiseret RAM ser ud som FF/00 eller tilfaeldige rester,
+ikke kohaerent CRLF-termineret fast-bredde-ASCII indskudt midt i en tabel;
+og de lange byte-identiske loeb paa kryds med v4.3/RC759-familien (§12.11)
+er praeg af trofast optagelse af programmeret indhold. Skrevet ind som
+sub-addendum i §12.12 i rc750-4.3-extraction.md.
