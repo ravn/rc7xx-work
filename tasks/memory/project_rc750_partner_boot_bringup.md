@@ -742,3 +742,8 @@ Efter probe-tool-gennemgang af alle 69 markerede regioner (56 UKLAR + ~13 "intet
 - **§12.2 opgraderet:** sound-writer-primitiven @0x155A verificeret byte-identisk i selve søskene-ROM'erne
   (v1-2.1 @0x387B; v1-5.1/v2-4.0/v2-5.1 @0x3894; v6.0 @0x165A) — ikke kun XIOS-rekonstruktionen.
 - Doc: §12.11 til extraction-doc. Earlier "merge ind i v2.1-asm = NEJ" stands (listing-merge, ikke byte-merge).
+- **Delta-forensik (§12.11-udbygning) [V]:** RC759 = 136-144 forskellige offsets-deltas pr. version (per-region
+  relink + 1-2 B kilde-rettelser mellem versioner, clusters ±1-3 B) — samme kilde, forskellige link-placering.
+  RC750 v6.0 = ét dominerende delta +0x100 (37 blokke, 9868 B) + delta 0 (3.9 KB i low-layout): v6.0 er v4.3 +
+  256 B-insertion + inkrementel rebuild, IKKE en relink. Cross-decode: søskendens decode overføres per-blok via
+  delta (scan'en emitterer begge offsets).
