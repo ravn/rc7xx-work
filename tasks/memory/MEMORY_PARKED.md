@@ -59,7 +59,7 @@
 - [PR #40 fallout](project_pr40_fallout_2026_09_10.md) — R1/R2/R4+inline-asm LØST; R5-drift = ingen regressioner. #316 static-frame analysis in llvm-z80
 - [Upstream tracking issues](project_upstream_tracking_issues.md) — ravn/z88dk #64-68 + ravn/llvm-z80 #291-295 oprettet 2026-09-06 (#291 now upstreamed)
 - [cpnos PARKED — awaiting physical parallel cable](project_cpnos_parked_awaiting_parallel_cable.md) — surface before acting on cpnos/PIO/polypascal tasks
-- [RC750 Partner MAME boot](project_rc750_partner_boot_bringup.md) — ROD398/399 interleave; readable text DONE; 82730 mailbox DONE; NEXT: WD1797 floppy @0x200
+- [RC750 Partner MAME boot](project_rc750_partner_boot_bringup.md) — ROD398/399 interleave; readable text DONE; 82730 mailbox DONE; WD1797 floppy DONE (f4ae4351b33); Sept reached CCP/M-86 2.0 boot (errcode 0); 2026-12-16: v6.0-variant + A/B → 0x48 POST-halt not ROM/NVM-specific, cause open; disk verified pristine
 - [**Partner display = 82730, IKKE 6845**](reference_partner_display_82730.md) — RETTELSE 2026-12-16: Guide §4.1 (nul "6845"-hits); 32 KB pixel-RAM @F000:0000; 9×14 DK914-font loades af boot-ROM (XIOS har ingen font-data); fejlens kilde = screen-arch-doc:153; hardware-RE-plan `plan-partner-hardware-re-2026-12-16.md` (WP0-WP7)
 - [MAME loose-branch inventory](reference_mame_loose_branches.md) — rc759+rc750 merged; only unmerged = RC702 upstreaming line
 - [rc7xx MAME boot disks](reference_rc7xx_mame_boot_disks.md) — rc702=SW1711-I8.imd; rc750=SW1500_2.0.imd; rc759=sw1400_r31a_d1.img

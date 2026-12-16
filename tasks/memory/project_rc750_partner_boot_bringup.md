@@ -384,3 +384,39 @@ cd mame && make SUBTARGET=regnecentralen DEBUG=1 \
 `-sound none` fjerner SN76489-klik. macOS har ikke `timeout`. Skærm læses fra RAM via lua
 (char-koder ASCII). Diff: rc750.cpp (ROM-load, F000-RAM, 0x210=irst) + i82730.cpp (DIP-guard).
 Ikke committet/pushet.
+
+## 2026-12-16: v6.0 boot PROM-variant + A/B POST-halt + disk-verifikation
+
+**v6.0-variant tilføjet [verificeret]:** `rc750v6` (ROE114+ROE115, **lineær** 32 KB — ikke to
+byte-plane-EPROMs som v4.3; lineær verificeret via reset-vektor `FA EA 00 00 F8 FF` @0x7ff0)
+tilføjet som ny `ROM_START` + `COMP` i rc750.cpp + mame.lst. Bygget og boot-testet.
+
+**A/B: POST-halt ikke ROM-/NVM-specifik [verificeret, nuværende binary, samlet disk]:**
+- v6.0 (rc750v6) frisk NVM → trace `00→55→AA→00→48`, stop t≈29 s, bitbang 0x13.
+- v4.3 (rc750) frisk NVM → identisk.
+- v4.3 (rc750) rig 02:18-NVM (backup `scratch/rc750_nvm_backup_20261216_0218.bin`) → identisk.
+→ Halt er hverken ROM-version- eller NVM-tilstandsspecifik.
+
+**NVM-checksum-akse [verificeret i kilde]:** Partner-selftest kræver sum(NVM-block 0+1+2, 96 B)
+mod 256 == **0xAA** (Partner Guide 3.2). `nvram_init_partner` (rc750.cpp:377) keeder byte0=0x69 +
+byte25=0x41 ('A'-loaddevice) = 0xAA — gyldigt. rc75x-base keeder Piccoline-billede sum **0x2A** —
+derfor overstyrer rc750 (:442). @ravn's rc75x-WIP (byte0 0xdf→0x5f) påvirker **rc759, ikke rc750**.
+*[Uafklaret: rc75x.cpp-kommentar hævder 0xdf→0xAA, i modstrid med rc750.cpp:140 "Piccoline sum = 0x2A".]*
+
+**Disk-verifikation [verificeret]:** `SW1500_2.0.imd` (Partner-bootdisk, jf.
+`reference_rc7xx_mame_boot_disks.md`) er integritet — working copy
+`mame/rc750_re/SW1500_2.0.imd` byte-identisk med kilde `mame/floppies/SW1500_2.0.imd` (cmp),
+uændret siden 3. sep. (da den bootede).
+
+** åbnt (uafklaret):** (1) **0x48-betydning** — ikke NVM-checksum-fejl (ERR 19, separat fixet via
+port-A block-latch); v6.0-ROM's "error: NN"-tabel dækker kun 41-47; ROM-strenge har mange
+floppy-fejspor ("Seek error", "FLOPPY CONTROLLER ERROR", "DISKETTE NOT FORMATTED", "OEM ERROR, BAD
+DISK FORMAT", "$READ ERRORS") + selftest-tjek "Diskettes", men 0x48 mapper ikke entydigt til én
+besked. (2) **Sept→nu-regresion** — september nåede errcode 0 → CCP/M-86 2.0-boot (overfor); nu
+halt 0x48 i POST (t≈29, før floppy). Cause ukendt. (3) **"@ravn: disken er forkert åbenbart"** —
+ambigu; disk verificeret integritet; `myresnak.sh` er Piccoline (ikke Partner); @ravn utilgængelig
+for opklaring.
+
+**Status:** rc750.cpp + mame.lst = deliverable, **upcommitted** (mame-repo bærer @ravn's WIP:
+rc759.cpp RAM 384K→512K + rc75x.cpp display-revert/nvram byte0 — må ikke committes sammen).
+Ingen PR/push (afventer eksplicit go-ahead).
