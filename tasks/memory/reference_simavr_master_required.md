@@ -19,6 +19,8 @@ All the same release.  Upstream simavr (github.com/buserror/simavr) has NOT tagg
 - Don't use `make install DESTDIR=...` — the install target's layout is fragile.  Copy `run_avr` → `/usr/bin/simavr` and `obj-*-linux-*/libsimavr.so*` → `/usr/lib/` directly.
 - Final stage: `apt install binutils-avr avr-libc gcc-avr libelf1` + copy artifacts + `ldconfig`.
 
-**Native macbook simavr** (`/Users/ravn/z80/simavr/simavr/run_avr`): builds without libelf because macOS has no libelf.  Loads .hex only, no ELF.  Use the Docker simavr for ELF + console hookup.
+**Native macbook simavr** (removed 2026-12-10; was `master` @ `13d4ed3`, 33 MB, gitignored in `/Users/ravn/z80/simavr/`):
+- Re-fetch & build if needed: `git clone --depth=1 https://github.com/buserror/simavr.git && make -C simavr/simavr RELEASE=1` (produces `simavr/simavr/run_avr`, `.gitignore` already has `simavr/`).
+- Builds without libelf on macOS -> loads `.hex` only, no ELF.  Use the Docker simavr for ELF + console hookup.
 
 Cross-link [[feedback_docker_shim_batch]] — the `simavr` shim in `~/.local/bin/` is fine for one-offs; build Makefiles should batch.
