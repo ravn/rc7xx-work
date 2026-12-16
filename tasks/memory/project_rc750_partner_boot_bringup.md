@@ -731,3 +731,14 @@ Efter probe-tool-gennemgang af alle 69 markerede regioner (56 UKLAR + ~13 "intet
 - **Doc:** §12 tilføjet extraction-doc (12.1 App. B-tabel, 12.2 sound-silence, 12.3 lyd-formater, 12.4 0x76-værdier,
   12.5 PCB FFxx, 12.6 0x210-mux, 12.7 8274, 12.8 NVM-layout, 12.9 interrupts+ICW2, 12.10 corrections-ledger);
   16 pladsrettelser i §9/§11. Ny åbne punkter: ICW2-scaling, FF56/FF5E bit-5-poll, Timer 1/2-formål, 0x72 "+Comm".
+
+## Byte-overlap vs søskene-PROMs 2026-12-16
+- **Værktøj:** `tasks/rc759-bootprom/tools/rom_overlap_scan.py` (unikke maksimale fællesbytes >=16B,
+  entropifilter, hver blok direkte byte-verificeret).
+- **Resultat [V]:** v4.3 deler 29,2% (v1-2.1), 35,0% (v1-5.1/v2-4.0/v2-5.1) og **63,1% (v6.0)** byte-identisk indhold
+  med søskende-PROM'erne — men ved forskellige offsets (omlinket, ikke omskrevet). v6.0 bevarer endda den lave
+  adresse-layout (0x0002/0x068C/0x09DA/0x0DE2/0x0CA1 identiske offsets) + tre store blokke: 0x150F (5159 B, H=6.8 —
+  dækker sound-silence-writer + PIC-init + 82730-bringup), 0x2F60 (1947 B), 0x2938 (1574 B).
+- **§12.2 opgraderet:** sound-writer-primitiven @0x155A verificeret byte-identisk i selve søskene-ROM'erne
+  (v1-2.1 @0x387B; v1-5.1/v2-4.0/v2-5.1 @0x3894; v6.0 @0x165A) — ikke kun XIOS-rekonstruktionen.
+- Doc: §12.11 til extraction-doc. Earlier "merge ind i v2.1-asm = NEJ" stands (listing-merge, ikke byte-merge).
