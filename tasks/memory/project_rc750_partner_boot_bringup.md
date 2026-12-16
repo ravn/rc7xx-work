@@ -786,3 +786,26 @@ ikke kohaerent CRLF-termineret fast-bredde-ASCII indskudt midt i en tabel;
 og de lange byte-identiske loeb paa kryds med v4.3/RC759-familien (§12.11)
 er praeg af trofast optagelse af programmeret indhold. Skrevet ind som
 sub-addendum i §12.12 i rc750-4.3-extraction.md.
+
+### Merge-vurdering: "merge rc750 4.3 med rc759 xios" (2026-12-16)
+@ravn's onske om at merge rc750 4.3 med rc759-xios-kilden er testet kvantitativt.
+Kodemaesse-merge giver IKKE mening — der er intet at merge [verificeret med
+rom_overlap_scan.scan(), minlen=16, hoy-entropi-filter]:
+- v4.3-PROM vs rc759 XIOS1.CON v2.3 + ccpm.sys: hoejeste felles loeb 38 B
+  (tilfaeldigheds-noej), 0 delte ASCII-strenge (undtagen generisk "PASSWORD").
+- v4.3-PROM vs ALLE 6 Partner-XIOS-orakler (v1.0/r2.1/r2.2/r3.2/r3.3 i
+  scratch/rc759-xios/partner-xios/): hoejeste loeb 52 B, 0 delte strenge.
+  Samme loeb-laengder gaar igen paa tvaers af unrelated filer = stoej.
+- Positiv kontrol: v4.3 vs v6.0 deler 70 loeb >=32 B (soeste 5159 B) — vaerktoejet
+  fanger reale familie-loeb, sa fravaere her er meningsfyldt.
+Aarsag: forskellige software på forskellige busser — 32 KB boot-PROM
+(F8000-FFFFF: boot/netboot/V24-downline-loader) vs XIOS som MEMIF-modul loadet
+af CCP/M-86. Engang Partnerens egen boot-PROM og egen XIOS ikke deler kode.
+Hvad GIVER mening: (1) hardwarevidens-merge — v4.3-RE's verificerede hardware-fund
+(82730-init + 32 KB pixmem @F0000, POST-fontload ROM 0x1CE2, FDC-latch 0x210,
+port-kort, NVRAM-kort) er praecist det Partner-XIOS' hardware-driver-RE
+(plan-partner-hardware-re-2026-12-16.md) har brug for som ground truth;
+(2) projektsammenfaejtning koerer via plan-dokumentet — rc/rc750/ forbliver
+README indtil Partner-XIOS-kilden eksisterer. Der findes ingen byte-eksakt
+4.3-rekonstruktion (kun statistisk disassemblering), sa 4.3.asm kan ikke
+ind i build_uasm.sh. tasks/rc75x-ccpm/* er @ravn's WIP — laes kun.
