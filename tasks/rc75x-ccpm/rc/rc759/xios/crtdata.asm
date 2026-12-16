@@ -238,7 +238,16 @@ IF HAS_CCPM31
 ELSE
 	db 117 dup (0)
 ENDIF
-	db 84h, 00h, 88h, 00h, 85h, 00h, 88h		; Sentinel (XIOS-intern): uden for max_dma_count=80
+; Scroll-template til blød scroll (Table 4 opcodes 84/85/88). Word-format: 82730
+; henter LE-ord; bit15=1 => kommando med opcode i HØJ byte og parameter i LAV byte
+; (MAME i82730: execute_datastream_command(data>>8, data&0xff)). Template ligger
+; umiddelbart efter nulfeltet: v1.0 (117 null) => +0x75..+0x7B, param-slotter
+; A=+0x74/B=+0x78; CCPM31 (125 null) => +0x7D..+0x83, slotter A=+0x7C/B=+0x80.
+; Ord ved A = [param,84h] = SL SCROLL STRT(param), ved B = [param,85h] = SL SCROLL
+; END(param); hver efterfulgt af 0x8800 = ENDSTRG. Scroll-koden skriver kun
+; parameter-bytejne (v1.0 op: 2/1->4/3->8/7->12/11, ned: 8/7->6/5->4/3->2/1,
+; A=B+1, ±4 pr. trin; CCPM31 v2.2: shift 5/3 byttet, v3.1: crt_geom_lpr styret).
+	db 84h, 00h, 88h, 00h, 85h, 00h, 88h		; Template-param = 0; se kommentar over
 crt_82730_buf2_hdr      db 4 dup (0)
 crt_dma_line_buf_1:
 IF HAS_CCPM31
@@ -246,7 +255,7 @@ IF HAS_CCPM31
 ELSE
 	db 117 dup (0)
 ENDIF
-	db 84h, 00h, 88h, 00h, 85h, 00h, 88h		; Sentinel (XIOS-intern): uden for max_dma_count=80
+	db 84h, 00h, 88h, 00h, 85h, 00h, 88h		; Samme scroll-template som buf_0 (kommentar over)
 ; Intel 82730 Datastream Commands (Table 4) — Handbook Vol. 2 p. 7-51
 ;   https://archive.org/download/bitsavers_inteldataBrocessorandPeripheralHandbookVolume2_98878032/1987_Intel_Microprocessor_and_Peripheral_Handbook_Volume_2.pdf#page=1161
 ;   https://github.com/ravn/rc7xx-work/blob/main/tasks/rc75x-ccpm/docs/82730/page_1161.png

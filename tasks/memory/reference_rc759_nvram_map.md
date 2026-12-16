@@ -51,7 +51,7 @@ Hvis summen $\neq \text{0xAA}$, er NVRAM ugyldigt/korrupt, og standardkonfigurat
 | **13** | `0x90` | iSBX 351 baudrate | Seriel kanal baudrate (`0x90` = 9600 baud, 8 databits). |
 | **14** | `0x04` | iSBX 351 framing | 1 stopbit, ingen paritet. |
 | **17** | `0xC0` | Databitopsætning | 8 databits pr. tegn. |
-| **18** | `0x01` / `0x10` | **Scroll mode** | **4 MSB afgør rulletype**:<br>- `0x00` = Line/jump scroll (hård rulning)<br>- `0x10` = Soft scroll (blød rulning via 82730 og `SCROLL.RSP`). |
+| **18** | `0x01` / `0x10` | **Scroll mode** | **4 MSB afgør rulletype**:<br>- `0x00` = Line/jump scroll (hård rulning)<br>- `0x10` = Soft scroll (blød rulning via 82730 og `SCROLL.RSP`). <br>**Kryds-tjek 2026-12-16** [verificeret]: XIOS' rtc-loader tester `0F0h` (øvre nibble — konsistent med 4-MSB-reglen), men INT 28H fn 56 tester **bit 0** (nedre nibble) for samme formål — nibble-discrepans [uafklaret]. Mekanen: se [reference_rc759_soft_scroll_82730.md](reference_rc759_soft_scroll_82730.md). |
 | **19** | `0x21` | Cursor definition | Cursorhøjde (2 scanlines) og blinkende tilstand. |
 | **20** | `0x05` | Floppymotor slukketid | Antal sekunder motoren kører efter sidste I/O (5 sekunder standard). |
 | **22** | `0x07` | Skærm farve/attribut | Forgrundsfarve (hvid/grøn, normal intensitet). |
