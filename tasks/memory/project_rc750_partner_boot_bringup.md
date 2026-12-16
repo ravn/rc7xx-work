@@ -766,9 +766,9 @@ Efter probe-tool-gennemgang af alle 69 markerede regioner (56 UKLAR + ~13 "intet
 ## Strengtabel-godsekken: IKKE RAM-gods [V, 2026-12-16]
 - Hypotese testet ("uinitialiseret hukommelse tilfældigvis gemt"): **forkastet** med 5 uafhængige linjer:
   (1) proveniens = ÆGTE EPROM-dump (ROE114/ROE115-stempler i rc700.dk-filnavn) — RAM-gods kan ikke ligge i EPROM;
-  (2) strenge ligger i velforminget CRLF-"error: NN"-tabel med fast-bredde-polygon同v4.3-naboer;
+  (2) strenge ligger i velforminget CRLF-"error: NN"-tabel med fast-bredde-padding ligesom v4.3-naboer;
   (3) Besked-familien (LOADMEDIUM/NOT ENOUGH MEMORY) findes i ALLE 6 ROMs (v4.3 @0x0EC6-0x0EEC, 759er @0x31A6-0x31E9) — v6.0 udvider familien med CCPM.SYS-beskeder;
-  (4) **AFGØRENDE**: fire velforminge ~42B handler-blokke @0x61E2-0x6234 loader de nye strenge (`mov ax,<streng>; mov cx,0FFFF; call`) og kalderhelpers @0x193E/0x1A59 *in i den delte blok*; reference @0x1289 er mid-i-besked (koden komponerer "LOADMEDIUM: DRIVE "-præfix); v4.3 bruger samme idiomet om sine egne strenge (@0x60A4);
+  (4) **AFGØRENDE**: fire velforminge ~42B handler-blokke @0x61E2-0x6234 loader de nye strenge (`mov ax,<streng>; mov cx,0FFFF; call`) og kalder print-hjaelpere @0x193E/0x1A59 *inde i den delte blok*; reference @0x1289 er mid-i-besked (koden komponerer "LOADMEDIUM: DRIVE "-præfix); v4.3 bruger samme idiomet om sine egne strenge (@0x60A4);
   (5) strengeko-varians med <7>-multicast-menu + 0x5B7A-flag + rep movsb. (Menu-strenge uden direkte reference er NORMAL — v4.3's <1>/<3> har dem heller ikke.)
 - Ubekendt fragment [G]: "CCPM     SYSRc Dos X" før 0xFF-pad (afkodet ikke; "CCPM    " forekommer også som fast-bredde-felt @0x1344 ved PASSWORD).
 - Doc: §12.12-addendum. Lektie: streng-i-PROM = altid tjek (a) proveniens, (b) tabelstruktur, (c) code refs, (d) lineage på tværs af ROMs — 2-minutters scans der afklarer intention vs. gods.
