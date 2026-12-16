@@ -590,6 +590,13 @@ Fortsætter B-ekstraktionen. Extraction-doc opdateret: §1 (segment-mekanisme), 
   i hele PROMen; 0x20 bliver kun IN-læst (`0x4CE6` delay-loop, `0x19DF`, `0x1E55`).
   Den gamle doc-line "0x20/0x21 = 8259 PIC, 5886 skriver IMR" var derfor forkert —
   port 0x00 er skrive-kontrollen (chip/funktion [G]).
+  5886 er **også selve backend-kommando-engine**: en multi-faset ISR (én fase pr.
+  interrupt, nøgle `IN 0x72`: write `0x18` / read `0x08` / status `0x1C` / done
+  `0x1E` / error ellers) der driver kommandoblokken `[0006]` via pointer `[0017]`
+  og data-port `0x10`, og sætter `[0019]`-fasekode (0 idle/1 write/2 read/3 status/
+  4 success/5 error) + `[0016]`-status + `[0005]=0xFF` ved done/error. Det lukker
+  loopet med `5996` (issue opcode) og `5AA6` (spin på `[0005]==0xFF`). Detaljer:
+  extraction-doc §9.4.
 - **Segment-mekanisme præciseret (§1) [V]:** `0x1510` = 2-entry segment-tabel:
   [CS:0000]=0xF800 (PROM data/string-segment), [CS:0002]=0x0000 (RAM variable-segment).
   Streng-printere loader DS=CS:[0000]=F800 (f.eks. `1959`; PROM-tjek-fejlstien gør det
