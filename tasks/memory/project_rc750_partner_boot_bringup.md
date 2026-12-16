@@ -477,3 +477,40 @@ assembly"** — undersøgelse fuldført:
 
 **Status opdateret:** MAME-debug-tråden parkeret iflg. pivot; `scripts/rc750_re.sh`
 committet; mame-repo urørt (@ravn's WIP ligger stadig ubearbejdet).
+
+## 2026-12-17 (segment): B-ekstraktion udført — NVM-protokol fuldt dekoded
+
+Ekstraktionsdokument: `tasks/rc759-bootprom/variants/rc750-4.3-extraction.md`
+(alle detaljer + hexdumps). Disassembler: `variants/rc750-4.3.asm` (14524 linjer).
+Kort version:
+
+- **NVM-protokol [V]:** 4 blokke × 32 bytes = 128 NVM-bytes; block-select via PPI
+  port A (0x70) bits 6-7 (RMW-hjælpere 5B89/5BD2). Vindue: logisk byte L → high
+  nibble @ 0x80+4L, low nibble @ 0x82+4L; ROM bruger kun lige porte. `5BAE` =
+  nvm_read (AX=(block<<8)|L), `5E15` = nvm_write med **løbende checksum ved
+  NVM[0:0]** (byte0 += gammelt−nyt), `5D92` = verifikation
+  **sum(bytes 0..95) == 0xAA** — samme regel som Piccoline-NVM-kortet
+  (`reference_rc759_nvram_map.md`). `5DD5` factory-init: ryd alle 4 blokke +
+  skriv 0x0A i begge nibbler af byte 0 (=0xAA). Default-image: 126 bytes fra
+  ROM ES:1270 → RAM 6493, indeholder binær default-block + "PASSWORD" + "CCPM".
+  Config-read-klynge @4324: NVM bytes 1-6→RAM 4B52-4B57, 29/30/31→4B5B/4B5A/4B65,
+  43-50→4B76-4B7D (betinget byte43≠0).
+- **MAME NVM-fejl [V i MAME-kode]:** `rc75x.cpp` `addr=(bank<<6)|offset` aliaser —
+  blok 1 L≥16 rammer samme lager som blok 0 (maskine-ID byte 53 = blok 1 L21!),
+  blok 3 L≥16 aliaser internt. Desuden: ROM skriver kun high nibbles → MAMAs
+  low nibbler forbliver 0xF (erase) — **forklarer det hele "all-0F" dump**.
+  Hardware-vs-MAME afklaring udestår (PCE-tvßtjek) før eventuel MAME-fix.
+- **CPU = iAPX186-familie [V]:** selftest-strenge "iAPX186 Timer/DMA/interrupt
+  test" + PUSHA/POPA + LOCK-præfiks i PROM + 16-bit porte 0xFF20-0xFF3F/0xFFA0-A8.
+  Periferi: LAN 82586 (Ethernet), SIO 8274 (X.21/V24), Winchester/SCSI,
+  flexible disk, 82730-display, Centronics.
+- **Print-subsystem dekoded [V]:** 183E=cursor, 1959=streng (AX=ofs, CX=længde),
+  185D=char, 1938=byte, 5996=disk-kommando (kommandoblok RAM 6), 5B22=block move
+  via pointer-tabel [001A]-[0027], 5CB6=media-check. Port 0x02 = watchdog/mode
+  [G] (FB/FD/ED skrives ved test start/slut).
+- **Menu-kort [V streng-niveau:** main menu @790 (<0>-<4>), snooper @5B6,
+  load-medium @EE4 (A:-E:, N:, P:, K:), netconfig @12B1 (<1>-<6>), boot-fejl 41-47
+  @DF0-1240. Kontrol-flow udekoded (ligger i unreached regioner).
+- **Åbnt:** floppy/Winchester-controller-porte + diskgeometri (bag 139 DX-medierede
+  I/O-sites i unreached regioner — todo `b3b-floppy-ports`); NVM-entrypoint-callers
+  (indirekte/skjult); default-image binære del-semantik; 0xFFxx-registerkort.
