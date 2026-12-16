@@ -8,6 +8,23 @@ Konklusionerne er opdelt efter verificeret status:
 
 > **Proveniens-advarsel for `mod4_xios.asm` (@ravn 2026-12-16):** mod4 er den oprindelige **rå** db-drevne disassemblering af ccpm.sys-modul 4 — den stammer fra *før* arbejdet med at gøre XIOS læselig (ikke "en gammel version"); den læselige kilde er `rc/rc759/xios/`. Headeren selv siger "RC759 Hardware XIOS & SYSDAT", altså **Piccoline (RC759)**. Konsekvens: (1) mod4's linjenumre og features matcher **ikke** den læselige kilde — kilden er dommer; (2) mod4 er Piccoline-specifik og derfor **ikke** bevis for Partner-adfærd — Partner-udsagn her der alene citerer mod4 (f.eks. rækken "Debugger / Afbrydelser: bevarer INT 1/3/0xE1" forneden) skal re-verificeres mod Partner-binærerne; (3) disassembleren fortolker data-regioner som instruktioner (støj). Se `tasks/memory/reference_rc759_xios_re_2026-11-20.md`.
 
+> **⛔ KORREKTION 2026-12-16 — Partnerens skærmaritektur er 82730, ikke "diskret CRTC"/6845/frame-buffer.**
+> Alle påstande i dette dokument om Partnerens "diskrete CRTC", "6845", "frame-buffer i toppen af
+> system-RAM" og "delt VRAM" er **forkerte** og trækkes tilbage. Verificerede fakta: Partnerens
+> CRT-controller er en **Intel 82730** (Partner Programmer's Guide v3 §4.1, TXT-linje 1384:
+> "The CRT controller is built around an Intel 82730 text processor"; **nul hits** på "6845" i hele
+> 284-sidet tekstu) med **32 KB dedikeret pixel-RAM @`0xF0000`** (F000:0000; guide §4.1.2 + MAME
+> rc750's `pixmem` 0xF0000-0xF7FFF). Font: 9×14 DK914, 32 B/glyf, loades af boot-ROM ved POST
+> (MAME-commit 13263fd3f8d); XIOS' rolle er define_font fn 52 (runtime). Fejlen opstod som en
+> gætning i §3.1-strengsætningen ved :153 (fejlagtigt mærket *[kendt]*) og smittede af til
+> hardware_map.md:23, PROGRESS #24/#25 og xios.inc-kommentarer. **Konsekvens:** §2.2's Partner-
+> subgraph ("Klassisk Shared VRAM"/"Standard CRTC"), §1-tabellens Partner-column om CRTC/RAM/
+> rulning/DMA/tegnmatrix og §3.1's historiske forklaring er invalide. Partner-displayet bliver en
+> **delt 82730-driver med maskine-konfig** (præcis som Piccolines allerede er), ikke en ny
+> controller-arkitektur. Fuld evidens-kæde: `plan-partner-hardware-re-2026-12-16.md` §1 +
+> `tasks/memory/reference_partner_display_82730.md`. Den gamle tekst bevares nedenfor med inline-
+> noter (historie bevares — jf. plan §8).
+
 ---
 
 ## 1. Sammenlignende Oversigt
@@ -16,12 +33,12 @@ Konklusionerne er opdelt efter verificeret status:
 |---|---|---|---|
 | **Maskin-ID i Auto-Config (`sys_type` @ `0000:0050h`+`0x17`)** | `0x50` = `AUTOCONF_SYS_RC759` (Piccoline) | ikke-`0x50` (Partner-værdi ikke verificeret) | **[verificeret, korrigeret]** xios.inc:161 + init.asm:507-511; den oprindelige 'P'=Partner-læsning var vendt |
 | **Maskin-ID i NVRAM** | `0xFF` i NVRAM byte 53 (`0x35`) | `0x00` i NVRAM byte 53 (`0x35`) | **[kendt]** *Prog. Guide* s. 20 |
-| **Videocoprocessor / CRTC** | **Intel 82730** Text Coprocessor | Diskret CRTC / integreret video-controller | **[kendt]** Hardware-kort & MAME |
-| **Placering af skærm-RAM** | **Dedikeret Pixel/CRT-RAM** på `0xD0000`–`0xD7FFF` (32 KB) | **Delt i toppen af system-RAM** | **[kendt]** `mod4_xios.asm:17183` |
+| **Videocoprocessor / CRTC** | **Intel 82730** Text Coprocessor | ~~Diskret CRTC / integreret video-controller~~ → **Intel 82730** [RETTELSE 2026-12-16] | ~~[kendt]~~ → [korrigeret 2026-12-16: guide v3 §4.1 + MAME; oprindelig påstand var en gætning — se banner] |
+| **Placering af skærm-RAM** | **Dedikeret Pixel/CRT-RAM** på `0xD0000`–`0xD7FFF` (32 KB) | ~~Delt i toppen af system-RAM~~ → **32 KB dedikeret pixel-RAM @`0xF0000`** (F000:0000) [RETTELSE 2026-12-16] | ~~[kendt] `mod4_xios.asm:17183`~~ → [korrigeret: guide v3 §4.1.2 + MAME `pixmem`; mod4 er Piccoline-kilde og ikke bevis for Partner] |
 | **RAM-fradrag i XIOS (`[cs:0x593d]`)** | **24 KB** (`mov word [cs:0x593d], 0x18`, gatel af `sys_type==0x50`=RC759) | Ingen sådan reservation i XIOS.CON (mekanisme ikke verificeret) | **[verificeret, korrigeret]** mod4 0BFD2-0BFD8 + init.asm:507-511; oprindelig tilskrivning var vendt |
-| **Rullemekanisme (Scroll)** | Både hård linjerulning og **blød scanline-rulning** via `SCROLL.RSP` | Kun hård linjerulning (ingen 82730 scanline-DMA) | **[kendt]** `rsp_scroll.asm` & XIOS |
-| **Skærmopdatering / DMA** | Channel Attention (CA) puls via I/O-port `0x0240` | Direkte frame-buffer / systembus opdatering | **[kendt]** `mod4_xios.asm:10508` |
-| **Tegnmatrix & Tegngenerator** | 512 programmerbare tegn i RAM (9×14 matrix i 80×25 tekst) | Fast ROM-tegnsæt / standard CRTC-matrix | **[kendt]** *Prog. Guide* s. 53 |
+| **Rullemekanisme (Scroll)** | Både hård linjerulning og **blød scanline-rulning** via `SCROLL.RSP` | ~~Kun hård linjerulning (ingen 82730 scanline-DMA)~~ → hard vs. soft **uafklaret** [RETTELSE 2026-12-16] | ~~[kendt]~~ → [uafklaret: bygger på den invalide CRTC-antagelse; Partner har 82730 — afkod i WP2] |
+| **Skærmopdatering / DMA** | Channel Attention (CA) puls via I/O-port `0x0240` | ~~Direkte frame-buffer / systembus opdatering~~ → 82730 med CA-handshake @`0x240`/irst @`0x230` (samme porte som Piccoline) [RETTELSE 2026-12-16] | ~~[kendt] `mod4_xios.asm:10508`~~ → [korrigeret: MAME rc750 ROM-verificeret SINT-ISR + CA] |
+| **Tegnmatrix & Tegngenerator** | 512 programmerbare tegn i RAM (9×14 matrix i 80×25 tekst) | ~~Fast ROM-tegnsæt / standard CRTC-matrix~~ → **9×14 DK914** (32 B/glyf @`0xF0000`+C*32), loades af boot-ROM ved POST; runtime-redigering via define_font fn 52 [RETTELSE 2026-12-16] | ~~[kendt] *Prog. Guide* s. 53~~ → [korrigeret: MAME 13263fd3f8d + guide v3 §4.1.2/4.3] |
 | **Debugger / Afbrydelser** | XIOS overtager **INT 3** (`CS:0x471E`) | XIOS **bevarer INT 1, INT 3 og INT 0xE1** fra Partner ROM | **[kendt]** `mod4_xios.asm:16830-16885` |
 
 ---
@@ -59,6 +76,13 @@ loc_0C0AF:
 ---
 
 ### 2.2 Intel 82730 vs. Klassisk Frame-Buffer
+
+> **[RETTELSE 2026-12-16]** Hele dette afsnits Partner-del er invalider: der findes **ikke**
+> "klassisk shared VRAM"/"standard CRTC" på Partneren — den har en Intel 82730 med 32 KB dedikeret
+> pixel-RAM @`0xF0000` (guide v3 §4.1-4.1.2 + MAME). Diagrammet og punkterne 1-2 bevares uændret
+> herunder som historie; see korrektionsbanner øverst. Spørgsmålet om Partner-rulning (hard vs.
+> soft) er genåbnet som [uafklaret] WP2-opgave i hardware-RE-planen.
+
 Forskellen i hukommelsesreservation skyldes hardwarens opbygning:
 
 ```mermaid
@@ -150,7 +174,7 @@ Hvorfor har to så nært beslægtede maskiner fra Regnecentralen (begge 80186-ba
 1. **RC750 Partner (1983) — Den mobile arbejdsstation**:
    * Partneren blev designet først. Den var en transportabel arbejdsstation i en kuffert med indbygget 9" CRT-skærm, møntet på professionelle ingeniører, programmører og erhvervslivet.
    * Partneren var bygget til at afløse og supplere **RC702 Piccolo**.
-   * Da Partneren blev udviklet, var Intel 82730 tekstprocessoren enten ikke tilgængelig i produktionsmængder eller for dyr/kompleks til formålet. Regnecentralen valgte en gennemprøvet, robust arkitektur: en diskret video-controller, der læser direkte fra de øverste 24 KB af systemets RAM, kombineret med en lynhurtig integreret **Intel 8274 MPSC** seriel controller.
+   * Da Partneren blev udviklet, var Intel 82730 tekstprocessoren enten ikke tilgængelig i produktionsmængder eller for dyr/kompleks til formålet. Regnecentralen valgte en gennemprøvet, robust arkitektur: en diskret video-controller, der læser direkte fra de øverste 24 KB af systemets RAM, kombineret med en lynhurtig integreret **Intel 8274 MPSC** seriel controller. **[RETTELSE 2026-12-16: denne sætning —fejlenes oprindelse— er falsk. Partneren HAR Intel 82730 (guide v3 §4.1) med 32 KB pixel-RAM @`0xF0000`; der er ingen diskret controller og ingen frame-buffer i system-RAM. 8274 MPSC-delen står ved lag (guide §7.3), men "lynhurtig" vs. 8251 er vurdaret. Se banner øverst.]**
 2. **RC759 Piccoline (1984) — "Skolecomputeren" med pædagogisk fokus**:
    * Piccoline blev udviklet specifikt til det danske undervisningsministerium og den store satsning på IT i folkeskolen og gymnasiet.
    * I et undervisningsmiljø var skærmergonomi altafgørende: Elever skulle sidde foran skærmen i timevis. Kravene her var:

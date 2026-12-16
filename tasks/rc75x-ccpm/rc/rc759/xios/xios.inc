@@ -14,9 +14,11 @@ ENDIF
 ; Maskin-akse: SW1400 (RC759 Piccoline) vs. SW1500 (RC750 Partner)
 ;
 ; Én kildetekst kompileret pr. maskine (plan §3, Partner-verdi 2026-12-15).
-; Maskinvalget styrer hardware-INCLUDE-modulerne (82730 display-lister vs.
-; 6845-CRTC + frame-buffer i system-RAM, FDC, SIO) samt maskinkonditionerede
-; stier. Verificeret eksempel på maskinkonditioneret kilde (mod4_xios.asm
+; Maskinvalget styrer hardware-INCLUDE-modulerne (82730 display-lister for
+; BEGGE maskiner - Partner er ogsaa 82730 med pixel-RAM @F000:0000, IKKE
+; 6845/frame-buffer [RETTELSE 2026-12-16, se plan-partner-hardware-re
+; -2026-12-16.md §1]; FDC WD2797 vs WD1797; SIO 8251 vs 8274) samt
+; maskinkonditionerede stier. Verificeret eksempel på maskinkonditioneret kilde (mod4_xios.asm
 ; 0BFCB-0BFD8, spejlet i estaadens init.asm): autoconfig.sys_type (+0x17)
 ; maskes for variant-bit (and 0xDF) og sammenlignes med AUTOCONF_SYS_RC759
 ; (0x50); kun paa RC759/Piccoline reserveres 24 KB lav-hukommelse:
@@ -28,7 +30,8 @@ ENDIF
 ;   1 = SW1500 / RC750 Partner    (hardware-moduler endnu ikke ekstraheret)
 ; Parametres via -DMACHINE=<n>, samme mekanisme som XIOS_VER / NUM_VIR_CONS.
 ; Afledte flags (tilfojes naar Partner-moduler lander): IS_PARTNER,
-; HAS_6845_CRTC, ...
+; HAS_WD1797_FDC, ... (bemærk: det hidtidige forslag "HAS_6845_CRTC" er
+; forkert - Partner har 82730 [RETTELSE 2026-12-16])
 ; =============================================================================
 IFNDEF MACHINE
 MACHINE EQU 0
