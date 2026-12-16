@@ -602,3 +602,38 @@ Fortsætter B-ekstraktionen. Extraction-doc opdateret: §1 (segment-mekanisme), 
   Streng-printere loader DS=CS:[0000]=F800 (f.eks. `1959`; PROM-tjek-fejlstien gør det
   også før hex-printer `16F2`), så en streng-offset som 0x48F mapper til fysisk F848F;
   fejl-variablerne [0120]/[0125] ligger i DS=0 (RAM)-segmentet i stedet.
+
+## 2026-12-16 (segment): Backend-chip IDENTIFICERET via Partner-manual (ANSVARSER)
+
+User pegede på "en teknisk partner manual i projektet". Fundet og udbyttet:
+`rc700-gensmedet/docs/PARTNER_Programmers_Guide_v3_jun1986.{pdf,txt}` (Partner
+Programmer's Guide v3, jun 1986). Uafhængig af PROMen; **løser de [G]-identiteter**
+fra tidligere segmenter og bekræfter §9-deoden. Detaljer: extraction-doc **§10** (ny).
+
+- **Backend = Partner SCSI-interface -> winchester-controller [V]:** Hverken RAM-disk
+  eller en kommerciel SCSI/ATA-chip. "Partner SCSI (ANSI X3T9.2/82-2 Rev.3)" er et
+  **bræt-interface**: data-port `0x10`, bus-status `0x72` (C/D, BSY, I/O, MSG, RST),
+  flip-flops `0x76` (SEL/EXP/ATN/RST), DMA-kanal 0 (request-kilde 0 = "SCSI bus
+  controller"). Bag SCSI-bussen sidder **winchester-controlleren**, NVM-konfigureret
+  (Table 3-1, SCSI-bit-vektor pr. adresse): **DTC510B/OMTI201C** (addr 0/2/4) eller
+  **XEBEC S1410/WD1002SHD** (addr 1/3/5); 6/7 reserveret. Reference-konfiguration:
+  **DTC510B + NEC-disk**. Kommandoer er **6-byte CDB'er** (byte 4-5
+  controller-afhængige) — matcher blokken `5996`/`53FA` bygger i `[0006]`. Det "custom"
+  handshake der "matcher hverken SCSI eller ATA" er det dokumenterede bræt-interface;
+  det ægte komandosæt ligger bag bussen. **SUPERSEDER** sidste segments "chip-identitet
+  kræver controller-datasheet [G]". Konsistent med §9.8's splittede fejl-koder
+  (0x1E-0x22 = Winchester, 0x23 = SCSI).
+- **8259A ligger på 0x00/0x02, ikke 0x20/0x21 [V]:** manual §2.1 — PIC-kommandoporre er
+  `0x00` (initialization) og `0x02` (operation: ICW2-4/IMR). IR2 = **SCSI interface** ->
+  bekræfter `5886` som SCSI-ISR. **Forklarer** "ingen OUT til 0x20/0x21"-scan-fundet og
+  omtyder ISR'ens `OUT 0x00,0x20` som PIC-EOI [G-værdi; port + ISR-position er V].
+  **SUPERSEDER** "port 0x00 er skrive-kontrollen (chip/funktion [G])". **Bemærk:** doc
+  §5's "watchdog/mode port 0x02" konfliktterer nu med manualens 8259A-operation-word —
+  skal reconciliers [G].
+- **FDC = WD1797 [V §8.2]:** porte 0x200 (status/kommando), 0x202 (track), 0x204 (sector),
+  0x206 (data), 0x210 (FCR) — **bekræfter uafhængigt** §9.1/§9.2 FDC-port-map + WD179x-deode.
+- **Øvrigt [V]:** LAN = Intel 82586; serial = Intel 8274 (INT1/INTA); 3×16-bit timere
+  internt i iAPX186; DMA-request-ruting via `0x70` (bits 0-2 = ch1-kilde, 3-5 = ch0-kilde);
+  `0x76`=0x0A/0x0B = DMA-bus-prioritet (§2.2.3); NVM windowes via `0x70` block-select (§3.2).
+- **Doc opdateret:** extraction-doc §9.1 port-tabel (0x00/0x02/0x70/0x72/0x76/0x10), §9.6
+  identitet ([G]->[V]), ny §10 (manual-baseret verifikation). Commitget.
