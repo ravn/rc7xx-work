@@ -25,7 +25,7 @@ så tabellen HER er den durable reference — uden den kan billederne ikke gensk
 | `rc759-1-5.1` | `rc759-1-5.1.rom` | 32768 | `e1d53845` | ROB612 + ROB611 | Piccoline I, nyeste |
 | `rc759-2-4.0` | `rc759-2-4.0.rom` | 32768 | `d3cb752a` | ROB553 + ROB552 | Piccoline II (8 MHz) |
 | `rc759-2-5.1` | `rc759-2-5.1.rom` | 32768 | `00a31948` | ROB614 + ROB613 | Piccoline II, nyeste |
-| `rc750-6.0` | `RC750_ROM_v6.0-ROE114-ROE115.rom` | 32768 | `32d220c0` | ROE114 + ROE115 | RC750 forgænger; ingen MAME-romdef |
+| `rc750-6.0` | `RC750_ROM_v6.0-ROE114-ROE115.rom` | 32768 | `32d220c0` | ROE114 + ROE115 | RC750 forgænger; MAME-romdef `rc750v6` tilføjet 2026-12-16 (lineær 32 KB, ikke byte-plane-par) |
 | `rod398-test` | `rc759-test.rom` | **16384** | `37bb9bf8` | ROD398 | Kun den ene halvdel; ubrugelig alene |
 
 Hentestier: `https://rc700.dk/software` under `RC759_ROM_v1-2.1_ROA956-ROA955/`,
@@ -205,6 +205,12 @@ nøste at followe* — find skrive-adressen, og betydningen er aflåst.
   unikke tekster som `$BAD FILE HEADER`, `$V24 DOWNLINE LOAD ABORTED`,
   `LOADMEDIUM: DRIVE BAD FILE HEADER IN FILE: CCPM.SYS`. [V for strengene]
   **[G]** at de tre nævnte hører til en downline-load-bootloader.
+* **2026-12-16:** billedet har nu en MAME-definition: `rc750v6` (ny `ROM_START` +
+  `COMP` i rc750.cpp, almindelig `ROM_LOAD` 0x8000 med CRC(32d220c0) — modsat
+  v4.3-parrets `ROM_LOAD16_BYTE`). Boot-testet A/B mod v4.3 (sam disk, frisk og
+  rig NVM): alle grene stopper i POST med error_code 0x48 — halten er altså
+  hverken ROM-version- eller NVM-tilstandsspecifik. Detaljer i
+  `project_rc750_partner_boot_bringup.md` (2026-12-16) og PROGRESS #27.
 
 ---
 
