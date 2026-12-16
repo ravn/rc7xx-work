@@ -409,13 +409,22 @@ derfor overstyrer rc750 (:442). @ravn's rc75x-WIP (byte0 0xdf→0x5f) påvirker 
 uændret siden 3. sep. (da den bootede).
 
 ** åbnt (uafklaret):** (1) **0x48-betydning** — ikke NVM-checksum-fejl (ERR 19, separat fixet via
-port-A block-latch); v6.0-ROM's "error: NN"-tabel dækker kun 41-47; ROM-strenge har mange
-floppy-fejspor ("Seek error", "FLOPPY CONTROLLER ERROR", "DISKETTE NOT FORMATTED", "OEM ERROR, BAD
-DISK FORMAT", "$READ ERRORS") + selftest-tjek "Diskettes", men 0x48 mapper ikke entydigt til én
-besked. (2) **Sept→nu-regresion** — september nåede errcode 0 → CCP/M-86 2.0-boot (overfor); nu
-halt 0x48 i POST (t≈29, før floppy). Cause ukendt. (3) **"@ravn: disken er forkert åbenbart"** —
-ambigu; disk verificeret integritet; `myresnak.sh` er Piccoline (ikke Partner); @ravn utilgængelig
-for opklaring.
+port-A block-latch); v6.0-ROM's "error: NN"-tabel dækker kun 41-47. **2026-12-16 disasm [V]:**
+ROM's fejlvariabel er offset `[0120]`; den skrives med en POST-trin-/fejlsekvens af immediater
+(01, 05, 0A, 0C-0F, 12-17, 19-1E, 23-28) + 00 (reset) + dynamisk `AL`/`DL`;
+`MOV BYTE [0120], 13` @307Fh bekræfter 0x13 = ERR 19 (samme som probe-kommentaren). **0x48 skrives
+ALDRIG som imm** -> 0x48 er dynamisk beregnet, ikke en kodet fejlmenu-post. **Overraskelse
+[uafklaret]:** probeen (læser *fysisk* 0x120) så `00→55→AA→00→48`, hvilket **ikke** matcher
+trin-sekvensen 01..28; desuden ligger fysisk 0x120 = 4×0x48 inde i IVT-området (0x000-0x3FF).
+Om probeen læser det rigtige sted (DS=0? IVT genplaceret?), eller om 55/AA/48 stammer fra
+dynamiske writes / anden memory-aktivitet (RAM-test-mønstre?), er **UAFKLARET** — statisk
+dekodning er udtømt. Afrunding: MAME-debugger med write-breakpoint på ROM's `[0120]`-writes
+(kræver @ravn's godkendelse; ikke påbegyndt). (2) **Sept→nu-regresion** — september nåede
+errcode 0 → CCP/M-86 2.0-boot (overfor); nu halt 0x48 i POST (t≈29, før floppy). Cause ukendt —
+men se (1): probeens "errcode"-tolkning er ikke pålidelig endnu, så både Sept- og nu-værdierne
+bør revurderes med debugger. (3) **"@ravn: disken er forkert åbenbart"** — ambigu; disk
+verificeret integritet (byte-identisk) OG launcher-verificeret (correct `SW1500_2.0.imd` på
+`flop1`/A:); `myresnak.sh` er Piccoline (ikke Partner); @ravn utilgængelig for opklaring.
 
 **Status:** rc750.cpp + mame.lst = deliverable, **upcommitted** (mame-repo bærer @ravn's WIP:
 rc759.cpp RAM 384K→512K + rc75x.cpp display-revert/nvram byte0 — må ikke committes sammen).
