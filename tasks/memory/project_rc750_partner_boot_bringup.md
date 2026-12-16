@@ -821,5 +821,5 @@ ASM86-orakel ville gaa tabt ved at blande omlinket fremmed kode ind.
 paa 52,2 %) og **v4.3+v6.0 er det eneste realistisk mergebare par**
 (63 % faelles, enkelt +0x100-delta, hele lave layout bevaret) — menoeven
 kraever stadig de 5 edit-punkter + obzone-aendringer fra §12.12.
-Pronjekt-naevea: allerede foldet — alle 6 ROM i et arkiv, et toolchaen,
+Projektniveau: allerede foldet — alle 6 ROM i et arkiv, et toolchaen,
 reference_rom_variants.md + §12.
