@@ -505,9 +505,22 @@ Kort version:
   Periferi: LAN 82586 (Ethernet), SIO 8274 (X.21/V24), Winchester/SCSI,
   flexible disk, 82730-display, Centronics.
 - **Print-subsystem dekoded [V]:** 183E=cursor, 1959=streng (AX=ofs, CX=længde),
-  185D=char, 1938=byte, 5996=disk-kommando (kommandoblok RAM 6), 5B22=block move
-  via pointer-tabel [001A]-[0027], 5CB6=media-check. Port 0x02 = watchdog/mode
-  [G] (FB/FD/ED skrives ved test start/slut).
+  185D=char, 1938=byte, 5996=disk-kommando (kommandoblok RAM 6), 5CB6=media-check.
+  Port 0x02 = watchdog/mode [G] (FB/FD/ED skrives ved test start/slut).
+- **FDC/DMA-subsystem dekoded (b3b, 2026-11-28) [V]:** WD1797 @0x200-0x207
+  (cmd/stat 0x200, track-readback 0x202, sector 0x204, data 0x206), motor-latch
+  0x210 (0x42/45/46/47 = drev+side), sense 0x220. Kommando/status-bit-tabeller
+  fra MAME wd_fdc.cpp/.h (authoritative). Driver-rutiner: 55A0=init+recal,
+  568C=RESTORE, 56AD=seek-verify (læser 0x202!), 56E5=sector-I/O (10 retries),
+  5721/5753=completion-wait (FORCE INTERRUPT 0xD8/D0). **Korrektion:** 5B22 er
+  ikke "block move" men DMA-start (magic GO 0xAE66 til [0027]); 5B96=20-bit
+  DMA-adresse; 5B89/5BD2=PPI port A window (bit 6-7 NVM, bit 0-2 enable).
+  DMA-vinduer: floppy FFC0-CA, enhed 2 FFD0-DA. Geometri 5AB3 fra
+  [00ED]/[00DE]/[00E0]/[00E5]/[00E2] → ES:006A-007E. Hoved-flows: 535B
+  floppy-boot/test (9C/9E WRITE SECTOR), 53FA enhed-2 (15360 B via port 0x10).
+  Udekodede klaser: 0x240=koprocessor-mailbox [G], 0x250/260=walking-bit
+  selftest [V], 0x100=completion-poll [G], 0x0030-0x0036=LAN/SIO [G].
+  MAME-gap: 0x202 track-readback skal verificeres i MAME.
 - **Menu-kort [V streng-niveau:** main menu @790 (<0>-<4>), snooper @5B6,
   load-medium @EE4 (A:-E:, N:, P:, K:), netconfig @12B1 (<1>-<6>), boot-fejl 41-47
   @DF0-1240. Kontrol-flow udekoded (ligger i unreached regioner).
