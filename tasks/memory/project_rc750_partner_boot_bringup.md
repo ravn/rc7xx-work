@@ -429,3 +429,51 @@ verificeret integritet (byte-identisk) OG launcher-verificeret (correct `SW1500_
 **Status:** rc750.cpp + mame.lst = deliverable, **upcommitted** (mame-repo bærer @ravn's WIP:
 rc759.cpp RAM 384K→512K + rc75x.cpp display-revert/nvram byte0 — må ikke committes sammen).
 Ingen PR/push (afventer eksplicit go-ahead).
+
+---
+
+## 2026-12-16 (segment: snapshot-bevis + pivot til boot-PROM-RE)
+
+**Boot-bevis [V]:** Lua PNG-snapshots (`scratch/rc750_snap_probe.lua` → `scratch/rc750_snaps/`)
+viser at Partner-maskinen **booter helt til CP/M-86 `A>` prompten** (t=62). "0x48-halt t≈29s"
+fra A/B-entryen ovenfor var en **probe-mislysning**: probeen læser *fysisk* 0x120, som ligger
+inde i IVT/RAM-området — i overensstemmelse med den uafklarede overraskelse i den entry
+(00→55→AA→00→48-tracen matcher ikke POST-trin-sekvensen). A/B-konklusionen "alle grene halt"
+er **overhalet**.
+
+**DIR-fejl [V, årsag åben]:** `DIR` på den snapshot-verificerede boot fejler med BDOS-fejl
+("File not found", Function=1?) selv om september-noterne siger DIR virkede med samme
+`SW1500_2.0.imd` (md5 8e9ced...). Enten ægte regression eller gammel misdiagnose — åbent.
+NVM-dump via I/O-vindue (0x080-0x0FF): alt 0F undtagen DF@0, 9F@25, 4F@29; checksum 0x40 ≠ 0xAA
+— anormalt ift. `reference_rc759_nvram_map.md`.
+
+**Pivot (bruger): "kunne det give mening at få partner bootprom ind i piccoline bootprom
+assembly"** — undersøgelse fuldført:
+- **Merge ind i v2.1-asm: NEJ [V]** — rc750-6.0 vs v2.1: 93,7% byte-forskel (30705/32768),
+  0 af 66 256 B-kodechunks genfindes, indholds-overlap 7,1% data / 3,8% kode; region-scan
+  0 IDENT / 2 FORSKYD / 17 FRAVAER. To uafhængige kode-linjer; ligheden er familie-niveau
+  data-asset (fonte, POST-tekster) alene.
+- **Søskende-variant via eksisterende pipeline: JA [V]** — `disassemble_rom.py` er generisk
+  (kender begge maskiner, ROM_BASE 0xF8000, auto reset-seed); ASM86 via emu2 +
+  byte-exakt-orakel findes og er bevist på v2.1.
+- **v4.3-rekonstruktion [V]:** `mame/roms/rc750/ROD398.bin` (lige plan) + `ROD399.bin`
+  (ulige) interleaveet → `scratch/rc750_v43_linear.rom` (32768 B, **crc32 731d2f46** — ikke
+  registeret i ROMS-registeret endnu). Reset-vektor @7FF0 = `fa ea 00 00 f8 ff` = CLI +
+  JMPF FFF8:0000 → seed 0x7F80 (samme template som v6.0; v2.1 = 0x7F88). Strengene matcher
+  alle MAME-observationer: "TEST, V.4.3", "BOOTLOADER version 4.3", LOADMEDIUM A:/B:/N:,
+  fejl 41-47, "RC750 V24 DOWNLINE LOADER VER. 83.10.06". ROD398 er byte-identisk med
+  `rod398-test` i variant-korpusset.
+- **Dækning, samme forhold [V]:** automatisk analyse (reset-seed + pointer-scan), nåede
+  bytes/32768: **v4.3 52,2% > v6.0 48,3% > v2.1 43,2%**. v2.1's 100% byte-exakte kom af
+  manuel annotation (fonte/tabeller/labels) — værktøjerne virker på v4.3 også; resten er
+  annoterings-arbejde.
+- **Strategisk gafling (afventer @ravn):** (A) fuld byte-exakt buildbar kilde, v2.1-stil
+  (stor annoterings-indats) vs (B) målrettet ekstraktion (kun NVM-adgang + diskparametre +
+  menu-regioner). Anbefaling: **B først** — svarer direkte på de tre åbne spørgsmål ovenfor
+  (NVM-artefakter, DIR/disk-parametre, menu-kort); A senere hvis variant-familie-målet
+  vender tilbage. Gevinst undervejs i begge: kilde-niveau NVM-skrive-semantik (forklarer
+  0F/DF/9F/4F-resterne), læsbare diskparametre, patchbare ROM-varianter med byte-exakt
+  orakel.
+
+**Status opdateret:** MAME-debug-tråden parkeret iflg. pivot; `scripts/rc750_re.sh`
+committet; mame-repo urørt (@ravn's WIP ligger stadig ubearbejdet).
