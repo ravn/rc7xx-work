@@ -553,8 +553,14 @@ def main():
             print(f"  {a:04X}h + {n} byte", file=sys.stderr)
         sys.exit(2)
 
-    out = args.out or os.path.join("/tmp/wp1", f"{navn}.asm")
-    mapfile = args.mapfile or os.path.join("/tmp/wp1", f"{navn}.map")
+    # Default u-dir: workspace scratch/tmp (ALDRIG /tmp — triggerer
+    # security-prompt, feedback_temp_files_in_scratch.md). Skriptet ligger
+    # i <root>/tasks/rc759-bootprom/tools/, saa root er 3 niveauer op.
+    _root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                         "..", "..", ".."))
+    _defdir = os.path.join(_root, "scratch", "tmp", "rc750-wp1")
+    out = args.out or os.path.join(_defdir, f"{navn}.asm")
+    mapfile = args.mapfile or os.path.join(_defdir, f"{navn}.map")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     mapdir = os.path.dirname(mapfile)
     if mapdir:
