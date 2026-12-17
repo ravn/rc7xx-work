@@ -144,6 +144,14 @@ blevet til to værktøjer:
   IKKE byte-eksakthed — adresse-labels accepteres hvor dokumentet intet navn giver.
 
 ### WP3 — ASM86-dialektport + orakel-løkke (v4.3)
+- **Status 2026-12-18 [V]:** Prober målt + porter kører på v4.3 (10077 linjer
+  flat output; PUSHA/POPA->DB 40, minneomskrivninger 1510, SEGMENT->ORG 4,
+  EQU foldet 14/14). **Hårdtværsproblem:** ASM86 1.1 kræver symbolike labels
+  for alle direkte grenmål (rå hex/EQU -> ENO 7 "OPERAND MISMATCH"); v4.3 har
+  kun 6 labels -> 1629/1647 fejl. Probetabel + fix-sti (auto-label alle
+  grenmål): `reference_rc750_asm86_dialekt.md`. Resterende: implementér auto-
+  label, derefter ENO 8 (LOCK XCHG/LDS/minneformer) / ENO 0 / ENO 1, derefter
+  orakel-løkke til byte-eksakt.
 - Base: `archive/asm86_port.py` (R1-R12 + 4 byte-eksakthedsfiks [V]).
 - **Probe Før enkodering** (CLAUDE.md): LOCK XCHG-formen, JBE/JO/JCXZ/LDS/
   LOOPZ/SAR/INT, `REP MOVSW`/`REP STOSB` (f3 a5 / f3 aa), BOUND (kun hvis

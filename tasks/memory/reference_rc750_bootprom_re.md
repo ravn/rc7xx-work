@@ -78,12 +78,20 @@ targets, prologuer, hexdumps) — se extractions-dokumentets WP2-addendum:
   instruktion uden fald (v6.0 LOOP @262E) — kun (a) ses med det blotte
   øje i fallback-tællingen; (b) kræver bevidst tabel-genkendelse.
 
-## Næste (WP2 rest + WP3+)
+## Næste (WP3-status + WP4+)
 
-WP2 rest: fuld v4.3-annotering fra extractions-dokumentet (§11.4
-data-regioner, §11.2 JMP DI-chain, §9 FDC, §12 port-kort); 80186-only
-bytes (PUSHA/POPA @5D66/5D6C, LOCK @7F9F) får målt ASM86 ERROR NO i WP3
-hvis ASM86 afviser dem.
-WP3: ASM86-dialektport + orakel-løkke (probe FØRST: LOCK XCHG, JBE/JO/JCXZ/
-LDS/LOOPZ/SAR/INT, REP MOVSW/STOSB). WP4: v6.0 via egen listing + v4.3
-label-genbrug. WP5: komplet oracle-parameterisering. WP6: docs + memory.
+WP3 (2026-12-18): probes kørt og målt (detaljer + dialekt-tabel i
+`reference_rc750_asm86_dialekt.md`); `asm86_port.py` processor v4.3-listingen
+som den er -> 10077 linjer flat output (PUSHA/POPA->DB 40, minneomskrivninger
+1510, SEGMENT->ORG 4, EQU foldet 14/14). **Hårdtværsproblem fundet +
+diagnosticeret [V]:** ASM86 1.1 kræver symbolike labels for alle direkte
+grenmål; rå hex og EQU afvises (ERROR 7 "OPERAND MISMATCH"), labels virker
+baglæns og fremad. v4.3 har kun 6 labels men hundredvis af grenmål ->
+1629/1647 fejl. Fix-sti: generalisér label-mekanikken (auto-label alle
+grenmål) -- i disassembleren (renest, kender alle mål) eller en isoleret
+post-pass labelizer på porter-output. Resterende efter fix: 16 ERROR 8
+(LOCK XCHG/LDS/minneformer), 1 ERROR 0, 1 ERROR 1; derefter orakel-løkke til
+byte-eksakt (crc32 731d2f46). Bemærk: LOCK-præfiks er OK i ASM86 (LOCK MOV
+accepteret) -- v2.1's "LOCK MOV->DB" var uasm-specifikt, ikke ASM86.
+WP4: v6.0 via egen listing + v4.3 label-genbrug. WP5: komplet oracle-
+parameterisering. WP6: docs + memory.

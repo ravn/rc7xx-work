@@ -2412,3 +2412,9 @@ venter på ordre.
 - "ok, det er 4.3 og 6.0 vi skal nå til at have samme niveau som rc759" (målet dokumenteret i reference_rc750_bootprom_re.md)
 - "hvorfor asm86, er bootprom ikke migreret ti uasm?" (begrundelse: ASM86 er oprindelses-oraklet; uasm = uafhængig encoder -> probe-fundet)
 - "jeg vil gerne lave et forsæg om at migrere bootprom til uasm i en ny branch" (go-ahead: gren bootprom-uasm; port_from_asm86.py R1-R10 + build_and_verify.py; VERDICT: BYTE-EKSAK MATCH 32768 B CRC32 3a777d56 -> se tasks/rc759-bootprom/uasm/README.md + reference_bootprom_uasm_port.md)
+
+## 2026-12-18 (WP3: ASM86-dialektport af v4.3 + label-diagnose)
+
+- "jatak" / "hvor er vi nu?" (genoptagelse efter compaction; memory-scan; status: WP1/WP2 klar, WP3 næste)
+- "jatak, fortsæt til det bliver SWTERT" (go-ahead: WP3 ASM86-dialektport af v4.3, dybdegang)
+- WP3-udførsel [V]: emu2+ASM86 1.1-kæden verificeret (rygeprøve 0 fejl, build-map scratch/tmp/bp-a86); 11 konstruktions-prober + 5 spring-form-prober målt (PUSHA/POPA -> ENO 1; **LOCK MOV accepteret** -- reglen "LOCK MOV->DB" fra v2.1 var uasm-specifikt og gælder IKKE i ASM86; INT/REP MOVSW/STOSB OK; rå-hex-spring -> ENO 7; labels baglæns+fremad OK); `asm86_port.py` processor v4.3-listingen (10077 linjer flat output). Montering = 647 fejl. **Hårdtværsproblem diagnosticeret:** ASM86 1.1 kræver symbolike labels for alle direkte grenmål (rå hex/EQU -> ENO 7); v4.3 har kun 6 labels -> 1629/1647 fejl. Fix-sti (auto-label alle grenmål) + probetabel gemt i `reference_rc750_asm86_dialekt.md` ( ny node + MEMORY-index + WP3-status i reference_rc750_bootprom_re.md). Fix ikke implementeret -- bevidst "det bliver SWTERT"-checkpoint; approach-valg (disassembler vs post-pass labelizer) åbent.
