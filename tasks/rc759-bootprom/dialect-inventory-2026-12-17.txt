@@ -1,0 +1,161 @@
+
+=== variants/rc759-1-2.1.asm  (5802 instruktioner, 1385 DB-fald-linjer) ===
+naaelse: {'P ?': 533, 'P': 5211, 'R': 56, 'R ?': 2}
+mnemoniker (top 25):
+    2042  MOV
+     508  CALL
+     385  POP
+     356  PUSH
+     311  CMP
+     209  RETN
+     201  ADD
+     190  JNZ
+     185  JZ
+     170  INC
+     107  OUT
+      95  XOR
+      79  LOOP
+      77  JMPS
+      73  JMPN
+      65  TEST
+      59  AND
+      58  IN
+      44  DEC
+      44  JNC
+      43  JC
+      40  OR
+      38  SUB
+      32  REP
+      32  SHL
+operand-former:
+    3552  reg16/8
+    1529  bare-hex
+    1419  imm-dec
+     490  size:BYTE
+     418  mem[abs-bare-hex]
+     403  size:WORD
+     379  ingen
+     350  segreg
+     146  mem[si/di]+disp
+     139  mem[bx]
+     112  mem[bx+idx]
+     111  mem[abs-segovr]
+      74  mem[bx]+disp
+      73  mem[si/di]
+      69  rel-target
+      32  symbol
+      16  mem[bp]+disp
+       7  seg/ptr:XCHG BYTE [ES:BX]
+       3  andra:MOV AL
+       3  andra:MOV AH
+       2  far seg:off
+       2  andra:ADD BYTE [BX+SI]
+       1  andra:MOV BYTE [BX]
+       1  andra:MOV BYTE [BX+01]
+mnemoniker: alle findes i reference
+
+=== variants/rc750-4.3.asm  (6119 instruktioner, 7386 DB-fald-linjer) ===
+naaelse: {'P': 5463, 'P ?': 584, 'R': 72}
+mnemoniker (top 25):
+    2308  MOV
+     489  CALL
+     432  POP
+     370  PUSH
+     265  CMP
+     213  RETN
+     186  JZ
+     171  OUT
+     168  JNZ
+     151  INC
+     135  ADD
+     101  XOR
+      88  LOOP
+      85  JMPS
+      78  OR
+      76  JMPN
+      72  TEST
+      68  AND
+      68  IN
+      57  DEC
+      47  JC
+      36  REP
+      35  SHL
+      32  JNC
+      30  SUB
+operand-former:
+    3788  reg16/8
+    1673  imm-dec
+    1461  bare-hex
+     535  mem[abs-bare-hex]
+     463  size:BYTE
+     446  size:WORD
+     422  ingen
+     380  segreg
+     177  mem[si/di]+disp
+     120  mem[abs-segovr]
+      95  mem[si/di]
+      81  mem[bx]+disp
+      65  mem[bx]
+      55  rel-target
+      48  mem[bx+idx]
+      36  symbol
+      26  mem[bp]+disp
+       5  seg/ptr:XCHG BYTE [ES:BX]
+       1  andra:MOV AL
+       1  andra:MOV AH
+       1  andra:MOV BYTE [BX]
+       1  andra:MOV BYTE [BX+01]
+mnemoniker der IKKE findes i reference: BOUND, DS:, INT, JBE, JCXZ, JO, MOVSW, SAR, SCASB, STOSB
+
+=== variants/rc750-6.0.asm  (6778 instruktioner, 5775 DB-fald-linjer) ===
+naaelse: {'P': 6088, 'P ?': 618, 'R': 72}
+mnemoniker (top 25):
+    2618  MOV
+     550  CALL
+     434  POP
+     378  PUSH
+     299  CMP
+     232  RETN
+     205  JZ
+     190  JNZ
+     170  INC
+     163  ADD
+     162  OUT
+     127  XOR
+     106  JMPN
+      97  LOOP
+      96  JMPS
+      84  OR
+      75  TEST
+      66  IN
+      62  AND
+      58  DEC
+      54  JNC
+      45  JC
+      40  REP
+      34  SUB
+      31  CLI
+operand-former:
+    4142  reg16/8
+    1764  bare-hex
+    1710  imm-dec
+     675  mem[abs-bare-hex]
+     554  size:WORD
+     505  size:BYTE
+     465  ingen
+     431  segreg
+     200  mem[si/di]+disp
+     140  mem[abs-segovr]
+     106  mem[si/di]
+      84  mem[bx]+disp
+      69  mem[bx]
+      62  rel-target
+      47  mem[bx+idx]
+      40  symbol
+      30  mem[bp]+disp
+       5  seg/ptr:XCHG BYTE [ES:BX]
+       1  andra:MOV AL
+       1  andra:MOV AH
+       1  andra:MOV BYTE [BX]
+       1  andra:MOV BYTE [BX+01]
+mnemoniker der IKKE findes i reference: BOUND, INT, JBE, JCXZ, JO, LDS, LOOPZ, MOVSW, SAR, SCASB, STOSB
