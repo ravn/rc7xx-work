@@ -2399,3 +2399,16 @@ venter på ordre.
 - "det behøver ikke være 1.0 først, det var bare mit gæt på det der var nemmest. Hvad tænker du?" (§0 revisiteret: v1.0-first fastholdes, men begrundingen ændret — ikke "ældste=nemmest" (hardware-RE er version-uafhængig, rækkefølge påvirker kun logik-laget) men (1) skelet-match IF NOT HAS_CCPM31, (2) eneste boot-verificerede MAME-pairing SW1500_2.0.imd, (3) ingen ulåst K-tabel-blokering; r3.3 = produktions-destination; nyt WP0-diagnostik: booter r3.3-IMD'erne i MAME? Beslutningen reversibel — WP1-WP7 identiske uanset rækkefølge)
 - "er der behov for at checke at en given versoin faktisk booter i mame?" (ja, men skouperet: én gang pr. ubekræftet disk, ikke pr. build — byte-identitet på en boot-verificeret disk subsumerer boot; forbehold: MAME rc750 emulerer ikke SCSI/LAN, så boot-fejl kan være MAME-hul; WP0-r3.3-diagnostikafgørelsen uændret)
 - "start" (WP0-eksekvering påbegyndt; §8-varerne alleredea udført + Piccoline-gate genvalideret 7/7; blocker fundet: INGEN eksisterende MAME-binær indeholder rc750-maskinen — dec 10-/nov 23-builds havde SOURCES-filter kun rc759.cpp; genopbyg med rc750.cpp i SOURCES iværksat; wrapper scripts/rc750_re.sh + probes scratch/rc750_sys_type_probe.lua + scratch/rc750_boot_diag.lua skrevet -> PROGRESS #27)
+
+## 2026-12-17 (billedinput-test + RC750-bootprom-status + uasm-port af bootprom)
+
+- "prøv igen med at kigge på en billedfil" / "2+2" / "vælg en, jeg skal bare se om det virker" / "prøv igen" / "prøv billede igen" (billedinput-test af non-vision-model; konklusion gemt i reference_copilot_image_input.md)
+- "fortsæt fra hvor vi nåede til" (genoptagelse efter compaction; memory-scan + status)
+- "hvor er vi nu?" (status: RC750-bootprom-RE, WP1-webpack)
+- "det lyder som CMD-headeren i de 128 bytes" (brugerens hypotese inddraget i diskussions-sporet)
+- "fortsæt" / "fortsæt til det bliver svært. Vær omhyggelig og grundig" (dybdegang RC750-bootprom)
+- "gem din nye viden i projektet" / "jeg skal kunne fortsætte med en anden ai. gem al relevant viden i projektet og commit. Har vi udståender?" (viden gemt + committed: c4f9b84 WP1viden, 6569ef8 WP2 rodkaek DB-fald; memory-noder opdateret)
+- "undersøg hvor vi nåede til :)" / "hvor meget mangler?" / "er vi færdige med bootprom?" / "alle rc750 boot proms?" (status-throughgang: v2.1 færdig på v2.1-niveau; v4.3/v6.0 mangler WP3+)
+- "ok, det er 4.3 og 6.0 vi skal nå til at have samme niveau som rc759" (målet dokumenteret i reference_rc750_bootprom_re.md)
+- "hvorfor asm86, er bootprom ikke migreret ti uasm?" (begrundelse: ASM86 er oprindelses-oraklet; uasm = uafhængig encoder -> probe-fundet)
+- "jeg vil gerne lave et forsæg om at migrere bootprom til uasm i en ny branch" (go-ahead: gren bootprom-uasm; port_from_asm86.py R1-R10 + build_and_verify.py; VERDICT: BYTE-EKSAK MATCH 32768 B CRC32 3a777d56 -> se tasks/rc759-bootprom/uasm/README.md + reference_bootprom_uasm_port.md)
