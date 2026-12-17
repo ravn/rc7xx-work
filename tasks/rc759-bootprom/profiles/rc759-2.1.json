@@ -1,0 +1,43 @@
+{
+  "navn": "rc759-2.1",
+  "rom": "/Users/ravn/z80/mame/roms/rc759/rc759-1-2.1.rom",
+  "header": [
+    "; ============================================================================",
+    "; RC759 PICCOLINE BOOT PROM v2.1 (32 KB) - lineær disassembler-udsaedning (self-test)",
+    "; Binaer: mame/roms/rc759/rc759-1-2.1.rom (CRC32 3a777d56) - EPROM-par ROA956/ROA955",
+    ";",
+    "; MEMORY ARCHITECTURE:",
+    ";   Fysiskkarte:      0xF8000 - 0xFFFFF (32 KB)",
+    ";   Datasegment:      F800h (offset == ROM-filoffset 0000h - 383Fh)",
+    ";   Codesegment:      FB84h (fysisk 0xFB840, ROM-filoffset 3840h)",
+    ";   Reset-vektorer:   FFF8:0000 - 0007h (to fjernpointere, ROM-filoffset 7F80h)",
+    ";   Reset-stub:       FFF8:0008h (fysisk 0xFFF88, ROM-filoffset 7F88h)",
+    ";   Reset-vektor:     FFFF:0000h (fysisk 0xFFFF0, ROM-filoffset 7FF0h)",
+    "; ============================================================================",
+    "ROM_SIZE_BYTES          EQU 08000h                       ; 32 KB boot-PROM",
+    "ROM_BASE_PHYSICAL       EQU (0100000h - ROM_SIZE_BYTES)  ; 0F8000h",
+    "ROM_DATA_SEGMENT        EQU (ROM_BASE_PHYSICAL >> 4)     ; 0F800h",
+    "ROM_DATA_SIZE_BYTES     EQU 03840h                       ; dataprompt: 0000h - 383Fh",
+    "ROM_CODE_OFFSET         EQU 03840h                       ; codesegment starter her (parallelforskydning)",
+    "ROM_CODE_PHYSICAL       EQU (ROM_BASE_PHYSICAL + ROM_CODE_OFFSET) ; 0FB840h",
+    "CODE_SEGMENT_BASE       EQU (ROM_CODE_PHYSICAL >> 4)     ; 0FB84h",
+    "RESET_ENTRY_ROM_OFFSET  EQU 07F88h                       ; reset-stub filoffset",
+    "RESET_STUB_PHYSICAL     EQU (ROM_BASE_PHYSICAL + RESET_ENTRY_ROM_OFFSET) ; 0FFF88h = stub first byte",
+    "RESET_STUB_IP           EQU 00008h                       ; dokumentation: stub startes på FFF8:0008 (JMPF i reset-vektor)",
+    "RESET_STUB_SEGMENT      EQU ((RESET_STUB_PHYSICAL - RESET_STUB_IP) >> 4) ; 0FFF8h",
+    "CPU_RESET_PHYSICAL      EQU 0FFFF0h                      ; hardware-reset (CS:IP = FFFF:0000)",
+    "RESET_VECTOR_ROM_OFFSET EQU (CPU_RESET_PHYSICAL - ROM_BASE_PHYSICAL) ; 07FF0h",
+    "RESET_VECTOR_SEGMENT    EQU (CPU_RESET_PHYSICAL >> 4)    ; 0FFFFh"
+  ],
+  "segmenter": [
+    {"navn": "DATA_F800",  "at": "ROM_DATA_SEGMENT",   "org": "0000h", "romFra": 0,     "romTil": 14400, "mode": "data"},
+    {"navn": "CODE_FB84",  "at": "CODE_SEGMENT_BASE",  "org": "0000h", "romFra": 14400, "romTil": 32640, "mode": "kode"},
+    {"navn": "VECT_FFF8",  "at": "RESET_STUB_SEGMENT", "org": "0000h", "romFra": 32640, "romTil": 32648, "mode": "data"},
+    {"navn": "STUB_FFF8",  "at": "RESET_STUB_SEGMENT", "org": "0000h", "romFra": 32648, "romTil": 32752, "mode": "kode"},
+    {"navn": "RESET_FFFF", "at": "RESET_VECTOR_SEGMENT","org": "0000h","romFra": 32752, "romTil": 32768, "mode": "data"}
+  ],
+  "labels": {},
+  "blokkommentarer": {},
+  "data_regioner": [],
+  "ff_terskel": 64
+}

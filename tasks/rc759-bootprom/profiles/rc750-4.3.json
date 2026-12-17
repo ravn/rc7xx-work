@@ -1,0 +1,80 @@
+{
+  "navn": "rc750-4.3",
+  "rom": "roms/RC750_V4.3-linear_ROD398-ROD399.rom",
+  "header": [
+    "; ============================================================================",
+    "; RC750/SW1500 PARTNER - BOOT PROM v4.3 (32 KB) - lineær disassembler-udsaedning",
+    "; Binaer: roms/RC750_V4.3-linear_ROD398-ROD399.rom (CRC32 731d2f46) - EPROM-par ROD398/ROD399",
+    "; CPU:    iAPX186-familie (80186/80188): PUSHA/POPA @5D66/5D6C, LOCK @7F9F [V]",
+    ";",
+    "; MEMORY ARCHITECTURE:",
+    ";   Fysiskkarte:      0xF8000 - 0xFFFFF (32 KB)",
+    ";   Datasegment:      F800h (offset == ROM-filoffset 0000h - 150Fh)",
+    ";   Codesegment:      F951h (fysisk 0xF9510, ROM-filoffset 1510h)",
+    ";   Reset-stub:       FFF8:0000h (fysisk 0xFFF80, ROM-filoffset 7F80h)",
+    ";   Reset-vektor:     FFFF:0000h (fysisk 0xFFFF0, ROM-filoffset 7FF0h)",
+    "; ============================================================================",
+    "ROM_SIZE_BYTES          EQU 08000h                       ; 32 KB boot-PROM",
+    "ROM_BASE_PHYSICAL       EQU (0100000h - ROM_SIZE_BYTES)  ; 0F8000h",
+    "ROM_DATA_SEGMENT        EQU (ROM_BASE_PHYSICAL >> 4)     ; 0F800h",
+    "ROM_DATA_SIZE_BYTES     EQU 01510h                       ; dataprompt: 0000h - 150Fh",
+    "ROM_CODE_OFFSET         EQU 01510h                       ; codesegment starter her (code-forskydning)",
+    "ROM_CODE_PHYSICAL       EQU (ROM_BASE_PHYSICAL + ROM_CODE_OFFSET) ; 0F9510h",
+    "CODE_SEGMENT_BASE       EQU (ROM_CODE_PHYSICAL >> 4)     ; 0F951h",
+    "RESET_ENTRY_ROM_OFFSET  EQU 07F80h                       ; reset-stub filoffset",
+    "RESET_STUB_PHYSICAL     EQU (ROM_BASE_PHYSICAL + RESET_ENTRY_ROM_OFFSET) ; 0FFF80h",
+    "RESET_STUB_IP           EQU 00000h",
+    "RESET_STUB_SEGMENT      EQU ((RESET_STUB_PHYSICAL - RESET_STUB_IP) >> 4) ; 0FFF8h",
+    "CPU_RESET_PHYSICAL      EQU 0FFFF0h                      ; hardware-reset (CS:IP = FFFF:0000)",
+    "RESET_VECTOR_ROM_OFFSET EQU (CPU_RESET_PHYSICAL - ROM_BASE_PHYSICAL) ; 07FF0h",
+    "RESET_VECTOR_SEGMENT    EQU (CPU_RESET_PHYSICAL >> 4)    ; 0FFFFh"
+  ],
+  "segmenter": [
+    {
+      "navn": "DATA_F800",
+      "at": "ROM_DATA_SEGMENT",
+      "org": "0000h",
+      "romFra": 0,
+      "romTil": 5392,
+      "mode": "data"
+    },
+    {
+      "navn": "CODE_F951",
+      "at": "CODE_SEGMENT_BASE",
+      "org": "0000h",
+      "romFra": 5392,
+      "romTil": 32640,
+      "mode": "kode"
+    },
+    {
+      "navn": "RESET_FFF8",
+      "at": "RESET_STUB_SEGMENT",
+      "org": "0000h",
+      "romFra": 32640,
+      "romTil": 32752,
+      "mode": "kode"
+    },
+    {
+      "navn": "RESET_FFFF",
+      "at": "RESET_VECTOR_SEGMENT",
+      "org": "0000h",
+      "romFra": 32752,
+      "romTil": 32768,
+      "mode": "data"
+    }
+  ],
+  "labels": {
+    "5396": "main_init",
+    "32640": "reset_stub"
+  },
+  "blokkommentarer": {
+    "5396": [
+      "; Main init: OUT 0xFF38=003F, OUT 0xFF3A=003F, OUT 0xFF28=00CD, PPI OUT 0x76,0x82 / 0x76,0x0D [V §1]"
+    ],
+    "32640": [
+      "; 80186 reset-stub: CLI, stack, PPI 0x76, LOCK XCHG-poling, 16-bit portprogrammering, JMPF F951:0004 [V §1]"
+    ]
+  },
+  "data_regioner": [],
+  "ff_terskel": 64
+}

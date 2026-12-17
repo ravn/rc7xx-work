@@ -91,21 +91,44 @@ Værktøj: `tools/dialect_inventory.py` (nyt denne session). Resultat:
 - [ ] Læse resten af `reference_asm86_emu2_dialect.md` (linje 120-382) —
   DONE denne session (v1.1-errata, H86-OMF, FEJL-tabel, hop-/gruppe-3-facts).
 
-### WP1 — Parametrisk lineær disassembler
-Tilpas `disassemble_bootrom.py` (genfundet) til at blive et generalværktøj:
-- CLI: `--rom <path> --out <path> [--map <path>] [--labels <json>]`.
-- Label-sæt: valgfri; v2.1-sættene bliver eksempler/defaults, RC750 starter
-  uden navne (adresse-labels `L5B22`-stil tilladt indtil WP2).
-- Segmentbasis pr. ROM-familie: v2.1 code@3840h/FB84h; v4.3/v6.0
-  code@1510h/F951h (§1). Datasegment F800h fælles.
-- v2.1-specifikke annotationsblokke (CODE_EMBEDDED_DATA, danske blokkommentarer,
-  IVT_ISR_LABELS) gates bag ROM-valg; generisk path må ikke dependere på dem.
-- Output: det gamle listing-format (SEGMENT/ORG + `; [XXXX]`-lapper) som
-  `archive/asm86_port.py` forventer som input.
-- **Acceptkriterie**: (a) v4.3- og v6.0-listinger genereret, hver PROM-byte
-  dækket præcis én gang (instruktionslinjer + DB-linjer + datablokke —
-  script-tjekkeligt); (b) DB-/hex-værdier matcher PROM pr. offset;
-  (c) v2.1-roundtrip gennem det parametrede værktøj består samme dækningstjek.
+### WP1 — Parametrisk lineær disassembler — **DONE 2026-12-17**
+**Beslutning (afvigelse fra oprindelig plan)**: i stedet for storssurgery på den
+genfundne v2.1-værktøj (2179 linjer, ~90% håndskrevet prose-render) er det
+blevet til to værktøjer:
+- `tools/disassemble_bootrom_v21.py` — den genfundne tool **verbatim** bevaret
+  (prøvset: 100% dækning på v2.1; porteren kører rent på dens output).
+- `tools/disassemble_bootrom.py` — **nyt** JSON-profil-drevet generalværktøj
+  (RC750 + v2.1-selftest): lineær decode af alle segmenter, selv-dækningssporing
+  (fail-loud på huller/overlaps), labels/blokkommentarer/data-regioner fra profil.
+- Profiler: `profiles/rc750-4.3.json`, `profiles/rc750-6.0.json`,
+  `profiles/rc759-2.1.json`. CLI: `--profile <json> [--out] [--map] [--rom]`.
+- Checker-parameterisering (minimal; WP5 gør den komplet):
+  `verify_asm_coverage.py` accepts `RC759_SEG_ROM="NAVN=HEXOFF,..."` og
+  `RC759_ROM=<path>`; font-.inc-placering springes over når RC759_ROM er
+  sat (v2.1-specifik orakel — ellers ~7800 falske afvigelser i 01DDh-2161h).
+
+**Resultater (verificeret i sessionen)**:
+- Værktøjets selv-dækning: 32768/32768 på alle tre ROM, exit 0, deterministisk.
+- Uafhængig checker (`verify_asm_coverage.py`): v4.3, v6.0 og v2.1-selftest alle
+  `dækning 32768/32768, 0 afvigelser, 0 huller -> RESULTAT: byte-eksakt`.
+- Gamle tools v2.1-baseline forbliver 100% (portereren kører rent på den).
+- Acceptkriterie (a)(b)(c) fra oprindelig plan: alle opfyldt.
+
+**Nytmålte fakta (denne session)**:
+- v6.0's codesegment-basis er **F961h** (ikke F951): reset-stubbens sluthop
+  @7FE5 = `EA 04 00 61 F9` (JMPF F961:0004 -> main_init @1614); fjernpegertabel
+  @0507H har seg=61F9. v4.3: JMPF F951:0004 @7FE5 -> main_init @1514.
+- Stub+vektor 7F80-7FFF er v4.3 vs v6.0 **én-byte-forskel**: @7FE8 (JMPF-segment
+  lavbyte F951->F961). Resten byte-identisk.
+- v6.0 datasegmentet er 256 B større: code base 1610h vs 1510h (§12.12's fem
+  data-editpunkter).
+- Dekoderen klarer al kode i kode-segmenterne som instruktioner; kun 2 byte i
+  v4.3's kode-segment kræver DB-fallback (0DDh @IP 262Eh, 064h @IP 359Ah —
+  indlejrede data-byte). Semantisk forkerte decoding af data-lignende bytes er
+  acceptabelt i WP1 (lap-byterne er sandhed); semantik er WP2's arbejde.
+- v4.3-listing: 8403 instruktionslinjer, 679 DB-linjer (flertallet data-
+  segmentet), 1 TIMES (FF-run 62A5h-7F7Fh, 7387 B). v6.0: 8921/711/1
+  (FF-run 68CFh-7F7Fh, 5809 B). v2.1: 7180/1805/1 (FF-run 7A2Eh-7F80h, 1362 B).
 
 ### WP2 — v4.3-annotering
 - Grund: `variants/rc750-4.3-extraction.md` §1-12 (alle 69 regioner afkodet,

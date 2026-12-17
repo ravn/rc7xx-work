@@ -43,6 +43,17 @@ ASM = os.environ.get("RC759_ASM") or os.path.join(TASK, "rc759_bootloader_v2.1.a
 SEG_ROM = {"DATA_F800": 0x0000, "CODE_FB84": 0x3840,
            "RESET_FFF8": 0x7F80, "RESET_FFFF": 0x7FF0}
 
+# WP1-override: RC759_SEG_ROM="NAVN=HEXOFF,..." udvider/retter SEG_ROM, saa
+# checkeren kan bruges paanynet RC750-profiler (CODE_F951) og v2.1's
+# VECT_FFF8/STUB_FFF8 uden at røre hardcoded-defaulten.
+_seg_rom_env = os.environ.get("RC759_SEG_ROM", "")
+for _pair in _seg_rom_env.split(","):
+    _pair = _pair.strip()
+    if not _pair:
+        continue
+    _name, _, _off = _pair.partition("=")
+    SEG_ROM[_name.strip().upper()] = int(_off.strip(), 16)
+
 RE_SEG = re.compile(r"^\s*SEGMENT\s+(\w+)\s+AT\b", re.I)
 RE_ORG = re.compile(r"^\s*ORG\s+0?([0-9A-Fa-f]+)h\s*$", re.I)
 RE_BLOCK = re.compile(r"^\s*;\s*(?:---|SECTION).*?\(\s*(?:ROM offset\s+|ROM\s+)?"
@@ -339,7 +350,15 @@ ROM_SIZE = 0x8000
 
 def main():
     detail = "--detalje" in sys.argv
-    _, rom = C.load("rc759-1-2.1")
+    # WP1-override: RC759_ROM peger paanynet en vilkårlig 32 KB ROM (f.eks.
+    # RC750 v4.3/v6.0) i stedet for den hardcodede v2.1-arkivkop.
+    rom_path = os.environ.get("RC759_ROM")
+    if rom_path:
+        rom = open(rom_path, "rb").read()
+        if len(rom) != 0x8000:
+            sys.exit(f"RC759_ROM {rom_path} er {len(rom)} byte, forventede 32768")
+    else:
+        _, rom = C.load("rc759-1-2.1")
     size = len(rom)
     lines = open(ASM, encoding="utf-8").read().splitlines()
 
@@ -382,8 +401,12 @@ def main():
 
     # Font-.inc laegges pa deres opmaalte intervaller, sekventielt pr. fil (del 2
     # foerst efter del 1 — ellers genbruges filens foerste byte og oraklet lyver).
+    # WP1: kun ved default v2.1-ROM — RC750-ROMs har ikke disse fonts, og
+    # placeringen ville overskrive lovlige RC750-byte med v2.1-font og paa-
+    # kyndigt give ~7800 falske afvigelser i 01DDh-2161h.
     cursor, inc_trunc = {}, False
-    for name, lo, hi in FONT_INTERVALS:
+    font_intervals = [] if rom_path else FONT_INTERVALS
+    for name, lo, hi in font_intervals:
         all_b = inc_bytes(name)
         lo_i = cursor.get(name, 0)
         want = hi - lo
