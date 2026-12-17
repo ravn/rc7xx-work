@@ -457,8 +457,13 @@ assembly"** — undersøgelse fuldført:
   (kender begge maskiner, ROM_BASE 0xF8000, auto reset-seed); ASM86 via emu2 +
   byte-exakt-orakel findes og er bevist på v2.1.
 - **v4.3-rekonstruktion [V]:** `mame/roms/rc750/ROD398.bin` (lige plan) + `ROD399.bin`
-  (ulige) interleaveet → `scratch/rc750_v43_linear.rom` (32768 B, **crc32 731d2f46** — ikke
-  registeret i ROMS-registeret endnu). Reset-vektor @7FF0 = `fa ea 00 00 f8 ff` = CLI +
+  (ulige) interleaveet → `scratch/rc750_v43_linear.rom` (32768 B, **crc32 731d2f46**).
+  **2026-12-17: alle tre filer (ROD398.bin, ROD399.bin, lineær) arkiveret i git under
+  `tasks/rc759-bootprom/roms/` + registeret i ROMS (nøgler `rod398`, `rod399`,
+  `rc750-4.3`)** — fandt kun i gitignede mapper før; ROD399 fandtes i præcist én kopi.
+  Herkomst fortsat udokumenteret (dumps "kom" sept. 2026); committet til det public repo
+  på @ravn's instruks om at bevare alt relevant — provenans-noten i `roms/MANIFEST.md`.
+  Reset-vektor @7FF0 = `fa ea 00 00 f8 ff` = CLI +
   JMPF FFF8:0000 → seed 0x7F80 (samme template som v6.0; v2.1 = 0x7F88). Strengene matcher
   alle MAME-observationer: "TEST, V.4.3", "BOOTLOADER version 4.3", LOADMEDIUM A:/B:/N:,
   fejl 41-47, "RC750 V24 DOWNLINE LOADER VER. 83.10.06". ROD398 er byte-identisk med

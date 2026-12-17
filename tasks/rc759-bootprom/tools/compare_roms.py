@@ -101,7 +101,8 @@ ROMS = {
         "sha1": "79bcb71f1ef56fd5b7ee0c89d62665a240d63248",
         "eprom": "ROE114 + ROE115",
         "source": f"{SITE}/RC750_ROM_v6.0_ROE114-ROE115/files/RC750_ROM_v6.0-ROE114-ROE115.rom",
-        "note": "RC750 ( forgænger); ikke i nogen MAME rom-definition",
+        "note": ("RC750 ( forgænger); MAME-def rom_start(rc750v6) tiloejer den "
+                 "(2026-12, upcommitted i mame-gren), INDEN var den i ingen def."),
     },
     "rod398-test": {
         "file": "rc759-test.rom",
@@ -111,10 +112,49 @@ ROMS = {
         "sha1": "bc9ea2faf38bcff7b0cf6cd4382908758a187938",
         "eprom": "ROD398 (den ene halvdel af RC750-parret ROD398/ROD399)",
         "source": None,
-        "note": ("UVERIFICT [G]: registeret paastaar 'identisk med RC750 lav-byte "
-                 "EPROM', men ingen af 6 skive/interleave-hypoteser matcher "
-                 "rc750-6.0 (ROE114/115; andet EPROM-saet end ROD398/99). Alene "
-                 "ubrugelig (every-other-byte)."),
+        "note": ("IDENTISK med ROD398.bin [V 2026-12-17: crc32+sha1 ens]. Matchede "
+                 "aldrig rc750-6.0 (ROE114/115; andet EPROM-saet) — forventet. "
+                 "Ikke committet, men genskabelig: byte-identisk med den "
+                 "committede ROD398.bin."),
+    },
+    "rod398": {
+        "file": "ROD398.bin",
+        "dirs": ["mame/roms/rc750"],
+        "size": 16384,
+        "crc": 0x37BB9BF8,
+        "sha1": "bc9ea2faf38bcff7b0cf6cd4382908758a187938",
+        "eprom": "ROD398 (lige/lav byte-plan i v4.3-parret)",
+        "source": None,
+        "note": ("RC750 diagnostik-ROM V.4.3 'TEST, V.4.3' med snooper (booter "
+                 "alligevel til CP/M A> — snapshot-bevist). Herkomst ikke "
+                 "dokumenteret (dumps ankom sept. 2026). Arkiveret 2026-12-17 — "
+                 "fandtes kun i gitignede mapper."),
+    },
+    "rod399": {
+        "file": "ROD399.bin",
+        "dirs": ["mame/roms/rc750"],
+        "size": 16384,
+        "crc": 0x53C8B085,
+        "sha1": "53bfa9d77549281aa8266cb3a20b0aa84a0e6dc4",
+        "eprom": "ROD399 (ulige/hoej byte-plan i v4.3-parret)",
+        "source": None,
+        "note": ("Hoj byte-plan i RC750 v4.3. fandtes praecis i ÉN kopi paa disk "
+                 "foer arkivering 2026-12-17; ingen anden kilde kendes."),
+    },
+    "rc750-4.3": {
+        "file": "RC750_V4.3-linear_ROD398-ROD399.rom",
+        "dirs": ["scratch"],
+        "size": 32768,
+        "crc": 0x731D2F46,
+        "sha1": "9f609c6bfd6ce050c9ede54157898e4200303912",
+        "eprom": "ROD398 (lige) + ROD399 (ulige), interleave",
+        "source": None,
+        "note": ("Lineær rekonstruktion af v4.3-parret: linear[0::2]==ROD398 og "
+                 "linear[1::2]==ROD399 [V 2026-12-17]. Grundlag for "
+                 "variants/rc750-4.3.asm (14524 linjer) + "
+                 "rc750-4.3-extraction.md. Reset-vektor FA EA 00 00 F8 FF "
+                 "@0x7FF0. Regenerérbar fra parret, men arkiveres saa korpuset "
+                 "er selvstaendigt."),
     },
 }
 
@@ -167,9 +207,13 @@ def locate_download(entry):
     Findes i tasks/rc759-bootprom/roms/ (committet); scratch/tmp/romdl/ søges ogsaa
     af historiske aarsager. Eksempel: rc759-1-2.1 har MAME-navnet 'rc759-1-2.1.rom'
     og arkiv-navnet 'RC759-ROM-v1-2.1_ROA956-ROA955.rom' — to fysiske filer, derfor
-    kan 'provenans' sammenligne dem som uafhaengige kopier."""
-    base = url_base(entry)
-    return locate_in(DOWNLOAD_DIRS, base) if base else None
+    kan 'provenans' sammenligne dem som uafhaengige kopier.
+
+    Lokale artefakter uden ekstern kilde (source=None, fx ROD398/399) hedder i
+    arkivet det samme som i MAME (entry['file']), sa fallbacken paa entry['file']
+    faar dem fundet paa en frisk clone uden mame/roms-trae."""
+    base = url_base(entry) or entry["file"]
+    return locate_in(DOWNLOAD_DIRS, base)
 
 
 def locate(entry):
@@ -221,7 +265,7 @@ def cmd_provenans():
     fejl = 0
     for k, e in ROMS.items():
         kopier = []
-        for p in (locate_mame(e), locate_download(e) if e.get("source") else None):
+        for p in (locate_mame(e), locate_download(e)):
             if p and not any(os.path.samefile(p, q) for q in kopier):
                 kopier.append(p)
         if not e.get("source"):
@@ -316,20 +360,21 @@ def cmd_hent():
     return 0 if fejl == 0 else 1
 
 
-MANIFEST_PROSE = """# ROM-arkiv: rc700.dk's PROM-billeder (commiteret)
+MANIFEST_PROSE = """# ROM-arkiv: PROM-billeder for RC759/RC750 (commiteret)
 
-De fem PROM-billeder rc700.dk udgiver for RC759/RC750, gemt **med deres oprindelige
-filnavn** — det er navnene, der baerer proveniens (EPROM-stempeldækningen staar i filnavnet).
 `mame/roms/` er gitignored; dette arkiv er derfor den durable kopi, og alle vaerktoejer i
 `../tools/` falder tilbage til det, hvis MAME-traenet ikke findes.
 
-Hentet fra rc700.dk pr. **2026-11-30**. Indholdet er byte-identisk med filerne i
-`mame/roms/rc759/`, dvs. ogsaa med det billede `rc759_bootloader_v2.1.asm` er dissekeret
-fra (`RC759-ROM-v1-2.1_ROA956-ROA955.rom`). Detaljerne staar i `../reference_rom_variants.md`.
+De fem rc700.dk-downloade er gemt **med deres oprindelige filnavn** — det er navnene, der
+baerer proveniens (EPROM-stempeldækningen staar i filnavnet). Hentet fra rc700.dk pr.
+**2026-11-30**; indholdet er byte-identisk med filerne i `mame/roms/rc759/`, dvs. ogsaa med
+det billede `rc759_bootloader_v2.1.asm` er dissekeret fra. Lokale artefakter uden ekstern
+kilde (RC750 v4.3-diagnostik) er listet separat forneden. Detaljerne staar i
+`../reference_rom_variants.md`.
 
-## Indhold
+## Indhold (rc700.dk)
 
-Tabellen er genereret fra `ROMS`-registret — den kan ikke drive, fordi filen skrives af:
+Tabellerne er genereret fra `ROMS`-registret — den kan ikke drive, fordi filen skrives af:
 
     python3 ../tools/compare_roms.py manifest --skriv
 
@@ -338,21 +383,30 @@ Tabellen er genereret fra `ROMS`-registret — den kan ikke drive, fordi filen s
 MANIFEST_EFTER = """
 ## Verificér og genskab
 
-    python3 ../tools/compare_roms.py ident        # crc32+sha1 for alle 6 noegler
+    python3 ../tools/compare_roms.py ident        # crc32+sha1 for alle noegler
     python3 ../tools/compare_roms.py provenans    # MAME-kopi mod arkiv-kopi, byte for byte
-    python3 ../tools/compare_roms.py hent         # downloader manglende filer, verificerer foer skriv
+    python3 ../tools/compare_roms.py hent         # downloader manglende rc700.dk-filer, verificerer foer skriv
 
 `hent` skriver kun paa disk, naar crc32 og sha1 stemmer med registeret (via midlertidig
 fil + `os.replace`), saa en oedlagt download aldrig efterlader en "arkivfil". `provenans`
 melder bevidst `KUN ÉN KOPY` frem for `IDENTISK`, naar der kun findes én fysisk fil —
 par-sammenligningen ville ellers vaere cirkulaer; i det tilfaelde er det kun SHA1 mod
-registeret, der er et reelt bevis.
+registeret, der er et reelt bevis. Poster uden ekstern kilde kan `hent` ikke genskabe —
+arkivkopien ER den eneste durable kopi, derfor er de committet.
 
 ## Ikke i arkivet
 
-`rc759-test.rom` (16 KB, noegle `rod398-test`) er **ikke** committet: det har ingen ekstern
-kilde paa rc700.dk, saa dets herkomst er uverificeret, og `hent` kan alligevel ikke genskabe
-det. Det ligger kun i `mame/roms/rc759/`.
+`rc759-test.rom` (16 KB, noegle `rod398-test`) er **ikke** committet — men den er byte-
+identisk med den committede `ROD398.bin` [verificeret 2026-12-17], sa den er genskabelig
+med en `cp`.
+
+## Provenans for de lokale artefakter
+
+`ROD398.bin`/`ROD399.bin` (RC750 v4.3-diagnostik, "TEST, V.4.3") er committet 2026-12-17
+pa @ravn's instruks om at bevare alt relevant i projektet. Deres herkomst er ikke
+dokumenteret (dumps "kom" sept. 2026; leverandoer ikke optegnet) og de fandt indtil da kun
+i gitignede mapper — `ROD399.bin` praecist i een kopi paa disk. Repoet er public; filerne
+er af RegneCentralen-typen som rc700.dk's, men udgivelsesretten for dem er ikke undersoegt.
 """
 
 
@@ -367,6 +421,15 @@ def manifest_lines():
         mangler = "" if locate_download(e) else " **[MANGLER]**"
         out.append(f"| `{url_base(e)}` | {e['size']} | {e['crc']:08x} | `{e['sha1']}` | "
                    f"{e['eprom']} (noegle `{k}`){mangler} |")
+    lokale = [(k, e) for k, e in ROMS.items() if not e.get("source")]
+    if lokale:
+        out += ["", "## Lokale artefakter (ingen ekstern kilde)", "",
+                "| fil | stoerrelse | crc32 | sha1 | EPROM-par |",
+                "|---|---|---|---|---|"]
+        for k, e in lokale:
+            mangler = "" if locate_download(e) else " **[MANGLER]**"
+            out.append(f"| `{e['file']}` | {e['size']} | {e['crc']:08x} | `{e['sha1']}` | "
+                       f"{e['eprom']} (noegle `{k}`){mangler} |")
     out += MANIFEST_EFTER.split("\n")
     return out
 

@@ -26,7 +26,10 @@ så tabellen HER er den durable reference — uden den kan billederne ikke gensk
 | `rc759-2-4.0` | `rc759-2-4.0.rom` | 32768 | `d3cb752a` | ROB553 + ROB552 | Piccoline II (8 MHz) |
 | `rc759-2-5.1` | `rc759-2-5.1.rom` | 32768 | `00a31948` | ROB614 + ROB613 | Piccoline II, nyeste |
 | `rc750-6.0` | `RC750_ROM_v6.0-ROE114-ROE115.rom` | 32768 | `32d220c0` | ROE114 + ROE115 | RC750 forgænger; MAME-romdef `rc750v6` tilføjet 2026-12-16 (lineær 32 KB, ikke byte-plane-par) |
-| `rod398-test` | `rc759-test.rom` | **16384** | `37bb9bf8` | ROD398 | Kun den ene halvdel; ubrugelig alene |
+| `rod398-test` | `rc759-test.rom` | **16384** | `37bb9bf8` | ROD398 | Kun den ene halvdel; ubrugelig alene; ikke committet, men genskabelig fra `ROD398.bin` |
+| `rod398` | `ROD398.bin` | **16384** | `37bb9bf8` | ROD398 (lige/lav plan) | RC750 v4.3-diagnostik; committet 2026-12-17 (herkomst ikke dokumenteret) |
+| `rod399` | `ROD399.bin` | **16384** | `53c8b085` | ROD399 (ulige/høj plan) | Som rod398; fandtes i én kopi paa disk foer arkivering |
+| `rc750-4.3` | `RC750_V4.3-linear_ROD398-ROD399.rom` | 32768 | `731d2f46` | ROD398 + ROD399 (interleave) | Lineær rekonstruktion; grundlag for `variants/rc750-4.3.asm` + extraction-doc |
 
 Hentestier: `https://rc700.dk/software` under `RC759_ROM_v1-2.1_ROA956-ROA955/`,
 `RC759_ROM_v1-5.1_ROB612-ROB611/`, `RC759_ROM_v2-4.0_ROB553-ROB552/`,
@@ -50,15 +53,31 @@ registerets SHA1 i stedet.
 `roms/MANIFEST.md` er genereret fra registret (`compare_roms.py manifest --skriv`), og
 alle værktøjer falder tilbage til arkivet, når MAME-træet mangler (verificeret med en
 falsk workspacerod, `RC7XX_ROOT`). `compare_roms.py hent` downloader manglende filer og
-verificerer crc32+sha1 før skriv.
+verificerer crc32+sha1 før skriv. Siden 2026-12-17 er også de tre lokale v4.3-artefakter
+(`ROD398.bin`, `ROD399.bin`, den lineære rekonstruktion) committet under `roms/` —
+`locate_download` faldt tilbage på `entry["file"]` for kilde-/løse entries, så de også findes
+på en frisk clone.
 
 **Advarsel om `rod398-test`** [V]: billedet er 16 KB, ikke 32 KB. ethvert
 sammenligningsudtryk, der skiver på et interval over 0x4000, får en TOM skive.
 Det fik regionværktøjet til at melde "0 byte afviger" for hele det øverste 16 KB
 — en vakuum-sandhed af samme type som en cirkulær oracle. Værktøjet rapporterer
 nu `UDENFOR` i stedet. Påstanden i ROM-registeret om at filen er "identisk med
-RC750 lav-byte EPROM" er **[G]**: den kan ikke reproduseres mod `rc750-6.0`
-(intet af `[:0x4000]`, `[0x4000:]`, `[0::2]`, `[1::2]` matcher).
+RC750 lav-byte EPROM" er nu **[V]** (2026-12-17): `rc759-test.rom` er byte-identisk
+med `ROD398.bin` (crc32 `37bb9bf8` + SHA1 `bc9ea2fa…` ens). At den aldrig matchede
+`rc750-6.0` (hvken af `[:0x4000]`, `[0x4000:]`, `[0::2]`, `[1::2]`) er forventet:
+v6.0 er et andet EPROM-sæt (ROE114/115), ikke ROD398/399's.
+
+**RC750 v4.3 [V]**: `ROD398.bin` (lige plan) + `ROD399.bin` (ulige plan) er
+diagnostik-ROM'en "RC750 *** TEST, V.4.3 ***" med snooper — den booter dog helt til
+CP/M `A>` (snapshot-bevist, `project_rc750_partner_boot_bringup.md`). Den lineære
+32 KB-rekonstruktion `rc750-4.3` opfylder `linear[0::2] == ROD398` og
+`linear[1::2] == ROD399` (verificeret 2026-12-17); reset-vektor @0x7FF0 =
+`FA EA 00 00 F8 FF`. RE-status: statistisk dekoding `variants/rc750-4.3.asm`
+(14524 linjer, 52,2 % dækning) + `variants/rc750-4.3-extraction.md` (§1-12:
+NVM-protokol, to-checksum, FDC/DMA, backend-chip, 8259A, alle 69 regioner deodet);
+ikke byte-eksakt. Produktions-boot-ROM'en for RC750 findes ikke i corpus'et
+(dokumenteret gap — `tasks/rc75x-ccpm/plan-partner-hardware-re-2026-12-16.md`:118).
 
 ---
 

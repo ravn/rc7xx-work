@@ -1332,3 +1332,38 @@ Ved kildeændringer: kør `rc/rc759/xios/build_uasm.sh` — 7 varianter skal væ
 - Init-trace @0x6625 (int28h-tabel-kollision + 47DX-sites), CL=84h/85h
   SYSDAT-subkode-semantik, 0x48 POST-regression (#27), desc_count 13-provenans
   (#32), CB/IBP @0xFFFFFFFC.
+
+
+## RC750 boot-PROM-inventar + v4.3-arkivering (2026-12-17)
+
+**Spørgsmål (@ravn)**: "alle rc750 boot proms?" — efter "er vi færdige med bootprom?".
+
+**Svar (inventar)**: corpus'et indeholder to forskellige RC750 boot-PROM'er:
+1. **v4.3-diagnostik** (`ROD398.bin` + `ROD399.bin`, "RC750 *** TEST, V.4.3 ***" med
+   snooper; booter alligevel til CP/M `A>` — snapshot-bevist). RE: statistisk dekoding
+   `rc759-bootprom/variants/rc750-4.3.asm` (52,2% auto-dækning) + 82 KB extraction-doc
+   (§1-12, alle 69 regioner deodet); ikke byte-eksakt. MAME-def `rc750` (committet).
+2. **v6.0** (ROE114/115, crc32 `32d220c0`). Arkiveret + registeret; disassembleret
+   (`rc750-6.0.asm`, 48,3%); +256B-dekomponeret. MAME-def `rc750v6` upcommitted.
+3. `rod398-test` (`rc759-test.rom`, 16 KB) er byte-identisk med `ROD398.bin`
+   [V 2026-12-17: crc32+sha1 ens] — samme fil, ikke en tredje version.
+**Mangler**: produktions-boot-ROM for RC750 (dokumenteret gap,
+`plan-partner-hardware-re-2026-12-16.md`:118). Om andre versioner cirkulerer "ude i
+verden" er uoplagt.
+
+**Durability-gap lukket [V]**: v4.3-materialet fandt KUN i gitignede mapper
+(`mame/roms/rc750/`, `scratch/`); `ROD399.bin` fandtes i præcist én kopi på disk og var
+aldrig committet. Nu:
+- `ROD398.bin`, `ROD399.bin` + lineær rekonstruktion (`RC750_V4.3-linear_ROD398-ROD399.rom`,
+  crc32 `731d2f46`) committet under `tasks/rc759-bootprom/roms/`.
+- ROMS-register: tre nye nøgler (`rod398`, `rod399`, `rc750-4.3`); `rod398-test`-note
+  opdateret [G]→[V]; `rc750-6.0`-note rettet (MAME-def `rc750v6` findes nu, upcommitted).
+- `compare_roms.py`: `locate_download` falder tilbage på `entry["file"]` for kilde-/løse
+  entries (arkivkopi finder nu også på frisk clone); `provenans` inkluderer arkivkopi for
+  dem; MANIFEST får separat tabel "Lokale artefakter" + provenans-nota. `ident`/`provenans`
+  OK for alle ni nøgler.
+- **Advarsel** (også i `roms/MANIFEST.md`): ROD398/399's herkomst er ikke dokumenteret
+  (dumps "kom" sept. 2026, leverandør ikke optegnet). Repoet er PUBLIC; commit sket på
+  @ravn's standing-instruks "gem al relevant viden i projektet og commit". Ønskes de ikke
+  public, skal de fjernes — git-historik er public.
+- `reference_rom_variants.md` §1: tre nye rækker + v4.3-afsnit; memory-noder opdateret.
