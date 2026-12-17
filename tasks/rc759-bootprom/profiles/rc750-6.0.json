@@ -41,11 +41,35 @@
     {"navn": "RESET_FFFF", "at": "RESET_VECTOR_SEGMENT","org": "0000h","romFra": 32752, "romTil": 32768, "mode": "data"}
   ],
   "labels": {
-    "5652": "main_init"
+    "5652": "main_init",
+    "15406": "dispatch_table",
+    "15416": "alloc_list_op",
+    "19430": "divisor_table",
+    "19438": "decimal_convert",
+    "25186": "reset_vector_ptr"
   },
   "blokkommentarer": {
-    "5652": ["; Main init: OUT 0xFF38=003F, OUT 0xFF3A=003F, OUT 0xFF28=00CD, PPI OUT 0x76,0x82 / 0x76,0x0D [V §1]"]
+    "5652": ["; Main init: OUT 0xFF38=003F, OUT 0xFF3A=003F, OUT 0xFF28=00CD, PPI OUT 0x76,0x82 / 0x76,0x0D [V §1]"],
+    "15406": [
+      "; Dispatch-tabel: 5 ord med handler-adresser (2795/279E/2795/2859/2824) - identiske byte med v4.3; CALL WORD [CS:BX+261E] @26C1 [V]"
+    ],
+    "15416": [
+      "; Atomær list-operation under PUSHF/CLI (XCHG [5B59]+, flag [5B90]); kaldes fra 305B/3095/3109/3724 [V]"
+    ],
+    "19430": [
+      "; Divisortabel: DW 100, 10, 1, 0; IDIV [CS:SI+35D6] @35EA [V]"
+    ],
+    "19438": [
+      "; Decimal-konvertering (samme form som v4.3 @35A2); kaldes fra 36FA/375C [V]"
+    ],
+    "25186": [
+      "; Fjern-pointer DW 0000h, 0FFFFh: JMPF [CS:4C52] @4C4D -> FFFF:0000 = reset-vektor (genstart) [V]"
+    ]
   },
-  "data_regioner": [],
+  "data_regioner": [
+    {"fra": 15406, "til": 15416, "kommentar": "Dispatch-tabel: 5 ord med handler-adresser (2795/279E/2795/2859/2824); CALL WORD [CS:BX+261E] @26C1 [V]"},
+    {"fra": 19430, "til": 19438, "kommentar": "Divisortabel: DW 100, 10, 1, 0; IDIV [CS:SI+35D6] @35EA; rutine @35DE [V]"},
+    {"fra": 25186, "til": 25190, "kommentar": "Fjern-pointer: DW 0000h, 0FFFFh; JMPF [CS:4C52] @4C4D -> FFFF:0000 = reset-vektor (genstart) [V]"}
+  ],
   "ff_terskel": 64
 }

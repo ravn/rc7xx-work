@@ -57,10 +57,33 @@ dækning; stmt-diff 0/0/0).
 Alle tre ROM listede med 32768/32768 dækning, 0 afvigelser, 0 huller
 (checkerens `RESULTAT: byte-eksakt for alt dækket indhold`).
 
-## Næste (WP2+)
+## WP2-status (DB-fald rodkaekket, 2026-12-17)
 
-WP2: v4.3-annotering fra extractions-dokumentet (§11.4 data-regioner,
-§11.2 JMP DI-chain, §9 FDC, §12 port-kort); DB-fald pr. byte med begrundelse.
+Alle fire enkelt-byte DB-fald er rodkaekket med målte beviser (callers,
+targets, prologuer, hexdumps) — se extractions-dokumentets WP2-addendum:
+- v4.3 `0DDh` @262Eh = **ikke data** — midtbyte af `CALL 2A0D`; decoderen
+  mislyttede fordi den decodet dispatch-tabellen @261E som kode (FF E8 =
+  JMPF AX, herefter lone DD). Løst med data_region 0x3B2E-0x3B38.
+- v4.3 `064h` @359Ah = **data** (lav byte af DW 100,10,1,0-divisortabel;
+  0x64 = FS-præfiks, ugyldig i 8086). Løst med data_region 0x4AAA-0x4AB2.
+- v6.0: dispatch-tabel @3C2E (identiske byte), divisortabel @4BE6, og en
+  v6.0-only `0FFh` @4C54h = nedre byte af fjern-pointer DW 0000,FFFF
+  (`JMPF [CS:4C52]` -> FFFF:0000 = reset-vektor, genstart). Løst med
+  data_region 0x6262-0x6266.
+- Begge profilerer har nu data_regioner + labels (dispatch_table,
+  alloc_list_op, divisor_table, decimal_convert, reset_vector_ptr); 0
+  DB-fald, kode genudrettet, checker byte-eksakt, deterministisk.
+- Lærdom: en decoder-misalignment over en datatabel kan give (a) et
+  decode-forbindelses-fald (v4.3 DD) ELLER (b) en gyldig-men-forkert
+  instruktion uden fald (v6.0 LOOP @262E) — kun (a) ses med det blotte
+  øje i fallback-tællingen; (b) kræver bevidst tabel-genkendelse.
+
+## Næste (WP2 rest + WP3+)
+
+WP2 rest: fuld v4.3-annotering fra extractions-dokumentet (§11.4
+data-regioner, §11.2 JMP DI-chain, §9 FDC, §12 port-kort); 80186-only
+bytes (PUSHA/POPA @5D66/5D6C, LOCK @7F9F) får målt ASM86 ERROR NO i WP3
+hvis ASM86 afviser dem.
 WP3: ASM86-dialektport + orakel-løkke (probe FØRST: LOCK XCHG, JBE/JO/JCXZ/
 LDS/LOOPZ/SAR/INT, REP MOVSW/STOSB). WP4: v6.0 via egen listing + v4.3
 label-genbrug. WP5: komplet oracle-parameterisering. WP6: docs + memory.

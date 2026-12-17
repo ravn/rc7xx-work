@@ -65,7 +65,11 @@
   ],
   "labels": {
     "5396": "main_init",
-    "32640": "reset_stub"
+    "32640": "reset_stub",
+    "15150": "dispatch_table",
+    "15160": "alloc_list_op",
+    "19114": "divisor_table",
+    "19122": "decimal_convert"
   },
   "blokkommentarer": {
     "5396": [
@@ -73,8 +77,23 @@
     ],
     "32640": [
       "; 80186 reset-stub: CLI, stack, PPI 0x76, LOCK XCHG-poling, 16-bit portprogrammering, JMPF F951:0004 [V §1]"
+    ],
+    "15150": [
+      "; Dispatch-tabel: 5 ord med handler-adresser (2795/279E/2795/2859/2824); CALL WORD [CS:BX+261E] @26C1, indeks BX=AL*2 [V]"
+    ],
+    "15160": [
+      "; Atomær list-operation under PUSHF/CLI (XCHG [4B37]/[4B39]/[4B3B], flag [4B6D]); kaldes fra 301F/3059/30CD/36D0 [V ekstraktionsdoc §4]"
+    ],
+    "19114": [
+      "; Divisortabel: DW 100, 10, 1, 0; IDIV [CS:SI+359A] @35AE (SI=0/2/4) [V]"
+    ],
+    "19122": [
+      "; Decimal-konvertering: 3 cifre af [4B5A] udskrives via CALL 034D; kaldes fra 36A6/3708 [V]"
     ]
   },
-  "data_regioner": [],
+  "data_regioner": [
+    {"fra": 15150, "til": 15160, "kommentar": "Dispatch-tabel: 5 ord med handler-adresser (2795/279E/2795/2859/2824); CALL WORD [CS:BX+261E] @26C1 [V]"},
+    {"fra": 19114, "til": 19122, "kommentar": "Divisortabel: DW 100, 10, 1, 0; IDIV [CS:SI+359A] @35AE; rutine @35A2 [V]"}
+  ],
   "ff_terskel": 64
 }

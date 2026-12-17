@@ -284,7 +284,9 @@ def validate_extras(prof):
         for key in ("fra", "til"):
             if key not in r:
                 fail(f"data_region mangler {key!r}: {r}")
-        fra, til = int(r["fra"], 0), int(r["til"], 0)
+        # Accepter både JSON-int og "0x.."-streng (int(x, 0) kræver streng)
+        _i = lambda v: int(v, 0) if isinstance(v, str) else int(v)
+        fra, til = _i(r["fra"]), _i(r["til"])
         if not (0 <= fra < til <= ROM_SIZE):
             fail(f"data_region uden for ROM: {r}")
         regions.append({"fra": fra, "til": til,
