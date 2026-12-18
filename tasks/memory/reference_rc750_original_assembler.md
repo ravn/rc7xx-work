@@ -135,6 +135,37 @@ UASM-vs-DRI-forskel er **imm-shortening** (`and dx,-16` -> `83 E2 F0` vs PROM's
   ASM-86 er ikke engang i varemærkelisten. Ingen dokumentation påviser en
   186-dygtig ASM-86 nogensinde [G for fraværet]. `$186`-switchen hører til
   RASM-86 1.3+/1.4a alene.
+- **ASM86 v1.1's parametersæt er udtømmende testet [V 2026-12-18]:**
+  manualens Table 1-1 (mar-1983) er den hele CLI: `$I` (kilde-device), `$A`
+  (hex-output), `$H` (list), `$P`/`$S` (symbol/list-routing), `$F[I|D]`
+  (Intel vs DR-hex) — kun I/O-routing og hex-format, ingen instruction-set-
+  switch. Emu2-målinger med RC-bygget (sw1400r3.1-d4/asm86.cmd): `$Q` ->
+  PARAMETER ERROR (parseren er strik), `$FI` -> Intel-hex (`:020000009090DE`),
+  `$FD` -> DR-hex (= default), `$HZ`/`$PZ` -> undertrykker output-filer, og
+  **`$186` -> PARAMETER ERROR**. PUSHA/POPA giver ERROR NO: 1 uanset parameter
+  (baseline, `$FD`, `$FI`). emu2-quirk: `$`-parameter skal være selvstændigt
+  token (mellemrum før `$`), ellers ignoreres den (konkateneret "FIL$PZ" gav
+  hverken effekt eller fejl). Konklusion: ingen flagkanal kan aktivere 186-
+  instruktioner i ASM86 v1.1 — mnemonikerne findes slet ikke i binæren.
+- **RC-diskens tre ASM86 v1.1-byg er kartlagt [V 2026-12-18]:**
+  sw1400r3.1-d4/rr3.1/rr3.1a/sw1400-tools/sw1400-v2.3(del) = md5 83719fab
+  (dato 01/25/82 XZYP); sw1400-v1.2 = ee3e0d17 (10/01/81 XZYP); dri/tools =
+  67fdf17b (01/25/82 XZYP). ~25% af bytesene differer mellem byg, men strenge
+  forskel kun i dato/garbage — alle tre: nul 186/286/PUSHA/POPA-strenge.
+  RC's rasm86.cmd (v1.2 YNCP/M) har AUTO8087/HARD8087 (8087-mekanisme) men
+  heller ingen 186-strenge.
+- **DR Assem Plus = nov-1983 8087-pakke, ikke nyere assembler [V 2026-12-18]:**
+  `scratch/tmp/asm-research/dr_assem_plus/.../DRASM86.IMD` indeholder samme
+  RASM-86 v1.2 (YNCP/M-banner) + 8087DEF.A86 ("file for the names of the 8087
+  opcodes" — 8087-specifik navneliste, ikke generisk opcode-definition) +
+  dokumentation med eneste nye switch `$NC` (konverter ikke bogstaver til
+  store) + 8087REQUIRED/8087CONDITIONAL. Dateret november 1983, serial
+  3152-0000-000010.
+- **ASM86 v1.1 har Code-macro-facilitet (manual §5) [V dok]:** det er teknisk
+  muligt at definere PUSHA som code-macro — men den kan kun udvide til DB
+  (0x60-byte), altså stadig "DB i forklædning" med PROM-identiske bytes; ingen
+  reel gevinst i forhold til de nuværende DB-linjer. Den rigtige mnemonik-
+  løsning forbliver RASM-86 v1.4a + `$186`.
 - **MACRO-86/OASM/Xicom:** ikke undersøgt; MACRO-86 er ældre end 80186.
 
 ## [G] Uafklaret
