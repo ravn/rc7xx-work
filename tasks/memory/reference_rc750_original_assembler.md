@@ -11,9 +11,15 @@ assembler kan den oprindelige programmør (Regnecentralen, ~1984-87) have brugt?
 
 1. **186-dygtig RASM-86 (1.3/1.4/1.4a, ~1986-87) med `$186`-switch** — hvis PROM'en er fra 1986+.
 2. **RASM-86 v1.2 / ASM-86 v1.1 + eksplicitte `db 060h`/`db 061h`** — projekts egen
-   XIOS-workflow gør præcis det (ASSEMBLER_COMPATIBILITY.md §5.I), og RC/Kraglund
-   brugte dokumenteret v1.2 (BDOS.CON) + v1.1 (SUP/RTM/MEM/CIO/SYSDAT)
-   (dri/RC_CUSTOMIZATIONS.md). RC's SW1400-disk (feb-1987) shipper stadig asm86.cmd v1.1.
+   XIOS-workflow gør præcis det (ASSEMBLER_COMPATIBILITY.md §5.I). Mappingen
+   BDOS=RASM86 / de 5 øvrige moduler=ASM86 er projektdokumenteret
+   (RC_CUSTOMIZATIONS.md §1 + build_dri.sh) og strukturel: LINK86 accepterer kun
+   RASM-86-.OBJ (målt 2026-12-01). Men versionsetiketterne "v1.2"/"v1.1" har ingen
+   RC-kilde — de stammer fra projekts binærkopier (bannerstrengs: "RASM-86 ...
+   Version 1.2"; "CP/M 8086 ASSEMBLER VER 1.1") + DRI's 1985-kit-.OBJ-banners
+   ("RASM-86 1.2 10/31/83"). SW1400-disk (feb-1987) lister ASM86.CMD, ikke
+   RASM86.CMD (distribution_sw1400.md:125); PROM-byggetoolt er ikke dokumenteret
+   af nogen kilde — kernel-modulværktøjet er ikke bevis herfor.
 
 ## Beviser
 
@@ -62,8 +68,10 @@ UASM-vs-DRI-forskel er **imm-shortening** (`and dx,-16` -> `83 E2 F0` vs PROM's
 
 Præcis version/dato for første 186-dygtige RASM-86; 1.4a's encodings (DOS EXE,
 antaget identiske med v1.2 — ikke probed); om RC rent faktisk anskaffede 1.3+;
-PROM-datering (ROD398/ROD399/ROE114/ROE115 ikke-audkodet); MASM/TASM/NASM/gas
-d-bits (ubekræftede rækker i tabellen).
+hvilken assembler der byggede selve PROM'en (kernel-modulværktøjet er ikke
+dokumentation herfor); provenance af dri/tools/-binærfilerne (RC-kopier eller
+bitsavers-originaler — ikke journalført); PROM-datering (ROD398/ROD399/ROE114/
+ROE115 ikke-audkodet); MASM/TASM/NASM/gas d-bits (ubekræftede rækker i tabellen).
 
 **Materiale:** scratch/tmp/asm-research/ (guides, toolkit, A86-arkiver, probe-scripts) —
 session-artefakter, ikke committet.
