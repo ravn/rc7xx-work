@@ -163,7 +163,15 @@ der redigeres direkte. Siden 2026-12-18 er hver af dem en hovedfil der
 INCLUDE'er fire moduler (`*_data.a86`, `*_code.a86`, `*_reset_stub.a86`,
 `*_reset_vector.a86`; dækner kontinuert 0000h-7FFFh) -- samme mønster som
 `bootrom.a86` for RC759. INCLUDE er tekstuel, sa output er uændret; begge
-versioner verificeret byte-eksakte efter split. Bootstrapget oprindeligt fra den porterede ASM86-kilde
+versioner verificeret byte-eksakte efter split.
+
+**Fælles tegntabel (2026-12-18):** `rc750_font_table.a86` (ROM 007Fh-0426h,
+936 B) er byte-identisk på samme offset i begge PROM [V] og INCLUDEs af
+begge `*_data.a86`-moduler (linjerne er splittet ved `[0078h]`/`[0427h]`).
+Indhold: 55 glyph-poster `[tegnkode][16 rækkebytes]` + `00h`-terminator --
+klassisk 7-pixels-bred design, anderledes end RC759's DK710/DK914 (0 af 47
+fælles tegnkoder matcher [V]). Begge versioner verificeret byte-eksakte
+på ny efter udtrækningen. Bootstrapget oprindeligt fra den porterede ASM86-kilde
 fra RC750-RE-kæden (`disassemble_bootrom.py --auto-label` -> `asm86_port.py`;
 kilderne `rc750v60.asm` / `rc759boo-v43.asm` lå i `scratch/tmp/`,
 regenererbare fra PROM') via `port_rc750_to_uasm.py` (regler R1-R13); det
@@ -306,4 +314,6 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
 - `rc750v60_{data,code,reset_stub,reset_vector}.a86` /
   `rc750v43_{data,code,reset_stub,reset_vector}.a86` — RC750-moduler
   (INCLUDEket af hovedfilerne; ORG = flad ROM-offset).
+- `rc750_font_table.a86` — fælles tegntabel v4.3/v6.0 (ROM 007Fh-0426h,
+  936 B, byte-identisk i begge PROM; INCLUDEket af begge data-moduler).
 - `build/*.bin` — build-output, **ikke** committet.

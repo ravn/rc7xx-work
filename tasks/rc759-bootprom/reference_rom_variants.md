@@ -135,6 +135,16 @@ Enkeltresultater der betyder noget:
 * **RC750 v6.0**: `POST-beskeder` (118 B) og `snooper-tekster` (193 B) findes
   byte-identiske andre steder i billedet (hhv. 048Fh og 0595h) — de to linjer
   deler altså tekst-indhold, selv om hele layoutet er forskelligt.
+* **RC750's tegntabel** (2026-12-18): v4.3 og v6.0 har **byte-identiske
+  tabeller på samme offset** (ROM 007Fh-0426h, 936 B; 55 glyph-poster
+  `[tegnkode][16 rækkebytes]` + 00h-terminator; 26 store bogstaver, 10
+  cifre, 11 interpunktions-, 8 special-tegn 80h-93h, ingen små bogstaver)
+  -- udtrukket til den fælles include `uasm/rc750_font_table.a86`.
+  Designet er **anderledes** end RC759's DK710/DK914: 0 af 47 fælles
+  tegnkoder mod v2.1's 60 Hz-tabel matcher ved nogen lodret forskydning
+  (-6..+6 rækker), og 48-byte-vinduessøgningen finder ingen vinduer af
+  nogen af de to v2.1-fonte i RC750-ROM'erne. Font-data kan altså **ikke**
+  deles på tværs af maskinfamilierne -- heller ikke logisk. [V]
 
 **Konklusion [V]**: brugeren havde ret i at PROM'erne ligner hinanden, men
 ligheden sidder i *data-assets* (fonte, ikoner, POST-/snooper-tekster), ikke i

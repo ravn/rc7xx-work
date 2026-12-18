@@ -18,6 +18,8 @@
 ;   rc750v43_reset_vector.a86        ORG 7FF0h      16 B  CPU-resetvektor
 ; Modulariseret 2026-12-18 fra monolit; INCLUDE er tekstuel ->
 ; identisk assembler-output, verificeret byte-eksakt mod PROM.
+; Fælles tegntabel m. v6.0: rc750_font_table.a86 (ROM 007Fh-0426h),
+; INCLUDEket af rc750v43_data.a86 -- byte-identisk i begge PROM.
 PROMSEG SEGMENT PARA PUBLIC 'CODE'
         ASSUME  CS:PROMSEG
 ; ============================================================================
