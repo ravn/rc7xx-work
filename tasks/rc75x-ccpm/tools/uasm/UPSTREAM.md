@@ -63,11 +63,13 @@ som skal bringes tilbage ved enhver fremtidig upstream-opdatering.
   instruktionsliste ("The 8086 activates its LOCK signal immediately
   upon executing the LOCK prefix"), og Intel's egen RC750-firmware
   indeholder LOCK MOV — for 8086-family-kode, hvad P_86-formerne findes
-  til, er det altså et functionelt gap. Upstream master tjekket
-  2026-12-18: begge MOV-entries stadig `0` (ikke rettet); om upstream
-  anser det for tilsigtet vides ikke (tracker ikke tjekket). Filing til
-  Terraspace/UASM kan overvejes, men kræver eksplicit go-ahead fra
-  @ravn.
+  til, er det altså et functionelt gap. Upstream tjekket 2026-12-18:
+  master har stadig `0` i begge MOV-entries, og trackeren indeholder
+  ingen eksisterende issue om LOCK MOV/A2028 (søgninger: "LOCK MOV",
+  "A2028", "lock prefix", "prefix not allowed", "MOV" i titel — kun
+  irrelevante hits; commit-søgning "LOCK MOV" = 0). Om upstream anser
+  afvisningen for tilsigtet vides ikke. Filing til Terraspace/UASM kan
+  overvejes, men kræver eksplicit go-ahead fra @ravn.
 - **Rebuild påkrævet** efter patch eller upstream-pul:
   ```sh
   make -C tasks/rc75x-ccpm/tools/uasm -f Makefile-Linux-Clang-64.mak -j$(sysctl -n hw.ncpu)
