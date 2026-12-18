@@ -125,7 +125,21 @@ konverterbare kode-DB'er (verificeret: eneste kode-annoterede DB'er er
 de 2 EA-linjer; eneste uannoterede er R11-padding). Begge PROMs BYTE-EKSAK
 (genverificeret).
 
+**v2.1-bootromporten også uden kode-DB (2026-12-18):** R12/R13-mekanikerne
+fra RC750-porteren backported til `port_from_asm86.py`: R6 LOCK MOV ->
+native (patchet uasm + `-1`; whitelist-validering bevaret), R10 CS:[reg] ->
+`CS:[reg+ZERO_DISP]` (anker `ZERO_DISP LABEL WORD` indskudt i display_init
+umiddelbart efter ORG 00000h — symbolet er globalt på tværs af masterens
+INCLUDEs), ny R11 DB->mnemonic (060h/061h/0D7h + PUSHA/POPA/XLAT-kommentar;
+25 PUSHA/POPA + 2 XLAT linjer; operand/mnemonic-par valideres mod
+DB_TO_MNEMONIC). XLAT-probe: `xlat` -> D7 under `-1` [V]. Bootrom-porten
+har nu **0 kode-DB'er** (v2.1 har ingen EA-fjernhop — de 2 sidste kode-DB'er
+var XLAT) og forbliver BYTE-EKSAK (CRC32 3a777d56, genverificeret efter
+omskrivningen). Reglerne er nu R1-R11 (docstring + README autoritative).
+
 **Konklusion for "kun uasm fremover":** uasm er en legitim enkelt-assembler
-til RC750-boot-PROM'ene — output matches PROM byte-for-byte. R6/R10's DB-fald
-er etableret som native mnemoniker (R13); de sidste kode-DB'er er de 2
-EA-fjernhop (uasm-udtrykkelsesgrænse), resten er data-DB'er.
+til alle tre boot-PROM'ene (v2.1, RC750 v4.3, v6.0) — output matcher PROM
+byte-for-byte, og ALLE kode-DB'er er native mnemoniker. Eneste undtagelse
+nogensinde: RC750's 2 EA-fjernhop/version (uasm-udtrykkelsesgrænse: ingen
+SEGMENT...AT); v2.1 har ingen. Resten er data-DB'er (tilladt — data, ikke
+kode).

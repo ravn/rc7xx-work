@@ -1503,7 +1503,7 @@ loc_0871:
     AND      AL, 00006h  ; [F40BD: 24 06]
     MOV      BX, 004C1h  ; [F40BF: BB C1 04]
     ADD      BL, AL  ; [F40C2: 02 D8]
-    DB  02Eh, 08Bh, 097h, 000h, 000h  ; [F40C4: 2E 8B 97 00 00] -- was: MOV DX, CS:WORD PTR [BX]
+    MOV      DX, CS:WORD PTR [BX+ZERO_DISP]  ; [F40C4: 2E 8B 97 00 00]
     XCHG     AL, CH  ; [F40C9: 86 C5]
     MOV      ES, DX  ; [F40CB: 8E C2]
     MOV      DI, 0FFFFh  ; [F40CD: BF FF FF]
@@ -2246,7 +2246,7 @@ loc_0d72:
     JMP SHORT     loc_0d72  ; [F45CB: EB E5]
 
 loc_0d8d:
-    DB  02Eh, 08Ah, 0B0h, 000h, 000h  ; [F45CD: 2E 8A B0 00 00] -- was: MOV DH, CS:BYTE PTR [BX+SI]
+    MOV      DH, CS:BYTE PTR [BX+SI+ZERO_DISP]  ; [F45CD: 2E 8A B0 00 00]
     CMP      AL, DH  ; [F45D2: 3A C6]
     JZ       loc_0db0  ; [F45D4: 74 1A]
     INC      SI  ; [F45D6: 46]
@@ -2394,12 +2394,12 @@ loc_0e81:
     CALL     conout_char  ; [F46D8: E8 FD F3]
     MOV      DL, 00005h  ; [F46DB: B2 05]
 loc_0e9d:
-    DB  0F0h, 08Ah, 007h    ; [F46DD: F0 8A 07] -- was: LOCK MOV AL, BYTE PTR [BX]
-    DB  0F0h, 08Ah, 007h    ; [F46E0: F0 8A 07] -- was: LOCK MOV AL, BYTE PTR [BX]
-    DB  0F0h, 08Ah, 007h    ; [F46E3: F0 8A 07] -- was: LOCK MOV AL, BYTE PTR [BX]
-    DB  0F0h, 08Ah, 067h, 001h    ; [F46E6: F0 8A 67 01] -- was: LOCK MOV AH, BYTE PTR 00001h[BX]
-    DB  0F0h, 08Ah, 067h, 001h    ; [F46EA: F0 8A 67 01] -- was: LOCK MOV AH, BYTE PTR 00001h[BX]
-    DB  0F0h, 08Ah, 067h, 001h    ; [F46EE: F0 8A 67 01] -- was: LOCK MOV AH, BYTE PTR 00001h[BX]
+    LOCK MOV      AL, BYTE PTR [BX]  ; [F46DD: F0 8A 07]
+    LOCK MOV      AL, BYTE PTR [BX]  ; [F46E0: F0 8A 07]
+    LOCK MOV      AL, BYTE PTR [BX]  ; [F46E3: F0 8A 07]
+    LOCK MOV      AH, BYTE PTR 00001h[BX]  ; [F46E6: F0 8A 67 01]
+    LOCK MOV      AH, BYTE PTR 00001h[BX]  ; [F46EA: F0 8A 67 01]
+    LOCK MOV      AH, BYTE PTR 00001h[BX]  ; [F46EE: F0 8A 67 01]
     PUSH     AX  ; [F46F2: 50]
     CALL     conout_hex_word  ; [F46F3: E8 8F F4]
     MOV      AL, 0002Fh  ; [F46F6: B0 2F]
@@ -2443,8 +2443,8 @@ loc_0ef3:
     MOV      CX, DI  ; [F473F: 8B CF]
     CMP      CH, 00004h  ; [F4741: 80 FD 04]
     JZ       loc_0f12  ; [F4744: 74 0C]
-    DB  0F0h, 088h, 007h    ; [F4746: F0 88 07] -- was: LOCK MOV BYTE PTR [BX], AL
-    DB  0F0h, 088h, 067h, 001h    ; [F4749: F0 88 67 01] -- was: LOCK MOV BYTE PTR 00001h[BX], AH
+    LOCK MOV      BYTE PTR [BX], AL  ; [F4746: F0 88 07]
+    LOCK MOV      BYTE PTR 00001h[BX], AH  ; [F4749: F0 88 67 01]
     CMP      CL, 000FFh  ; [F474D: 80 F9 FF]
     JZ       loc_0f18  ; [F4750: 74 06]
 loc_0f12:
@@ -2886,7 +2886,7 @@ loc_11e7:
     AND      AL, 00006h  ; [F4A39: 24 06]
     MOV      BX, 004C9h  ; [F4A3B: BB C9 04]
     ADD      BL, AL  ; [F4A3E: 02 D8]
-    DB  02Eh, 08Bh, 097h, 000h, 000h  ; [F4A40: 2E 8B 97 00 00] -- was: MOV DX, CS:WORD PTR [BX]
+    MOV      DX, CS:WORD PTR [BX+ZERO_DISP]  ; [F4A40: 2E 8B 97 00 00]
     MOV      BX, 00050h  ; [F4A45: BB 50 00]
     MOV      WORD PTR [BX], 00000h  ; [F4A48: C7 07 00 00]
     INC      BX  ; [F4A4C: 43]
@@ -3676,7 +3676,7 @@ isr_lan_selftest:
     PUSH     DS  ; [F501F: 1E]
     MOV      AX, CS:WORD PTR [00002h]  ; [F5020: 2E A1 02 00]
     MOV      DS, AX  ; [F5024: 8E D8]
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F5026: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F5026: 60]
     MOV      BYTE PTR [06478h], 000FFh  ; [F5027: C6 06 78 64 FF]
     MOV      BX, 0640Ah  ; [F502C: BB 0A 64]
     CMP      BYTE PTR [06478h], 00001h  ; [F502F: 80 3E 78 64 01]
@@ -3702,7 +3702,7 @@ loc_181c:
     OR       AX, AX  ; [F505F: 0B C0]
     JNZ      loc_181c  ; [F5061: 75 F9]
     CALL     issue_82730_channel_attention  ; [F5063: E8 BF F2]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F5066: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F5066: 61]
     POP      DS  ; [F5067: 1F]
     POP      AX  ; [F5068: 58]
     IRET  ; [F5069: CF]
@@ -5239,7 +5239,7 @@ ascii_hex_to_nibble:
     MOV      SI, 00000h  ; [F5B27: BE 00 00]
     MOV      DL, 00000h  ; [F5B2A: B2 00]
 loc_22ec:
-    DB  02Eh, 08Ah, 0B0h, 000h, 000h  ; [F5B2C: 2E 8A B0 00 00] -- was: MOV DH, CS:BYTE PTR [BX+SI]
+    MOV      DH, CS:BYTE PTR [BX+SI+ZERO_DISP]  ; [F5B2C: 2E 8A B0 00 00]
     CMP      AL, DH  ; [F5B31: 3A C6]
     JZ       loc_2302  ; [F5B33: 74 0D]
     INC      SI  ; [F5B35: 46]
@@ -5916,7 +5916,7 @@ loc_2759:
     MOV      DI, 0278Ch  ; [F5FB5: BF 8C 27]
     SHL      AX, 00001h  ; [F5FB8: D1 E0]
     ADD      DI, AX  ; [F5FBA: 03 F8]
-    DB  02Eh, 0FFh, 095h, 000h, 000h  ; [F5FBC: 2E FF 95 00 00] -- was: CALL CS:WORD PTR [DI]
+    CALL     CS:WORD PTR [DI+ZERO_DISP]  ; [F5FBC: 2E FF 95 00 00]
     CMP      BYTE PTR [00014h], 000FFh  ; [F5FC1: 80 3E 14 00 FF]
     JNZ      loc_27a0  ; [F5FC6: 75 18]
     JMP     DWORD PTR [0001Ah]  ; [F5FC8: FF 2E 1A 00]
@@ -5952,7 +5952,7 @@ boot_from_floppy_a_or_b:
     MOV      ES:BYTE PTR [00067h], AL  ; [F5FF4: 26 A2 67 00]
     POP      AX  ; [F5FF8: 58]
     MOV      BX, 00015h  ; [F5FF9: BB 15 00]
-    DB  0D7h  ; XLAT: `XLAT` aleine gir ERROR NO 7 og `XLAT BYTE PTR BX+AL` ERROR NO 8 (maalt p17/p21); ASM86s eiga listing viser likevel korrekt 0D7h for den siste formen, men felet taler imot å bruke han  ; [F5FFC: D7]
+    XLAT  ; XLAT: `XLAT` aleine gir ERROR NO 7 og `XLAT BYTE PTR BX+AL` ERROR NO 8 (maalt p17/p21); ASM86s eiga listing viser likevel korrekt 0D7h for den siste formen, men felet taler imot å bruke han  ; [F5FFC: D7]
     CMP      AL, 00000h  ; [F5FFD: 3C 00]
     MOV      BX, 00069h  ; [F5FFF: BB 69 00]
     JNZ      loc_27c7  ; [F6002: 75 03]
@@ -6121,13 +6121,13 @@ loc_28db:
 ; Kopierer 6-byte destinations MAC-adresse (3 ord fra [SI]) til TX-header ved 3600:00F8h
 ; ----------------------------------------------------------------------------
 lan_set_tx_dest_mac:
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6123: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6123: 60]
     MOV      AX, 03600h  ; [F6124: B8 00 36]
     MOV      ES, AX  ; [F6127: 8E C0]
     MOV      DI, 000F8h  ; [F6129: BF F8 00]
     MOV      CX, 00003h  ; [F612C: B9 03 00]
     REP MOVSW  ; [F612F: F3 A5]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6131: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6131: 61]
     RETN  ; [F6132: C3]
 
 ; ----------------------------------------------------------------------------
@@ -6252,7 +6252,7 @@ loc_29af:
 ; ----------------------------------------------------------------------------
 lan_save_server_mac:
     PUSH     ES  ; [F6204: 06]
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6205: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6205: 60]
     MOV      AX, 03600h  ; [F6206: B8 00 36]
     MOV      ES, AX  ; [F6209: 8E C0]
     MOV      DI, 04B4Ah  ; [F620B: BF 4A 4B]
@@ -6260,7 +6260,7 @@ lan_save_server_mac:
     ADD      SI, 0000Eh  ; [F6210: 83 C6 0E]
     MOV      CX, 00006h  ; [F6213: B9 06 00]
     REP MOVSB  ; [F6216: F3 A4]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6218: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6218: 61]
     POP      ES  ; [F6219: 07]
     RETN  ; [F621A: C3]
 
@@ -6757,7 +6757,7 @@ loc_2e15:
 
 isr_lan_rx_frame:
     CLI  ; [F6670: FA]
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6671: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6671: 60]
     PUSH     DS  ; [F6672: 1E]
     MOV      AX, 03600h  ; [F6673: B8 00 36]
     MOV      DS, AX  ; [F6676: 8E D8]
@@ -6780,12 +6780,12 @@ loc_2e48:
     MOV      AX, 08000h  ; [F66A1: B8 00 80]
     OUT      DX, AX  ; [F66A4: EF]
     POP      DS  ; [F66A5: 1F]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F66A6: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F66A6: 61]
     IRET  ; [F66A7: CF]
 
 isr_lan_tx_done:
     CLI  ; [F66A8: FA]
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F66A9: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F66A9: 60]
     PUSH     DS  ; [F66AA: 1E]
     MOV      AX, 03600h  ; [F66AB: B8 00 36]
     MOV      DS, AX  ; [F66AE: 8E D8]
@@ -6827,7 +6827,7 @@ loc_2ec8:
     MOV      AX, 08000h  ; [F6713: B8 00 80]
     OUT      DX, AX  ; [F6716: EF]
     POP      DS  ; [F6717: 1F]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6718: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6718: 61]
     IRET  ; [F6719: CF]
 
 ; ----------------------------------------------------------------------------
@@ -7179,7 +7179,7 @@ lan_send_server_discovery:
     RETN  ; [F69DD: C3]
 
 loc_319e:
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F69DE: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F69DE: 60]
     CALL     lan_send_broadcast_hello  ; [F69DF: E8 EF FD]
     CALL     ndos_build_discover_req  ; [F69E2: E8 7E 00]
     CALL     lan_send_llc_request  ; [F69E5: E8 B9 FE]
@@ -7202,7 +7202,7 @@ loc_31d3:
     MOV      ES, AX  ; [F6A18: 8E C0]
     MOV      ES:WORD PTR [00135h], 00000h  ; [F6A1A: 26 C7 06 35 01 00 00]
     POP      ES  ; [F6A21: 07]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6A22: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6A22: 61]
     RETN  ; [F6A23: C3]
 
 ; ----------------------------------------------------------------------------
@@ -7593,7 +7593,7 @@ loc_34e0:
     MOV      DI, 04B51h  ; [F6D2C: BF 51 4B]
     MOV      CX, 00012h  ; [F6D2F: B9 12 00]
     REP MOVSW  ; [F6D32: F3 A5]
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6D34: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6D34: 60]
     MOV      DI, ES:WORD PTR [04B81h]  ; [F6D35: 26 8B 3E 81 4B]
     MOV      ES, ES:WORD PTR [04B7Fh]  ; [F6D3A: 26 8E 06 7F 4B]
     MOV      CX, 00200h  ; [F6D3F: B9 00 02]
@@ -7609,7 +7609,7 @@ loc_3519:
     ADD      WORD PTR [04B7Fh], 01000h  ; [F6D59: 81 06 7F 4B 00 10]
     MOV      WORD PTR [04B81h], 00000h  ; [F6D5F: C7 06 81 4B 00 00]
 loc_3525:
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6D65: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6D65: 61]
     XOR      AL, AL  ; [F6D66: 32 C0]
     RETN  ; [F6D68: C3]
 
@@ -7646,7 +7646,7 @@ loc_3548:
     RETN  ; [F6D99: C3]
 
 isr_net_packet_received:
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6D9A: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6D9A: 60]
     PUSH     DS  ; [F6D9B: 1E]
     PUSH     ES  ; [F6D9C: 06]
     PUSHF  ; [F6D9D: 9C]
@@ -7668,7 +7668,7 @@ loc_356d:
     POPF  ; [F6DBF: 9D]
     POP      ES  ; [F6DC0: 07]
     POP      DS  ; [F6DC1: 1F]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6DC2: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F6DC2: 61]
     RETF  ; [F6DC3: CB]
 
 loc_3584:
@@ -8640,7 +8640,7 @@ loc_3c72:
     CMP      AL, 00000h  ; [F74D1: 3C 00]
     JC       loc_3c72  ; [F74D3: 72 DD]
     MOV      BX, 00015h  ; [F74D5: BB 15 00]
-    DB  0D7h  ; XLAT: `XLAT` aleine gir ERROR NO 7 og `XLAT BYTE PTR BX+AL` ERROR NO 8 (maalt p17/p21); ASM86s eiga listing viser likevel korrekt 0D7h for den siste formen, men felet taler imot å bruke han  ; [F74D8: D7]
+    XLAT  ; XLAT: `XLAT` aleine gir ERROR NO 7 og `XLAT BYTE PTR BX+AL` ERROR NO 8 (maalt p17/p21); ASM86s eiga listing viser likevel korrekt 0D7h for den siste formen, men felet taler imot å bruke han  ; [F74D8: D7]
     CMP      AL, 00000h  ; [F74D9: 3C 00]
     JZ       loc_3c72  ; [F74DB: 74 D5]
     POP      AX  ; [F74DD: 58]
@@ -8821,10 +8821,10 @@ loc_3d85:
     MOV      AH, 00001h  ; [F75CA: B4 01]
     XOR      AL, AL  ; [F75CC: 32 C0]
 loc_3d8e:
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F75CE: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F75CE: 60]
     CALL     nvram_read_byte_al  ; [F75CF: E8 28 FE]
     MOV      BYTE PTR [BX], AL  ; [F75D2: 88 07]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F75D4: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F75D4: 61]
     INC      BX  ; [F75D5: 43]
     INC      AX  ; [F75D6: 40]
     LOOP     loc_3d85  ; [F75D7: E2 EC]
@@ -8845,10 +8845,10 @@ loc_3da4:
     MOV      AH, 00001h  ; [F75E9: B4 01]
     XOR      AL, AL  ; [F75EB: 32 C0]
 loc_3dad:
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F75ED: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F75ED: 60]
     MOV      CL, BYTE PTR [BX]  ; [F75EE: 8A 0F]
     CALL     boot_setup_memory_params  ; [F75F0: E8 88 00]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F75F3: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F75F3: 61]
     INC      BX  ; [F75F4: 43]
     INC      AL  ; [F75F5: FE C0]
     LOOP     loc_3da4  ; [F75F7: E2 EB]
@@ -9372,9 +9372,9 @@ loc_4114:
     MOV      AL, BYTE PTR [SI]  ; [F7954: 8A 04]
     CMP      AL, 00020h  ; [F7956: 3C 20]
     JZ       loc_4122  ; [F7958: 74 08]
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F795A: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F795A: 60]
     CALL     conout_char  ; [F795B: E8 7A C1]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F795E: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F795E: 61]
     INC      SI  ; [F795F: 46]
     LOOP     loc_4114  ; [F7960: E2 F2]
 loc_4122:
@@ -9460,7 +9460,7 @@ config_net_parameters:
     MOV      ES, AX  ; [F79D7: 8E C0]
     MOV      AX, CS:WORD PTR [00002h]  ; [F79D9: 2E A1 02 00]
     MOV      DS, AX  ; [F79DD: 8E D8]
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F79DF: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F79DF: 60]
     MOV      BYTE PTR [0648Ch], 00000h  ; [F79E0: C6 06 8C 64 00]
     CALL     nvram_compute_checksum  ; [F79E5: E8 12 FC]
     JNC      loc_41b3  ; [F79E8: 73 09]
@@ -9476,7 +9476,7 @@ loc_41bb:
     CALL     cfg_menu_edit_selected_item  ; [F7A01: E8 92 FD]
     CMP      BYTE PTR [0648Ah], 00001h  ; [F7A04: 80 3E 8A 64 01]
     JZ       loc_41bb  ; [F7A09: 74 F0]
-    DB  061h  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F7A0B: 61]
+    POPA  ; POPA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F7A0B: 61]
     POP      ES  ; [F7A0C: 07]
     POP      DS  ; [F7A0D: 1F]
     RETN  ; [F7A0E: C3]
@@ -9492,7 +9492,7 @@ config_clock_date_parameters:
     MOV      ES, AX  ; [F7A15: 8E C0]
     MOV      AX, CS:WORD PTR [00002h]  ; [F7A17: 2E A1 02 00]
     MOV      DS, AX  ; [F7A1B: 8E D8]
-    DB  060h  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F7A1D: 60]
+    PUSHA  ; PUSHA: 80186-instruksjon; ASM86 (8086) kjenner han ikkje — ERROR NO 1 (maalt p21)  ; [F7A1D: 60]
     MOV      BYTE PTR [0648Ch], 00001h  ; [F7A1E: C6 06 8C 64 01]
     CALL     rtc_load_date_time_to_buf  ; [F7A23: E8 7E E4]
     MOV      BYTE PTR [0648Ah], 00001h  ; [F7A26: C6 06 8A 64 01]

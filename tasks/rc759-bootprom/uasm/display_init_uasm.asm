@@ -19,6 +19,7 @@
 ;=============================================================================
 
         ORG     00000h
+ZERO_DISP LABEL WORD  ; R13: anker vaerdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0000
 
 rom_header_signature DB  059h, 0F4h  ; ROM signatur ('Y', F4h) + 16-bit checksum-justering
 isbx_uart_init_stream:

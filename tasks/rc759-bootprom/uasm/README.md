@@ -8,11 +8,20 @@ byte-eksakte** (CRC32 `731d2f46` / `32d220c0`) — se afsnit
 "RC750 v4.3/v6.0-port" nedenfor. Samme R1-R10-regler; ny porter
 (`port_rc750_to_uasm.py`) + oracle (`build_and_verify_rc750.py`).
 
+**Opdatering (2026-12-18): bootrom-porten uden kode-DB.** R13-mekanismerne
+fra RC750-porteren er nu også anvendt på v2.1-porten: de 8 `LOCK MOV`-linjer
+(native via det patchede uasm + `-1`), de 5 `CS:[reg]`-quirk-linjer (native
+via ZERO_DISP-ankeren) og 25 PUSHA/POPA + 2 XLAT-linjer (native i `-1`-
+tilstand; XLAT = D7 verificeret med probe) er alle rigtige mnemoniker.
+**Kode-DB-linjer: 0** — byte-eksakt mod PROM forbliver verificeret
+(CRC32 `3a777d56`, genvalideret efter omskrivningen). Data-DB/DW (fontdata,
+strenge, tabeller) er urørt — de er data, ikke kode.
+
 Reproduktion (to kommandoer):
 
 ```sh
 cd tasks/rc759-bootprom/uasm
-python3 port_from_asm86.py     # ASM86-kilde -> uasm-moduler (regler R1-R10)
+python3 port_from_asm86.py     # ASM86-kilde -> uasm-moduler (regler R1-R11)
 python3 build_and_verify.py    # uasm-byg + byte-sammenligning mod PROM
 ```
 
@@ -68,7 +77,7 @@ build/bootrom_uasm.bin  --byte-sammenligning + CRC32-->
 | reset_stub_uasm.asm | 07F88h | 104 B | 80186 reset-entry (FFF8:0008h) |
 | reset_vector_uasm.asm | 07FF0h | 16 B | CPU-reset + 82730 SCP |
 
-## Dialekt-forskelle ASM86 -> uasm (regler R1-R10)
+## Dialekt-forskelle ASM86 -> uasm (regler R1-R11)
 
 Antallene stammer fra porterens egen output for v2.1 (2026-12-17). Fuld
 regeltekst ligger i `port_from_asm86.py`-docstringen — den er autoritativ.
@@ -80,11 +89,12 @@ regeltekst ligger i `port_from_asm86.py`-docstringen — den er autoritativ.
 | R3 | `JMPS lbl` -> `JMP SHORT lbl` | 98 | ASM86's kort-hop = EB xx; uasm kræver SHORT |
 | R4 | `.NNNNh` -> `[NNNNh]` (kodedel) | 663 | ASM86's prikkede direkte adresse -> brakket memoform |
 | R5 | `JMPF ...` -> `JMP ...` | 3 | uasm kender ikke JMPF; `JMP DWORD PTR [mem]` giver samme FF /5 |
-| R6 | `LOCK MOV ...` -> `DB <bytes>` | 8 | uasm afviser LOCK MOV (A2028); bytes lånes af kildekomentaren |
-| R7 | Alt andet uændret | - | ORG, EQU, DB/DW, strenge, overrides, LOCK XCHG, PUSHA/POPA, RETN/RETF |
+| R6 | `LOCK MOV ...` -> native (R13) | 8 | patchet uasm (AP_LOCK) + `-1` kodter F0 8A/88 native; whitelist-validering bevaret |
+| R7 | Alt andet uændret | - | ORG, EQU, DB/DW, strenge, overrides, LOCK XCHG, RETN/RETF |
 | R8 | `JMP lbl` -> `JMP NEAR PTR lbl` | 98 | uasm ville optimere til kort EB xx; PROM'en har near E9 xx xx |
 | R9 | `WORD PTR` tvunget foran immediat | 33 | uasm forkorter, hvor ASM86 ikke gør (set nedenfor) |
-| R10 | `CS:[reg]` -> `DB <bytes>` | 5 | CS:-disp16-quirken kan ikke tvinges med syntaks (set nedenfor) |
+| R10 | `CS:[reg]` -> `CS:[reg+ZERO_DISP]` (R13) | 5 | ZERO_DISP-anker (LABEL WORD, værdi 0) tvinger mod=10+disp16=0000 — LABEL-foldes ikke |
+| R11 | `DB 060h/061h/0D7h` med PUSHA/POPA/XLAT-kommentar -> native | 27 | uasm `-1` kender dem (60/61/D7 verificeret med prober); operand/mnemonic-par valideres |
 
 R9-fordeling: 29 AX-linjer (13x `CMP AX,0` + diverse små ADD/SUB/CMP),
 `AND DX,0FFF0h` (L2244), 3x `OR WORD PTR .000E2h,0` (L6806/6814/6818).
@@ -109,9 +119,11 @@ AND/OR/XOR i [-128,127].
 operand med eksplicit disp16=0 (mod=10): `CS:WORD PTR [BX]` -> `2E 8B 97 00 00`,
 `CALL CS:WORD PTR [DI]` -> `2E FF 95 00 00`, `CS:BYTE PTR [BX+SI]` -> `2E 8A B0 00 00`.
 ES/DS med samme former giver mod=00 uden disp — det er CS-specific.
-uasm folder ALLE +0-former (literal `[BX]`, `[BX+00000h]`, EQU-symbol,
+uasm folder ALLE former for *literal* +0 (`[BX]`, `[BX+00000h]`, EQU-symbol,
 `(5-5)`-udtryk) og har intet flag, der slår foldingen fra (kun `-zld`, som
-vedrører OMF far-call-record). DB er eneste måde at tvinge encodningen -> R10.
+vedrører OMF far-call-record). En literal +0 kan altså ikke tvinges — men
+R13 fandt en syntaks-vej: en `LABEL WORD`-displacement (ZERO_DISP-ankeren,
+værdi 0) folder **ikke**, og tvinger dermed mod=10+disp16=0000 -> R10.
 
 **Probe-filer:** `probe7_asm86_negimm.asm`, `probe8_asm86_bounds.asm`,
 `probe9_asm86_posbound.asm` (ASM86) og `probe10_uasm_disp0.asm` (uasm) ligger

@@ -3,7 +3,7 @@
 ; Assembler: uasm v2.60 (MASM-kompatibel), 80186-tilstand (-1)
 ;
 ; GENERERET AF port_from_asm86.py -- rediger ikke; transformations-
-; regler R1-R10 er dokumenteret i scriptets docstring.
+; regler R1-R11 er dokumenteret i scriptets docstring.
 ;
 ; Layout: enkelt segment, ORG = flad ROM-offset. Modulerne dækker
 ; kontinuert 0000h-7FFFh (ingen huller), sa -bin-output er et fladt
