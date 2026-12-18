@@ -858,3 +858,22 @@ skal parses pr. modulformat (kode: [Fxxxx:..], data: [xxxxh]), ellers
 korruptes block-mapping (9037 ankre, 0 inversioner efter fix).
 Merge-konklusion uændret: fælles basismodul + lille v6.0-delta er den
 eneste form der bevarer byte-identisk oracle.
+
+## 2026-12-18 (segment): v4.3+v6.0 mergede i fælles basismoduler — byte-identisk [V]
+
+- 4 basismoduler (`rc750_{code,data,reset_stub,reset_vector}_base.a86`)
+  med `IF RC750_V60`/ELSE/ENDIF-regioner; 8 tynde INCLUDE-drivere;
+  mains (`rc750v43.a86`/`rc750v60.a86`) sætter layout-EQUUer og flaget.
+  Generator: `tools/gen_rc750_base.py` (læser pre-merge-originals via
+  `git show` c0950b6; `--write` skriver base+wrappers). Struktur,
+  statistik-tabel, de tre label-beskyttelsesmekanismer og forbehold:
+  §12.14 i `variants/rc750-4.3-extraction.md`.
+- Orakler [V]: v4.3 CRC32 731d2f46 + v6.0 32d220c0, begge BYTE-EKSAKTE
+  (32768 B); RC759-sanity 3a777d56 uændret.
+- Vigtigste fund: SequenceMatcher falsk-ven-parring af bare defs ved
+  2 steder (L5672/L57EE/L57F1 + L5D55/L5F12/L6369) — forklarer de
+  sidste 5 v6.0-mismatch-byte; fix = `rebind_def_inserts` post-pass.
+  Lærdommen ligger som egen node: `reference_merge_false_friend_def_pairing.md`.
+- `tools/map_v43_v60.py` er nu include-bevidst (resolver INCLUDE
+  rekursivt + evaluerer RC750_V60-regioner for ønsket version) —
+  §12.13-mappingen forbliver reproducerbar efter merge.

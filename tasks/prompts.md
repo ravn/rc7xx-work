@@ -2423,3 +2423,17 @@ venter på ordre.
 
 - "jeg vil stadig gerne analyse om rc759 og rc750 bootprommer har overlap af kode/data der kan ligge i et fælles includefil" / "lige nu er vi ikke interesserede i at ændre oraklerne..." / "jeg forstår ikke hvad 'som standalone dokumentation...' betyder" / "jeg vil gerne have ændrede orakler med includefiler..." / "vi har ikke opdelt rc750 filerne i moduler som med rc759. Vil det give mening? ... gerne ændre kildeteksterne bare slutresultatet er byteidentisk" / "jeg tænker at fontdata nok let kan deles" / "jeg er ret sikker på at de nyere rc759 bootproms der understøtter partner skærm har to sæt fontdata" / "løs glyf 7 med en if-else-endif" / "har vi samlet 4.3 og 6.0?" / "kodeforskydninger kan skjule ens blokke, pga forskellige adresser. Derfor mapningen tilbage til assembler"
 - Udfald [V]: §12.13 + `tools/map_v43_v60.py` — 93,1 % kilde-delt (streng 61,7 % + relink 31,4 %); store blokke = samme lininterval i begge filer; første reale region L4598 @0x3A5C; v6.0's +564 linjer fra L5026 (470-liners block @0x5F12); data-diff i beskedbåndet 0xFF8-0x1608. Fangst: [xxxxh] i kode-moduler = segment-offsets, ikke flat.
+
+## 2026-12-18 (RC750-merge: fælles basismoduler, byte-identisk)
+
+- "også gerne bootrom filerne" / "er der ikke rc750 font i rc759?" / "er rc750 bootprom font blot nok til at kunne køre opstartsrutinerne inden CCP/M startes?" / "det kan sagtens være en smutter at der er to strenge med tegn uden glyf. begynd den sidste mergeer"
+- Udfald [V]: §12.14 + `tools/gen_rc750_base.py` — 4 fælles basismoduler
+  med IF RC750_V60/ELSE/ENDIF-regioner + 8 tynde INCLUDE-drivere + 2 mains
+  med flag. Kode-delt 8461/9092 linjer (93 %), 633 afvigelseslinjer, 471
+  regioner. Tre label-beskyttelser: _V60-kollisionsomødninger (4 labels),
+  alias-omskrivninger (~500), og def-rebind post-pass mod SequenceMachers
+  falsk-ven-parring af bare defs (2 steder) — roden til de sidste 5
+  v6.0-mismatch-byte. Orakler: v4.3 731d2f46 + v6.0 32d220c0 begge
+  BYTE-EKSAKTE; RC759 3a777d56 uændret. map_v43_v60.py include-bevidst.
+  Memory: ny node reference_merge_false_friend_def_pairing.md + index-entry;
+  project_rc750_partner_boot_bringup.md var ikke indexeret — glip rettet.

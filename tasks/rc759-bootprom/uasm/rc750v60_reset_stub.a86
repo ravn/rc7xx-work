@@ -1,57 +1,8 @@
 ;=============================================================================
 ; RC750V60_RESET_STUB.A86 -- RC750 boot PROM v6.0, 80186 reset-stub
-; Daekning: ROM 7F80h-7FEFh (112 B), FFF8:0000h; ORG = flad ROM-offset.
-; Del af rc750v60.a86 (INCLUDEket af hovedfilen). CRC32-PROM: 32d220c0
+; Tynd INCLUDE-driver: indholdet ligger i fælles basismodulen rc750_reset_stub_base.a86
+; (IF RC750_V60-regioner per afvigelse). Flaget sættes af hovedfilen
+; rc75060.a86 -- ikke definér det her (dobbelt-EQU i samme unit).
+; Dækning: ROM 7F80h (112 B) CRC32-PROM: 32d220c0
 ;=============================================================================
-; [port] SEGMENT RESET_FFF8 AT RESET_STUB_SEGMENT -> flad 7F80h (CSEG)
-    ORG  07F80h
-    ORG 07F80h
-
-    CLI  ; [F7F80: FA]
-    MOV      SP, 00001h  ; [F7F81: BC 01 00]
-    MOV      BP, 09000h  ; [F7F84: BD 00 90]
-    JNC      L7FC2  ; [F7F87: 73 39]
-    OR       BP, 00200h  ; [F7F89: 81 CD 00 02]
-    MOV      DX, 00076h  ; [F7F8D: BA 76 00]
-    MOV      AL, 0000Eh  ; [F7F90: B0 0E]
-    OUT      DX, AL  ; [F7F92: EE]
-    MOV      AX, 0FFFFh  ; [F7F93: B8 FF FF]
-L7F96:
-    MOV      CL, 000F0h  ; [F7F96: B1 F0]
-    SHR      CL, CL  ; [F7F98: D2 E9]
-    DEC      AX  ; [F7F9A: 48]
-    JNZ      L7F96  ; [F7F9B: 75 F9]
-L7F9D:
-    MOV      AL, 00001h  ; [F7F9D: B0 01]
-    LOCK XCHG     ES:BYTE PTR [BX], AL  ; [F7F9F: F0 26 86 07]
-    CMP      AL, 00001h  ; [F7FA3: 3C 01]
-    JZ       L7F9D  ; [F7FA5: 74 F6]
-    MOV      ES:BYTE PTR 00001h[BX], 00003h  ; [F7FA7: 26 C6 47 01 03]
-    MOV      DX, 00240h  ; [F7FAC: BA 40 02]
-    OUT      DX, AX  ; [F7FAF: EF]
-    MOV      AX, 00000h  ; [F7FB0: B8 00 00]
-    MOV      DS, AX  ; [F7FB3: 8E D8]
-    MOV      DI, 00058h  ; [F7FB5: BF 58 00]
-    MOV      WORD PTR [DI], BX  ; [F7FB8: 89 1D]
-    MOV      WORD PTR 00002h[DI], ES  ; [F7FBA: 8C 45 02]
-    MOV      CX, 003E8h  ; [F7FBD: B9 E8 03]
-L7FC0:
-    LOOP     L7FC0  ; [F7FC0: E2 FE]
-L7FC2:
-    MOV      DX, 0FFA0h  ; [F7FC2: BA A0 FF]
-    MOV      AX, 0F838h  ; [F7FC5: B8 38 F8]
-    OUT      DX, AX  ; [F7FC8: EF]
-    MOV      AX, 0003Ah  ; [F7FC9: B8 3A 00]
-    MOV      DX, 0FFA4h  ; [F7FCC: BA A4 FF]
-    OUT      DX, AX  ; [F7FCF: EF]
-    MOV      AX, 090BAh  ; [F7FD0: B8 BA 90]
-    MOV      DX, 0FFA8h  ; [F7FD3: BA A8 FF]
-    OUT      DX, AX  ; [F7FD6: EF]
-    MOV      DX, 0FFA6h  ; [F7FD7: BA A6 FF]
-    MOV      AX, 001F8h  ; [F7FDA: B8 F8 01]
-    OUT      DX, AX  ; [F7FDD: EF]
-    MOV      DX, 0FFA2h  ; [F7FDE: BA A2 FF]
-    MOV      AX, 03FF8h  ; [F7FE1: B8 F8 3F]
-    OUT      DX, AX  ; [F7FE4: EF]
-    DB  0EAh, 004h, 000h, 061h, 0F9h  ; ASM86 magter ikkje direkte fjern-hop — ERROR NO 7 for både `seg:off` og `seg, off` (maalt p21)  ; [F7FE5: EA 04 00 61 F9]
-    DB  0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh  ; [006Ah]
+        INCLUDE rc750_reset_stub_base.a86

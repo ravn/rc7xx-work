@@ -10,6 +10,11 @@ Three views per module pair:
   3. opcode listing mapped to original line numbers, nearest labels, and
      ROM offsets (from provenance comments), plus line ranges for the
      big shared blocks of variants/rc750-4.3-extraction.md section 12.11.
+
+Since the merge (section 12.14) the per-version module files are thin
+INCLUDE drivers around shared base modules with IF RC750_V60/ELSE/ENDIF
+regions; load() therefore expands INCLUDEs recursively and evaluates the
+regions for the requested version ('v43'/'v60') before diffing.
 """
 import difflib
 import re
@@ -31,9 +36,64 @@ MASK_HEX = re.compile(r"\b[0-9A-F]{4,5}h\b")
 MASK_LBL = re.compile(r"\bL[0-9A-F]{4}\b")
 LABEL = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:")
 
+# merged-base structure (gen_rc750_base.py): the per-version module files
+# are thin INCLUDE drivers around a shared base whose differences live in
+# non-nested "IF RC750_V60 / ELSE / ENDIF" regions.
+IF_V60 = re.compile(r"^IF\s+RC750_V60\s*$", re.IGNORECASE)
+ELSE_KW = re.compile(r"^ELSE\s*$", re.IGNORECASE)
+ENDIF_KW = re.compile(r"^ENDIF\s*$", re.IGNORECASE)
+INCLUDE_KW = re.compile(r"^INCLUDE\s+(\S+)\s*$", re.IGNORECASE)
 
-def load(path, prov):
+
+def eval_if_v60(lines, version):
+    """Drop IF RC750_V60/ELSE/ENDIF regions not taken by `version`.
+
+    v60 keeps the IF-side, v43 keeps the ELSE-side; lines outside regions
+    are shared and always kept. Regions are never nested in generated
+    bases, so a flat three-state scan suffices."""
+    keep, side = [], "out"  # side: out | if | else
+    for ln in lines:
+        s = ln.strip()
+        if side == "out":
+            if IF_V60.match(s):
+                side = "if"
+                continue
+        elif side == "if":
+            if ELSE_KW.match(s):
+                side = "else"
+                continue
+            if ENDIF_KW.match(s):
+                side = "out"
+                continue
+        elif side == "else":
+            if ENDIF_KW.match(s):
+                side = "out"
+                continue
+        if side == "out" or (side == "if" and version == "v60") \
+                or (side == "else" and version == "v43"):
+            keep.append(ln)
+    return keep
+
+
+def expand(raw, base_dir, version):
+    """Resolve INCLUDE drivers (recursively) and evaluate the version's
+    IF regions; `version` is 'v43' or 'v60'."""
+    out = []
+    for ln in raw:
+        m = INCLUDE_KW.match(ln.strip())
+        if m:
+            inc = (base_dir / m.group(1)).resolve()
+            out.extend(expand(inc.read_text().splitlines(),
+                              inc.parent, version))
+            continue
+        out.append(ln)
+    return eval_if_v60(out, version)
+
+
+def load(path, prov, version=None):
     raw = Path(path).read_text().splitlines()
+    if version is not None:
+        raw = expand(raw, Path(path).parent, version)
     norm, mask, offs = [], [], []
     for ln in raw:
         code = ln.split(";", 1)[0]
@@ -85,8 +145,10 @@ def region_range(raw, idx):
 
 
 def diff_pair(name_a, name_b):
-    ra, na, ma, oa = load(UASM / name_a, PROV_F if "code" in name_a else PROV_H)
-    rb, nb, mb, ob = load(UASM / name_b, PROV_F if "code" in name_b else PROV_H)
+    ra, na, ma, oa = load(UASM / name_a, PROV_F if "code" in name_a else PROV_H,
+                          "v60" if "v60" in name_a else "v43")
+    rb, nb, mb, ob = load(UASM / name_b, PROV_F if "code" in name_b else PROV_H,
+                          "v60" if "v60" in name_b else "v43")
     la, lb = labeled(ra), labeled(rb)
     # drop blank normalized lines so SequenceMatcher aligns content
     ia = [i for i, x in enumerate(na) if x]
@@ -171,11 +233,11 @@ if __name__ == "__main__":
     low_blocks = [(0x0002, 1285), (0x068C, 845), (0x09DA, 682),
                   (0x0CA1, 318), (0x0DE2, 535)]
     ra, rb, oa, ob, la, lb = (None,) * 6
-    ra, na, ma, oa2 = load(UASM / "rc750v43_code.a86", PROV_F)
-    rb, nb, mb, ob2 = load(UASM / "rc750v60_code.a86", PROV_F)
+    ra, na, ma, oa2 = load(UASM / "rc750v43_code.a86", PROV_F, "v43")
+    rb, nb, mb, ob2 = load(UASM / "rc750v60_code.a86", PROV_F, "v60")
     la, lb = labeled(ra), labeled(rb)
     block_map(ra, oa2, la, code_blocks_43, "v4.3 kode")
     block_map(rb, ob2, lb, [(s + 0x100, n) for s, n in code_blocks_43],
               "v6.0 kode (+0x100)")
-    ra2, _, _, oa3 = load(UASM / "rc750v43_data.a86", PROV_H)
+    ra2, _, _, oa3 = load(UASM / "rc750v43_data.a86", PROV_H, "v43")
     block_map(ra2, oa3, labeled(ra2), low_blocks, "v4.3 data (delta 0)")

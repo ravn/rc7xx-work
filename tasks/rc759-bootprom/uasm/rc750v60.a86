@@ -19,7 +19,10 @@
 ; Modulariseret 2026-12-18 fra monolit; INCLUDE er tekstuel ->
 ; identisk assembler-output, verificeret byte-eksakt mod PROM.
 ; Fælles tegntabel m. v4.3: rc750_font_table.a86 (ROM 007Fh-0426h),
-; INCLUDEket af rc750v60_data.a86 -- byte-identisk i begge PROM.
+; INCLUDEket af rc750_data_base.a86 -- byte-identisk i begge PROM.
+; Fælles basismoduler m. v4.3 (2026-12-19): rc750_{code,data,reset_stub,
+; reset_vector}_base.a86 med IF RC750_V60-regioner; wrapperne
+; rc750v60_*.a86 er tynde INCLUDE-drivere. Se tools/gen_rc750_base.py.
 PROMSEG SEGMENT PARA PUBLIC 'CODE'
         ASSUME  CS:PROMSEG
 ; ============================================================================
@@ -53,6 +56,9 @@ RESET_STUB_SEGMENT EQU 0FFF8h
 CPU_RESET_PHYSICAL EQU 0FFF0h
 RESET_VECTOR_ROM_OFFSET EQU 07FF0h
 RESET_VECTOR_SEGMENT EQU 0FFFFh
+; Variant-flag for de fælles basismoduler: 0 = v4.3-tekst, 1 = v6.0-tekst.
+; Skal defineres i hovedfilen (ikke i wrapperne -- de er INCLUDEt i samme unit).
+RC750_V60 EQU 1
 
 
         INCLUDE rc750v60_data.a86

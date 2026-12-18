@@ -1,12 +1,8 @@
 ;=============================================================================
 ; RC750V60_RESET_VECTOR.A86 -- RC750 boot PROM v6.0, CPU-resetvektor
-; Daekning: ROM 7FF0h-7FFFh (16 B), FFFF:0000h; ORG = flad ROM-offset.
-; Del af rc750v60.a86 (INCLUDEket af hovedfilen). CRC32-PROM: 32d220c0
+; Tynd INCLUDE-driver: indholdet ligger i fælles basismodulen rc750_reset_vector_base.a86
+; (IF RC750_V60-regioner per afvigelse). Flaget sættes af hovedfilen
+; rc75060.a86 -- ikke definér det her (dobbelt-EQU i samme unit).
+; Dækning: ROM 7FF0h (16 B) CRC32-PROM: 32d220c0
 ;=============================================================================
-; [port] SEGMENT RESET_FFFF AT RESET_VECTOR_SEGMENT -> flad 7FF0h (CSEG)
-    ORG  07FF0h
-    ORG 07FF0h
-
-    DB  0FAh, 0EAh, 000h, 000h, 0F8h, 0FFh, 001h, 0FFh  ; [0000h]
-    DB  000h, 000h, 000h, 000h, 000h, 060h, 00Fh, 000h  ; [0008h]
-
+        INCLUDE rc750_reset_vector_base.a86

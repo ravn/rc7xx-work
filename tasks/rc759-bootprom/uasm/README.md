@@ -322,8 +322,15 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
   se git-history). Modulariseret 2026-12-18 fra monolit, byte-eksakt
   verificeret efter split.
 - `rc750v60_{data,code,reset_stub,reset_vector}.a86` /
-  `rc750v43_{data,code,reset_stub,reset_vector}.a86` — RC750-moduler
-  (INCLUDEket af hovedfilerne; ORG = flad ROM-offset).
+  `rc750v43_{data,code,reset_stub,reset_vector}.a86` — tynde INCLUDE-
+  drivere (8 linjer); indholdet ligger i de fælles basismoduler.
+  Mergeet 2026-12-18 (se `../tools/gen_rc750_base.py` og
+  `../variants/rc750-4.3-extraction.md` §12.14).
+- `rc750_{code,data,reset_stub,reset_vector}_base.a86` — fælles
+  basismoduler v4.3+v6.0 med `IF RC750_V60`/ELSE/ENDIF-regioner per
+  afvigelse; **genererede** af `../tools/gen_rc750_base.py` (læser
+  pre-merge-originals fra git c0950b6) — redigeres ikke for hånd.
+  Begge orakler byte-eksakte efter merge (v4.3 731d2f46, v6.0 32d220c0).
 - `rc750_font_table.a86` — fælles tegntabel v4.3/v6.0 (ROM 007Fh-0426h,
-  936 B, byte-identisk i begge PROM; INCLUDEket af begge data-moduler).
+  936 B, byte-identisk i begge PROM; INCLUDEket af `rc750_data_base.a86`).
 - `build/*.bin` — build-output, **ikke** committet.
