@@ -28,8 +28,9 @@ uasm-binær: `tasks/rc75x-ccpm/tools/uasm/ClangUnixR/uasm` (delt med
 rc75x-ccpm); `-1` = 80186-tilstand, krævet for PUSHA/POPA/LOCK.
 `uasm/build/` committes ikke.
 
-**Kilden er uasm-teksten (2026-12-18):** `bootrom_uasm.asm` + de 6
-`*_uasm.asm`-moduler er den kanoniske kilde (redigeres direkte). Bootstrap
+**Kilden er uasm-teksten (2026-12-18):** `bootrom.a86` + de 6
+`*.a86`-moduler er den kanoniske kilde (redigeres direkte; endelsen
+`.a86` erstattede `_uasm.asm` 2026-12-18). Bootstrap
 filteret `port_from_asm86.py` (ASM86-dialekt -> uasm, regler R1-R11) er
 taget af drift og **slettet**, nu kilden er byte-eksakt uden kode-DB'er;
 reglerne lever i README-tabellen + git-history. Modul-headerne er skiftet
@@ -91,10 +92,10 @@ Samme metode anvendt på RC750 v4.3 (`731d2f46`) og v6.0 (`32d220c0`) —
 
 Regel-counts v6.0/v4.3: R3 125/125, R5 4/3, R6 4/4, R8 132/108,
 R9 33+4/29+4, R10 6/6. Artefakter: `build_and_verify_rc750.py`,
-`rc750v60.uasm.asm`, `rc750v43.uasm.asm` (i `tasks/rc759-bootprom/uasm/`).
+`rc750v60.a86`, `rc750v43.a86` (i `tasks/rc759-bootprom/uasm/`).
 
-**Kilden er uasm-teksten (2026-12-18):** `rc750v60.uasm.asm` /
-`rc750v43.uasm.asm` er den kanoniske kilde (redigeres direkte). Bootstrap
+**Kilden er uasm-teksten (2026-12-18):** `rc750v60.a86` /
+`rc750v43.a86` er den kanoniske kilde (redigeres direkte). Bootstrap
 filteret `port_rc750_to_uasm.py` (ASM86-dialekt -> uasm, regler R1-R13) er
 taget af drift og **slettet**; reglerne lever i README-tabellen +
 git-history. Headerne er skiftet til "uasm v2.60". Begge versioner

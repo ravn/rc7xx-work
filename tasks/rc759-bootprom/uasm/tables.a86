@@ -1,5 +1,5 @@
 ;=============================================================================
-; TABLES.ASM -- RC759 Piccoline lookup-tabeller, system-strenge, IVT-prototype
+; TABLES.A86 -- RC759 Piccoline lookup-tabeller, system-strenge, IVT-prototype
 ; Assembler: uasm v2.60 (80186-tilstand, -1)
 ; Oprindeligt linket med: LINK86 DISPLAY_INIT.OBJ, FONTDATA.OBJ, TABLES.OBJ, ...
 ;

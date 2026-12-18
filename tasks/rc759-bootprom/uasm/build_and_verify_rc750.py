@@ -31,10 +31,10 @@ EXPECTED_SIZE = 32768
 
 # tag -> (uasm-kilde, PROM-sti, forventet CRC32)
 VERSIONS = {
-    "v43": ("rc750v43.uasm.asm",
+    "v43": ("rc750v43.a86",
             HERE.parent / "roms/RC750_V4.3-linear_ROD398-ROD399.rom",
             0x731D2F46),
-    "v60": ("rc750v60.uasm.asm",
+    "v60": ("rc750v60.a86",
             HERE.parent / "roms/RC750_ROM_v6.0-ROE114-ROE115.rom",
             0x32D220C0),
 }

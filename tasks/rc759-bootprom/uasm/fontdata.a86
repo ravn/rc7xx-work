@@ -1,5 +1,5 @@
 ;=============================================================================
-; FONTDATA.ASM -- RC759 Piccoline font-tabeller
+; FONTDATA.A86 -- RC759 Piccoline font-tabeller
 ; Assembler: uasm v2.60 (80186-tilstand, -1)
 ; Oprindeligt linket med: LINK86 FONTDATA.OBJ, ...
 ;
