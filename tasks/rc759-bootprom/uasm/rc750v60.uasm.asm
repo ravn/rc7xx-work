@@ -1,8 +1,11 @@
 ;=============================================================================
-; rc750v60.uasm -- RC750 boot PROM, portet af port_rc750_to_uasm.py fra rc750v60.asm.
-; REDIGER IK -- regenerer med porteren.
+; rc750v60.uasm -- RC750 boot PROM v6.0 (32 KB).
+; Kanonisk kilde -- redigeres direkte. Bootstrapget oprindeligt fra den
+; porterede ASM86-kilde rc750v60.asm via port_rc750_to_uasm.py (regler
+; R1-R13, se README); det filter er taget af drift og filen fjernet
+; (git-history).
 ;
-; Assembler: uasm (MASM-kompatibel), 80186-tilstand (-1).
+; Assembler: uasm v2.60 (MASM-kompatibel), 80186-tilstand (-1).
 ; Build:     uasm -q -1 -bin -Forc750v60.uasm.bin rc750v60.uasm.asm
 ; Det flade -bin-image skal vaere byte-identisk med RC750-PROM'en.
 ; Enkelt segment; ORG = flad ROM-offset (regioner dækker 0000h-7FFFh).

@@ -15,8 +15,8 @@ byte-eksakt — 32768 byte, CRC32 `3a777d56` — fra den porterede kilde.
 
 **Verdict [V] (2026-12-18): RC750 v4.3 + v6.0 ALSO byte-exake under uasm**
 (CRC32 `731d2f46` / `32d220c0`, 32768 byte hver). Samme R1-R10-regler
-dækkede alle tre PROMs uden udvidelser; ny porter
-`port_rc750_to_uasm.py` + oracle `build_and_verify_rc750.py`. Detaljer:
+dækkede alle tre PROMs uden udvidelser; oracle
+`build_and_verify_rc750.py`. Detaljer:
 `tasks/rc759-bootprom/uasm/README.md` afsnit "RC750 v4.3/v6.0-port".
 
 ## Pipeline (en kommando)
@@ -90,9 +90,16 @@ Samme metode anvendt på RC750 v4.3 (`731d2f46`) og v6.0 (`32d220c0`) —
 - **uasm `-Fo<fil>`-syntax er streng** (bart `-F` -> warning A4109).
 
 Regel-counts v6.0/v4.3: R3 125/125, R5 4/3, R6 4/4, R8 132/108,
-R9 33+4/29+4, R10 6/6. Artefakter: `port_rc750_to_uasm.py`,
-`build_and_verify_rc750.py`, `rc750v60.uasm.asm`, `rc750v43.uasm.asm`
-(i `tasks/rc759-bootprom/uasm/`).
+R9 33+4/29+4, R10 6/6. Artefakter: `build_and_verify_rc750.py`,
+`rc750v60.uasm.asm`, `rc750v43.uasm.asm` (i `tasks/rc759-bootprom/uasm/`).
+
+**Kilden er uasm-teksten (2026-12-18):** `rc750v60.uasm.asm` /
+`rc750v43.uasm.asm` er den kanoniske kilde (redigeres direkte). Bootstrap
+filteret `port_rc750_to_uasm.py` (ASM86-dialekt -> uasm, regler R1-R13) er
+taget af drift og **slettet**; reglerne lever i README-tabellen +
+git-history. Headerne er skiftet til "uasm v2.60". Begge versioner
+genverificeret byte-eksakte efter porteringens fjernelse (731d2f46 /
+32d220c0).
 
 **R11 padding-kompaktering (2026-12-18):** den ubrugte PROM-plads var
 identiske `DB 0FFh`-linjer (v6.0: 5809 byte, v4.3: 7387 byte — hver især ét
