@@ -79,6 +79,16 @@ build/bootrom.bin  --byte-sammenligning + CRC32-->
 | reset_stub.a86 | 07F88h | 104 B | 80186 reset-entry (FFF8:0008h) |
 | reset_vector.a86 | 07FF0h | 16 B | CPU-reset + 82730 SCP |
 
+### Variantflag: RC759_NEWER_FONT (fontdata.a86)
+
+Den eneste font-forskel mellem v2.1 og den nyere RC759-familie (v1-5.1, v2-4.0,
+v2-5.1) er glyf-kode 07h [V]. `fontdata.a86` bærer flaget `RC759_NEWER_FONT`
+(EQU, default **0** = v2.1's tomme glyf -- oraklet forbliver BYTE-EKSAK);
+sættes det til **1** bliver linje 2-10 til en hul boks, og hele fontregionen
+(8388 B, 009Eh-2161h) er byte-identisk med alle tre nyere PROMs ved -3 B
+forskydning (målt 2026-12-18). Flaget er en in-file EQU, fordi denne UASM-build
+hverken lader `IFDEF` se `-D`-makroer eller respekterer `-Fi` (testet tomt).
+
 ## Dialekt-forskelle ASM86 -> uasm (regler R1-R11)
 
 Antallene stammer fra porterens egen output for v2.1 (2026-12-17).

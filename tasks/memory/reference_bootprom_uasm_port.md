@@ -158,3 +158,13 @@ byte-for-byte, og ALLE kode-DB'er er native mnemoniker. Eneste undtagelse
 nogensinde: RC750's 2 EA-fjernhop/version (uasm-udtrykkelsesgrænse: ingen
 SEGMENT...AT); v2.1 har ingen. Resten er data-DB'er (tilladt — data, ikke
 kode).
+**2026-12-18: glyf-07h-betinget + UASM-betingelses-mekanisme [V].** Den eneste
+font-forskel mellem v2.1 og den nyere RC759-familie (5.1/4.0/2-5.1) er glyf
+kode 07h (tom vs. hul boks i linje 2-10, 9 byte). Løst med
+`IF RC759_NEWER_FONT / ELSE / ENDIF` i fontdata.a86 (EQU-flag, default 0 =
+v2.1). Begge grene målt mod rigtige ROM-bytes: default = orakel BYTE-EKSAK
+(3a777d56); EQU 1 = hele fontregionen 009Eh-2161h (8388 B) byte-identisk med
+alle tre nyere PROMs ved -3 B forskydning. Toolchain-fakta: denne UASM
+v2.60-build lader HVERKEN `IFDEF` se `-D`-tekstmakroer (-DNavn, -DNavn=1,
+-DNavn=AAh testet) eller `-Fi`-tvingede includes (testet) -- den eneste
+virgende mekanisme er in-file `EQU` + `IF`/`IFDEF`.

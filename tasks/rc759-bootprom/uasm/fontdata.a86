@@ -15,6 +15,21 @@
 ; Labels herunder er lokale (dokumentation); adresser som koden
 ; refererer til er absolut indkodet i den kodende kilde.
 ;=============================================================================
+;
+; Variantflag -- den ene font-forskel mellem v2.1 (ROA956/955) og den nyere
+; RC759-familie (v1-5.1 ROB612/611, v2-4.0 ROB553/552, v2-5.1 ROB614/613) er
+; præcis én glyf: kode 07h [V, målt 2026-12-18]:
+;
+;   0 = v2.1: glyfen er tom (14 null-rækker) -- oracle-default, byte-eksakt
+;       mod 3a777d56
+;   1 = nyere familie: hul boks i linje 2-10
+;       (7E 42 42 42 42 42 42 42 7E = .######./.#....#./.../.######.)
+;
+; Flaget sættes her i kilden: denne UASM-build (v2.60) lader hverken IFDEF
+; se -D-makroer eller -Fi-fil (begge testet tomt, 2026-12-18).
+;=============================================================================
+
+RC759_NEWER_FONT EQU 0
 
         ORG     0009Eh
 
@@ -6056,6 +6071,8 @@ font_table_60hz:
     DB  000h                  ; ........
 
 ; --- Tegn 007h (char 07h) ---
+;   (RC759_NEWER_FONT=1: linje 2-10 er i stedet boksen
+;    .######./.#....#./.../.######. -- se flaget øverst i filen)
 ;   ........
 ;   ........
 ;   ........
@@ -6073,6 +6090,17 @@ font_table_60hz:
     DB  007h                  ; Tegnkode 07h (char 07h)
     DB  000h                  ; ........
     DB  000h                  ; ........
+        IF RC759_NEWER_FONT   ; nyere RC759-familie: hul boks i linje 2-10 [V]
+    DB  07Eh                  ; .######.
+    DB  042h                  ; .#....#.
+    DB  042h                  ; .#....#.
+    DB  042h                  ; .#....#.
+    DB  042h                  ; .#....#.
+    DB  042h                  ; .#....#.
+    DB  042h                  ; .#....#.
+    DB  042h                  ; .#....#.
+    DB  07Eh                  ; .######.
+        ELSE                  ; v2.1 (ROA956/955): glyfen er tom
     DB  000h                  ; ........
     DB  000h                  ; ........
     DB  000h                  ; ........
@@ -6082,6 +6110,7 @@ font_table_60hz:
     DB  000h                  ; ........
     DB  000h                  ; ........
     DB  000h                  ; ........
+        ENDIF
     DB  000h                  ; ........
     DB  000h                  ; ........
     DB  000h                  ; ........

@@ -127,6 +127,15 @@ Enkeltresultater der betyder noget:
   Styrtegnspaefikset (01h-1Fh) er til stede i alle fire PROM'e. De to tidligere "DELVIS"-
   meldinger (11/12 og 21/22) var altsaa en folge af de *forkerte* regionsgraenser i
   `V21_REGIONS` plus een enkelt glyf, ikke af at fonte er udskiftet.
+* **Glyf 07h løst med betinget assembler** (2026-12-18): den ene glyf er nu
+  `IF RC759_NEWER_FONT / ELSE / ENDIF` i `uasm/fontdata.a86` (EQU-flag, default
+  **0** = v2.1's tomme glyf). Begge grene målt mod rigtige PROM-bytes [V]:
+  default = orakel BYTE-EKSAK (3a777d56); EQU **1** = hele fontregionen
+  009Eh-2161h (8388 B) **byte-identisk** med alle tre nyere PROMs ved -3 B
+  forskydning -- glyfen var altså den eneste font-afvigelse i hele regionen.
+  Bemærk: denne UASM v2.60-build lader hverken `IFDEF` se `-D`-makroer eller
+  `-Fi`-tvingede includes (begge testet ineffective); flaget er derfor en
+  in-file EQU.
 * **KODE (3844h-7A2Ch)**: **0/66 chunk genfindes nogen steder** i nogen PROM.
   16517 af 16873 byte afviger på samme offset.
 * **82730-initblokke, scancode-tabel, IVT-prototype, bannere, selftest-menu,
