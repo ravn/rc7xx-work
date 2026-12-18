@@ -45,7 +45,7 @@ def verify(tag: str) -> bool:
     src = HERE / src_name
     if not src.exists():
         print(f"[{tag}] VERDICT: kilde ikke fundet: {src} "
-              "(koer port_rc750_to_uasm.py foerst)")
+              "(kanonisk kilde -- genskab fra git)")
         return False
     if not prom.exists():
         print(f"[{tag}] VERDICT: PROM ikke fundet: {prom}")

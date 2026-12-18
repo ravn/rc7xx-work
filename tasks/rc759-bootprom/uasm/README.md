@@ -5,8 +5,10 @@ PROM — 32768 byte, CRC32 `3a777d56` — byte for byte fra den porterede kilde.
 
 **Opdatering (2026-12-18): RC750 v4.3 og v6.0 er også portet til uasm og er
 byte-eksakte** (CRC32 `731d2f46` / `32d220c0`) — se afsnit
-"RC750 v4.3/v6.0-port" nedenfor. Samme R1-R10-regler; ny porter
-(`port_rc750_to_uasm.py`) + oracle (`build_and_verify_rc750.py`).
+"RC750 v4.3/v6.0-port" nedenfor. Samme R1-R10-regler; oracle
+(`build_and_verify_rc750.py`). Kilden er nu kanonisk uasm-tekst;
+bootstrap-porteren `port_rc750_to_uasm.py` er taget af drift og fjernet
+(git-history).
 
 **Opdatering (2026-12-18): bootrom-porten uden kode-DB.** R13-mekanismerne
 fra RC750-porteren er nu også anvendt på v2.1-porten: de 8 `LOCK MOV`-linjer
@@ -145,10 +147,9 @@ uasm genskaber **begge** RC750-PROMs byte-eksakt fra den porterede kilde:
 | v4.3 | `../roms/RC750_V4.3-linear_ROD398-ROD399.rom` | `731d2f46` | 32768 B, `731d2f46` | BYTE-EKSAK |
 | v6.0 | `../roms/RC750_ROM_v6.0-ROE114-ROE115.rom` | `32d220c0` | 32768 B, `32d220c0` | BYTE-EKSAK |
 
-Reproduktion (to kommandoer, fra denne mappe):
+Reproduktion (en kommando, fra denne mappe):
 
 ```sh
-python3 port_rc750_to_uasm.py --input <porteret.asm> --output rc750vXX.uasm.asm
 python3 build_and_verify_rc750.py          # bygger + verificerer begge
 ```
 
@@ -157,11 +158,12 @@ skal være bygget af den patched kilde — R13 skriver native `LOCK MOV`, som
 upatchet uasm afviser (A2028). Patch + rebuild-instruktion:
 `../../rc75x-ccpm/tools/uasm/UPSTREAM.md` ("Lokale patches").
 
-Input er den porterede ASM86-kilde fra RC750-RE-kæden
-(`disassemble_bootrom.py --auto-label` -> `asm86_port.py`; kilderne
-`rc750v60.asm` / `rc759boo-v43.asm` lå i `scratch/tmp/`, regenererbare fra
-PROM'. Porten er committet som proveniens: `rc750v60.uasm.asm`,
-`rc750v43.uasm.asm`).
+Kilden er `rc750v60.uasm.asm` / `rc750v43.uasm.asm` -- den kanoniske tekst,
+der redigeres direkte. Bootstrapget oprindeligt fra den porterede ASM86-kilde
+fra RC750-RE-kæden (`disassemble_bootrom.py --auto-label` -> `asm86_port.py`;
+kilderne `rc750v60.asm` / `rc759boo-v43.asm` lå i `scratch/tmp/`,
+regenererbare fra PROM') via `port_rc750_to_uasm.py` (regler R1-R13); det
+filter er taget af drift og filen fjernet (git-history).
 
 ### Regel-counts (porterens egen output)
 
@@ -284,13 +286,15 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
 - `port_from_asm86.py` — **fjernet** (bootstrap ASM86 -> uasm, regler
   R1-R11; taget af drift 2026-12-18 — se git-history).
 - `probe*.asm` — probe-evidens-kæden 7-10.
-- `port_rc750_to_uasm.py` — RC750-porter (R1-R13; R11 samler ren
-  0FFh-padding til én DUP-linje; R12 skriver PUSHA/POPA/XLAT-DB-fald som
-  native 80186-mnemoniker; R13 erstatter R6/R10 DB-fald med rigtige
-  mnemoniker via lokalt uasm-patch (AP_LOCK) + ZERO_DISP-anke -- kræver
-  patchet uasm-binær, se `../../rc75x-ccpm/tools/uasm/UPSTREAM.md`).
+- `port_rc750_to_uasm.py` — **fjernet** (RC750-bootstrap ASM86 -> uasm,
+  regler R1-R13; R11 samler ren 0FFh-padding til én DUP-linje; R12 skriver
+  PUSHA/POPA/XLAT-DB-fald som native 80186-mnemoniker; R13 erstatter R6/R10
+  DB-fald med rigtige mnemoniker via lokalt uasm-patch (AP_LOCK) +
+  ZERO_DISP-anke -- krævede patchet uasm-binær, se
+  `../../rc75x-ccpm/tools/uasm/UPSTREAM.md`; taget af drift 2026-12-18 --
+  se git-history).
 - `build_and_verify_rc750.py` — uasm-byg + byte-eksakt oracle for v4.3 + v6.0.
-- `rc750v60.uasm.asm` / `rc750v43.uasm.asm` — genererede RC750-kilder
-  (committet som proveniens; regenerérbare via porteren fra den porterede
-  ASM86-kilde).
+- `rc750v60.uasm.asm` / `rc750v43.uasm.asm` — kanoniske RC750-kilder
+  (redigeres direkte; oprindeligt bootstrapget fra den porterede ASM86-kilde
+  via `port_rc750_to_uasm.py`, se git-history).
 - `build/*.bin` — build-output, **ikke** committet.
