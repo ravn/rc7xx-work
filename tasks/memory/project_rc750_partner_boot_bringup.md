@@ -836,3 +836,25 @@ paa 52,2 %) og **v4.3+v6.0 er det eneste realistisk mergebare par**
 kraever stadig de 5 edit-punkter + obzone-aendringer fra §12.12.
 Projektniveau: allerede foldet — alle 6 ROM i et arkiv, et toolchaen,
 reference_rom_variants.md + §12.
+
+## Source-level mapping v4.3<->v6.0 (2026-12-18, §12.13) [V]
+
+@ravn: "kodeforskydninger kan skjule ens blokke, pga forskellige adresser.
+Derfor mapningen tilbage til assembler." Svaret er kvantificeret i
+`tools/map_v43_v60.py` + extractions-doc §12.13: kodemodulerne deler ET
+linje-parallel skellet — 93,1 % af v6.0's 9656 normaliserede linjer er
+streng-identiske (61,7 %) eller relinked (31,4 %; kun +0x100-adresser/
+labelnavne anderledes). De tre store §12.11-blokke (8680 B) rammer
+SAMME lininterval i begge filer (L1-L2566, L2567-L3315, L3316-L4225).
+Ingen reale kildeforskelle under ROM 0x3A5C; v6.0's netop +564 linjer
+akkumuleres fra L5026, domineret af en 470-liners v6.0-only-block ved
+0x5F12-0x6370 (L8513-L8982). Data-diff'ene ligger i
+besked/feltpromptbåndet 0xFF8-0x1608 (v4.3: "Operating System too big"/
+"PASSWORD"/"Local node id" vs v6.0: "NDOS error (buffer)"/"Ethernet
+controller"/"Server node id") + enkeltlinjer ved 0x668/0x688/0x9D8/0xDD8.
+Faldgrube i værktøjet: `[xxxxh]-kommentarer i KODE-moduler er
+segment-offsets (CODE_F951:2626h = flat 3B36h), ikke flat — proovenans
+skal parses pr. modulformat (kode: [Fxxxx:..], data: [xxxxh]), ellers
+korruptes block-mapping (9037 ankre, 0 inversioner efter fix).
+Merge-konklusion uændret: fælles basismodul + lille v6.0-delta er den
+eneste form der bevarer byte-identisk oracle.
