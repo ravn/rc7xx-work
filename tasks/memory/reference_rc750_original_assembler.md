@@ -61,7 +61,17 @@ UASM-vs-DRI-forskel er **imm-shortening** (`and dx,-16` -> `83 E2 F0` vs PROM's
   Isaacson", Bloomington IN; ikke DRI):** foretrækker short JMP vs PROM's 199
   uforkortede E9'er + bevidst "footprint"-blanding af opcodes (A01.DOC). [V dok / G]
 - **Intel assemblere:** ingen 186-assembler fundet (bitsavers Intel-kataloger dækket). [V fravær]
-- **ASM-86 hypotetisk 186-version:** nul belæg for at den er skruet sammen. [G]
+- **ASM-86 har intet 186-flag [V 2026-12-18]:** (a) v1.1 afviser `PUSHA`/`POPA`
+  med ERROR NO: 1 (målt 2026-12-01 under emu2 — reference_asm86_emu2_dialect.md,
+  "reelt umulige"-listen); (b) binæren indeholder ingen 186/PUSHA/POPA-strenge —
+  samme fravær som RASM-86 v1.2 (som definitv ikke har 186-støtte), til forskel
+  fra 1.4a som har mnemonikerne + "ATTEMPT TO USE 186/286 INSTRUCTIONS WITHOUT
+  SWITCH"-strengen; en flag kan ikke aktivere instruktioner som ikke findes i
+  binæren; (c) ASM-86-manualen (Concurrent CP/M-86 Programmers Utilities, mar-1983)
+  nul nævninger af 186; (d) nov-1986-guiden (1065-043-001) dækker kun RASM-86 —
+  ASM-86 er ikke engang i varemærkelisten. Ingen dokumentation påviser en
+  186-dygtig ASM-86 nogensinde [G for fraværet]. `$186`-switchen hører til
+  RASM-86 1.3+/1.4a alene.
 - **MACRO-86/OASM/Xicom:** ikke undersøgt; MACRO-86 er ældre end 80186.
 
 ## [G] Uafklaret
