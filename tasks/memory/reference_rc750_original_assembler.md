@@ -202,6 +202,35 @@ UASM-vs-DRI-forskel er **imm-shortening** (`and dx,-16` -> `83 E2 F0` vs PROM's
   community-release (2022 Scott Chapman/Bryan Sparks-emailre vedr. DRI-release-
   brev); bitsavers = historisk bevaring, ingen åben licens hævdet.
 
+## *DEF.A86-hypotesen (bruger 2026-12-18): kan ASM86 have lært 186 via en def-fil? NEJ [V dok+empiri]
+
+Brugers idé: måske byggede PROM'en med ASM86 + en `*DEF.A86` som 8087DEF.A86.
+Undersøgelse:
+- **8087DEF.A86 er en RASM-86 v1.2-mekanisme** (Assem Plus README, nov-1983:
+  "RASM-86 now supports 8087 opcodes, if you include file 8087DEF" — "file for
+  the names of the 8087 opcodes"). Allerede i 1.4a-tiden (nov-86-guide) er
+  8087 = HARD8087/AUTO8087-direktiver (§3.9) og 186 = `$186`-switch — indbygget,
+  ingen def-fil. Assem Plus-IMD's binær indeholder 8087-kodningstabel
+  (D8/DC/DE/D9-præfikser + FADD/FCOM64/FIST32-navne + AUTO8087) — v1.2-periodens
+  8087-maskineri var kodningsbaseret, men det er RASM-86+8087, en anden kombination.
+- **ASM86 v1.1's direktivliste er lukket** (mar-83-manual kap. 3: CSEG/DSEG/
+  SSEG/ESEG, ORG, IF/ENDIF, INCLUDE, END, EQU, DB/DW/DD, RS/RB/RW, TITLE,
+  PAGESIZE, PAGEWIDTH, EJECT, SIMFORM + code-makroer §5). **Ingen
+  opcode-definitions-direktiv.** Fejlkoder bekræfter fast 8086-vokabular:
+  "UNDEFINED INSTRUCTION", "ILLEGAL PSEUDO INSTRUCTION", "MISSING PSEUDO
+  INSTRUCTION". Parameter-vokabaret er også lukket ($I/$A/$H/$P/$F; alt andet ->
+  PARAMETER ERROR, empirisk verificeret med $Q og $186).
+- **Konklusion:** INCLUDE (både ASM86 §3.5 og RASM-86 §3.10.1) indlæser kun
+  kildetekst. En "186DEF.A86" til ASM86 kunne derfor kun definere PUSHA som
+  code-macro over `DB 060h` — byte-identisk med dagens DB-linjer. Hypotesen er
+  ikke-falsificérbar fra PROM-byte alene og reproduktions-irrelevant. For
+  RASM-86-grenen dækker `$186` (1.3+) allerede 186 native — og CS:-quirken
+  udelukker RASM-86 for quirk-modulet.
+- **Forbehold (allerede i #1-hypotesen):** quirk-byteerne kunne også være
+  håndlavede DB-linjer (præcis hvad vores RASM-86-pipeline gør); PROM-byte
+  alene kan ikke bevise "naturlig kilde + ASM86" modsat "håndkodet DB".
+  Fingeraftrykket er en sandsynligheds-inferens, ikke et bevis.
+
 ## [G] Uafklaret
 
 Præcis version/dato for første 186-dygtige RASM-86; **1.4a's encodings NU PROBED
