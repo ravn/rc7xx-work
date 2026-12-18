@@ -752,6 +752,14 @@ Efter probe-tool-gennemgang af alle 69 markerede regioner (56 UKLAR + ~13 "intet
   RC750 v6.0 = ét dominerende delta +0x100 (37 blokke, 9868 B) + delta 0 (3.9 KB i low-layout): v6.0 er v4.3 +
   256 B-insertion + inkrementel rebuild, IKKE en relink. Cross-decode: søskendens decode overføres per-blok via
   delta (scan'en emitterer begge offsets).
+- **Fælles include-filer [V, 2026-12-19]:** `tasks/rc759-bootprom/common/` fastholder de 224 blokke
+  (40 DATA + 182 KODE + 2 RES = treqs-kernen) der er byte-identiske på tværs af RC759 v2.1 +
+  RC750 v4.3 + v6.0: `shared-data.inc` (iAPX186-diagnostik-strenge + binær data, læsbart indhold) +
+  `shared-code.inc` (position-uafhængig kode + reset-stub, bytes + provenans) + README (metode +
+  inventar) + reproducérbar generator `tools/gen_common_includes.py` (assert'er byte-identitet mod
+  alle tre PROMs under kørsel). Standalone-dokumentations-artfakter — inkluderes IKKE af
+  build-oraklerne (bootrom.a86 / rc750v43.a86 / rc750v60.a86 forbliver byte-eksakte og urørte);
+  følger font-.inc-praksis (assembly-syntaks, annoteret, ikke en build-input).
 
 ## v4.3->v6.0 "+256 B" dekkomponeret 2026-12-16 (§12.12)
 - **Spørgsmål:** kan 256 B-insertionen modelles med ét IF-DB-ENDIF (crtdata.asm HAS_CCPM31-idiomet)? **Svar: nej [V/G].**
