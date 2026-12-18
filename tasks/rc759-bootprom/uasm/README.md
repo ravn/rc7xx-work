@@ -1,4 +1,4 @@
-# bootrom_uasm — RC759 v2.1 boot-PROM porteret til uasm
+# bootrom.a86 — RC759 v2.1 boot-PROM porteret til uasm
 
 **Verdict (2026-12-17): BYTE-EKSAK MATCH.** uasm v2.60 genskaber den originale
 PROM — 32768 byte, CRC32 `3a777d56` — byte for byte fra den porterede kilde.
@@ -26,7 +26,7 @@ cd tasks/rc759-bootprom/uasm
 python3 build_and_verify.py    # uasm-byg + byte-sammenligning mod PROM
 ```
 
-Kilden er `bootrom_uasm.asm` + de 6 `*_uasm.asm`-moduler — den kanoniske
+Kilden er `bootrom.a86` + de 6 `*.a86`-moduler — den kanoniske
 tekst, der redigeres direkte. Bootstrap fra ASM86-kilden skete engang med
 `port_from_asm86.py` (regler R1-R11); det filter er taget af drift og filen
 er fjernet (git-history).
@@ -52,18 +52,18 @@ er fjernet (git-history).
 ## Pipeline
 
 ```
-bootrom_uasm.asm + 6 x *_uasm.asm       (kanonisk kilde; redigeres direkte)
+bootrom.a86 + 6 x *.a86                 (kanonisk kilde; redigeres direkte)
    |   build_and_verify.py:
-   |     uasm -q -1 -bin -Fo build/bootrom_uasm.bin bootrom_uasm.asm
+   |     uasm -q -1 -bin -Fo build/bootrom.bin bootrom.a86
    |     (cwd = uasm/; master refereres med bart navn)
    v
-build/bootrom_uasm.bin  --byte-sammenligning + CRC32-->
+build/bootrom.bin  --byte-sammenligning + CRC32-->
 ../roms/RC759-ROM-v1-2.1_ROA956-ROA955.rom
 ```
 
 - uasm-binær: `../../rc75x-ccpm/tools/uasm/ClangUnixR/uasm` (delt med
   rc75x-ccpm-arbejdet).
-- `-1` = 80186-tilstand — krævet (code.asm bruger PUSHA/POPA/LOCK).
+- `-1` = 80186-tilstand — krævet (code.a86 bruger PUSHA/POPA/LOCK).
 - `-bin` = flad binær fra laveste til højeste udlagte offset; tomme huller
   fyldes med 00. Modulerne dækker 0000h-7FFFh kontinuert, så outputtet
   skal være præcis 32768 byte.
@@ -72,12 +72,12 @@ build/bootrom_uasm.bin  --byte-sammenligning + CRC32-->
 
 | Modul | ORG | Størrelse | Indhold |
 |---|---|---|---|
-| display_init_uasm.asm | 00000h | 158 B | ROM-signatur, i82730-blokke |
-| fontdata_uasm.asm | 0009Eh | 8388 B | 50/60 Hz skærmsfonte |
-| tables_uasm.asm | 02162h | 5854 B | Tabeller, strenge, IVT-prototype |
-| code_uasm.asm | 03840h | 18248 B | Primaer kode (FB84:0000h-) |
-| reset_stub_uasm.asm | 07F88h | 104 B | 80186 reset-entry (FFF8:0008h) |
-| reset_vector_uasm.asm | 07FF0h | 16 B | CPU-reset + 82730 SCP |
+| display_init.a86 | 00000h | 158 B | ROM-signatur, i82730-blokke |
+| fontdata.a86 | 0009Eh | 8388 B | 50/60 Hz skærmsfonte |
+| tables.a86 | 02162h | 5854 B | Tabeller, strenge, IVT-prototype |
+| code.a86 | 03840h | 18248 B | Primaer kode (FB84:0000h-) |
+| reset_stub.a86 | 07F88h | 104 B | 80186 reset-entry (FFF8:0008h) |
+| reset_vector.a86 | 07FF0h | 16 B | CPU-reset + 82730 SCP |
 
 ## Dialekt-forskelle ASM86 -> uasm (regler R1-R11)
 
@@ -158,7 +158,7 @@ skal være bygget af den patched kilde — R13 skriver native `LOCK MOV`, som
 upatchet uasm afviser (A2028). Patch + rebuild-instruktion:
 `../../rc75x-ccpm/tools/uasm/UPSTREAM.md` ("Lokale patches").
 
-Kilden er `rc750v60.uasm.asm` / `rc750v43.uasm.asm` -- den kanoniske tekst,
+Kilden er `rc750v60.a86` / `rc750v43.a86` -- den kanoniske tekst,
 der redigeres direkte. Bootstrapget oprindeligt fra den porterede ASM86-kilde
 fra RC750-RE-kæden (`disassemble_bootrom.py --auto-label` -> `asm86_port.py`;
 kilderne `rc750v60.asm` / `rc759boo-v43.asm` lå i `scratch/tmp/`,
@@ -281,8 +281,8 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
 ## Filer
 
 - `build_and_verify.py` — uasm-byg + byte-eksakt oracle, v2.1.
-- `bootrom_uasm.asm` — kanonisk master (redigeres direkte).
-- `*_uasm.asm` — 6 kanoniske moduler; den primære kilde (redigeres direkte).
+- `bootrom.a86` — kanonisk master (redigeres direkte).
+- `*.a86` — 6 kanoniske moduler; den primære kilde (redigeres direkte).
 - `port_from_asm86.py` — **fjernet** (bootstrap ASM86 -> uasm, regler
   R1-R11; taget af drift 2026-12-18 — se git-history).
 - `probe*.asm` — probe-evidens-kæden 7-10.
@@ -294,7 +294,7 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
   `../../rc75x-ccpm/tools/uasm/UPSTREAM.md`; taget af drift 2026-12-18 --
   se git-history).
 - `build_and_verify_rc750.py` — uasm-byg + byte-eksakt oracle for v4.3 + v6.0.
-- `rc750v60.uasm.asm` / `rc750v43.uasm.asm` — kanoniske RC750-kilder
+- `rc750v60.a86` / `rc750v43.a86` — kanoniske RC750-kilder
   (redigeres direkte; oprindeligt bootstrapget fra den porterede ASM86-kilde
   via `port_rc750_to_uasm.py`, se git-history).
 - `build/*.bin` — build-output, **ikke** committet.

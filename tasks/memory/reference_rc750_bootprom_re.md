@@ -153,15 +153,18 @@ ASM86 kan gen-kode kildeteksten (det var blot det oprindelige mål). PROM'en
 
 Resultat: **begge RC750-PROMs er byte-eksakte under uasm** (v4.3 `731d2f46`,
 v6.0 `32d220c0`, 32768 byte hver). Samme R1-R10-regler som v2.1-porten
-dækkede RC750 fuldstændigt uden udvidelser. Ny porter
-`port_rc750_to_uasm.py` + oracle `build_and_verify_rc750.py`; kilder
-`rc750v60.uasm.asm` / `rc750v43.uasm.asm` (committet som proveniens).
+dækkede RC750 fuldstændigt uden udvidelser. Porterfilteret
+`port_rc750_to_uasm.py` er siden slettet (git-history); oracle
+`build_and_verify_rc750.py`; kilder `rc750v60.a86` / `rc750v43.a86`
+er den kanoniske kilde (endelsen `.a86` erstattede `.uasm.asm`
+2026-12-18).
 Detaljer: `tasks/rc759-bootprom/uasm/README.md`. Dialektviden:
 `reference_bootprom_uasm_port.md`.
 
 Konklusion: uasm er en brugbar enkelt-assembler til RC750-boot-PROM'erne —
 hvor uasm's naturlige encodning afviger (R6 LOCK MOV / R10 CS:[reg]+0)
-tvinges PROM-byte via DB-regioner.
+tvinges PROM-byte via DB-regioner (senere erstattet af native
+mnemoniker/ankre via R12/R13 -- se `reference_bootprom_uasm_port.md`).
 
 ## Næste (WP5+)
 

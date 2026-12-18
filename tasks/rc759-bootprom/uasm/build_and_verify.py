@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Byg bootrom_uasm.asm med uasm og verificer byte-eksakt mod v2.1-PROM.
+"""Byg bootrom.a86 med uasm og verificer byte-eksakt mod v2.1-PROM.
 
 Oracle-logik (spejler asm86_h86_verify.py): uasm er en UAFHAENGIG
 8086/80186-koderimplementering -- separat baade ASM86 (oprindelses-oraklet)
@@ -8,7 +8,7 @@ byte for byte, proves den portede kilde genskaber afbildningen -- og
 kryds-validerer tre implementeringer mod det fysiske artefakt.
 
 Forudsaetninger:
-  * uasm koeres med -1 (80186): code.asm bruger PUSHA/POPA/LOCK.
+  * uasm koeres med -1 (80186): code.a86 bruger PUSHA/POPA/LOCK.
   * -bin producerer flad binær fra laveste til hoejste udlagte offset;
     tomme huller fyldes med 00. Modulerne dækker 0000h-7FFFh kontinuert,
     sa output stoerrelse skal vaere 32768 byte.
@@ -23,13 +23,13 @@ ROOT = HERE.parents[2]  # /Users/ravn/z80
 UASM = ROOT / "tasks/rc75x-ccpm/tools/uasm/ClangUnixR/uasm"
 PROM = HERE.parent / "roms/RC759-ROM-v1-2.1_ROA956-ROA955.rom"
 BUILD = HERE / "build"
-SRC = HERE / "bootrom_uasm.asm"
+SRC = HERE / "bootrom.a86"
 EXPECTED_SIZE = 32768
 
 
 def main() -> int:
     BUILD.mkdir(exist_ok=True)
-    out = BUILD / "bootrom_uasm.bin"
+    out = BUILD / "bootrom.bin"
     out.unlink(missing_ok=True)
     # iCloud-provveren kan goere en nyligt (gen)oprettet fil midlertidigt
     # usynlig for aabning (observeret eviction-haendelse 2026-12-17);

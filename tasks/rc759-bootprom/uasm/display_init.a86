@@ -1,5 +1,5 @@
 ;=============================================================================
-; DISPLAY_INIT.ASM -- RC759 Piccoline display-initialiserings-data
+; DISPLAY_INIT.A86 -- RC759 Piccoline display-initialiserings-data
 ; Assembler: uasm v2.60 (80186-tilstand, -1)
 ; Oprindeligt linket med: LINK86 DISPLAY_INIT.OBJ, FONTDATA.OBJ, ...
 ;
