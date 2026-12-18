@@ -144,12 +144,28 @@ caused it, and pin it with a DB/data_region. Value deviations
 (same-length opcode re-encodes like `00 E0`->`02 C4`) are a separate,
 smaller class handled region-by-region.
 
+## uasm-pass (2026-12-18): BYTE-EKSAK for både v4.3/v6.0 [V]
+
+**Beslutning @ravn (2026-12-18):** eksperiment med at portere boot-PROM-
+assembly til uasm og "kun bruge uasm fremover" — det er IKKE et krav at
+ASM86 kan gen-kode kildeteksten (det var blot det oprindelige mål). PROM'en
+(fysisk byte-match, CRC-verificeret) er dommeren.
+
+Resultat: **begge RC750-PROMs er byte-eksakte under uasm** (v4.3 `731d2f46`,
+v6.0 `32d220c0`, 32768 byte hver). Samme R1-R10-regler som v2.1-porten
+dækkede RC750 fuldstændigt uden udvidelser. Ny porter
+`port_rc750_to_uasm.py` + oracle `build_and_verify_rc750.py`; kilder
+`rc750v60.uasm.asm` / `rc750v43.uasm.asm` (committet som proveniens).
+Detaljer: `tasks/rc759-bootprom/uasm/README.md`. Dialektviden:
+`reference_bootprom_uasm_port.md`.
+
+Konklusion: uasm er en brugbar enkelt-assembler til RC750-boot-PROM'erne —
+hvor uasm's naturlige encodning afviger (R6 LOCK MOV / R10 CS:[reg]+0)
+tvinges PROM-byte via DB-regioner.
+
 ## Næste (WP5+)
 
-WP4 (v6.0) er DONE. WP5: komplet oracle-parameterisering (stmt_diff og
-h86_verify har stadig v4.3-CRC som hardcoded default; profil-driven
-parameterisering er påbegyndt i h86_verify via --profil men ikke
-færdiggjort overalt). WP6: docs + memory. **uasm-pass** (uafhængigt
-sekundært indkodnings-orakel, jf. reference_bootprom_uasm_port.md) er en
-mulig udvidelse men IKKE påkrævet for byte-eksakthed — ASM86 forbliver
-dommeren (original-assembler-familien). Beslutning tilhører @ravn.
+WP4 (v6.0) er DONE. uasm-pass er DONE (2026-12-18). WP5: komplet oracle-
+parameterisering (stmt_diff og h86_verify har stadig v4.3-CRC som hardcoded
+default; profil-driven parameterisering er påbegyndt i h86_verify via
+--profil men ikke færdiggjort overalt). WP6: docs + memory.

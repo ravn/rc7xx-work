@@ -1,6 +1,6 @@
 ---
 name: bootprom-uasm-port
-description: RC759 v2.1 boot-PROM porteret til uasm v2.60 — BYTE-EKSAK match (CRC32 3a777d56); R1-R10-regsæt, ASM86-forkortningsregler, CS:-disp16-quirk, probe-metode, v4.3/v6.0-udsigter
+description: RC759 v2.1 + RC750 v4.3/v6.0 boot-PROM porteret til uasm v2.60 — alle BYTE-EKSAK (3a777d56 / 731d2f46 / 32d220c0); R1-R10-regsæt dækkede alle tre, ASM86-forkortningsregler, CS:-disp16-quirk, LOCK MOV/A2028, probe-metode
 type: reference
 originDate: 2026-12-17
 ---
@@ -11,6 +11,12 @@ originDate: 2026-12-17
 byte-eksakt — 32768 byte, CRC32 `3a777d56` — fra den porterede kilde.
  Gren `bootprom-uasm`. Alle detaljer (pipeline, R1-R10-tabel, probe-kæde
  7-10, omkostningsvurdering v4.3/v6.0): `tasks/rc759-bootprom/uasm/README.md`.
+
+**Verdict [V] (2026-12-18): RC750 v4.3 + v6.0 ALSO byte-exake under uasm**
+(CRC32 `731d2f46` / `32d220c0`, 32768 byte hver). Samme R1-R10-regler
+dækkede alle tre PROMs uden udvidelser; ny porter
+`port_rc750_to_uasm.py` + oracle `build_and_verify_rc750.py`. Detaljer:
+`tasks/rc759-bootprom/uasm/README.md` afsnit "RC750 v4.3/v6.0-port".
 
 ## Pipeline (to kommandoer)
 
@@ -61,10 +67,26 @@ porteren) -> self-healing pipeline. `uasm/build/` committes ikke.
   `feedback_two_error_spaces_and_measured_proxies.md`): kortlæg dialekten
   med små ASM86-kørsler før encoderen røres; gem probe-filer som evidens.
 
-## Næste (projektålet)
+## RC750 v4.3/v6.0-resultat (2026-12-18): BYTE-EKSAK for begge [V]
 
-Samme metode anvendt på RC750 v4.3 (CRC32 `731d2f46`) og v6.0
-(`32d220c0`) — se `reference_rc750_bootprom_re.md` (WP-plan). v2.1-porten
-beviser metoden ende-til-ende; nye dialekt-huller forventes i de
-uafhængige v4.3/v6.0-kilder, og playbooket pr. hul er probe -> regel ->
-DB-fallback. Porter-skelettet genbruges; prisen ligger i dialekt-kortlægning.
+Samme metode anvendt på RC750 v4.3 (`731d2f46`) og v6.0 (`32d220c0`) —
+**begge byte-eksakte under uasm**. Nøgle-fundt:
+
+- **R1-R10 dækkede RC750 fuldstændigt** — ingen nye regler. v4.3 og v6.0 er
+  to uafhængige rekonstruktioner (ikke én delt kilde); porteren klarede
+  begge uden dialekt-udvidelser.
+- **LOCK MOV afvises af uasm (A2028)** — alle former; R6 DB-fallback.
+  **LOCK XCHG er derimod native** (`F0 26 86 07`, matcher PROM).
+- **CS: + moffs/direkte adresse er native-korrekt** (`MOV AX, CS:WORD PTR
+  [00000h]` -> `2E A1 00 00`; IDIV/MUL/DIV/JMP CS: alle matcher PROM).
+  Kun de 6 bare `CS:<size> PTR [reg]`-linjer folder +0 -> R10 DB.
+- **uasm `-Fo<fil>`-syntax er streng** (bart `-F` -> warning A4109).
+
+Regel-counts v6.0/v4.3: R3 125/125, R5 4/3, R6 4/4, R8 132/108,
+R9 33+4/29+4, R10 6/6. Artefakter: `port_rc750_to_uasm.py`,
+`build_and_verify_rc750.py`, `rc750v60.uasm.asm`, `rc750v43.uasm.asm`
+(i `tasks/rc759-bootprom/uasm/`).
+
+**Konklusion for "kun uasm fremover":** uasm er en legitim enkelt-assembler
+til RC750-boot-PROM'ene — output matches PROM byte-for-byte, med DB-regioner
+(R6/R10) hvor uasm's naturlige encodning afviger (LOCK MOV, CS:[reg]+0).

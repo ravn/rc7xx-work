@@ -3,6 +3,11 @@
 **Verdict (2026-12-17): BYTE-EKSAK MATCH.** uasm v2.60 genskaber den originale
 PROM — 32768 byte, CRC32 `3a777d56` — byte for byte fra den porterede kilde.
 
+**Opdatering (2026-12-18): RC750 v4.3 og v6.0 er også portet til uasm og er
+byte-eksakte** (CRC32 `731d2f46` / `32d220c0`) — se afsnit
+"RC750 v4.3/v6.0-port" nedenfor. Samme R1-R10-regler; ny porter
+(`port_rc750_to_uasm.py`) + oracle (`build_and_verify_rc750.py`).
+
 Reproduktion (to kommandoer):
 
 ```sh
@@ -117,19 +122,70 @@ direkte med uasm. Prober 1-6 (grundlæggende dialekt-kortlægning, WORD
 PTR-imm-former) blev kørt inline under sessionen; konklusionerne er
 indarbejdet i porterens docstring.
 
-## Omkostningsvurdering for RC750 v4.3/v6.0
+## RC750 v4.3/v6.0-port (2026-12-18): BYTE-EKSAK for begge [V]
 
-- **Proven:** metoden virker ende-til-ende på v2.1. Reglerne er mekaniseret
-  i en deterministisk porter; oraklet er to kommandoer.
-- **Forventet nyt arbejde:** v4.3/v6.0 er to uafhængige rekonstruktioner
-  (ikke én delt kilde — `../../memory/reference_rc750_bootprom_re.md`).
-  Deres instruktions-blanding kan afsløre nye dialekt-huller; playbooket
-  pr. hul er probe -> regel -> DB-fallback. DB-fallback-mønstret (R6/R10)
-  er generelt: lån de verificerede bytes fra kildekomentaren, bevar
-  mnemonikken, og oraklet beviser stadig byte-eksakthed.
-- **Grov prisvurdering:** porter-skelettet genbruges direkte for former af
-  samme størrelse; prisen ligger i ny dialekt-kortlægning (probes), ikke
-  i infrastrukturen.
+uasm genskaber **begge** RC750-PROMs byte-eksakt fra den porterede kilde:
+
+| Version | PROM-fil | CRC32 | uasm-output | |
+|---|---|---|---|---|
+| v4.3 | `../roms/RC750_V4.3-linear_ROD398-ROD399.rom` | `731d2f46` | 32768 B, `731d2f46` | BYTE-EKSAK |
+| v6.0 | `../roms/RC750_ROM_v6.0-ROE114-ROE115.rom` | `32d220c0` | 32768 B, `32d220c0` | BYTE-EKSAK |
+
+Reproduktion (to kommandoer, fra denne mappe):
+
+```sh
+python3 port_rc750_to_uasm.py --input <porteret.asm> --output rc750vXX.uasm.asm
+python3 build_and_verify_rc750.py          # bygger + verificerer begge
+```
+
+Input er den porterede ASM86-kilde fra RC750-RE-kæden
+(`disassemble_bootrom.py --auto-label` -> `asm86_port.py`; kilderne
+`rc750v60.asm` / `rc759boo-v43.asm` lå i `scratch/tmp/`, regenererbare fra
+PROM'. Porten er committet som proveniens: `rc750v60.uasm.asm`,
+`rc750v43.uasm.asm`).
+
+### Regel-counts (porterens egen output)
+
+| Regel | v6.0 | v4.3 | Note |
+|---|---|---|---|
+| R1 segdecl droppet | 4 | 4 | DSEG/CSEG |
+| R2 END droppet | 1 | 1 | |
+| R3 JMPS->JMP SHORT | 125 | 125 | |
+| R4 .addr->[addr] | 1002 | 889 | |
+| R5 JMPF->JMP | 4 | 3 | |
+| R6 LOCK MOV->DB | 4 | 4 | uasm afviser LOCK MOV (A2028) |
+| R8 JMP->NEAR PTR | 132 | 108 | |
+| R9 WORD PTR tvunget | 33 (+4 log-mem) | 29 (+4 log-mem) | |
+| R10 CS:[reg]->DB | 6 | 6 | CS:-disp16-quirk |
+
+Samme R1-R10 som v2.1 dækkede RC750 **fuldstændigt** — ingen nye regler
+krævedes. v4.3 og v6.0 er to uafhængige rekonstruktioner (ikke én delt
+kilde), og porteren klarede begge uden dialekt-udvidelser.
+
+### Ny dialektviden (RC750-specifik, målt med prober)
+
+- **LOCK MOV afvises af uasm** (Error A2028 "Instruction prefix not
+  allowed") — alle fire former (`AL,[BX]`, `AH,00001h[BX]`, `[BX],AL`,
+  `[BX],AH`). Samme conclude som v2.1: R6 DB-fallback. **LOCK XCHG derimod
+  er native** (`LOCK XCHG ES:BYTE PTR [BX],AL` -> `F0 26 86 07`, matcher
+  PROM; 9 forekomster i hver version).
+- **CS: + moffs/direkte adresse er native-korrekt i uasm** (i modsætning til
+  den bare `[reg]`-form): `MOV AX, CS:WORD PTR [00000h]` -> `2E A1 00 00`,
+  `MOV BX, CS:WORD PTR [00002h]` -> `2E 8B 1E 02 00`,
+  `MOV DS/ES, CS:WORD PTR [...]` -> `2E 8E ...`,
+  `IDIV/MUL/DIV CS:WORD PTR ...` -> `2E F7 ...`,
+  `JMP CS:DWORD PTR [04C52h]` -> `2E FF 2E 52 4C` — alle matcher PROM.
+  Kun de 6 bare `CS:<size> PTR [reg]`-linjer folder +0 og kræver R10 DB.
+- **uasm's `-Fo`-syntax er streng:** `-Fo<fil>` virker; et bart `-F` giver
+  warning A4109 og falder tilbage til default-navn. Build-kommandoen i
+  `build_and_verify_rc750.py` bruger `-Fo<ud>`.
+
+### Prisvurdering (bagkendskab)
+
+Porter-skelettet blev genbragt direkte; prisen lå i dialekt-kortlægning
+(probes for LOCK MOV, CS:-moffs, base-encodning), ikke i infrastrukturen.
+DB-fallback-mønstret (R6/R10) var det eneste værktøj der skulle
+generaliseres (lån bytes af kildekomentaren i stedet for hardcoded tabel).
 
 ## Læringspointer
 
@@ -160,10 +216,16 @@ indarbejdet i porterens docstring.
 
 ## Filer
 
-- `port_from_asm86.py` — porter (R1-R10 + indlejret MASTER-templatet).
-- `build_and_verify.py` — uasm-byg + byte-eksakt oracle.
+- `port_from_asm86.py` — porter (R1-R10 + indlejret MASTER-templatet), v2.1.
+- `build_and_verify.py` — uasm-byg + byte-eksakt oracle, v2.1.
 - `bootrom_uasm.asm` — genereret master (kan regenereres med porteren).
 - `*_uasm.asm` — 6 genererede moduler (kan regenereres; committet som
   proveniens, samme princip som `../archive/asm86_port.py`).
 - `probe*.asm` — probe-evidens-kæden 7-10.
-- `build/bootrom_uasm.bin` — build-output, **ikke** committet.
+- `port_rc750_to_uasm.py` — RC750-porter (R1-R10; generaliseret R6/R10
+  DB-fallback via byteliste-kommentar i stedet for hardcoded tabel).
+- `build_and_verify_rc750.py` — uasm-byg + byte-eksakt oracle for v4.3 + v6.0.
+- `rc750v60.uasm.asm` / `rc750v43.uasm.asm` — genererede RC750-kilder
+  (committet som proveniens; regenerérbare via porteren fra den porterede
+  ASM86-kilde).
+- `build/*.bin` — build-output, **ikke** committet.
