@@ -635,6 +635,11 @@ def omskriv_instruktion(mne, operand, praef, ekv, labels, taeller, variabler,
         k = op
         if "[" in op:
             stoerrelse, k = klassificer_stoerrelse(op, anden)
+            if m == "LDS":
+                # LDS antasaa ord-operand; ASM86 nekter stoerrelsesnoekkelord.
+                # Maalt: 'LDS BX, WORD PTR 00016h[BP]' gir ERROR 7, men
+                # 'LDS BX, 00016h[BP]' gir C5 5E 16 (probe bp-probe-lds).
+                stoerrelse = None
             mm = re.search(r"\[([^\]]*)\]", k)
             if mm:
                 ny = minneoperand(mm.group(1), stoerrelse, ekv, labels, variabler)
@@ -1100,10 +1105,13 @@ def hoved():
     ap = argparse.ArgumentParser()
     ap.add_argument("kilde", nargs="?", default=KILDE)
     ap.add_argument("--vis", type=int, default=0)
+    ap.add_argument("--output", default="rc759boo.asm",
+                    help="outputfilnavn under scratch/tmp/bp-port/ "
+                         "(default rc759boo.asm = v4.3; v6.0 bruker rc750v60.asm)")
     a = ap.parse_args()
     os.makedirs(UD, exist_ok=True)
     ud, taelling, ukendte, ekv = port(a.kilde, a.vis)
-    maalt = os.path.join(UD, "rc759boo.asm")
+    maalt = os.path.join(UD, a.output)
     with open(maalt, "wb") as f:
         f.write("\n".join(ud).encode("utf-8"))
     # Kopiér .inc-filer til output-mappen saa asm86_run.py kan finde dem

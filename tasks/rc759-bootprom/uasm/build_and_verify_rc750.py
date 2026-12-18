@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Byg RC750 v4.3/v6.0 uasm-kilder med uasm og verificer byte-eksakt mod PROM.
+
+Oracle-logik (spejler build_and_verify.py for v2.1): uasm er en UAFHAENGIG
+8086/80186-koderimplementering -- separat baade ASM86 (oprindelses-oraklet)
+og den libdis86-baserede disassembler. Matcher uasm-output paa PROM'en byte
+for byte, proves den porterede kilde genskaber afbildningen -- og
+kryds-validerer en fjerde implementation mod det fysiske artefakt.
+
+Forudsaetninger:
+  * uasm koeres med -1 (80186): kilderne bruger PUSHA/POPA/LOCK.
+  * -bin producerer flad binær fra laveste til hoejste udlagte offset;
+    tomme huller fyldes med 00. Kilderne dækker 0000h-7FFFh kontinuert,
+    sa output stoerrelse skal vaere 32768 byte.
+
+Anvendelse:
+    python3 build_and_verify_rc750.py          # verificeer baade v4.3 og v6.0
+    python3 build_and_verify_rc750.py v60      # kun v6.0
+    python3 build_and_verify_rc750.py v43 v60  # kun de naevnte
+"""
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]  # /Users/ravn/z80
+UASM = ROOT / "tasks/rc75x-ccpm/tools/uasm/ClangUnixR/uasm"
+BUILD = HERE / "build"
+EXPECTED_SIZE = 32768
+
+# tag -> (uasm-kilde, PROM-sti, forventet CRC32)
+VERSIONS = {
+    "v43": ("rc750v43.uasm.asm",
+            HERE.parent / "roms/RC750_V4.3-linear_ROD398-ROD399.rom",
+            0x731D2F46),
+    "v60": ("rc750v60.uasm.asm",
+            HERE.parent / "roms/RC750_ROM_v6.0-ROE114-ROE115.rom",
+            0x32D220C0),
+}
+
+
+def verify(tag: str) -> bool:
+    src_name, prom, expected_crc = VERSIONS[tag]
+    src = HERE / src_name
+    if not src.exists():
+        print(f"[{tag}] VERDICT: kilde ikke fundet: {src} "
+              "(koer port_rc750_to_uasm.py foerst)")
+        return False
+    if not prom.exists():
+        print(f"[{tag}] VERDICT: PROM ikke fundet: {prom}")
+        return False
+    BUILD.mkdir(exist_ok=True)
+    out = BUILD / (Path(src_name).stem + ".bin")
+    out.unlink(missing_ok=True)
+    cmd = [str(UASM), "-q", "-1", "-bin", f"-Fo{out}", src_name]
+    r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True)
+    if r.stdout.strip():
+        print(r.stdout, end="")
+    if r.stderr.strip():
+        print(r.stderr, end="", file=sys.stderr)
+    if r.returncode != 0:
+        print(f"[{tag}] VERDICT: UASM FEJLEDE (se fejl ovenfor)")
+        return False
+    if not out.exists():
+        # -Fo styrer possibly kun OMF-navnet; -bin kan have skrevet default-navn
+        alt = HERE / (Path(src_name).stem + ".bin")
+        if alt.exists():
+            alt.replace(out)
+        else:
+            print(f"[{tag}] VERDICT: outputfil ikke fundet")
+            return False
+    got = out.read_bytes()
+    want = prom.read_bytes()
+    crc_got = zlib.crc32(got) & 0xFFFFFFFF
+    crc_want = zlib.crc32(want) & 0xFFFFFFFF
+    print(f"[{tag}] PROM  : {len(want):6d} bytes  CRC32 {crc_want:08x}  "
+          f"(forventet {expected_crc:08x})")
+    print(f"[{tag}] uasm  : {len(got):6d} bytes  CRC32 {crc_got:08x}")
+    if crc_want != expected_crc:
+        print(f"[{tag}] ADVARSEL: PROM-CRC afviger fra forventet "
+              f"{expected_crc:08x} -- forkert PROM-fil?")
+    if len(got) != EXPECTED_SIZE or len(want) != EXPECTED_SIZE:
+        print(f"[{tag}] VERDICT: STORRELSEVIGELSE -- forventede "
+              f"{EXPECTED_SIZE} byte")
+        return False
+    if got == want:
+        print(f"[{tag}] VERDICT: BYTE-EKSAK MATCH -- alle {EXPECTED_SIZE} "
+              f"byte identisk med PROM")
+        return True
+    n = min(len(got), len(want))
+    diffs = [i for i in range(n) if got[i] != want[i]]
+    print(f"[{tag}] VERDICT: MISMATCH -- {len(diffs)} byte af viger"
+          + (f" ({abs(len(got) - len(want))} bytes stoerrelseforskel)"
+             if len(got) != len(want) else ""))
+    for i in diffs[:24]:
+        lo = max(0, i - 4)
+        ctx_g = " ".join(f"{b:02X}" for b in got[lo:i + 5])
+        ctx_w = " ".join(f"{b:02X}" for b in want[lo:i + 5])
+        print(f"  @{i:05X}: got  [{ctx_g}]")
+        print(f"          want [{ctx_w}]")
+    return False
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    tags = args if args else list(VERSIONS.keys())
+    for tag in tags:
+        if tag not in VERSIONS:
+            print(f"Ukendt version: {tag} (forventet v43 eller v60)")
+            return 2
+    ok = True
+    for tag in tags:
+        ok = verify(tag) and ok
+        print()
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

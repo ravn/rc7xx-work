@@ -26,6 +26,7 @@ Koer fra workspace-roden:
     python3 tasks/rc759-bootprom/tools/asm86_h86_verify.py --detalje
 """
 import argparse
+import json
 import os
 import re
 import sys
@@ -34,8 +35,8 @@ import zlib
 HER = os.path.dirname(os.path.abspath(__file__))
 ROT = os.path.abspath(os.path.join(HER, "..", "..", ".."))
 ROM_KATALOG = os.path.join(ROT, "tasks", "rc759-bootprom", "roms")
-PROM_FIL = "RC759-ROM-v1-2.1_ROA956-ROA955.rom"
-PROM_CRC32 = 0x3A777D56
+PROM_FIL = "RC750_V4.3-linear_ROD398-ROD399.rom"
+PROM_CRC32 = 0x731D2F46
 PROM_STOERRELSE = 0x8000
 POST_RE = re.compile(r":([0-9A-Fa-f]{2})([0-9A-Fa-f]{4})([0-9A-Fa-f]{2})([0-9A-Fa-f]*)")
 EOF_POST = ":00000001FF"
@@ -43,11 +44,10 @@ EOF_POST = ":00000001FF"
 # Regioner — graenserne er ikke gættede: de er de flade ORG-adresser porten
 # selv skriver ud (jf. SEGMENT ... AT ... i dekodningen).
 REGIONER = [
-    (0x0000, 0x383C, "DATA  (i82730-vektorer, tabeller, POST-tekster)"),
-    (0x383C, 0x3840, "PADDING (ALIGN 16)"),
-    (0x3840, 0x7F80, "KODE  (FB84:0000 ...)"),
-    (0x7F80, 0x7FF0, "RESET-STUBB (FFF8:0008)"),
-    (0x7FF0, 0x8000, "RESET-/IRQ-VEKTORER (FFFF)"),
+    (0x0000, 0x1510, "DATA   (DATA_F800: 0000h-1510h)"),
+    (0x1510, 0x7F80, "KODE   (CODE_F951: 1510h-7F80h)"),
+    (0x7F80, 0x7FF0, "RESET-STUBB (RESET_FFF8: 7F80h-7FF0h)"),
+    (0x7FF0, 0x8000, "RESET-/IRQ-VEKTORER (RESET_FFFF: 7FF0h-8000h)"),
 ]
 
 
@@ -98,7 +98,7 @@ def les_h86(sti):
     return bilde, poster, start, advarslar
 
 
-def sammenlign(bilde, rom):
+def sammenlign(bilde, rom, regioner=REGIONER):
     """Returner rapport over overensstemmelse mellem .H86-poster og PROM-byte."""
     linjer = []
     dekk = sum(1 for a in bilde if a < PROM_STOERRELSE)
@@ -115,7 +115,7 @@ def sammenlign(bilde, rom):
     linjer.append("  Fejl byte:     %d" % len(feil))
     linjer.append("  Mangler:       %d" % len(manglar))
     linjer.append("")
-    for lo, hi, namn in REGIONER:
+    for lo, hi, namn in regioner:
         n = hi - lo
         d = sum(1 for a in range(lo, hi) if a in bilde)
         r = sum(1 for a in range(lo, hi) if bilde.get(a) == rom[a])
@@ -124,7 +124,7 @@ def sammenlign(bilde, rom):
     return linjer, feil, manglar, (dekk == PROM_STOERRELSE and riktige == PROM_STOERRELSE)
 
 
-def finn_rom(romnavn):
+def finn_rom(romnavn, crc_forventa=PROM_CRC32):
     """Find PROM-filen og befraeft at CRC32 er den forventede — ellers lyver oraklet."""
     sti = os.path.join(ROM_KATALOG, romnavn)
     if not os.path.isfile(sti):
@@ -133,10 +133,10 @@ def finn_rom(romnavn):
     crc = zlib.crc32(rom) & 0xFFFFFFFF
     if len(rom) != PROM_STOERRELSE:
         raise SystemExit("PROM'en er %d byte, forventer %d" % (len(rom), PROM_STOERRELSE))
-    if crc != PROM_CRC32:
+    if crc != crc_forventa:
         raise SystemExit("CRC32 paa %s er %08x, forventar %08x — feil PROM eller "
                          "korrupt fil, samanlikninga ville vore meiningslaus"
-                         % (romnavn, crc, PROM_CRC32))
+                         % (romnavn, crc, crc_forventa))
     return rom, sti, crc
 
 
@@ -144,15 +144,40 @@ def hoved():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     ap.add_argument("--h86", default=os.path.join(ROT, "scratch", "tmp", "bp-a86",
                                                   "rc759boo.h86"))
-    ap.add_argument("--rom", default=PROM_FIL)
+    ap.add_argument("--rom", default=None,
+                    help="PROM-filnavn under roms/ (default: v4.3, eller profilens rom)")
+    ap.add_argument("--crc32", default=None,
+                    help="forventet CRC32 for PROM'en (hex); tilsider profil og konstant")
+    ap.add_argument("--profil", default=None,
+                    help="JSON-profil: laser forventet crc32 og regionegrenser fra profilen "
+                         "(rom via basename, crc32 via noeglen 'crc32', regioner via 'segmenter')")
     ap.add_argument("--detalje", action="store_true", help="skriv de 40 foerste afviks-byte")
     args = ap.parse_args()
+
+    # Profil-parameterisering: --profil goer profilen til enkelt kaelde for
+    # rom+crc32+regioner; eksplisitte --rom/--crc32 vinner over profilen.
+    # v4.3-defaults forblir uendret nar ingen av flaggene gis.
+    prof = None
+    if args.profil:
+        with open(args.profil, encoding="utf-8") as f:
+            prof = json.load(f)
+    romnavn = args.rom
+    if romnavn is None:
+        romnavn = os.path.basename(prof["rom"]) if prof else PROM_FIL
+    crc_forventa = PROM_CRC32
+    if prof and prof.get("crc32"):
+        crc_forventa = int(prof["crc32"], 16)
+    if args.crc32:
+        crc_forventa = int(args.crc32, 16)
+    regioner = REGIONER
+    if prof:
+        regioner = [(s["romFra"], s["romTil"], s["navn"]) for s in prof["segmenter"]]
 
     if not os.path.isfile(args.h86):
         raise SystemExit("Finder ikke .H86-filen: %s\nKoer foerst:  python3 "
                          "tasks/rc759-bootprom/tools/asm86_run.py "
                          "scratch/tmp/bp-port/rc759boo.asm --keep" % args.h86)
-    rom, romsti, crc = finn_rom(args.rom)
+    rom, romsti, crc = finn_rom(romnavn, crc_forventa)
     bilde, poster, start, advarslar = les_h86(args.h86)
     nop = sum(1 for a, t, d, c in poster if t == 0x81 and d and set(d) == {0x90})
 
@@ -171,7 +196,7 @@ def hoved():
         print("  OBS: %d poster er rene 90h (NOP) — ligner ASM86s"
               " ERROR-fyld. Resultatet er kun til at stole paa med 0 ERRORER." % nop)
 
-    linjer, feil, manglar, heilt_riktig = sammenlign(bilde, rom)
+    linjer, feil, manglar, heilt_riktig = sammenlign(bilde, rom, regioner)
     for l in linjer:
         print(l)
     if args.detalje and (feil or manglar):

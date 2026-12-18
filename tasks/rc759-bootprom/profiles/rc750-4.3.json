@@ -1,6 +1,7 @@
 {
   "navn": "rc750-4.3",
   "rom": "roms/RC750_V4.3-linear_ROD398-ROD399.rom",
+  "crc32": "731d2f46",
   "header": [
     "; ============================================================================",
     "; RC750/SW1500 PARTNER - BOOT PROM v4.3 (32 KB) - lineær disassembler-udsaedning",
@@ -92,8 +93,16 @@
     ]
   },
   "data_regioner": [
+    {"fra": 5392, "til": 5394, "kommentar": "CODE_F951-foerste instruktion ADD AL,BH @1510 (PROM 00 F8): ASM86 encodner mnemonen som 02 C7 (samme handling, anden opcode/modrm) = 2 afvigende bytes; DB tvinger PROM-encodngen for byte-eksakthed; ingen label/referencer til 1510; noeste inst 00 00 @1512 (ADD [BX+SI],AL) genkodes korrekt af ASM86 [V]"},
+    {"fra": 6444, "til": 6456, "kommentar": "Divisortabel (6 ord): DW 10000,1000,100,10,1,0; DIV WORD [CS:SI+041C] @1940; rutine @1938 kaldet fra 11 steder (CALL 00428h); reelner sweep saa 1938 faar label L1938; E8 03 @192E (= 1000-logejsbyte) mislæst som CALL [V]"},
+    {"fra": 6811, "til": 6839, "kommentar": "Doed blok: efter RETN @1A9A (function-epilog); 28 byte uden referencer ind i omraadet; LOOPNZ-koede E0 00/E0 00/E0 02 hopper kun til naeste instruktion; ADD [BX+SI+disp],DH @1AA7 (disp16=0001)/@1AAE/@1AB1 (disp8=00) genkodes af ASM86 kompakt (disp8/ingen disp) = -3 byte i alt; 00 E0/00 D0 @1AA3/1AA5 giver 02 C4/02 C2 (samme laengde); slutter ved L1AB7 (PUSH AX; CALL-maal @1E42) [V]"},
+    {"fra": 9243, "til": 9259, "kommentar": "Hextabel (16 byte): 30-39,41-46 = '0123456789ABC'; MOV BX,0F0B @2429 peger herpaa; bruges af L242B; JMPS @2419 gor omraadet utilgaengelig ved fallthrough; byte 0x36 @2421 giver SS:-fejl [V]"},
+    {"fra": 14908, "til": 14924, "kommentar": "Doed JPO-blok: efter unconditional JMPF WORD [0031] @3A38, 5x JPO (7B 25) + 83 38 A8 + 25 44 4D; ingen referencer ind i omraadet; slutter ved L3A4C (MOV AX,3001) [V]"},
     {"fra": 15150, "til": 15160, "kommentar": "Dispatch-tabel: 5 ord med handler-adresser (2795/279E/2795/2859/2824); CALL WORD [CS:BX+261E] @26C1 [V]"},
-    {"fra": 19114, "til": 19122, "kommentar": "Divisortabel: DW 100, 10, 1, 0; IDIV [CS:SI+359A] @35AE; rutine @35A2 [V]"}
+    {"fra": 19114, "til": 19122, "kommentar": "Divisortabel: DW 100, 10, 1, 0; IDIV [CS:SI+359A] @35AE; rutine @35A2 [V]"},
+    {"fra": 20130, "til": 20278, "kommentar": "Strengblob: CP/M $-terminerede strenge ('RC750 V24 DOWNLINE LOADER VER. 83.10.06' m.fl.) + 0x0C-ledende byte @4EA2 + binær tabel @4F20 (MOV DI,3A10 refererer); SAR DI @4F28/@4F34 er tabelbytes [V]"},
+    {"fra": 20427, "til": 20556, "kommentar": "CMP-blob: efter unconditional JMPN L4F99 @4FC8, gentagne 3A 85/85 3A-garbage + urefereret CALL/CALL/RETN; slutter ved live-label L504C (MOV AL,DL); 16x ENO8 CMP AL/AX,DI-07AC6h-fejl herfra [V]"},
+    {"fra": 24430, "til": 24444, "kommentar": "Diskretabel (7 ord): handler-adresser 4A6C/4B35/4B97/4B05/4ABB/4C11/4C31; CALL WORD [CS:BX+4A5E] @4A57 i L5F5D (BL=ES:[BP+DI+3Ah], BX=BL*2); 6/7 deler prolog 57 50 BE 92 64 (PUSH DI/PUSH AX/MOV SI,6492); table[0]=4A6C=L5F7C (code starter lige efter tabellen); uden region mislaes som INSB (0x6C)+garbage -> ERROR NO 1 [V]"}
   ],
   "ff_terskel": 64
 }
