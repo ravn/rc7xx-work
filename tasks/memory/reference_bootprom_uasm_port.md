@@ -98,6 +98,16 @@ bytes eller kommentar). Begge PROMs forbliver byte-eksakte efter
 kompakteringen (genverificeret). Kildefilernes linjetal faldt v6.0
 11235->10509, v4.3 10831->9908.
 
+**R12 PUSHA/POPA/XLAT -> native mnemoniker (2026-12-18):** de standalone
+enkelt-byte DB-fald for 80186-instruktionerne PUSHA/POPA/XLAT (v6.0: 24+31+4
+= 59 linjer; v4.3: 18+22+4 = 44) skrives nu som native mnemoniker i
+`uasm -1`-tilstanden — encodning 60/61/D7 probe-verificeret identisk med
+DB-faldene. Porterens R12 konverterer kun linjer hvor bytten matcher
+mnemonic-annoteringen (uenighed = hard fejl) og bevarer byteliste-
+annoteringen `'; [Fxxxx: bb]'`. Flerbyttede data-linjer matcher aldrig
+(regexen kræver `\s+;` efter bytten). Begge PROMs forbliver byte-eksakte
+(genverificeret efter konverteringen).
+
 **Konklusion for "kun uasm fremover":** uasm er en legitim enkelt-assembler
 til RC750-boot-PROM'ene — output matches PROM byte-for-byte, med DB-regioner
 (R6/R10) hvor uasm's naturlige encodning afviger (LOCK MOV, CS:[reg]+0).

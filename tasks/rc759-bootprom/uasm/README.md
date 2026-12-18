@@ -158,6 +158,7 @@ PROM'. Porten er committet som proveniens: `rc750v60.uasm.asm`,
 | R9 WORD PTR tvunget | 33 (+4 log-mem) | 29 (+4 log-mem) | |
 | R10 CS:[reg]->DB | 6 | 6 | CS:-disp16-quirk |
 | R11 0FFh-padding->DUP | 1 (5809 B) | 1 (7387 B) | uasm MASM-DUP, verificeret v2.60 |
+| R12 PUSHA/POPA/XLAT->mnemonic | 59 (24+31+4) | 44 (18+22+4) | native 80186 i `uasm -1` |
 
 R1-R10 (dialekt) dækkede RC750 **fuldstændigt** — ingen nye *dialekt*-regler
 krævedes; v4.3 og v6.0 er to uafhængige rekonstruktioner (ikke én delt kilde),
@@ -167,6 +168,13 @@ identiske `DB 0FFh`-linjer (v6.0: 5809, v4.3: 7387), som uasm's MASM-DUP
 (`DB n DUP(0FFh)`, verificeret v2.60) samler til én linje hver. ORG-huller
 fyldes med 00h ikke FFh, så padding skal være eksplicit — men kompakt.
 Byte-eksaktheden er uændret: begge PROMs genverificeret efter kompakteringen.
+R12 (2026-12-18) genopretter derimod læsbarhed: de ~100 PUSHA/POPA/XLAT
+DB-fald (ASM86 (8086) kendte dem ikke; disassembleren skrev dem som
+enkelt-byte `DB`-linjer med `'; PUSHA:'`-lignende annotering) skrives nu som
+native 80186-mnemoniker — `uasm -1` koder dem til de samme bytes (60/61/D7,
+maalt med probe). Kun standalone-linjer hvor bytten matcher
+mnemonic-annoteringen konverteres (uenighed = hard fejl), og byteliste-
+annoteringen `'; [Fxxxx: bb]'` bevares. Begge PROMs forbliver byte-eksakte.
 
 ### Ny dialektviden (RC750-specifik, målt med prober)
 
@@ -228,9 +236,10 @@ generaliseres (lån bytes af kildekomentaren i stedet for hardcoded tabel).
 - `*_uasm.asm` — 6 genererede moduler (kan regenereres; committet som
   proveniens, samme princip som `../archive/asm86_port.py`).
 - `probe*.asm` — probe-evidens-kæden 7-10.
-- `port_rc750_to_uasm.py` — RC750-porter (R1-R11; generaliseret R6/R10
+- `port_rc750_to_uasm.py` — RC750-porter (R1-R12; generaliseret R6/R10
   DB-fallback via byteliste-kommentar i stedet for hardcoded tabel; R11
-  samler ren 0FFh-padding til én DUP-linje).
+  samler ren 0FFh-padding til én DUP-linje; R12 skriver
+  PUSHA/POPA/XLAT-DB-fald som native 80186-mnemoniker).
 - `build_and_verify_rc750.py` — uasm-byg + byte-eksakt oracle for v4.3 + v6.0.
 - `rc750v60.uasm.asm` / `rc750v43.uasm.asm` — genererede RC750-kilder
   (committet som proveniens; regenerérbare via porteren fra den porterede
