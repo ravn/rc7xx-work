@@ -168,6 +168,40 @@ UASM-vs-DRI-forskel er **imm-shortening** (`and dx,-16` -> `83 E2 F0` vs PROM's
   løsning forbliver RASM-86 v1.4a + `$186`.
 - **MACRO-86/OASM/Xicom:** ikke undersøgt; MACRO-86 er ældre end 80186.
 
+## Nyere versioner: web-undersøgelse + smoke-test [2026-12-18]
+
+- **RASM-86 1.4 CP/M-86 (YNCP/M, 04-Feb-87) [V lokal + empirisk]:**
+  `cpm86-crossdev/src/drtools/rasm86.cmd` (47488 B, md5 49571b00...). Kører under
+  emu2 (CP/M-86 .CMD auto-detekteret). `$186` -> PUSHA/POPA assembleres med 0
+  errors; OBJ indeholder `90 60 61 90` (PUSHA=0x60, POPA=0x61) [V]. Uden `$186`
+  -> ERROR NO: 28 ×2 ("ATTEMPT TO USE 186/286 INSTRUCTIONS WITHOUT SWITCH") —
+  samme gating som 1.4a [V]. **Forbehold: LST tom som default (kun header,
+  128 B)** — afviger fra 1.4a PC-DOS hvor LST er pipeline-oraklet; skift af
+  pipeline til 1.4 ville kræve afklaring af listing-problemet. Den committede
+  1.4a-pipeline forbliver primær.
+- **ASM-86 1.1N2 [V lokal + empirisk]:** `cpm86-crossdev/src/drtools/asm86.cmd`
+  (27008 B, md5 ac99d695...). Banner "CP/M-86 / CCP/M-86 8086 ASSEMBLER VER
+  1.1N2", null 186-strenge — kan aldrig bygge PROM'en indfødt. **Men har SAMME
+  CS:-quirk som v1.1 [V empirisk]:** csprobe-h86 = `2E8B970000 / 2E8AB00000 /
+  2EFF950000 / 268B07 / 3E8B4600` — eksakt v1.1-mønster. Forensisk: CS:-quirk-
+ fingeraftrykket identificerer "ASM86 v1.1-familien" (1.1 eller 1.1N2) — det
+ kan ikke skelne dem ad. RC-disketten har 1.1 (ikke 1.1N2), og PROM'en blev bygget på
+  RC-hardware -> 1.1 forbliver foretrukken kandidat.
+- **Intet nyere end RASM-86 1.4a (PC-DOS, 12-Mar-1987) findes noget sted [V
+  fravær]:** bitsavers DigitalResearch-crawl, archive.org, Concurrent DOS 386
+  v3.01 (1989) 8-disk-set (nul assembler-træffere), GitHub-kodesøgning. Ingen
+  RASM-86 1.3/1.5/2.x, ingen ASM-86 2.x.
+- **Intel "8086/87/88/186 MACRO ASSEMBLER V2.1" (4-Jun-86) [V strenge]:**
+  `cpm86-crossdev/src/share/intel/asm86.exe` — native PUSHA/POPA/BOUND/ENTER/
+  LEAVE/ONLY186/MOD186-strenge; non-DRI 186-dygtigt alternativ (repo-README
+  fejlmærker det "Intel ASM-86 3.2"). Ikke testet under emu2.
+- **YNCP/M-branding-linje [V strenge / G betydning]:** RC-disk-builds (1.1, 1.2)
+  og 1.4en i cpm86-crossdev bærer alle YNCP/M-bannerer — konsistent
+  distributions-linje.
+- Provenance: cpm86-crossdev-binærerne spores til DRI "Unofficial CP/M Web Site"
+  community-release (2022 Scott Chapman/Bryan Sparks-emailre vedr. DRI-release-
+  brev); bitsavers = historisk bevaring, ingen åben licens hævdet.
+
 ## [G] Uafklaret
 
 Præcis version/dato for første 186-dygtige RASM-86; **1.4a's encodings NU PROBED
