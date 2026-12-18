@@ -44,8 +44,8 @@ som skal bringes tilbage ved enhver fremtidig upstream-opdatering.
 - **Begrundelse:** spejler XCHG's mem-entries (3/4, `AP_LOCK`) og ari()-
   macroens memory-former (ADD/OR/ADC/SBB/AND/SUB/XOR med `AP_LOCK`) —
   memory-formerne af de instruktioner der ellers bærer et LOCK-prefix.
-  Patchen **tilføjer kun accept** (tidligere en fejl), så den ikke kan
-  forstyrre kilde der ikke bruger LOCK MOV.
+  Patchen **tilføjer kun accept** (linien blev tidligere afvist med
+  A2028), så den ikke kan forstyrre kilde der ikke bruger LOCK MOV.
 - **Omfang:** 16-bit-tilstand (`-1`) bruger V1-stien (instruct.h +
   codegen.c); LOCK XCHG virker native deri, og XCHG findes ikke i V2-taben
   (InstrTableV2.h) — patchen rammer derfor den sti RC750-porten faktisk
@@ -53,9 +53,21 @@ som skal bringes tilbage ved enhver fremtidig upstream-opdatering.
 - **Verificering:** probe gav `f08a07 f08a6701 f08807 f0886701` (præcise
   PROM-bytes for alle fire LOCK MOV-former) + almindelig MOV/XCHG/ADD
   uændret; oracle BYTE-EKSAK for begge PROMs med patchet binær.
-- **Upstream-filing:** kan overvejes til Terraspace/UASM (det er en
-  generel manglende udmærkelse — LOCK prefix på MOV), men må ikke sendes
-  uden eksplicit go-ahead fra @ravn.
+- **Er det en fejl i uasm?** Mest sandsynligt en bevidst, SDM-konform
+  afvisning — men et reelt gap til 8086-family-arbejde. uasm's tabel
+  kuraterer `AP_LOCK` bevidst (kildens egen v2.11-comment: "CMP isn't
+  supposed to accept this prefix"; CMP er bevidst udeladt), og den
+  moderne Intel SDM's LOCK-liste omfatter ikke MOV (husket — ikke
+  verificeret mod SDM i denne session). Men 8086/80186-family-manualen
+  (270788-001, workspace-kopi) beskriver LOCK generisk uden
+  instruktionsliste ("The 8086 activates its LOCK signal immediately
+  upon executing the LOCK prefix"), og Intel's egen RC750-firmware
+  indeholder LOCK MOV — for 8086-family-kode, hvad P_86-formerne findes
+  til, er det altså et functionelt gap. Upstream master tjekket
+  2026-12-18: begge MOV-entries stadig `0` (ikke rettet); om upstream
+  anser det for tilsigtet vides ikke (tracker ikke tjekket). Filing til
+  Terraspace/UASM kan overvejes, men kræver eksplicit go-ahead fra
+  @ravn.
 - **Rebuild påkrævet** efter patch eller upstream-pul:
   ```sh
   make -C tasks/rc75x-ccpm/tools/uasm -f Makefile-Linux-Clang-64.mak -j$(sysctl -n hw.ncpu)
