@@ -9,7 +9,8 @@ originDate: 2026-12-17
 
 **Verdict [V] (2026-12-17):** uasm v2.60 genskaber den originale PROM
 byte-eksakt — 32768 byte, CRC32 `3a777d56` — fra den porterede kilde.
- Gren `bootprom-uasm`. Alle detaljer (pipeline, R1-R10-tabel, probe-kæde
+ Konsolideret i `main` 2026-12-18 (merge `e71c8f3`; gren `bootprom-uasm`
+ slettet). Alle detaljer (pipeline, R1-R10-tabel, probe-kæde
  7-10, omkostningsvurdering v4.3/v6.0): `tasks/rc759-bootprom/uasm/README.md`.
 
 **Verdict [V] (2026-12-18): RC750 v4.3 + v6.0 ALSO byte-exake under uasm**
