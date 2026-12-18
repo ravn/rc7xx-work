@@ -1,6 +1,6 @@
 ;=============================================================================
 ; RESET_VECTOR.ASM -- RC759 Piccoline CPU-reset + 82730 SCP
-; Assembler: DR ASM86 v1.1 (CP/M-86)
+; Assembler: uasm v2.60 (80186-tilstand, -1)
 ;
 ; Daekning: FFFF:0000h (7FF0h-7FFFh, 16 bytes)
 ;

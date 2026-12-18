@@ -1,7 +1,7 @@
 ;=============================================================================
 ; DISPLAY_INIT.ASM -- RC759 Piccoline display-initialiserings-data
-; Assembler: DR ASM86 v1.1 (CP/M-86)
-; Linkes med: LINK86 DISPLAY_INIT.OBJ, FONTDATA.OBJ, ...
+; Assembler: uasm v2.60 (80186-tilstand, -1)
+; Oprindeligt linket med: LINK86 DISPLAY_INIT.OBJ, FONTDATA.OBJ, ...
 ;
 ; Daekning: F800:0000h-009Dh (158 bytes)
 ;   0000h-0001h  ROM-signatur + checksum-justering

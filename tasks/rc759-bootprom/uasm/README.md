@@ -17,13 +17,17 @@ tilstand; XLAT = D7 verificeret med probe) er alle rigtige mnemoniker.
 (CRC32 `3a777d56`, genvalideret efter omskrivningen). Data-DB/DW (fontdata,
 strenge, tabeller) er urørt — de er data, ikke kode.
 
-Reproduktion (to kommandoer):
+Reproduktion (en kommando):
 
 ```sh
 cd tasks/rc759-bootprom/uasm
-python3 port_from_asm86.py     # ASM86-kilde -> uasm-moduler (regler R1-R11)
 python3 build_and_verify.py    # uasm-byg + byte-sammenligning mod PROM
 ```
+
+Kilden er `bootrom_uasm.asm` + de 6 `*_uasm.asm`-moduler — den kanoniske
+tekst, der redigeres direkte. Bootstrap fra ASM86-kilden skete engang med
+`port_from_asm86.py` (regler R1-R11); det filter er taget af drift og filen
+er fjernet (git-history).
 
 ## Hvorfor denne port findes
 
@@ -46,11 +50,7 @@ python3 build_and_verify.py    # uasm-byg + byte-sammenligning mod PROM
 ## Pipeline
 
 ```
-../{display_init,fontdata,tables,code,reset_stub,reset_vector}.asm  (ASM86 v1.1-dialekt)
-   |   port_from_asm86.py   regler R1-R10; deterministisk; master
-   |                        genopbygges fra indlejret MASTER-templatet
-   v
-bootrom_uasm.asm + 6 x *_uasm.asm       (genererede; committet som proveniens)
+bootrom_uasm.asm + 6 x *_uasm.asm       (kanonisk kilde; redigeres direkte)
    |   build_and_verify.py:
    |     uasm -q -1 -bin -Fo build/bootrom_uasm.bin bootrom_uasm.asm
    |     (cwd = uasm/; master refereres med bart navn)
@@ -79,8 +79,10 @@ build/bootrom_uasm.bin  --byte-sammenligning + CRC32-->
 
 ## Dialekt-forskelle ASM86 -> uasm (regler R1-R11)
 
-Antallene stammer fra porterens egen output for v2.1 (2026-12-17). Fuld
-regeltekst ligger i `port_from_asm86.py`-docstringen — den er autoritativ.
+Antallene stammer fra porterens egen output for v2.1 (2026-12-17).
+Bootstrappen (ASM86 -> uasm) kørte i `port_from_asm86.py`, hvis docstring
+dokumenterede hver regel; filteret er taget af drift og filen fjernet, så
+denne tabel + git-history er nu den autoritative regelbeskrivelse.
 
 | Regel | Transformation | Antal | Hvorfor |
 |---|---|---|---|
@@ -270,17 +272,17 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
    metrikken, falsificér den egen logik først (progress-receipt-reglen).
 4. **iCloud-eviction er ægte, men sekundær.** Filer under `~/z80` kan være
    midlertidigt utilgængelige (observeret 2026-12-17). Indbygget
-   modforanstaltning: master-filen genopbygges deterministisk fra porterens
-   indlejrede MASTER-templatet, så pipelinen er self-healing; buildet har
-   en kort retry som forsikring.
+   modforanstaltning: buildet har en kort retry som forsikring. (Master-
+   filen genopbyggedes tidligere deterministisk fra porterens MASTER-
+   templatet; den er nu kanonisk kilde og genopbygges ikke.)
 
 ## Filer
 
-- `port_from_asm86.py` — porter (R1-R10 + indlejret MASTER-templatet), v2.1.
 - `build_and_verify.py` — uasm-byg + byte-eksakt oracle, v2.1.
-- `bootrom_uasm.asm` — genereret master (kan regenereres med porteren).
-- `*_uasm.asm` — 6 genererede moduler (kan regenereres; committet som
-  proveniens, samme princip som `../archive/asm86_port.py`).
+- `bootrom_uasm.asm` — kanonisk master (redigeres direkte).
+- `*_uasm.asm` — 6 kanoniske moduler; den primære kilde (redigeres direkte).
+- `port_from_asm86.py` — **fjernet** (bootstrap ASM86 -> uasm, regler
+  R1-R11; taget af drift 2026-12-18 — se git-history).
 - `probe*.asm` — probe-evidens-kæden 7-10.
 - `port_rc750_to_uasm.py` — RC750-porter (R1-R13; R11 samler ren
   0FFh-padding til én DUP-linje; R12 skriver PUSHA/POPA/XLAT-DB-fald som

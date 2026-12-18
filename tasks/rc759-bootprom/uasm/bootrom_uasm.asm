@@ -2,8 +2,9 @@
 ; BOOTPROM_UASM.ASM -- RC759 Piccoline Boot PROM v2.1 (32 KB)
 ; Assembler: uasm v2.60 (MASM-kompatibel), 80186-tilstand (-1)
 ;
-; GENERERET AF port_from_asm86.py -- rediger ikke; transformations-
-; regler R1-R11 er dokumenteret i scriptets docstring.
+; Kanonisk kilde -- redigeres direkte. Bootstrapget oprindeligt fra
+; ASM86-kilden via port_from_asm86.py (regler R1-R11, se README); det
+; filter er taget af drift og filen fjernet (git-history).
 ;
 ; Layout: enkelt segment, ORG = flad ROM-offset. Modulerne dækker
 ; kontinuert 0000h-7FFFh (ingen huller), sa -bin-output er et fladt

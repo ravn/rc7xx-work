@@ -1,7 +1,7 @@
 ;=============================================================================
 ; FONTDATA.ASM -- RC759 Piccoline font-tabeller
-; Assembler: DR ASM86 v1.1 (CP/M-86)
-; Linkes med: LINK86 FONTDATA.OBJ, ...
+; Assembler: uasm v2.60 (80186-tilstand, -1)
+; Oprindeligt linket med: LINK86 FONTDATA.OBJ, ...
 ;
 ; Daekning: F800:009Eh-2161h (8388 bytes)
 ;   009Eh-01DCh  Special-glyffer (29 poster, stride 11)

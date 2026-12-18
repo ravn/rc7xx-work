@@ -1,7 +1,7 @@
 ;=============================================================================
 ; TABLES.ASM -- RC759 Piccoline lookup-tabeller, system-strenge, IVT-prototype
-; Assembler: DR ASM86 v1.1 (CP/M-86)
-; Linkes med: LINK86 DISPLAY_INIT.OBJ, FONTDATA.OBJ, TABLES.OBJ, ...
+; Assembler: uasm v2.60 (80186-tilstand, -1)
+; Oprindeligt linket med: LINK86 DISPLAY_INIT.OBJ, FONTDATA.OBJ, TABLES.OBJ, ...
 ;
 ; Daekning: F800:2162h-383Fh (5854 bytes)
 ;   2162h-21D0h  Scancode-til-ASCII konverteringstabel (111 bytes)

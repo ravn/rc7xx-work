@@ -18,16 +18,22 @@ dækkede alle tre PROMs uden udvidelser; ny porter
 `port_rc750_to_uasm.py` + oracle `build_and_verify_rc750.py`. Detaljer:
 `tasks/rc759-bootprom/uasm/README.md` afsnit "RC750 v4.3/v6.0-port".
 
-## Pipeline (to kommandoer)
+## Pipeline (en kommando)
 
     cd tasks/rc759-bootprom/uasm
-    python3 port_from_asm86.py     # 6 .asm-moduler (ASM86-dialekt) -> *_uasm.asm + master
     python3 build_and_verify.py    # uasm -q -1 -bin -> byte-sammenligning + CRC32 mod PROM
 
 uasm-binær: `tasks/rc75x-ccpm/tools/uasm/ClangUnixR/uasm` (delt med
-rc75x-ccpm); `-1` = 80186-tilstand, krævet for PUSHA/POPA/LOCK. Master
-filen `bootrom_uasm.asm` er regenerérbar (indlejret MASTER-templatet i
-porteren) -> self-healing pipeline. `uasm/build/` committes ikke.
+rc75x-ccpm); `-1` = 80186-tilstand, krævet for PUSHA/POPA/LOCK.
+`uasm/build/` committes ikke.
+
+**Kilden er uasm-teksten (2026-12-18):** `bootrom_uasm.asm` + de 6
+`*_uasm.asm`-moduler er den kanoniske kilde (redigeres direkte). Bootstrap
+filteret `port_from_asm86.py` (ASM86-dialekt -> uasm, regler R1-R11) er
+taget af drift og **slettet**, nu kilden er byte-eksakt uden kode-DB'er;
+reglerne lever i README-tabellen + git-history. Modul-headerne er skiftet
+fra "DR ASM86 v1.1" til "uasm v2.60". Master-filen genopbygges ikke fra et
+MASTER-templat (self-healing-trinnet er væk).
 
 ## varig dialektviden (MÅLT med prober 7-10, ASM86 under emu2 er dommeren)
 

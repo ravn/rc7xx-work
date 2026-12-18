@@ -43,7 +43,7 @@ def main() -> int:
         time.sleep(1.0)
     else:
         print(f"VERDICT: master-fil ikke fundet: {SRC} "
-              "(koer port_from_asm86.py foerst)")
+              "(kanonisk kilde -- genskab fra git)")
         return 1
     cmd = [str(UASM), "-q", "-1", "-bin", f"-Fo{out}", str(SRC.name)]
     r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True)

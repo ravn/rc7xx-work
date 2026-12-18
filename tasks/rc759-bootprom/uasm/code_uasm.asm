@@ -1,6 +1,6 @@
 ;=============================================================================
 ; CODE.ASM -- RC759 Piccoline primær kode
-; Assembler: DR ASM86 v1.1 (CP/M-86)
+; Assembler: uasm v2.60 (80186-tilstand, -1)
 ;
 ; Daekning: FB84:0000h-3F47h (3840h-7F87h, 18240 bytes)
 ;

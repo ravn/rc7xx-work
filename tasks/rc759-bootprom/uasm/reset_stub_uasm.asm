@@ -1,6 +1,6 @@
 ;=============================================================================
 ; RESET_STUB.ASM -- RC759 Piccoline 80186 reset-entry
-; Assembler: DR ASM86 v1.1 (CP/M-86)
+; Assembler: uasm v2.60 (80186-tilstand, -1)
 ;
 ; Daekning: FFF8:0008h (7F88h-7FEFh, ~104 bytes)
 ;
