@@ -1,6 +1,7 @@
 {
   "navn": "rc750-6.0",
   "rom": "roms/RC750_ROM_v6.0-ROE114-ROE115.rom",
+  "crc32": "32d220c0",
   "header": [
     "; ============================================================================",
     "; RC750/SW1500 PARTNER - BOOT PROM v6.0 (32 KB) - lineær disassembler-udsaedning",
@@ -67,9 +68,17 @@
     ]
   },
   "data_regioner": [
+    {"fra": 5648, "til": 5650, "kommentar": "CODE_F961-foerste instruktion ADD AL,BH @1610 (PROM 00 F8): ASM86 encodner mnemonen som 02 C7 (samme handling, anden opcode/modrm) = 2 afvigende bytes; DB tvinger PROM-encodningen for byte-eksakthed; ingen label/referencer til 1610 [V]"},
+    {"fra": 6700, "til": 6712, "kommentar": "Divisortabel (6 ord): DW 10000,1000,100,10,1,0; IDIV WORD [CS:SI+041C] @1A40; divisionsrutine @1A38 (53 52 56 = PUSH BX/DX/SI) er maal for 11x CALL 0428 (IP 0428 = flat 1A38) + CALL 6824; RETN @1A2B gor omraadet naeligt; regionen lader sweep naa rutinen sa den faar auto-label og de 12 CALL-maal blir symboliske [V]"},
+    {"fra": 7067, "til": 7095, "kommentar": "Doed blok (spejler v4.3 [6811,6839) @samme IP 0593): efter RETN @1B9A (function-epilog); 28 byte uden referencer ind i omraadet (LOOPNZ-koede E0 00/E0 00/E0 02 hopper kun til naeste inst); ADD [BX+SI+disp],DH @1BA7 (disp16=0001)/@1BAE/@1BB1 (disp8=00)/@1BB5 (ingen disp) genkodes af ASM86 kompakt (disp8/ingen disp) = -3 byte i alt -> observeret global +3-forskydning af al folgekode (18954/26992 bytes); 00 E0/00 D0 @1BA3/1BA5 giver 02 C4/02 C2 (samme laengde); slutter ved L1BB7 (PUSH AX) [V]"},
+    {"fra": 9499, "til": 9515, "kommentar": "Hextabel (16 byte): 30-39,41-46 = '0123456789ABCDEF'; MOV BX,0F0B @2539 peger herpaa (IP 0F0B = flat 251B); byte 0x36 @2521 (='6', SS-praefiks) mislaeses som SS: -> SS:-fejl; JMPS @2519 gor omraadet utilgaengelig ved fallthrough; 0x252B=53 (PUSH BX) er ren kode [V]"},
+    {"fra": 15164, "til": 15180, "kommentar": "Doed JPO-blok: efter JMPF WORD [0033] @3B38 (FF 2E 33 00), 5x JPO (7B 25) @3B3C-3B45 + E6 38 A8 25 6E 52 @3B46-3B4B (OUTSB-fejl @3B4A); ingen referencer ind i omraadet; slutter ved L3B4C (MOV AX,3001); 1 JPO (0x3B40) resolver allerede til label L3B67, de 4 ovrige + OUTSB er fejl [V]"},
     {"fra": 15406, "til": 15416, "kommentar": "Dispatch-tabel: 5 ord med handler-adresser (2795/279E/2795/2859/2824); CALL WORD [CS:BX+261E] @26C1 [V]"},
     {"fra": 19430, "til": 19438, "kommentar": "Divisortabel: DW 100, 10, 1, 0; IDIV [CS:SI+35D6] @35EA; rutine @35DE [V]"},
-    {"fra": 25186, "til": 25190, "kommentar": "Fjern-pointer: DW 0000h, 0FFFFh; JMPF [CS:4C52] @4C4D -> FFFF:0000 = reset-vektor (genstart) [V]"}
+    {"fra": 20485, "til": 20633, "kommentar": "Strengblob: CP/M $-terminerede strenge ('RC750 V24 DOWNLINE LOADER VER. 83.10.06' m.fl.) + 0x0C-ledende byte @5005 (efter RETN @5004) + 2 output-poster der slutter C1 FF @508C/5098; 148 byte = praecis stoerrelsesmatch med v4.3; CALL 3A89's maal (IP 3A89 = flat 5099, kode genoptages) blir placeable -> label; 2x SAR DI @508B/5097 er fejl indvendt [V]"},
+    {"fra": 20782, "til": 20902, "kommentar": "Hop-tabel (60 entries): handler-adresser til CL<=0x3B-dispatch (CMP CL,3B / JG L50F8 @511B); MOV DI,CX; SHL DI,1; CALL WORD [CS:DI+3B1E] @5126 (IP 3B1E = flat 512E); table[0]=0x3AE8->0x50F8 (default-handler), table[1]=0x3B96->0x51A6, table[2]=0x3B9F->0x51AF; 120 byte; slutter ved B0 07 (MOV AL,07) @51A6; 5 fejl indvendt (CALL D15B, CMP@5131, CALL 2391, CALL DECB, CMP@51A3) [V]"},
+    {"fra": 25186, "til": 25190, "kommentar": "Fjern-pointer: DW 0000h, 0FFFFh; JMPF [CS:4C52] @4C4D -> FFFF:0000 = reset-vektor (genstart) [V]"},
+    {"fra": 25984, "til": 25998, "kommentar": "Diskretabel (7 ord): handler-adresser; CALL WORD [CS:BX+4F70] @6579 (XOR BH,BH; SHL BX,1; MOV AL,01 goer forud; IP 4F70 = flat 6580); handler[0]=0x4F7E->0x658E (kode starter lige efter tabellen); dispatch-funktion slutter POP DI @657E, RETN @657F; uden region mislaeses som JLE 4FC1 + RCL -> 2 fejl [V]"}
   ],
   "ff_terskel": 64
 }

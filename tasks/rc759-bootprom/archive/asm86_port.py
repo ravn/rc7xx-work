@@ -1105,10 +1105,13 @@ def hoved():
     ap = argparse.ArgumentParser()
     ap.add_argument("kilde", nargs="?", default=KILDE)
     ap.add_argument("--vis", type=int, default=0)
+    ap.add_argument("--output", default="rc759boo.asm",
+                    help="outputfilnavn under scratch/tmp/bp-port/ "
+                         "(default rc759boo.asm = v4.3; v6.0 bruker rc750v60.asm)")
     a = ap.parse_args()
     os.makedirs(UD, exist_ok=True)
     ud, taelling, ukendte, ekv = port(a.kilde, a.vis)
-    maalt = os.path.join(UD, "rc759boo.asm")
+    maalt = os.path.join(UD, a.output)
     with open(maalt, "wb") as f:
         f.write("\n".join(ud).encode("utf-8"))
     # Kopiér .inc-filer til output-mappen saa asm86_run.py kan finde dem

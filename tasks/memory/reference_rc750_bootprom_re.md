@@ -14,7 +14,8 @@ dækning; stmt-diff 0/0/0).
 
 **Plan:** `tasks/rc759-bootprom/plan-rc750-byte-exact-2026-12-17.md`
 (WP0-WP6). WP1 DONE 2026-12-17 (commit b97f4db). **WP3 DONE 2026-12-18:
-v4.3 BYTE-EKSAKT via ASM86** (se WP3-resultat nedenfor).
+v4.3 BYTE-EKSAKT via ASM86** (se WP3-resultat nedenfor). **WP4 DONE:
+v6.0 BYTE-EKSAKT via ASM86** (se WP4-resultat nedenfor).
 
 ## Layout-fakta [V] (målt fra ROM-byte, 2026-12-17)
 
@@ -101,10 +102,54 @@ Nøgle til byte-eksakthed (dialekt-detaljer + encodnings-lektier i
   se dialekt-noden). Uden dem afviger ~1800 byte.
 - Porterens DB-fluchåge (PUSHA/POPA/XLAT/JMPF/TIMES -> DB) + LDS-fix.
 
-## Næste (WP4+)
+## WP4-resultat: v6.0 BYTE-EKSAKT [V]
 
-WP4: **v6.0** — anden uafhængig rekonstruktion (code-basis F961h / offset
-1610h, crc32 32d220c0), egen listing + profil. v6.0 er IKKE delbar kilde
-med v4.3 (extractions-doc §12.12 [V]); stub+vektor afviger i 1 byte @7FE8
-(F951->F961). Mål: samme byte-eksakte niveau. **Bundt ALDRIG v6.0 sammen
-med v4.3-arbejde.** WP5: komplet oracle-parameterisering. WP6: docs + memory.
+WP4 er KLAR. v6.0-rekonstruktionen er nu **byte-eksakt** via samme
+ASM86-kæde som v4.3 (`disassemble_bootrom.py --auto-label` ->
+`asm86_port.py` -> `asm86_run.py` -> `asm86_h86_verify.py`):
+
+- **.H86 ≡ PROM i alle 32768 byte** (dækket/korrekte 32768/32768; fejl 0;
+  mangler 0) mod crc32-bekræftet PROM 32d220c0. Alle 4 segmenter 100%
+  (DATA_F800, CODE_F961, RESET_FFF8, RESET_FFFF).
+- ASM86 **0 fejl**; 100% eksplicit dækning.
+- `asm86_stmt_diff.py` **0/0/0** (8715 sætnings-annoteringer, 20911
+  annoterede byte) — ET ANDET uafhængigt (sætnings-niveau) orakel.
+- **11 data_regioner** i v6.0-profilen (mod 10 i v4.3).
+
+**Nøgle-lektie — den globale +3-forskydning (global shift):** Førstste
+v6.0-kørsel gav 19280 afvigelser. Diagnose-metode (genbrugelig): parse
+.H86 til et flad-array, klassificér hver kode-byte som 'A' (flat==rom),
+'S' (flat==rom[a+3] = forkasket 3) eller '?'. Resultat: A=7709, S=18954,
+?=326, uekkede=3. Én dominerende årsag: **hele kode-segmentet lå 3 byte
+for tidligt** — kilden mistede 3 byte. Reset-vektoren overlevede fordi
+den er ORG'd til absolut adresse (07F80/07FF0), uafhængigt af kodens
+længde; de 3 uekkede byte (0x7F7D-0x7F7F) var netop hullet i kodens slutning.
+
+**Årsag [V]:** et **dødt blok** efter RETN @0x1B9A (28 byte,
+[0x1B9B,0x1BB7)) indeholder 4× `ADD [BX+SI+disp],DH` som ASM86 genkoder
+kompakt (disp8 / no-disp) = **-3 byte i alt**, hvilket forskubber al
+ efterfølgende kode 3 byte tidligt. Løst med data_region **[7067,7095)**
+(flat, eksklusiv) som tvinger PROM'ets 28 byte som DB. Blokket ligger på
+SAMME IP 0x593 som v4.3's døde blok (v4.3 flat=IP+0x1510, v6.0
+flat=IP+0x1610, differens 0x100) — spejlvender v4.3-region [6811,6839).
+Labels L1B9F/L1BA1/L1BA5 refereres kun internt (LOOPNZ-fælle-dælkedæ),
+så DB-fald er sikkert.
+
+**Metode-regel (genbrugelig):** When a .H86-vs-PROM comparison shows a
+large deviation count, FIRST run the A/S/?-histogram to detect a global
+shift before hunting individual value deviations. A global shift always
+means the source LOST or GAINED bytes somewhere upstream — find the
+length-changing re-encode class (compact disp, shortened immediates) that
+caused it, and pin it with a DB/data_region. Value deviations
+(same-length opcode re-encodes like `00 E0`->`02 C4`) are a separate,
+smaller class handled region-by-region.
+
+## Næste (WP5+)
+
+WP4 (v6.0) er DONE. WP5: komplet oracle-parameterisering (stmt_diff og
+h86_verify har stadig v4.3-CRC som hardcoded default; profil-driven
+parameterisering er påbegyndt i h86_verify via --profil men ikke
+færdiggjort overalt). WP6: docs + memory. **uasm-pass** (uafhængigt
+sekundært indkodnings-orakel, jf. reference_bootprom_uasm_port.md) er en
+mulig udvidelse men IKKE påkrævet for byte-eksakthed — ASM86 forbliver
+dommeren (original-assembler-familien). Beslutning tilhører @ravn.

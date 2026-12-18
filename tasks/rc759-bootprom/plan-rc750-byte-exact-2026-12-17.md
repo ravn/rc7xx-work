@@ -162,7 +162,15 @@ blevet til to værktøjer:
 - Orakler køres efter **hvert** fjernede DB-fald (CLAUDE.md), og på den
   **færdige** kilde før final godkendelse.
 
-### WP4 — v6.0-rekonstruktion
+### WP4 — v6.0-rekonstruktion — **DONE: v6.0 BYTE-EKSAKT**
+- **Status [V]: DONE — v6.0 BYTE-EKSAKT via ASM86.** .H86 ≡ PROM 32768/32768
+  (crc32 32d220c0), ASM86 0 fejl, stmt_diff 0/0/0 (8715 sætninger, 20911
+  byte), 11 data_regioner + auto-label. Samme kæde som v4.3.
+- **Nøgle-lektie:** første kørsel gav 19280 afvigelser pga. en **global
+  +3-forskydning** (hele kode-segmentet 3 byte for tidligt). Diagnose =
+  A/S/?-histogram (S=tæl flat==rom[a+3]); årsag = død blok [0x1B9B,0x1BB7)
+  med 4× `ADD [BX+SI+disp],DH` der ASM86 genkoder kompakt (-3 byte). Pin med
+  DB-region [7067,7095). Spejlvender v4.3 [6811,6839) på samme IP 0x593.
 - Egne lineære listinger (WP1) + annotation der genbruger v4.3-labels for
   delte blokke (63% fælles [V] merge-verdict) + §12.12's 5 edit-punkter
   (+6 B @FF7, +166 B @126F CCP/M-feilstrengene, +32 B @12A2, +60 B @1417

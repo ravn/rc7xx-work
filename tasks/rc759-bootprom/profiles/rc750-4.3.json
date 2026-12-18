@@ -1,6 +1,7 @@
 {
   "navn": "rc750-4.3",
   "rom": "roms/RC750_V4.3-linear_ROD398-ROD399.rom",
+  "crc32": "731d2f46",
   "header": [
     "; ============================================================================",
     "; RC750/SW1500 PARTNER - BOOT PROM v4.3 (32 KB) - lineær disassembler-udsaedning",
