@@ -159,7 +159,11 @@ upatchet uasm afviser (A2028). Patch + rebuild-instruktion:
 `../../rc75x-ccpm/tools/uasm/UPSTREAM.md` ("Lokale patches").
 
 Kilden er `rc750v60.a86` / `rc750v43.a86` -- den kanoniske tekst,
-der redigeres direkte. Bootstrapget oprindeligt fra den porterede ASM86-kilde
+der redigeres direkte. Siden 2026-12-18 er hver af dem en hovedfil der
+INCLUDE'er fire moduler (`*_data.a86`, `*_code.a86`, `*_reset_stub.a86`,
+`*_reset_vector.a86`; dækner kontinuert 0000h-7FFFh) -- samme mønster som
+`bootrom.a86` for RC759. INCLUDE er tekstuel, sa output er uændret; begge
+versioner verificeret byte-eksakte efter split. Bootstrapget oprindeligt fra den porterede ASM86-kilde
 fra RC750-RE-kæden (`disassemble_bootrom.py --auto-label` -> `asm86_port.py`;
 kilderne `rc750v60.asm` / `rc759boo-v43.asm` lå i `scratch/tmp/`,
 regenererbare fra PROM') via `port_rc750_to_uasm.py` (regler R1-R13); det
@@ -294,7 +298,12 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
   `../../rc75x-ccpm/tools/uasm/UPSTREAM.md`; taget af drift 2026-12-18 --
   se git-history).
 - `build_and_verify_rc750.py` — uasm-byg + byte-eksakt oracle for v4.3 + v6.0.
-- `rc750v60.a86` / `rc750v43.a86` — kanoniske RC750-kilder
-  (redigeres direkte; oprindeligt bootstrapget fra den porterede ASM86-kilde
-  via `port_rc750_to_uasm.py`, se git-history).
+- `rc750v60.a86` / `rc750v43.a86` — kanoniske RC750-hovedfiler
+  (redigeres direkte; INCLUDE'er de fire moduler nedenfor; oprindeligt
+  bootstrapget fra den porterede ASM86-kilde via `port_rc750_to_uasm.py`,
+  se git-history). Modulariseret 2026-12-18 fra monolit, byte-eksakt
+  verificeret efter split.
+- `rc750v60_{data,code,reset_stub,reset_vector}.a86` /
+  `rc750v43_{data,code,reset_stub,reset_vector}.a86` — RC750-moduler
+  (INCLUDEket af hovedfilerne; ORG = flad ROM-offset).
 - `build/*.bin` — build-output, **ikke** committet.
