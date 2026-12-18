@@ -38,10 +38,18 @@ Forskellen i den genererede maskinkode skyldes assemblernes interne valg:
 |---|---|---|
 | **Digital Research (ASM86, RASM-86, MAC86)** | **$d = 1$** | DRIs compiler/assembler-gruppe (1981–1983) standardiserede på $d=1$ for registerpar. |
 | **Intel ASM86 (original)** | **$d = 1$** | Intels oprindelige reference-assembler brugte overvejende $d=1$. |
-| **Microsoft MASM / TASM / JWasm / UASM** | **$d = 0$** | Microsoft valgte modsat DRI for to registre. MASM-kloner følger dette. |
+| **Microsoft MASM / TASM / JWasm / UASM** | **$d = 0$** (ubekræftet) | Microsoft valgte modsat DRI for to registre. **UASM er målt $d=1$ — se rettelse under tabellen.** |
 | **NASM / Yasm** | **$d = 0$** | NASM genererer konsekvent $d=0$ for register-til-register instruktioner. |
 | **GNU as (`gas`)** | **$d = 0$** (kan overstyres) | Default er $d=0$, men tillader `.d` suffix (fx `xor.d %cx, %cx`). |
 | **A86 (Eric Isaacson)** | Egen optimeringsheuristik | Isaacson lavede sine egne regler; matcher hverken DRI eller MASM konsekvent. |
+
+> **RETTELSE 2026-12-18 (målt):** UASM v2.60 genererer **$d=1$** for register-til-register
+> (`xor ax,bx` -> `33 C3`, `mov ax,bx` -> `8B C3`, `add ax,bx` -> `03 C3`; probe:
+> `scratch/tmp/asm-research/dprobe.asm`) — samme konvention som DRI og RC750-PROM'en
+> (dest-in-REG, målt 1328:29 på variants/*.asm). $d=0$-påstandene for Microsoft MASM /
+> TASM / NASM / gas er aldrig målt i dette projekt og skal behandles som ubekræftet.
+> Den reelle UASM-vs-DRI-forskel ligger i imm-shortening-heuristikken (se §3.D), ikke
+> i $d$-bitten.
 
 ---
 
@@ -68,7 +76,7 @@ Findes der en moderne assembler, der opfører sig som RASM-86 ud af boksen?
 ### D. Native UASM v2.60 + DRI LINK-86 v1.4 (kanonisk RC759 XIOS/RSP-byggekæde)
 * **UASM** (`scratch/tools/uasm`, bygget af ren upstream) samler samtlige 11 XIOS-moduler og samtlige 7 RSP-processer til OMF `.OBJ`-filer (`-q -nomlib -omf`), som derefter linkes med DRIs originale `LINK86.CMD` (`[DATA[ORIGIN[0]]]`).
 * **Encoding-noter (verificeret mod RC759-oraklerne):**
-  * UASM bruger normalt $d=0$ for register-til-register instruktioner, men de fleste RC759-kilder stemmer allerede 100% — kun få steder med $d=1$ eller specifikke encodings bruger eksplicitte byte-definitioner (`db ...`) med kommentar.
+  * UASM genererer $d=1$ for register-til-register instruktioner (målt 2026-12-18: `xor ax,bx` -> `33 C3`) — samme konvention som DRI-kilderne, så de fleste RC759-kilder stemmer allerede 100%. (Tidligere her hævdede $d=0$; revideret efter måling — rettelse under §2's tabel.) De reelle afvigelser er imm-shortening (noterne nedenfor) og tvinges med `WORD PTR` / `OPTION NOSIGNEXTEND` / `db`.
   * `OPTION CASEMAP:NONE` bevarer case-sensitivitet for DRI/RC-symboler.
   * `OPTION NOSIGNEXTEND` får UASM til at kode `AND`/`OR`/`XOR` med imm16 (`81`) i stedet for sign-extended imm8 (`83`) i `netdrv.asm`.
   * `add ax, word ptr <imm>` tvinger 16-bit akkumulator-encoding (`05 imm16`) i stedet for `83 C0 imm8`.
