@@ -13,7 +13,8 @@ emu2: 0 fejl; genereret .H86 ≡ PROM i alle 32768 byte; 100% eksplicit
 dækning; stmt-diff 0/0/0).
 
 **Plan:** `tasks/rc759-bootprom/plan-rc750-byte-exact-2026-12-17.md`
-(WP0-WP6). WP1 DONE 2026-12-17 (commit b97f4db).
+(WP0-WP6). WP1 DONE 2026-12-17 (commit b97f4db). **WP3 DONE 2026-12-18:
+v4.3 BYTE-EKSAKT via ASM86** (se WP3-resultat nedenfor).
 
 ## Layout-fakta [V] (målt fra ROM-byte, 2026-12-17)
 
@@ -78,20 +79,32 @@ targets, prologuer, hexdumps) — se extractions-dokumentets WP2-addendum:
   instruktion uden fald (v6.0 LOOP @262E) — kun (a) ses med det blotte
   øje i fallback-tællingen; (b) kræver bevidst tabel-genkendelse.
 
-## Næste (WP3-status + WP4+)
+## WP3-resultat (2026-12-18): v4.3 BYTE-EKSAKT [V]
 
-WP3 (2026-12-18): probes kørt og målt (detaljer + dialekt-tabel i
-`reference_rc750_asm86_dialekt.md`); `asm86_port.py` processor v4.3-listingen
-som den er -> 10077 linjer flat output (PUSHA/POPA->DB 40, minneomskrivninger
-1510, SEGMENT->ORG 4, EQU foldet 14/14). **Hårdtværsproblem fundet +
-diagnosticeret [V]:** ASM86 1.1 kræver symbolike labels for alle direkte
-grenmål; rå hex og EQU afvises (ERROR 7 "OPERAND MISMATCH"), labels virker
-baglæns og fremad. v4.3 har kun 6 labels men hundredvis af grenmål ->
-1629/1647 fejl. Fix-sti: generalisér label-mekanikken (auto-label alle
-grenmål) -- i disassembleren (renest, kender alle mål) eller en isoleret
-post-pass labelizer på porter-output. Resterende efter fix: 16 ERROR 8
-(LOCK XCHG/LDS/minneformer), 1 ERROR 0, 1 ERROR 1; derefter orakel-løkke til
-byte-eksakt (crc32 731d2f46). Bemærk: LOCK-præfiks er OK i ASM86 (LOCK MOV
-accepteret) -- v2.1's "LOCK MOV->DB" var uasm-specifikt, ikke ASM86.
-WP4: v6.0 via egen listing + v4.3 label-genbrug. WP5: komplet oracle-
-parameterisering. WP6: docs + memory.
+WP3 er KLAR. v4.3-rekonstruktionen er nu **byte-eksakt** via ASM86-kæden
+`disassemble_bootrom.py --auto-label` -> `asm86_port.py` -> `asm86_run.py`
+(ASM86 v1.1 via emu2) -> `asm86_h86_verify.py`:
+
+- **.H86 ≡ PROM i alle 32768 byte** (dækket 32768/32768; korrekte
+  32768/32768; fejl 0; mangler 0) mod crc32-bekræftet PROM 731d2f46.
+- ASM86 **0 fejl**; 100% eksplicit dækning.
+- `asm86_stmt_diff.py` **0/0/0** (0 annotationsfejl, 0 ASM86-afvigelser,
+  0 ikke-maskinkodet) — ET ANDET uafhængigt (sætnings-niveau) orakel.
+
+Nøgle til byte-eksakthed (dialekt-detaljer + encodnings-lektier i
+`reference_rc750_asm86_dialekt.md`):
+- **Auto-label alle grenmål** (`--auto-label`) løste de 1629 ERROR 7
+  (ASM86 kræver symbolike labels for direkte grenmål; rå hex/EQU -> ENO 7).
+- **10 data_regioner** i profilen er encoded-fidelitets-værktøjet: en
+  region tvinger DB-byte på en kode-adresse, når ASM86's genkodning af en
+  mnemonic afviger fra PROM'et (både længde-og same-length-affivergelser;
+  se dialekt-noden). Uden dem afviger ~1800 byte.
+- Porterens DB-fluchåge (PUSHA/POPA/XLAT/JMPF/TIMES -> DB) + LDS-fix.
+
+## Næste (WP4+)
+
+WP4: **v6.0** — anden uafhængig rekonstruktion (code-basis F961h / offset
+1610h, crc32 32d220c0), egen listing + profil. v6.0 er IKKE delbar kilde
+med v4.3 (extractions-doc §12.12 [V]); stub+vektor afviger i 1 byte @7FE8
+(F951->F961). Mål: samme byte-eksakte niveau. **Bundt ALDRIG v6.0 sammen
+med v4.3-arbejde.** WP5: komplet oracle-parameterisering. WP6: docs + memory.

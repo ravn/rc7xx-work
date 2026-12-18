@@ -143,15 +143,13 @@ blevet til to værktøjer:
 - §11.5's åbne punkter (indirekte dispatches, unavngivne rutiner) blokerer
   IKKE byte-eksakthed — adresse-labels accepteres hvor dokumentet intet navn giver.
 
-### WP3 — ASM86-dialektport + orakel-løkke (v4.3)
-- **Status 2026-12-18 [V]:** Prober målt + porter kører på v4.3 (10077 linjer
-  flat output; PUSHA/POPA->DB 40, minneomskrivninger 1510, SEGMENT->ORG 4,
-  EQU foldet 14/14). **Hårdtværsproblem:** ASM86 1.1 kræver symbolike labels
-  for alle direkte grenmål (rå hex/EQU -> ENO 7 "OPERAND MISMATCH"); v4.3 har
-  kun 6 labels -> 1629/1647 fejl. Probetabel + fix-sti (auto-label alle
-  grenmål): `reference_rc750_asm86_dialekt.md`. Resterende: implementér auto-
-  label, derefter ENO 8 (LOCK XCHG/LDS/minneformer) / ENO 0 / ENO 1, derefter
-  orakel-løkke til byte-eksakt.
+### WP3 — ASM86-dialektport + orakel-løkke (v4.3) — **DONE 2026-12-18**
+- **Status 2026-12-18 [V]: DONE — v4.3 BYTE-EKSAKT.** Auto-label (--auto-
+  label) løste 1629 ENO 7 -> ASM86 0 fejl; 10 data_regioner + porterens
+  DB-konverteringer + LDS-fix tvingte ASM86's encodning til at matche PROM'et
+  byte for byte. End-resultat: .H86 ≡ PROM **32768/32768** (crc32 731d2f46),
+  stmt_diff 0/0/0. Detaljer + encodnings-lektier:
+  `reference_rc750_asm86_dialekt.md`.
 - Base: `archive/asm86_port.py` (R1-R12 + 4 byte-eksakthedsfiks [V]).
 - **Probe Før enkodering** (CLAUDE.md): LOCK XCHG-formen, JBE/JO/JCXZ/LDS/
   LOOPZ/SAR/INT, `REP MOVSW`/`REP STOSB` (f3 a5 / f3 aa), BOUND (kun hvis

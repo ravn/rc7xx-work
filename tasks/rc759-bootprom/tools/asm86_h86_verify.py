@@ -34,8 +34,8 @@ import zlib
 HER = os.path.dirname(os.path.abspath(__file__))
 ROT = os.path.abspath(os.path.join(HER, "..", "..", ".."))
 ROM_KATALOG = os.path.join(ROT, "tasks", "rc759-bootprom", "roms")
-PROM_FIL = "RC759-ROM-v1-2.1_ROA956-ROA955.rom"
-PROM_CRC32 = 0x3A777D56
+PROM_FIL = "RC750_V4.3-linear_ROD398-ROD399.rom"
+PROM_CRC32 = 0x731D2F46
 PROM_STOERRELSE = 0x8000
 POST_RE = re.compile(r":([0-9A-Fa-f]{2})([0-9A-Fa-f]{4})([0-9A-Fa-f]{2})([0-9A-Fa-f]*)")
 EOF_POST = ":00000001FF"
@@ -43,11 +43,10 @@ EOF_POST = ":00000001FF"
 # Regioner — graenserne er ikke gættede: de er de flade ORG-adresser porten
 # selv skriver ud (jf. SEGMENT ... AT ... i dekodningen).
 REGIONER = [
-    (0x0000, 0x383C, "DATA  (i82730-vektorer, tabeller, POST-tekster)"),
-    (0x383C, 0x3840, "PADDING (ALIGN 16)"),
-    (0x3840, 0x7F80, "KODE  (FB84:0000 ...)"),
-    (0x7F80, 0x7FF0, "RESET-STUBB (FFF8:0008)"),
-    (0x7FF0, 0x8000, "RESET-/IRQ-VEKTORER (FFFF)"),
+    (0x0000, 0x1510, "DATA   (DATA_F800: 0000h-1510h)"),
+    (0x1510, 0x7F80, "KODE   (CODE_F951: 1510h-7F80h)"),
+    (0x7F80, 0x7FF0, "RESET-STUBB (RESET_FFF8: 7F80h-7FF0h)"),
+    (0x7FF0, 0x8000, "RESET-/IRQ-VEKTORER (RESET_FFFF: 7FF0h-8000h)"),
 ]
 
 

@@ -47,11 +47,18 @@ class DisOp(ctypes.Structure):
         ("arg2", ctypes.c_char * 64),
     ]
 
-# Branch-mnemoniker hvis arg1 kan være et 4-heks-digit segment-IP-mål
-# (samme sæt som det genfundne værktøj, linje 1205-1207).
-BRANCH_OPS = {'CALL', 'JMP', 'JMPS', 'JMPN', 'JZ', 'JNZ', 'JC', 'JNC', 'JA',
-              'JAE', 'JB', 'JBE', 'JG', 'JGE', 'JL', 'JLE', 'JS', 'JNS', 'JO',
-              'JNO', 'JP', 'JNP', 'LOOP', 'LOOPE', 'LOOPNE', 'JCXZ'}
+# Branch-mnemoniker hvis arg1 kan være et 4-heks-digit segment-IP-mål.
+# Udgangspunktet er det genfundne værktøjs sæt, men libdis86's stavemåder
+# afviger: den skriver JPO (ikke JNP) for opcode 7B og LOOPNZ (ikke LOOPNE)
+# for E0, så begge former er tagget med. JMPF er bevidst udeladt: dets
+# operand er enten indirekte memory (WORD [...]) eller langt seg:off, og
+# int(arg1, 16) ville give en ValueError på dem.
+BRANCH_OPS = {'CALL', 'JMP', 'JMPS', 'JMPN',
+              'JO', 'JNO', 'JZ', 'JE', 'JNZ', 'JNE', 'JC', 'JB', 'JNAE',
+              'JNC', 'JAE', 'JNB', 'JBE', 'JNA', 'JA', 'JNBE', 'JS', 'JNS',
+              'JP', 'JPE', 'JNP', 'JPO', 'JL', 'JNGE', 'JGE', 'JNL', 'JLE',
+              'JNG', 'JG', 'JNLE', 'LOOP', 'LOOPE', 'LOOPZ', 'LOOPNE',
+              'LOOPNZ', 'JCXZ'}
 
 ROM_SIZE = 0x8000
 DB_PER_LINE = 8
@@ -90,6 +97,10 @@ class Emitter:
         # Tællere til slutrapporten
         self.n_insn = self.n_db = self.n_times = self.n_labels = 0
         self.n_regions = 0
+        # Offsets med auto-genererede labels (--auto-label). Fås en
+        # letvægts-emission (kun 'navn:'-linjen) i label() i stedet for det
+        # tunge banner, saa ~1600 labels goer listingen laeselig.
+        self.generated = set()
 
     def mark(self, start, end, what):
         """Markér dækkede byte; dublet =-fejler med det konkrete offset."""
@@ -149,6 +160,13 @@ class Emitter:
         self.n_times += 1
 
     def label(self, off, segnavn, ip, name, comment_lines):
+        if off in self.generated:
+            # Auto-genereret label (--auto-label): kun navne-linjen, intet
+            # banner. Map-sporbarhed bevaret (map_add) som semantiske labels.
+            self.raw(f"{name}:")
+            self.map_add(off, segnavn, ip, "", f"LABEL {name}")
+            self.n_labels += 1
+            return
         self.raw(DASH)
         self.raw(f"; {name} (ROM: {off:04X}h, {segnavn}:{ip:04X}h)")
         for c in comment_lines:
@@ -157,6 +175,44 @@ class Emitter:
         self.raw(f"{name}:")
         self.map_add(off, segnavn, ip, "", f"LABEL {name}")
         self.n_labels += 1
+
+
+class _CollectEmitter:
+    """Null-emitter til --auto-label's indsamlings-pas.
+
+    Goerpraekcis samme sweep_kode-traversering som Emitter (samme decode,
+    samme pos-progression), men kasserer al output. Har derfor kun brug for
+    .rom (sweep_kode laeser em.rom) + no-op-metoder. Coverage-mask og
+    ROM-assert springes over - output-passen foerer dem allerede."""
+
+    def __init__(self, rom):
+        self.rom = rom
+        self.n_insn = self.n_db = self.n_times = self.n_labels = 0
+        self.n_regions = 0
+
+    def raw(self, *args):
+        pass
+
+    def map_add(self, *args):
+        pass
+
+    def mark(self, *args):
+        pass
+
+    def assert_rom(self, *args):
+        pass
+
+    def insn(self, *args):
+        pass
+
+    def db_line(self, *args):
+        pass
+
+    def times(self, *args):
+        pass
+
+    def label(self, *args):
+        pass
 
 
 def parse_org(org_str):
@@ -392,7 +448,8 @@ def region_at(regions, off):
     return None
 
 
-def sweep_kode(em, prof, seg, labels, comments, regions, emitted, lib, op):
+def sweep_kode(em, prof, seg, labels, comments, regions, emitted, lib, op,
+               collect=None, visited=None):
     """mode 'kode': lineær sweep romFra->romTil med e86_disasm.
 
     Prioritet pr. position: label (positionsmarker, ingen byte) ->
@@ -416,6 +473,10 @@ def sweep_kode(em, prof, seg, labels, comments, regions, emitted, lib, op):
             pending.clear()
 
     while pos < end:
+        # --auto-label indsamlings-pas: pos er netop ankommet til en
+        # instruktions-/DB-enheds-start. Optegnes til placeability-tjekket.
+        if visited is not None:
+            visited.add(pos)
         if emit_label_at(em, segs, labels, comments, pos, emitted):
             flush_pending()
             continue
@@ -485,11 +546,67 @@ def sweep_kode(em, prof, seg, labels, comments, regions, emitted, lib, op):
                 target_ip = None
             if target_ip is not None:
                 target_abs = target_ip - seg["_org"] + seg["romFra"]
+                # --auto-label: optegn grene-malet (kun indsamlings-passen;
+                # i output-passen er collect=None)
+                if collect is not None:
+                    collect.add(target_abs)
                 if target_abs in labels:
                     args = labels[target_abs]
         em.insn(pos, seg["navn"], ip_of(seg, pos), mnemonic, args, n)
         pos += n
     flush_pending()
+
+
+def auto_label_pass(rom, prof, labels, regions, lib, op):
+    """--auto-label: indaml grene-maal og labelsat de placeable.
+
+    ASM86 1.1 afviser rad hex som gren-maal (ENO 7) og kraever et symbolisk
+    label ved hvert direkte CALL/JMP-maal. Passen goer en sweep over alle
+    kode-segmenter med _CollectEmitter for at optegne (a) alle gren-maal og
+    (b) alle instruktions-/DB-graenser (de boegte positioner). Derefter
+    labelsatjes hvert maal der er *placeable*: falder det paa en graense (i
+    `visited`), eller ligger det i en data-region / et data-segment, hvor
+    emit_db_block/sweep_data kan splitte en DB-linje ved et label.
+
+    Maal midt i en enhed kan ikke labelsatjes (sweeppen naar aldrig pos ==
+    der) og lades som hex - de forbliver ENO 7, men det er et
+    disassembler-recovery-problem, ikke et label-problem.
+
+    Mutaterer `labels` in-place; returnerer {offset} af genererede labels
+    (bruges af Emitter.generated for letvaegts-emission)."""
+    collect, visited = set(), set()
+    col_em = _CollectEmitter(rom)
+    emitted = set()
+    for seg in prof["_segs"]:
+        if seg["mode"] == "kode":
+            sweep_kode(col_em, prof, seg, labels, {}, regions, emitted,
+                       lib, op, collect=collect, visited=visited)
+
+    def placeable(off):
+        if off in visited:
+            return True
+        for r in regions:
+            if r["fra"] <= off < r["til"]:
+                return True
+        for s in prof["_segs"]:
+            if s["mode"] == "data" and s["romFra"] <= off < s["romTil"]:
+                return True
+        return False
+
+    generated = set()
+    midunit = []
+    for target in sorted(collect):
+        if target in labels:
+            continue                      # allerede semantisk labelt
+        if placeable(target):
+            labels[target] = f"L{target:04X}"
+            generated.add(target)
+        else:
+            midunit.append(target)
+    print(f"Auto-label: {len(generated)} placeable gren-maal labelsat som "
+          f"L<off>; {len(midunit)} maal midt i en enhed forbliver hex: "
+          + (", ".join(f"{o:04X}h" for o in midunit) if midunit else "ingen"))
+    return generated
 
 
 def main():
@@ -499,6 +616,11 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--map", dest="mapfile")
     ap.add_argument("--rom")
+    ap.add_argument("--auto-label", dest="auto_label", action="store_true",
+                    help="Generer et label for hvert gren-maal der falder paa "
+                         "en instruktions-/DB-graense (ASM86 kraever symbolisk "
+                         "gren-maal; rad hex giver ENO 7). Maal midt i en enhed "
+                         "kan ikke labelsatjes og forbliver hex.")
     args = ap.parse_args()
 
     prof = load_profile(args.profile)
@@ -528,7 +650,15 @@ def main():
     lib.e86_disasm.restype = None
     op = DisOp()
 
+    # --auto-label: indaml gren-maal + graenser og labelsat de placeable,
+    # FOER output-passen (ellers ville et label aldrig blive sendt, fordi
+    # sweeppen allerede er passeret dets position).
+    generated = set()
+    if args.auto_label:
+        generated = auto_label_pass(rom, prof, labels, regions, lib, op)
+
     em = Emitter(rom)
+    em.generated = generated
     emitted = set()          # labels allerede udsendt (forhindrer loop)
 
     for line in prof["header"]:

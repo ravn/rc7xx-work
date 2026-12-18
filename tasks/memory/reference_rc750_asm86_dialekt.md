@@ -1,6 +1,6 @@
 ---
 name: rc750-asm86-dialekt
-description: ASM86 1.1-dialekt målt for RC750-bootprom-port (WP3) - probresultater, label-diagnose, fix-sti
+description: ASM86 1.1-dialekt målt for RC750-bootprom-port (WP3) - probresultater, auto-label-fix, encodnings-valg-lektier, byte-eksakt v4.3
 type: reference
 originDate: 2026-12-18
 ---
@@ -72,41 +72,72 @@ Nota:
   instruktions-positioner. Disassembleren skriver allerede label-navne for
   de 6 labelede mål (fx `CALL alloc_list_op`), men rå hex for alt andet.
 
-## Fix-sti (implementeret ENDNU IKKE)
+## Fix: auto-label alle grenmål (implementeret 2026-12-18)
 
-Generalisér den eksisterende label-mekanik: **ethvert direkte grenmål får
-et label.** To kandidater til hvor:
-- **(a) Disassembleren** (`tools/disassemble_bootrom.py`): indsamle alle
-  direkte grenmål under decode, tilføj auto-labels (fx `T1792` = flat
-  offset), og skriv dem som target-navne. Renest (værktøjet kender allerede
-  alle mål + har label-mekanik via `emit_label_at`), men ÆNDRED WP1-værktøj
-  + dets output-format (flere label-linjer i listingen).
-- **(b) En labelizer** som post-pass på den portede flat output
-  (`scratch/tmp/bp-port/rc759boo.asm`) eller rich-listingen: spor adresse
-  (ORG + kumulative byte eller annotationer), indsæt labels ved mål,
-  omskriv rå-hex-mål til label-navne. Isoleret (rører ikke WP1/WP3-værktøj)
-  men genafleder grenmål fra teksten.
+Valgt variant **(a): disassembleren** (`tools/disassemble_bootrom.py`),
+flagget `--auto-label`. Den indsamler alle direkte grenmål under decode og
+tilføjer auto-labels (`L<off>` = flat offset, fx `L1AB7`) samt bruger dem
+som target-navne. Renere end en post-pass labelizer (værktøjet kender
+allerede alle mål + har label-mekanik via `emit_label_at`) og uden at
+genaflede mål fra teksten.
 
-Efter fix: kør disassembler -> porter -> montering igen; de 1629 ERROR 7
-bør forsvinde. Verificér med `asm86_h86_verify.py` (crc32 731d2f46).
+Resultat [V]: de **1629 ERROR 7 forsvandt**; ASM86-monteringen gik til
+**0 fejl**. v4.3-listingen har nu 879 labels og 0 grenmål forbliver hex
+(rene dataområde-grænser).
 
-## Resterende gap (efter label-fix)
+## Resterende gap: LØST — end-resultat 0 fejl (2026-12-18) [V]
 
-- **16 ERROR 8** "ILLEGAL INSTRUCTION OPERANDS" -- kandidater: LOCK XCHG-
-  form, LDS (`LDS BX, WORD [BP+16]` / `LDS DI, WORD [ES:0037]`), uvanlige
-  minneoperand-former. Verificér porterens write-form per konstruktion.
-- **1 ERROR 0** "ILLEGAL FIRST ITEM" -- en linje starter med et ulovligt
-  token (sandsynligvis en porterings-fejl).
-- **1 ERROR 1** "MISSING PSEUDO INSTRUCTION" -- portoren konverterede 40
-  PUSHA/POPA til DB; denne ene er muligvis en misset konvertering eller en
-  anden 80186-instruktion. Undersøg.
+WP3-probefasens resterende ENO 8/0/1 forsvandt i den endelige pipeline.
+Slutresultat (verificeret): ASM86 **0 fejl** + .H86 ≡ PROM **32768/32768**
+(`asm86_h86_verify.py`, crc32 731d2f46) + stmt_diff 0/0/0. Mekanisme:
+porterens DB-konverteringer (PUSHA/POPA/XLAT/JMPF/TIMES), LDS-fix, og
+profil-dataområder (se "Encodnings-valg" nedenfor).
 
-## Orakel-løkke (WP3, ikke nået endnu)
+## Orakel-løkke: NÅET — to uafhængige orakler (2026-12-18) [V]
 
 `asm86_run.py <kilde>` -> `asm86_h86_verify.py` (v4.3 crc32 731d2f46) ->
-`asm86_stmt_diff.py` -> gentag til 0 fejl + 32768/32768 byte-eksakt. Kør
-oraklerne efter ET fjernet DB-fald OG på den færdige kilde (CLAUDE.md:
-"den assembler der skal generere produktet er dommeren").
+`asm86_stmt_diff.py`. Stoppet da .H86 ≡ PROM 32768/32768 (byte-orakel) OG
+stmt_diff 0/0/0 (sætnings-orakel). Kør oraklerne efter ET fjernet DB-fald
+OG på den færdige kilde (CLAUDE.md: "den assembler der skal generere
+produktet er dommeren").
+
+**Lektie [V]:** ASM86's "NUMBER OF ERRORS: 0" er KUN et syntaks-orakel —
+det beviser ikke byte-eksakthed. Et program kan montere med 0 fejl og
+alligevel give forkerte bytes (ASM86's encodning ≠ PROM). Det sande
+korrektheds-orakel er .H86 ≡ PROM (byte) + stmt_diff (sætninger).
+
+## Encodnings-valg: ASM86's genkodning ≠ PROM [V] (nøgle til byte-eksakthed)
+
+ASM86 encoder en mnemonic med SIT eget opcode/modrm-valg, som ikke behøver
+ligne PROM'ets — selv når operationen er identisk. To afvigelses-klasser,
+begge målt på v4.3:
+
+1. **Længdeændrende genkodning** (displacement-reduktion): ASM86 dropper en
+   overflødig disp16 eller disp8=00. I v4.3's "døde blok" (dataområde
+   6811-6839) gav tre sådanne reduktioner i alt en +3-byte-forskydning af
+   resten af CODE. Løst med dataområde.
+
+2. **Same længde, men andet byte-mønster** (opcode-valg): `ADD AL, BH` i
+   PROM'en er `00 F8` (opcode 00 = ADD r/m8,r8; modrm F8: dest=rm=AL,
+   src=reg=BH). ASM86's encodning af samme mnemonic er `02 C7` (opcode 02 =
+   ADD r8,r/m8; modrm C7: dest=reg=AL, src=rm=BH). Samme operation, samme
+   længde, men 2 andre bytes. INGEN kendt ASM86-syntaks tvinger opcode 00
+   for `ADD AL, BH`. (v4.3 har præcis én `ADD AL, BH`, ved CODE-start
+   0x1510; den var rest-affvigeren efter de første 9 dataområder.)
+
+**Konsekvens for byte-eksakthed:** man kan ikke stole på at ASM86's
+mnemonic-genkodning reproducerer PROM'ens bytes. Force-encodingen skal
+beholdes præcist, så enhver mnemonic som ASM86 genkoder afvigende tvinges
+via **DB**. Dataområde (profil: fra/til/kommentar) er adress-niveau-
+værktøjet — det får disassembleren til at skrive `DB <bytes>` ved en
+kode-adresse i stedet for at decode. v4.3-profilen har 10 sådanne regioner.
+Porterens PUSHA/POPA/XLAT/JMPF/TIMES->DB er det linje-niveau-modstykke af
+samme principe.
+
+**Detektor-lesson:** de 2 rest-byte (0x1510-0x1511) var usynlige i
+mnemonikken (både `00 F8` og `02 C7` disassemblerer til `ADD AL, BH`) —
+kun byte-verifikatoren (.H86 mod PROM) afslørede dem. Lektie: for
+byte-eksakthed skal oraklet sammenligne BYTES, ikke mnemoniquer.
 
 ## Rygeprøver + probes (artefakter)
 

@@ -635,6 +635,11 @@ def omskriv_instruktion(mne, operand, praef, ekv, labels, taeller, variabler,
         k = op
         if "[" in op:
             stoerrelse, k = klassificer_stoerrelse(op, anden)
+            if m == "LDS":
+                # LDS antasaa ord-operand; ASM86 nekter stoerrelsesnoekkelord.
+                # Maalt: 'LDS BX, WORD PTR 00016h[BP]' gir ERROR 7, men
+                # 'LDS BX, 00016h[BP]' gir C5 5E 16 (probe bp-probe-lds).
+                stoerrelse = None
             mm = re.search(r"\[([^\]]*)\]", k)
             if mm:
                 ny = minneoperand(mm.group(1), stoerrelse, ekv, labels, variabler)
