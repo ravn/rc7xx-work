@@ -138,6 +138,11 @@ python3 port_rc750_to_uasm.py --input <porteret.asm> --output rc750vXX.uasm.asm
 python3 build_and_verify_rc750.py          # bygger + verificerer begge
 ```
 
+**Forudsætning:** uasm-binæret (`tasks/rc75x-ccpm/tools/uasm/ClangUnixR/uasm`)
+skal være bygget af den patched kilde — R13 skriver native `LOCK MOV`, som
+upatchet uasm afviser (A2028). Patch + rebuild-instruktion:
+`../../rc75x-ccpm/tools/uasm/UPSTREAM.md` ("Lokale patches").
+
 Input er den porterede ASM86-kilde fra RC750-RE-kæden
 (`disassemble_bootrom.py --auto-label` -> `asm86_port.py`; kilderne
 `rc750v60.asm` / `rc759boo-v43.asm` lå i `scratch/tmp/`, regenererbare fra
@@ -153,10 +158,10 @@ PROM'. Porten er committet som proveniens: `rc750v60.uasm.asm`,
 | R3 JMPS->JMP SHORT | 125 | 125 | |
 | R4 .addr->[addr] | 1002 | 889 | |
 | R5 JMPF->JMP | 4 | 3 | |
-| R6 LOCK MOV->DB | 4 | 4 | uasm afviser LOCK MOV (A2028) |
+| R6 LOCK MOV->native | 4 | 4 | kræver lokalt uasm-patch (AP_LOCK), se R13 |
 | R8 JMP->NEAR PTR | 132 | 108 | |
 | R9 WORD PTR tvunget | 33 (+4 log-mem) | 29 (+4 log-mem) | |
-| R10 CS:[reg]->DB | 6 | 6 | CS:-disp16-quirk |
+| R10 CS:[reg]->mnemonic | 6 | 6 | ZERO_DISP-anke (R13-mekanisme), se R13 |
 | R11 0FFh-padding->DUP | 1 (5809 B) | 1 (7387 B) | uasm MASM-DUP, verificeret v2.60 |
 | R12 PUSHA/POPA/XLAT->mnemonic | 59 (24+31+4) | 44 (18+22+4) | native 80186 i `uasm -1` |
 
@@ -175,12 +180,31 @@ native 80186-mnemoniker — `uasm -1` koder dem til de samme bytes (60/61/D7,
 maalt med probe). Kun standalone-linjer hvor bytten matcher
 mnemonic-annoteringen konverteres (uenighed = hard fejl), og byteliste-
 annoteringen `'; [Fxxxx: bb]'` bevares. Begge PROMs forbliver byte-eksakte.
+R13 (2026-12-18) opfylder brugskravet "DB-linjer der svarer til kode skal
+være rigtig assembler" (data-DB'er forbliver): de sidste 10 kode-DB-linjer
+pr. version (6 `CS:[reg]` + 4 `LOCK MOV`) bliver rigtige mnemoniker. To
+mekanismer: (a) **lokalt uasm-patch** -- AP_LOCK på MOVs mem-former
+(0x8A/0x88 i `H/instruct.h`, spejler XCHG's mem-former og ari()-macroen);
+uden patchet afviser uasm `LOCK MOV` med A2028. Patchen er dokumenteret i
+`../../rc75x-ccpm/tools/uasm/UPSTREAM.md` ("Lokale patches") -- husk rebuild
+(`make -f Makefile-Linux-Clang-64.mak`) når uasm-træet opdateres.
+(b) **ZERO_DISP-anke** -- en `LABEL WORD`-linje (værdi 0, udgiver ingen
+bytes) indsættes af porteren efter første `ORG 00000h`; de 6 bare
+`CS:[reg]`-linjer omskrives til `CS:[reg+ZERO_DISP]`, hvilket giver mod=10
++ disp16=0000 -- præcis PROM-byteformen (CS:-disp16-quirken tvinges altså
+med syntaks efter alt). Eneste tilbageværende kode-DB'er: EA-fjernhoppet
+@7FE5 (1 linje/pr. version) -- uasm kan ikke udtrykke direkte fjern-hop
+til en numerisk segment (A2251 NEEDLABEL afviser tal-immediate; colon_op
+kræver reelt SEGMENT/GROUP-symbol som override; uasm har ingen
+SEGMENT...AT). Begge PROMs forbliver byte-eksakte (genverificeret efter
+R13).
 
 ### Ny dialektviden (RC750-specifik, målt med prober)
 
-- **LOCK MOV afvises af uasm** (Error A2028 "Instruction prefix not
-  allowed") — alle fire former (`AL,[BX]`, `AH,00001h[BX]`, `[BX],AL`,
-  `[BX],AH`). Samme conclude som v2.1: R6 DB-fallback. **LOCK XCHG derimod
+- **LOCK MOV afvises af uasm uden patch** (Error A2028 "Instruction prefix
+  not allowed") — alle fire former (`AL,[BX]`, `AH,00001h[BX]`, `[BX],AL`,
+  `[BX],AH`). R13 løser det med et lokalt uasm-patch (AP_LOCK på MOVs
+  mem-former) -> native mnemoniker. **LOCK XCHG derimod
   er native** (`LOCK XCHG ES:BYTE PTR [BX],AL` -> `F0 26 86 07`, matcher
   PROM; 9 forekomster i hver version).
 - **CS: + moffs/direkte adresse er native-korrekt i uasm** (i modsætning til
@@ -189,7 +213,9 @@ annoteringen `'; [Fxxxx: bb]'` bevares. Begge PROMs forbliver byte-eksakte.
   `MOV DS/ES, CS:WORD PTR [...]` -> `2E 8E ...`,
   `IDIV/MUL/DIV CS:WORD PTR ...` -> `2E F7 ...`,
   `JMP CS:DWORD PTR [04C52h]` -> `2E FF 2E 52 4C` — alle matcher PROM.
-  Kun de 6 bare `CS:<size> PTR [reg]`-linjer folder +0 og kræver R10 DB.
+  Kun de 6 bare `CS:<size> PTR [reg]`-linjer folder +0; R13 tvinger
+  PROM-formen med en ZERO_DISP-anke (`CS:[reg+ZERO_DISP]` -> mod=10 +
+  disp16=0000) og genopretter dermed mnemonikken.
 - **uasm's `-Fo`-syntax er streng:** `-Fo<fil>` virker; et bart `-F` giver
   warning A4109 og falder tilbage til default-navn. Build-kommandoen i
   `build_and_verify_rc750.py` bruger `-Fo<ud>`.
@@ -199,7 +225,11 @@ annoteringen `'; [Fxxxx: bb]'` bevares. Begge PROMs forbliver byte-eksakte.
 Porter-skelettet blev genbragt direkte; prisen lå i dialekt-kortlægning
 (probes for LOCK MOV, CS:-moffs, base-encodning), ikke i infrastrukturen.
 DB-fallback-mønstret (R6/R10) var det eneste værktøj der skulle
-generaliseres (lån bytes af kildekomentaren i stedet for hardcoded tabel).
+generaliseres (lån bytes af kildekomentaren i stedet for hardcoded tabel) --
+og R13 udraderede det igen for kode-linjer: et lokalt uasm-patch (LOCK MOV)
+og en ZERO_DISP-anke (CS:[reg]) gjorde begge DB-fald til rigtige
+mnemoniker. DB-fald fürer nu kun der, hvor assembleren reelt ikke kan
+udtrykke PROM-encodningen (EA-fjernhop @7FE5).
 
 ## Læringspointer
 
@@ -208,9 +238,13 @@ generaliseres (lån bytes af kildekomentaren i stedet for hardcoded tabel).
    `../../memory/feedback_two_error_spaces_and_measured_proxies.md`: den
    assembler, der skal generere produktet, er dommeren; en uafhængig
    dekoder er et modtilbud til at falsificere teser).
-2. **DB-fallback-mønstret.** Når to assemblere ueniges om encodning, og det
-   ikke kan tvinges med syntaks, emitteres de verificerede bytes som DB med
-   mnemonikken bevaret i kommentaren. Oraklet beviser stadig byte-eksakthed.
+2. **DB-fallback-mønstret -- og dets grænser.** Når to assemblere ueniges om
+   encodning, og det ikke kan tvinges med syntaks, emitteres de verificerede
+   bytes som DB med mnemonikken bevaret i kommentaren. Oraklet beviser stadig
+   byte-eksakthed. R13's lektion: undersøg om uenigheden kan bringes ned --
+   et lokalt assembler-patch (LOCK MOV/AP_LOCK) eller en nul-displacement-
+   anke (ZERO_DISP) kan gøre DB-faldet overflødigt; DB-fald er kun
+   berettiget når værktøjet reelt mangler udtryk (EA-fjernhop).
 3. **ENOENT, der overlever retries, er en logik-bug — ikke en miljø-bug
    (2026-12-17).** Buildet fejlede "master-fil ikke fundet" og blev først
    diagnosticeret som iCloud-provider-race — en realistisk mistanke, for
@@ -236,10 +270,11 @@ generaliseres (lån bytes af kildekomentaren i stedet for hardcoded tabel).
 - `*_uasm.asm` — 6 genererede moduler (kan regenereres; committet som
   proveniens, samme princip som `../archive/asm86_port.py`).
 - `probe*.asm` — probe-evidens-kæden 7-10.
-- `port_rc750_to_uasm.py` — RC750-porter (R1-R12; generaliseret R6/R10
-  DB-fallback via byteliste-kommentar i stedet for hardcoded tabel; R11
-  samler ren 0FFh-padding til én DUP-linje; R12 skriver
-  PUSHA/POPA/XLAT-DB-fald som native 80186-mnemoniker).
+- `port_rc750_to_uasm.py` — RC750-porter (R1-R13; R11 samler ren
+  0FFh-padding til én DUP-linje; R12 skriver PUSHA/POPA/XLAT-DB-fald som
+  native 80186-mnemoniker; R13 erstatter R6/R10 DB-fald med rigtige
+  mnemoniker via lokalt uasm-patch (AP_LOCK) + ZERO_DISP-anke -- kræver
+  patchet uasm-binær, se `../../rc75x-ccpm/tools/uasm/UPSTREAM.md`).
 - `build_and_verify_rc750.py` — uasm-byg + byte-eksakt oracle for v4.3 + v6.0.
 - `rc750v60.uasm.asm` / `rc750v43.uasm.asm` — genererede RC750-kilder
   (committet som proveniens; regenerérbare via porteren fra den porterede

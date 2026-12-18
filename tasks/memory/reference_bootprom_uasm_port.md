@@ -108,6 +108,24 @@ annoteringen `'; [Fxxxx: bb]'`. Flerbyttede data-linjer matcher aldrig
 (regexen kræver `\s+;` efter bytten). Begge PROMs forbliver byte-eksakte
 (genverificeret efter konverteringen).
 
+**R13 kode-DB -> rigtig assembler (2026-12-18):** brugskrav: DB-linjer der
+svarer til kode skal være rigtig assembler (data-DB'er er tilladt). 10
+linjer/version konverteret (6 CS:[reg] + 4 LOCK MOV) via to mekanismer:
+(a) lokalt uasm-patch -- AP_LOCK på MOVs mem-former (0x8A/0x88,
+H/instruct.h; spejler XCHG mem-former og ari()-macroen); uden patchet
+afviser uasm LOCK MOV med A2028. Dokumenteret i
+tools/uasm/UPSTREAM.md "Lokale patches"; rebuild påkrævet ved uasm-opdatering.
+(b) ZERO_DISP-anke -- `LABEL WORD` (værdi 0, udgiver ingen bytes) efter
+første ORG 00000h; CS:[reg] omskrives til CS:[reg+ZERO_DISP] => mod=10 +
+disp16=0000 = præcis PROM-byteformen. EA-fjernhoppet @7FE5 (1 linje/version)
+forbliver DB -- værktøjsgrænse: A2251 (NEEDLABEL) afviser tal-immediate,
+colon_op kræver reelt SEGMENT/GROUP-symbol, og uasm har ingen SEGMENT...AT
+(intet T_AT-token; AT->ORG er porterens konvertering). Efter R13 findes ingen
+konverterbare kode-DB'er (verificeret: eneste kode-annoterede DB'er er
+de 2 EA-linjer; eneste uannoterede er R11-padding). Begge PROMs BYTE-EKSAK
+(genverificeret).
+
 **Konklusion for "kun uasm fremover":** uasm er en legitim enkelt-assembler
-til RC750-boot-PROM'ene — output matches PROM byte-for-byte, med DB-regioner
-(R6/R10) hvor uasm's naturlige encodning afviger (LOCK MOV, CS:[reg]+0).
+til RC750-boot-PROM'ene — output matches PROM byte-for-byte. R6/R10's DB-fald
+er etableret som native mnemoniker (R13); de sidste kode-DB'er er de 2
+EA-fjernhop (uasm-udtrykkelsesgrænse), resten er data-DB'er.

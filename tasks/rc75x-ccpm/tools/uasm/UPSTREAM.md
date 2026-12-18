@@ -25,3 +25,41 @@ Udeladt for at holde repoet kompakt: `.git/`, `regress/`, `CodeGenV2_WIP/`, `VSC
   make -C tasks/rc75x-ccpm/tools/uasm -f Makefile-Linux-Clang-64.mak -j$(sysctl -n hw.ncpu)
   # -> tasks/rc75x-ccpm/tools/uasm/ClangUnixR/uasm
   ```
+
+## Lokale patches (afviger fra upstream)
+
+Denne kopi er **ikke** en ren upstream-spejling; den har ét lokalt patch,
+som skal bringes tilbage ved enhver fremtidig upstream-opdatering.
+
+### 1. `H/instruct.h` — AP_LOCK på MOV reg/mem-former (LOCK MOV)
+
+- **Problem:** RC750-boot-PROM'erne indeholder `LOCK MOV` (fire former pr.
+  version). Upstream uasm afviser det med `Error A2028: Instruction prefix
+  not allowed`, fordi MOVs to reg/mem-entries i V1-instruktionstabellen
+  (`insn(MOV, 1, ... 0x8A ...)` = `MOV r, m` og `insn(MOV, 10, ... 0x88 ...)`
+  = `MOV m, r`) har `allowed_prefix = 0`.
+- **Patch:** sidst-feltet `0` -> `AP_LOCK` på præcis de to entries
+  (0x8A og 0x88), markeret med en `LOCAL PATCH (rc7xx-work)`-kommentar i
+  kilden. Det gør `LOCK MOV` assemblerbart.
+- **Begrundelse:** spejler XCHG's mem-entries (3/4, `AP_LOCK`) og ari()-
+  macroens memory-former (ADD/OR/ADC/SBB/AND/SUB/XOR med `AP_LOCK`) —
+  memory-formerne af de instruktioner der ellers bærer et LOCK-prefix.
+  Patchen **tilføjer kun accept** (tidligere en fejl), så den ikke kan
+  forstyrre kilde der ikke bruger LOCK MOV.
+- **Omfang:** 16-bit-tilstand (`-1`) bruger V1-stien (instruct.h +
+  codegen.c); LOCK XCHG virker native deri, og XCHG findes ikke i V2-taben
+  (InstrTableV2.h) — patchen rammer derfor den sti RC750-porten faktisk
+  assemblerer på.
+- **Verificering:** probe gav `f08a07 f08a6701 f08807 f0886701` (præcise
+  PROM-bytes for alle fire LOCK MOV-former) + almindelig MOV/XCHG/ADD
+  uændret; oracle BYTE-EKSAK for begge PROMs med patchet binær.
+- **Upstream-filing:** kan overvejes til Terraspace/UASM (det er en
+  generel manglende udmærkelse — LOCK prefix på MOV), men må ikke sendes
+  uden eksplicit go-ahead fra @ravn.
+- **Rebuild påkrævet** efter patch eller upstream-pul:
+  ```sh
+  make -C tasks/rc75x-ccpm/tools/uasm -f Makefile-Linux-Clang-64.mak -j$(sysctl -n hw.ncpu)
+  # eller GCC-varianten overfor. Binæret (ClangUnixR/uasm, GccUnixR/uasm)
+  # er gitignored; kilden (H/instruct.h) er under versionkontrol —
+  # reproducérbart via make på enhver maskine.
+  ```

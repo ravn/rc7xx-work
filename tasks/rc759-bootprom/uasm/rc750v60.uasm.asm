@@ -43,6 +43,7 @@ RESET_VECTOR_SEGMENT EQU 0FFFFh
 
 ; [port] SEGMENT DATA_F800 AT ROM_DATA_SEGMENT -> flad 0000h (DSEG)
     ORG  00000h
+ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0000
     ORG 00000h
 
     DB  02Dh, 06Ch, 018h, 014h, 047h, 005h, 028h, 002h  ; [0000h]
@@ -1903,7 +1904,7 @@ L1EF5:
     SHR      AL, CL  ; [F1F21: D2 E8]
     MOV      BX, 0058Bh  ; [F1F23: BB 8B 05]
 L1F26:
-    DB  02Eh, 08Ah, 08Fh, 000h, 000h  ; [F1F26: 2E 8A 8F 00 00] -- was: MOV CL, CS:BYTE PTR [BX]
+    MOV      CL, CS:BYTE PTR [BX+ZERO_DISP]  ; [F1F26: 2E 8A 8F 00 00]
     CMP      CL, AL  ; [F1F2B: 3A C8]
     JZ       L1F39  ; [F1F2D: 74 0A]
     CMP      CL, 00000h  ; [F1F2F: 80 F9 00]
@@ -1914,13 +1915,13 @@ L1F39:
     MOV      CX, 00002h  ; [F1F39: B9 02 00]
     INC      BX  ; [F1F3C: 43]
 L1F3D:
-    DB  02Eh, 08Bh, 097h, 000h, 000h  ; [F1F3D: 2E 8B 97 00 00] -- was: MOV DX, CS:WORD PTR [BX]
+    MOV      DX, CS:WORD PTR [BX+ZERO_DISP]  ; [F1F3D: 2E 8B 97 00 00]
     CALL     L1BB7  ; [F1F42: E8 72 FC]
     JNC      L1F4C  ; [F1F45: 73 05]
     ADD      BX, 00002h  ; [F1F47: 83 C3 02]
     LOOP     L1F3D  ; [F1F4A: E2 F1]
 L1F4C:
-    DB  02Eh, 08Bh, 097h, 000h, 000h  ; [F1F4C: 2E 8B 97 00 00] -- was: MOV DX, CS:WORD PTR [BX]
+    MOV      DX, CS:WORD PTR [BX+ZERO_DISP]  ; [F1F4C: 2E 8B 97 00 00]
     PUSH     DX  ; [F1F51: 52]
     MOV      DX, 00020h  ; [F1F52: BA 20 00]
     IN       AL, DX  ; [F1F55: EC]
@@ -2684,7 +2685,7 @@ L253C:
     CALL     L195D  ; [F2552: E8 08 F4]
     JMP SHORT     L253C  ; [F2555: EB E5]
 L2557:
-    DB  02Eh, 08Ah, 0B0h, 000h, 000h  ; [F2557: 2E 8A B0 00 00] -- was: MOV DH, CS:BYTE PTR [BX+SI]
+    MOV      DH, CS:BYTE PTR [BX+SI+ZERO_DISP]  ; [F2557: 2E 8A B0 00 00]
     CMP      AL, DH  ; [F255C: 3A C6]
     JZ       L257B  ; [F255E: 74 1B]
     INC      SI  ; [F2560: 46]
@@ -2829,8 +2830,8 @@ L265E:
     CALL     L195D  ; [F267B: E8 DF F2]
     MOV      DL, 00005h  ; [F267E: B2 05]
 L2680:
-    DB  0F0h, 08Ah, 007h  ; [F2680: F0 8A 07] -- was: LOCK MOV AL, BYTE PTR [BX]
-    DB  0F0h, 08Ah, 067h, 001h  ; [F2683: F0 8A 67 01] -- was: LOCK MOV AH, BYTE PTR 00001h[BX]
+    LOCK MOV      AL, BYTE PTR [BX]  ; [F2680: F0 8A 07]
+    LOCK MOV      AH, BYTE PTR 00001h[BX]  ; [F2683: F0 8A 67 01]
     PUSH     AX  ; [F2687: 50]
     CALL     L19F2  ; [F2688: E8 67 F3]
     MOV      AL, 0002Fh  ; [F268B: B0 2F]
@@ -2874,8 +2875,8 @@ L26C8:
     MOV      CX, DI  ; [F26D4: 8B CF]
     CMP      CH, 00004h  ; [F26D6: 80 FD 04]
     JZ       L26E7  ; [F26D9: 74 0C]
-    DB  0F0h, 088h, 007h  ; [F26DB: F0 88 07] -- was: LOCK MOV BYTE PTR [BX], AL
-    DB  0F0h, 088h, 067h, 001h  ; [F26DE: F0 88 67 01] -- was: LOCK MOV BYTE PTR 00001h[BX], AH
+    LOCK MOV      BYTE PTR [BX], AL  ; [F26DB: F0 88 07]
+    LOCK MOV      BYTE PTR 00001h[BX], AH  ; [F26DE: F0 88 67 01]
     CMP      CL, 000FFh  ; [F26E2: 80 F9 FF]
     JZ       L26ED  ; [F26E5: 74 06]
 L26E7:
@@ -5334,7 +5335,7 @@ L3B03:
     MOV      DI, 0252Ch  ; [F3B1F: BF 2C 25]
     SHL      AX, 00001h  ; [F3B22: D1 E0]
     ADD      DI, AX  ; [F3B24: 03 F8]
-    DB  02Eh, 0FFh, 095h, 000h, 000h  ; [F3B26: 2E FF 95 00 00] -- was: CALL CS:WORD PTR [DI]
+    CALL     CS:WORD PTR [DI+ZERO_DISP]  ; [F3B26: 2E FF 95 00 00]
     CMP      BYTE PTR [0002Ch], 000FFh  ; [F3B2B: 80 3E 2C 00 FF]
     JNZ      L3B5B  ; [F3B30: 75 29]
     MOV      DX, 00076h  ; [F3B32: BA 76 00]
@@ -7515,7 +7516,7 @@ L5099:
     MOV      DX, 00036h  ; [F50AF: BA 36 00]
     MOV      CX, 00002h  ; [F50B2: B9 02 00]
 L50B5:
-    DB  02Eh, 08Ah, 085h, 000h, 000h  ; [F50B5: 2E 8A 85 00 00] -- was: MOV AL, CS:BYTE PTR [DI]
+    MOV      AL, CS:BYTE PTR [DI+ZERO_DISP]  ; [F50B5: 2E 8A 85 00 00]
     CMP      AL, 000FFh  ; [F50BA: 3C FF]
     JZ       L50C2  ; [F50BC: 74 04]
     OUT      DX, AL  ; [F50BE: EE]

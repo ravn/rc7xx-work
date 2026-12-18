@@ -8,10 +8,10 @@ kommentarer ('; [F1A40: 2E F7 BC 1C 04]'), JMPS/JMPF-mnemoniker og CS:-overrides
 
 Transformations-regler R1-R10 er identiske med port_from_asm86.py (RC759 v2.1)
 og der dokumenteret udførligt; her er kun et resumé.  Nøgleforskel i modsætning
-til v2.1-porteren: DB-faldene (R6 LOCK MOV, R10 CS:[reg]) udvælser bytes fra
-linjens '; [Fxxxxx: bb bb]'-byteliste i stedet for en hardcodet tabel --
-bytelisten er disassemblerens optegnelse over de præcise PROM-bytes, sa DB bliver
-eksakt per konstruktion og porteren ikke skal kende PROM'en på forhånd.
+til v2.1-porteren: R6/R10's DB-fald er erstattet af rigtige mnemoniker (R13) --
+LOCK MOV via et lokalt uasm-patch, CS:[reg] via en ZERO_DISP-anke.
+Byteliste-annoteringen '; [Fxxxx: bb]' bevares på alle omskrevne linjer som
+revisionsrecord; den er disassemblerens optegnelse over de præcise PROM-bytes.
 
   R1  DSEG/CSEG-segmentdklarations-linjer droppes (uasm: én SEGMENT + ORG).
   R2  kilde END-linjer droppes (wrappern tilføjer det ene END).
@@ -20,18 +20,21 @@ eksakt per konstruktion og porteren ikke skal kende PROM'en på forhånd.
                                            kun i kodedelen før semikolon).
   R5  'JMPF ...'    -> 'JMP ...'          (uasm kender ikke JMPF; MASM-formen
                                            'JMP DWORD PTR [mem]' giver FF /5).
-  R6  'LOCK MOV ..' -> 'DB <bytes>'       (uasm afviser LOCK MOV med A2028;
-                                           LOCK XCHG er tilladt og røres ikke).
+  R6  'LOCK MOV ..' -> native (R13).      (Lokalt uasm-patch: AP_LOCK på MOVs
+                                           mem-former; linjen føres uændret.
+                                           LOCK XCHG var altid tilladt.)
   R8  'JMP lbl'     -> 'JMP NEAR PTR lbl' (uasm optimerer ellers til kort EB;
                                            PROM'en har E9.  Reg-operander røres ikke).
   R9  tving WORD PTR foran et lille immediate hvor ASM86 bruger imm16 men uasm
       ville forkorte til imm8: kun når dest er AX (akkumulator, aldrig kortet af
       ASM86) eller op er AND/OR/XOR (aldrig kortet).  ADD/ADC/SUB/SBB/CMP med
       ikke-AX dest: uasm's signed [-128,127] matcher ASM86 -> tving ALDRIG.
-  R10 'CS:<size> PTR [bar-reg]' -> 'DB <bytes>'  (ASM86 koder CS register-indirect
-      med eksplicit disp16=0 / mod=10; uasm folder +0 og har ingen flag imod).
-      Kun BARE [reg]-former; CS: + prikket/direkte adresse eller eksplit disp
-      (.00000h, 0261Eh[BX]) klarer uasm native (verificeret) og røres ikke.
+  R10 'CS:<size> PTR [bar-reg]' -> 'CS:<size> PTR [bar-reg+ZERO_DISP]'  (R13:
+      uasm folder en literal +0, derfor fandtes DB-faldet; LABEL-displacement
+      folder uasm ikke, og ZERO_DISP-ankeren (værdi 0) tvinger mod=10+disp16=
+      0000 -- præcis PROM-byteformen.  Kun BARE [reg]-former; CS: + prikket/
+      direkte adresse eller eksplit disp (.00000h, 0261Eh[BX]) klarer uasm
+      native (verificeret) og røres ikke.)
 R11 rene 0FFh-DB-linjer (ubrugt PROM-plads) -> 'DB n DUP(0FFh)'.  uasm accepterer
       MASM-DUP (verificeret v2.60); ORG-huller fyldes med 00h ikke FFh, sa padding
       skal være eksplicit -- men én DUP-linje erstatter hundredvis af identiske
@@ -47,13 +50,33 @@ R12 PUSHA/POPA/XLAT-DB-fald -> native 80186-mnemoniker.  ASM86 (8086) kendte
       mnemonic-annoteringen konverteres (uenighed = hard fejl); flerbyttede
       data-linjer og '; [addr]'-annoteringer matcher aldrig.
 
+R13 Kode-DB-fald -> rigtige mnemoniker (brugskrav: DB-linjer der svarer til
+      kode skal være rigtig assembler; data-DB'er forbliver).  To mekanismer:
+      (a) LOCK MOV (4 linjer/version): lokalt uasm-patch -- AP_LOCK på MOVs
+          mem-former (0x8A/0x88, H/instruct.h) spejler XCHG's mem-former og
+          ari()-macroens memory-former; uden patchet afviser uasm med A2028.
+          Patchen er dokumenteret i tools/uasm/UPSTREAM.md; rebuild:
+          make -f Makefile-Linux-Clang-64.mak.
+      (b) CS:[reg] (6 linjer/version): ZERO_DISP-anke -- 'LABEL WORD' med
+          værdi 0 efter første ORG 00000h (udgiver ingen bytes).  uasm folder
+          ikke LABEL-displacement, sa CS:[BX+ZERO_DISP] får mod=10+disp16=0000
+          -- præcis PROM-byteformen (målt: 2E 8A 8F 00 00 etc.).
+      Byteliste-annoteringen '; [Fxxxx: bb]' bevares på alle omskrevne linjer.
+      EA-fjernhop (1 linje/version, @7FE5) forbliver DB af bevidst
+      værktøjsgrænse: uasm kan ikke udtrykke direkte fjern-hop til en
+      numerisk segment -- A2251 (NEEDLABEL) afviser talsommediate,
+      colon_op kræver et reelt SEGMENT/GROUP-symbol som override, og
+      uasm har ingen SEGMENT...AT (intet T_AT-token i kilden; [port]-
+      noterne dokumenterer AT->ORG-konverteringen).
+
 R7: alt andet føres uændret videre (ORG, EQU, DB/DW hex, ES:/DS:-overrides,
     hex-displacement før bracket, LOCK XCHG, betingede short-hop, RETN/RETF,
     kommentarer).
 
-Forventede counts for RC750 v6.0 (til sanity-tjek): R3=125, R5=4, R6=4, R10=6,
-R8=132 (4 JMP reg røres ikke), R4=~1000 prikkede adresser i kode, R12=59
-(24 PUSHA + 31 POPA + 4 XLAT), R11=1 (5809 byte 0FFh-padding -> én DUP-linje).
+Forventede counts for RC750 v6.0 (til sanity-tjek): R3=125, R5=4, R6=4 (native
+pass-through), R13=6 (CS+ZERO_DISP) + 1 anke, R8=132 (4 JMP reg røres ikke),
+R4=~1000 prikkede adresser i kode, R12=59 (24 PUSHA + 31 POPA + 4 XLAT),
+R11=1 (5809 byte 0FFh-padding -> én DUP-linje).
 
 Forbrug:
     python3 port_rc750_to_uasm.py --input <ported.asm> [--output <out.uasm.asm>]
@@ -70,9 +93,16 @@ RE_END = re.compile(r"^\s*END\s*$")
 RE_JMPS = re.compile(r"^(\s*)JMPS(\s+)")
 RE_JMPF = re.compile(r"^(\s*)JMPF(\s+)")
 RE_DOTADDR = re.compile(r"\.([0-9A-Fa-f]+)h")
-# R6: LOCK MOV -> DB.  Operanderne fanges men bruges kun til 'was:'-kommentar;
-# bytesene kommer fra bytelisten (generaliseret i modsætning til v2.1).
+# R6/R13: LOCK MOV -- nu native takket være det lokale uasm-patch (AP_LOCK på
+# MOVs mem-former).  Regexet tæller linjer for sanity-rapporten; ingen
+# transformation (de føres uændret).
 RE_LOCK_MOV = re.compile(r"^\s*LOCK\s+MOV\s+(\S.*?)(\s{2,};.*)?$")
+# R13: første ORG 00000h-linje -- ankerpunkt for ZERO_DISP (værdi 0).
+RE_ORG_ZERO = re.compile(r"^\s*ORG\s+00000h\s*$", re.IGNORECASE)
+# R13: nul-adresse-anke.  uasm folder en literal +0-displacement (derfor fandtes
+# R10's gamle DB-fald) men ikke LABEL-displacement, sa CS:[reg+ZERO_DISP] får
+# mod=10+disp16=0000 -- præcis PROM-byteformen.  LABEL udgiver ingen bytes.
+ZERO_DISP_LINE = "ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0000"
 # R8: 'JMP <label>' -> 'JMP NEAR PTR <label>'; label MAA ikke vaere et register.
 RE_JMP_LABEL = re.compile(r"^(\s*JMP\s+)([A-Za-z_?@][A-Za-z0-9_?@]*)(\s*(?:;.*)?)$")
 REG_NAMES = frozenset({
@@ -88,8 +118,9 @@ RE_GRP_IMM = re.compile(
 RE_LOG_WORDMEM = re.compile(
     r"^(\s*)(AND|OR|XOR)(\s+WORD PTR\s+)(\S+)"
     r"(\s*,\s*)(\.?[0-9A-F]+h\b)(.*)$")
-# R10: CS:-override med bar register-indirect operand (kun [A-Z+] inde i
+# R10/R13: CS:-override med bar register-indirect operand (kun [A-Z+] inde i
 # braketterne -- eksplit disp som 00000h[reg] eller .addr-form er ikke med).
+# R13 omskriver til [reg+ZERO_DISP] i stedet for DB-fald.
 RE_CS_BARE_MEM = re.compile(r"\bCS:(?:BYTE|WORD)? PTR \[([A-Za-z+]+)\]")
 # Bytelisten i kildekomentaren, f.eks. '; [F40C4: 2E 8B 97 00 00]'.
 RE_BYTE_COMMENT = re.compile(r";\s*\[[0-9A-F]+:\s*([0-9A-F ]+)\]")
@@ -121,19 +152,6 @@ RE_80186_ANNOT = re.compile(r";\s*(\[[0-9A-F]+:\s*[0-9A-F ]+\])\s*$")
 
 def _signed16(v: int) -> int:
     return v - 0x10000 if v >= 0x8000 else v
-
-
-def _db_from_comment(line: str):
-    """PROM-bytes fra '; [Fxxxxx: bb bb]' -> DB-operatorliste, ellers None.
-
-    Bytelisten er disassemblerens nøyaktige optegnelse af PROM-indholdet, sa
-    DB-fald (R6/R10) blir byte-eksakte per konstruktion i stedet for via en
-    vedligeholdt tabel (v2.1's LOCK_MOV_BYTES-tilgang).
-    """
-    bm = RE_BYTE_COMMENT.search(line)
-    if not bm:
-        return None
-    return ", ".join(f"{int(b, 16):03X}h" for b in bm.group(1).split())
 
 
 def collapse_ff_padding(lines):
@@ -173,8 +191,9 @@ def collapse_ff_padding(lines):
 
 def port_text(text: str, src_label: str):
     out_lines = []
+    zero_disp_done = False
     counts = dict(seg=0, end=0, jmps=0, jmpf=0, jmpnear=0, dot=0, lockmov=0,
-                  wordptr=0, logmem=0, csdb=0, i80186=0)
+                  wordptr=0, logmem=0, cszero=0, zerodisp=0, i80186=0)
     for lineno, line in enumerate(text.splitlines(), 1):
         # R1: DSEG/CSEG-segmentdklaration droppes (én SEGMENT + ORG i uasm).
         if RE_SEGDECL.match(line):
@@ -183,6 +202,14 @@ def port_text(text: str, src_label: str):
         # R2: kilde END droppes (wrappern har det ene END).
         if RE_END.match(line):
             counts["end"] += 1
+            continue
+        # R13: ZERO_DISP-anke efter første ORG 00000h (værdi 0; LABEL udgiver
+        # ingen bytes, sa dataregionen påvirkes ikke).
+        if not zero_disp_done and RE_ORG_ZERO.match(line):
+            out_lines.append(line)
+            out_lines.append(ZERO_DISP_LINE)
+            zero_disp_done = True
+            counts["zerodisp"] += 1
             continue
         # R3: JMPS -> JMP SHORT.
         line, n = RE_JMPS.subn(r"\1JMP SHORT\2", line, count=1)
@@ -197,16 +224,10 @@ def port_text(text: str, src_label: str):
         if m and m.group(2).upper() not in REG_NAMES:
             line = f"{m.group(1)}NEAR PTR {m.group(2)}{m.group(3)}"
             counts["jmpnear"] += 1
-        # R6: LOCK MOV -> DB (uasm A2028).  Bytes fra bytelisten; mnemonic
-        # bevaret i 'was:'-kommentar.  Kun kodedelen (for semikolon) erstattes.
-        m = RE_LOCK_MOV.match(line)
-        if m and not line.lstrip().startswith(";"):
-            db = _db_from_comment(line)
-            if db is None:
-                sys.exit(f"LOCK MOV uden byteliste {src_label}:{lineno}: {line!r}")
-            was = re.sub(r"\s+", " ", line.partition(";")[0]).strip()
-            comment = line[line.index(";"):] if ";" in line else ""
-            line = f"    DB  {db}  {comment} -- was: {was}".rstrip()
+        # R6/R13: LOCK MOV er nu native (lokalt uasm-patch: AP_LOCK på MOVs
+        # mem-former, se UPSTREAM.md).  Linjen føres uændret; vi tæller den
+        # for sanity-rapporten.  Kommentarlinjer med 'LOCK MOV'-tekst røres ikke.
+        if RE_LOCK_MOV.match(line) and not line.lstrip().startswith(";"):
             counts["lockmov"] += 1
         # R4: kun kodedelen (for semikolon) -- kommentarers indhold røres ikke.
         head, sep, tail = line.partition(";")
@@ -235,18 +256,19 @@ def port_text(text: str, src_label: str):
                     line = (f"{m.group(1)}{m.group(2)}{m.group(3)}{m.group(4)}"
                             f"{m.group(5)}WORD PTR {m.group(6)}{m.group(7)}")
                     counts["logmem"] += 1
-        # R10: CS: + bar [reg] -> DB (uasm folder +0).  Soeg i kodedelen saa
-        # kommentarers indhold ikke kan udløse en konvertering.
-        head = line.partition(";")[0]
+        # R10/R13: CS: + bar [reg] -> [reg+ZERO_DISP].  uasm folder en literal
+        # +0 men ikke LABEL-displacement, sa ZERO_DISP (værdi 0) tvinger
+        # mod=10+disp16=0000 -- præcis PROM-byteformen.  Soeg i kodedelen saa
+        # kommentarers indhold ikke kan udløse en omskrivning.
+        head, sep, tail = line.partition(";")
         m = RE_CS_BARE_MEM.search(head)
         if m and re.fullmatch(r"[A-Za-z+]+", m.group(1)):
-            db = _db_from_comment(line)
-            if db is None:
+            if RE_BYTE_COMMENT.search(line) is None:
                 sys.exit(f"CS:[reg] uden byteliste {src_label}:{lineno}: {line!r}")
-            was = re.sub(r"\s+", " ", head).strip()
-            comment = line[line.index(";"):] if ";" in line else ""
-            line = f"    DB  {db}  {comment} -- was: {was}".rstrip()
-            counts["csdb"] += 1
+            head = RE_CS_BARE_MEM.sub(
+                lambda mm: mm.group(0)[:-1] + "+ZERO_DISP]", head, count=1)
+            line = head + sep + tail
+            counts["cszero"] += 1
         # R12: PUSHA/POPA/XLAT DB-fald -> native 80186-mnemonic (uasm -1).
         # Kun standalone enkelt-byte-linjer med '; PUSHA:'-lignende annotering;
         # byte og mnemonic skal være enige (defense in depth), og byteliste-
@@ -264,9 +286,12 @@ def port_text(text: str, src_label: str):
             line = f"{m.group(1)}{mnem}  ; {am.group(1)}"
             counts["i80186"] += 1
         out_lines.append(line)
+    # R13: vagt mod at CS-linjer blev omskrevet uden anke (savner ORG 00000h).
+    if counts["cszero"] and not zero_disp_done:
+        sys.exit("R13: ZERO_DISP-anke ikke indsat (mangler ORG 00000h?)")
     # R11: kolapse rene 0FFh-DB-løb (ubrugt PROM-plads) til én DUP-linje.  Sker
-    # efter alle linjetransformationer; R6/R10's DB-linjer baerer en kommentar
-    # og matches derfor ikke af RE_FF_DB_LINE, sa de røres aldrig.
+    # efter alle linjetransformationer; linjer med kommentar matches aldrig af
+    # RE_FF_DB_LINE, sa de røres aldrig.
     out_lines, ff_runs, ff_bytes = collapse_ff_padding(out_lines)
     counts["ffruns"] = ff_runs
     counts["ffbytes"] = ff_bytes
@@ -325,9 +350,9 @@ def main() -> int:
     print(f"    R5 JMPF->JMP:        {counts['jmpf']}")
     print(f"    R8 JMP->NEAR PTR:    {counts['jmpnear']}")
     print(f"    R4 .addr->[addr]:    {counts['dot']}")
-    print(f"    R6 LOCK MOV->DB:     {counts['lockmov']}")
+    print(f"    R6 LOCK MOV native:  {counts['lockmov']}")
     print(f"    R9 WORD PTR tvunget: {counts['wordptr']} (+{counts['logmem']} log-mem)")
-    print(f"    R10 CS:[reg]->DB:    {counts['csdb']}")
+    print(f"    R13 CS:[reg]+ZERO_DISP: {counts['cszero']} (anke: {counts['zerodisp']})")
     print(f"    R12 PUSHA/POPA/XLAT->mnemonic: {counts['i80186']}")
     print(f"    R11 0FFh-padding->DUP: {counts['ffruns']} løb "
           f"({counts['ffbytes']} byte)")
