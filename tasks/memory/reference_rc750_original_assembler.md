@@ -21,6 +21,12 @@ assembler kan den oprindelige programmør (Regnecentralen, ~1984-87) have brugt?
    RASM86.CMD (distribution_sw1400.md:125); PROM-byggetoolt er ikke dokumenteret
    af nogen kilde — kernel-modulværktøjet er ikke bevis herfor.
 
+**Opdatering 2026-12-18 (CS:-quirk):** de 5 CS:-linjer med 5-byte-form (disp16=0000)
+er kortlagt som **ASM86 v1.1's kendetegn** — RASM-86 v1.4a kan ikke gengive dem fra
+nogen syntaks (folder +0 -> 3 byte; direkte probe). RASM-86 v1.4a bygger ALLIGEJEN
+hele PROM'en byte-eksakt under emu2 (32768/32768) når de 5 linjer + 25 PUSHA/POPA
+patches deterministisk. Se sektionen "RASM-86 v1.4a (PC-DOS) under emu2 ..." nedenfor.
+
 ## Beviser
 
 - **[V] Fingerprint = DRI-familien.** Målt på 6 disassemblerings-varianter
@@ -41,6 +47,63 @@ assembler kan den oprindelige programmør (Regnecentralen, ~1984-87) have brugt?
 - **[V] DRI-familie-markør:** RASM-86/ASM-86 placerer FØRSTE operand i modrm.reg
   (omvendt Intel) — konsekvent med de 23 XCHG-operand-skift i den byte-eksakte port
   (reference_asm86_emu2_dialect.md).
+
+## RASM-86 v1.4a (PC-DOS) under emu2: byte-eksakt build + CS:-quirk [2026-12-18]
+
+**[#2] Byte-eksakt build nået.** RASM-86 v1.4a (PC-DOS EXE, Nov-1988 Concurrent DOS
+Programmer's Toolkit) kørt under emu2 med `$186`-switch bygger alle 6 moduler
+**byte-eksakt: 32768/32768, 0 differenser, alle moduler err=0**. Værktøjer committet
+til `tasks/rc759-bootprom/tools/`: `run14.py` (emu2-runner), `rasm14_build.py` (builder +
+LST-parser + PROM-sammenligning), `gen_rasm14_patched_code.py` (deterministisk patcher).
+RASM86.EXE v1.4a er ikke committet (kommciel binary; peg `RASM14_EXE`/`RASM14_BUILD`).
+
+**[#3] PUSHA/POPA uden DB — ja, via `$186`.** De 25 PUSHA/POPA-linjer kan skrives som rigtige
+mnemoniker (RASM-86 v1.4a `$186` encoder `PUSHA`->0x60, `POPA`->0x61). Dette løser
+brugerens "måske endda uden db-istedet-for-kode"-ønske for præcis disse 25 linjer.
+
+**[#4] Men 5 CS:-linjer KRÆVER stadig DB — ASM86 v1.1's CS:-quirk [V, direkte probe].**
+ASM86 v1.1 har en **CS:-specifik quirk**: en CS:-segmentoverride + base/index-memory-
+operand encodes altid med disp16=0000 (5 byte), f.eks. `MOV DX, CS:WORD PTR [BX]` ->
+`2E 8B 97 00 00` (5B). Direkte probe (scratch/tmp/asm-research/csprobe.a86 + .lst):
+`CS:WORD PTR [BX]`->`2E8B970000`; `CS:BYTE PTR [BX+SI]`->`2E8AB00000`;
+`CALL CS:WORD PTR [DI]`->`2EFF950000`; kontroller `ES:WORD PTR [BX]`->`268B07` (3B, kort)
+og `DS:WORD PTR [BP]`->`3E8B4600` (disp8=0, standard). **RASM-86 v1.4a kan ikke gengive
+den 5-byte-form fra nogen syntaks**: `[BX+0000h]`/`[BX+SI+0000h]`/`[DI+0000h]`/`[BX+0]`
+-> ERROR 8 ILLEGAL INSTRUCTION OPERANDS; `00000h[BX]` accepteres (0 errors) men +0 foldes
+-> `2E8B17` (3B). PSYN2/PSYN3-probes. Kun base/index-CS:-former er quirk; direkte adresse
+`CS:WORD PTR .00000h` (code.asm linje 843) encodes korrekt af RASM-86 (5B, ingen fold).
+De 5 quirk-linjer (code.asm 1507, 2250, 2890, 5243, 5920) skal derfor være eksplicitte
+`DB 02Eh, <op>, <modrm>, 000h, 000h`.
+
+**[#5] CS:-quirket er et fingerprint — vægt i toolchain-identifikationen [G].** PROM'en
+viser quirket (5 CS:-linjer med disp16=0000). ASM86 v1.1 producerer det naturligt;
+RASM-86 v1.4a kan ikke. To konsistente historier: (a) **ASM86 v1.1** — CS:-linjer er
+naturlige, PUSHA/POPA er eksplicitte `db 060h/061h` (ASM86 kender dem ikke; matcher
+projekts XIOS-workflow, ASSEMBLER_COMPATIBILITY.md §5.I); (b) **RASM-86 1.3+ med $186** —
+PUSHA/POPA er mnemoniker, men de 5 CS:-linjer er eksplicitte DB (uvanligt). Quirket er
+ikke conclusivt (begge mulige), men det er den stærkeste diskriminator hidtil: det taler
+for ASM86 v1.1 (eller identisk adfærd) forCS:-linjerne.
+
+**[#6] LST er oraklet, ikke OBJ [V].** RASM-86's LST har et 6-byte hex-felt pr. linje;
+overskydende byte falder på **continuation-linjer** (præcis 6 melomrum + hex, ingen
+adresse). Parseren skal følge continuation-linjer (rasm14_build.py `LST_CONT_RE`), ellers
+"mangler"-huller. OBJ er non-linear (relokérbar) og blev opgivet som oracle; LST
+(absolute adresser) er det pålidelige oracle.
+
+**[#7] RASM-86-byg detaljer [V].** Kilder skal være CRLF (RASM-86 kraver CR); v1.4a
+sletter .OBJ ved error; `$186` aktiverer PUSHA/POPA (ERROR NO 28 uden switch: "ATTEMPT
+TO USE 186/286 INSTRUCTIONS WITHOUT SWITCH"); `CSEG/DSEG` med adresseargument skal
+fjernes (RASM-86 fortolker første arg som align-type; ORGasher holder adressen).
+Syntaks-kompatibilitet: både ASM86 v1.1 og RASM-86 v1.4a afviser `[reg+disp]` og
+accepterer `disp[reg]` (samme dialekt-familie).
+
+**[#8] UTF-8/latin-1 fantom-linjer [V].** Kilderne læses som latin-1 (byte-round-trip),
+men fontdata.asm er UTF-8 (dansk Å/Ø). `Å` = 0xC3 0x85; latin-1-læsning giver `Ã` +
+`\x85`, og Python's `str.splitlines()` behandler 0x85 (NEL) som linje-grænse -> 5
+fantomlinjer uden ledende `;` -> 5 fake ERRORs ("ILLEGAL FIRST ITEM"). Fix: split kun på
+ægte CR/LF (`rasm14_build.py`/`gen_rasm14_patched_code.py` `_lines`/split), ikke
+splitlines(). Image forblev byte-eksakt alligevel (fragmenter var kommentar-haler), men
+err=5 -> err=0 efter fix.
 
 ## Retrettet underveis: d-taben i ASSEMBLER_COMPATIBILITY.md var forkert for UASM
 
@@ -76,8 +139,10 @@ UASM-vs-DRI-forskel er **imm-shortening** (`and dx,-16` -> `83 E2 F0` vs PROM's
 
 ## [G] Uafklaret
 
-Præcis version/dato for første 186-dygtige RASM-86; 1.4a's encodings (DOS EXE,
-antaget identiske med v1.2 — ikke probed); om RC rent faktisk anskaffede 1.3+;
+Præcis version/dato for første 186-dygtige RASM-86; **1.4a's encodings NU PROBED
+2026-12-18** (byte-eksakt build nået; PUSHA/POPA=0x60/0x61 via `$186`; men CS:-quirk
+ikke gengivbar — se sektionen "RASM-86 v1.4a ... " ovenfor); om RC rent faktisk
+anskaffede 1.3+;
 hvilken assembler der byggede selve PROM'en (kernel-modulværktøjet er ikke
 dokumentation herfor); provenance af dri/tools/-binærfilerne (RC-kopier eller
 bitsavers-originaler — ikke journalført); PROM-datering (ROD398/ROD399/ROE114/
