@@ -157,10 +157,16 @@ PROM'. Porten er committet som proveniens: `rc750v60.uasm.asm`,
 | R8 JMP->NEAR PTR | 132 | 108 | |
 | R9 WORD PTR tvunget | 33 (+4 log-mem) | 29 (+4 log-mem) | |
 | R10 CS:[reg]->DB | 6 | 6 | CS:-disp16-quirk |
+| R11 0FFh-padding->DUP | 1 (5809 B) | 1 (7387 B) | uasm MASM-DUP, verificeret v2.60 |
 
-Samme R1-R10 som v2.1 dækkede RC750 **fuldstændigt** — ingen nye regler
-krævedes. v4.3 og v6.0 er to uafhængige rekonstruktioner (ikke én delt
-kilde), og porteren klarede begge uden dialekt-udvidelser.
+R1-R10 (dialekt) dækkede RC750 **fuldstændigt** — ingen nye *dialekt*-regler
+krævedes; v4.3 og v6.0 er to uafhængige rekonstruktioner (ikke én delt kilde),
+og porteren klarede begge uden dialekt-udvidelser. R11 (2026-12-18) er ikke en
+dialekt-regel men en kompaktering: den ubrugte PROM-plads var tusindvis af
+identiske `DB 0FFh`-linjer (v6.0: 5809, v4.3: 7387), som uasm's MASM-DUP
+(`DB n DUP(0FFh)`, verificeret v2.60) samler til én linje hver. ORG-huller
+fyldes med 00h ikke FFh, så padding skal være eksplicit — men kompakt.
+Byte-eksaktheden er uændret: begge PROMs genverificeret efter kompakteringen.
 
 ### Ny dialektviden (RC750-specifik, målt med prober)
 
@@ -222,8 +228,9 @@ generaliseres (lån bytes af kildekomentaren i stedet for hardcoded tabel).
 - `*_uasm.asm` — 6 genererede moduler (kan regenereres; committet som
   proveniens, samme princip som `../archive/asm86_port.py`).
 - `probe*.asm` — probe-evidens-kæden 7-10.
-- `port_rc750_to_uasm.py` — RC750-porter (R1-R10; generaliseret R6/R10
-  DB-fallback via byteliste-kommentar i stedet for hardcoded tabel).
+- `port_rc750_to_uasm.py` — RC750-porter (R1-R11; generaliseret R6/R10
+  DB-fallback via byteliste-kommentar i stedet for hardcoded tabel; R11
+  samler ren 0FFh-padding til én DUP-linje).
 - `build_and_verify_rc750.py` — uasm-byg + byte-eksakt oracle for v4.3 + v6.0.
 - `rc750v60.uasm.asm` / `rc750v43.uasm.asm` — genererede RC750-kilder
   (committet som proveniens; regenerérbare via porteren fra den porterede

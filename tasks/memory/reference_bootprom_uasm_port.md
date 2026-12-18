@@ -1,6 +1,6 @@
 ---
 name: bootprom-uasm-port
-description: RC759 v2.1 + RC750 v4.3/v6.0 boot-PROM porteret til uasm v2.60 — alle BYTE-EKSAK (3a777d56 / 731d2f46 / 32d220c0); R1-R10-regsæt dækkede alle tre, ASM86-forkortningsregler, CS:-disp16-quirk, LOCK MOV/A2028, probe-metode
+description: RC759 v2.1 + RC750 v4.3/v6.0 boot-PROM porteret til uasm v2.60 — alle BYTE-EKSAK (3a777d56 / 731d2f46 / 32d220c0); R1-R10-regsæt dækkede alle tre (+R11 0FFh-padding->DUP-kompaktering for RC750), ASM86-forkortningsregler, CS:-disp16-quirk, LOCK MOV/A2028, probe-metode
 type: reference
 originDate: 2026-12-17
 ---
@@ -86,6 +86,17 @@ Regel-counts v6.0/v4.3: R3 125/125, R5 4/3, R6 4/4, R8 132/108,
 R9 33+4/29+4, R10 6/6. Artefakter: `port_rc750_to_uasm.py`,
 `build_and_verify_rc750.py`, `rc750v60.uasm.asm`, `rc750v43.uasm.asm`
 (i `tasks/rc759-bootprom/uasm/`).
+
+**R11 padding-kompaktering (2026-12-18):** den ubrugte PROM-plads var
+identiske `DB 0FFh`-linjer (v6.0: 5809 byte, v4.3: 7387 byte — hver især ét
+sammenhængende løb). uasm accepterer MASM-DUP inde i et segment
+(`DB n DUP(0FFh)`, verificeret v2.60; `times`/`DS` understøttes ikke, og
+ORG-huller fyldes med 00h ikke FFh, så padding skal være eksplicit).
+Porterens R11 samler ethvert løb af rene, kommentarløse 0FFh-DB-linjer
+(>=16 byte) til én DUP-linje; data-/kode-segmenter røres aldrig (blandede
+bytes eller kommentar). Begge PROMs forbliver byte-eksakte efter
+kompakteringen (genverificeret). Kildefilernes linjetal faldt v6.0
+11235->10509, v4.3 10831->9908.
 
 **Konklusion for "kun uasm fremover":** uasm er en legitim enkelt-assembler
 til RC750-boot-PROM'ene — output matches PROM byte-for-byte, med DB-regioner

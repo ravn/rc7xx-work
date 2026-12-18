@@ -32,13 +32,19 @@ eksakt per konstruktion og porteren ikke skal kende PROM'en på forhånd.
       med eksplicit disp16=0 / mod=10; uasm folder +0 og har ingen flag imod).
       Kun BARE [reg]-former; CS: + prikket/direkte adresse eller eksplit disp
       (.00000h, 0261Eh[BX]) klarer uasm native (verificeret) og røres ikke.
+R11 rene 0FFh-DB-linjer (ubrugt PROM-plads) -> 'DB n DUP(0FFh)'.  uasm accepterer
+      MASM-DUP (verificeret v2.60); ORG-huller fyldes med 00h ikke FFh, sa padding
+      skal være eksplicit -- men én DUP-linje erstatter hundredvis af identiske
+      DB-linjer.  Kun hele, kommentarløse rene-0FFh-linjer udløser dette, sa
+      data-/kode-byte aldrig røres.  (Ny i RC750-porteren; findes ikke i v2.1.)
 
 R7: alt andet føres uændret videre (ORG, EQU, DB/DW hex, ES:/DS:-overrides,
     hex-displacement før bracket, LOCK XCHG, PUSHA/POPA, betingede short-hop,
     RETN/RETF, kommentarer).
 
 Forventede counts for RC750 v6.0 (til sanity-tjek): R3=125, R5=4, R6=4, R10=6,
-R8=132 (4 JMP reg røres ikke), R4=~1000 prikkede adresser i kode.
+R8=132 (4 JMP reg røres ikke), R4=~1000 prikkede adresser i kode, R11=1
+(5809 byte 0FFh-padding -> én DUP-linje).
 
 Forbrug:
     python3 port_rc750_to_uasm.py --input <ported.asm> [--output <out.uasm.asm>]
@@ -78,6 +84,13 @@ RE_LOG_WORDMEM = re.compile(
 RE_CS_BARE_MEM = re.compile(r"\bCS:(?:BYTE|WORD)? PTR \[([A-Za-z+]+)\]")
 # Bytelisten i kildekomentaren, f.eks. '; [F40C4: 2E 8B 97 00 00]'.
 RE_BYTE_COMMENT = re.compile(r";\s*\[[0-9A-F]+:\s*([0-9A-F ]+)\]")
+# R11: en hel DB-linje med kun 0FFh-byte og ingen kommentar = kandidat for
+# padding-kompaktering.  Fanger indent + DB-whitespace + bydelist, sa DUP-linjen
+# kan reproducere oprindelig formatering.
+RE_FF_DB_LINE = re.compile(
+    r"^(\s*)DB(\s+)(0FFh(?:\s*,\s*0FFh)*)\s*$", re.IGNORECASE)
+# Løb under 16 byte sparkes ikke -- DUP sparer ikke noget på små løb.
+FF_PADDING_MIN_BYTES = 16
 
 
 def _signed16(v: int) -> int:
@@ -95,6 +108,41 @@ def _db_from_comment(line: str):
     if not bm:
         return None
     return ", ".join(f"{int(b, 16):03X}h" for b in bm.group(1).split())
+
+
+def collapse_ff_padding(lines):
+    """R11: kolaps løb af rene 0FFh-DB-linjer til én 'DB n DUP(0FFh)'.
+
+    Returnerer (linjer, n_løb, n_bytes).  Løb under FF_PADDING_MIN_BYTES røres
+    ikke.  Kun kommentarløse, helt rene 0FFh-linjer matches, sa data-/kode-
+    segmenter (blandede bytes eller med kommentar) aldrig påvirkes.
+    """
+    out = []
+    i, n = 0, len(lines)
+    n_runs = n_bytes = 0
+    while i < n:
+        m = RE_FF_DB_LINE.match(lines[i])
+        if not m:
+            out.append(lines[i])
+            i += 1
+            continue
+        # Start af et rene-0FFh-løb: saml indtil første linje der ikke matcher.
+        indent, dbws = m.group(1), m.group(2)
+        total, j = 0, i
+        while j < n:
+            mm = RE_FF_DB_LINE.match(lines[j])
+            if not mm:
+                break
+            total += len(mm.group(3).split(","))
+            j += 1
+        if total >= FF_PADDING_MIN_BYTES:
+            out.append(f"{indent}DB{dbws}{total} DUP(0FFh)")
+            n_runs += 1
+            n_bytes += total
+        else:
+            out.extend(lines[i:j])
+        i = j
+    return out, n_runs, n_bytes
 
 
 def port_text(text: str, src_label: str):
@@ -174,6 +222,12 @@ def port_text(text: str, src_label: str):
             line = f"    DB  {db}  {comment} -- was: {was}".rstrip()
             counts["csdb"] += 1
         out_lines.append(line)
+    # R11: kolapse rene 0FFh-DB-løb (ubrugt PROM-plads) til én DUP-linje.  Sker
+    # efter alle linjetransformationer; R6/R10's DB-linjer baerer en kommentar
+    # og matches derfor ikke af RE_FF_DB_LINE, sa de røres aldrig.
+    out_lines, ff_runs, ff_bytes = collapse_ff_padding(out_lines)
+    counts["ffruns"] = ff_runs
+    counts["ffbytes"] = ff_bytes
     return out_lines, counts
 
 
@@ -232,6 +286,8 @@ def main() -> int:
     print(f"    R6 LOCK MOV->DB:     {counts['lockmov']}")
     print(f"    R9 WORD PTR tvunget: {counts['wordptr']} (+{counts['logmem']} log-mem)")
     print(f"    R10 CS:[reg]->DB:    {counts['csdb']}")
+    print(f"    R11 0FFh-padding->DUP: {counts['ffruns']} løb "
+          f"({counts['ffbytes']} byte)")
     return 0
 
 
