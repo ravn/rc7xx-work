@@ -2437,3 +2437,10 @@ venter på ordre.
   BYTE-EKSAKTE; RC759 3a777d56 uændret. map_v43_v60.py include-bevidst.
   Memory: ny node reference_merge_false_friend_def_pairing.md + index-entry;
   project_rc750_partner_boot_bringup.md var ikke indexeret — glip rettet.
+
+## 2026-12-19 (RC750 kanonisk uasm-kilde, label-audit & RAMSEG)
+
+- "hvor er vi nået til - qwen4 har lavet bootprom arbejde" / "forklar 2.1 redigerbarhed" / "jeg vil ikke vedligeholde asm86-stien..." / "1" (Model A: forfremmelse af `rc750_*_base.a86` til kanonisk kilde, direkte INCLUDEs, 8 wrappers slettet, `gen_rc750_base.py` + gamle ASM86-kilder arkiveret i `archive/`, `map_v43_v60.py` + README/docs/memory opdateret)
+- "3" / "1" (målte ~60 % instruktions-overlap RC759<->RC750; overførte 47 verificerede labels + 8 RC750-rutiner = 55 navngivne labels i `rc750_code_base.a86`)
+- "er der nogen du er i tvil om?" / CLion-inspektion / "ret den" / "ikke med equ men passende placering" / "er der andre vi kan gøre det med..." (rettede `selftest_run_test_step` + `selftest_main_loop`; oprettede `rc750_ram_vars.a86` med `RAMSEG SEGMENT AT 0000h` og 8 typede DS=0-variabler; verificerede `print_error_detail_field` @`0x086D`; alle 3 PROMs byte-eksakte)
+- "gem din nye viden i projektet, commit og fortsæt" (viden gemt, Milestone 1 committet, næste batch påbegyndt)

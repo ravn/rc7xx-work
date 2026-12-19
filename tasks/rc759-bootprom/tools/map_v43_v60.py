@@ -11,10 +11,10 @@ Three views per module pair:
      ROM offsets (from provenance comments), plus line ranges for the
      big shared blocks of variants/rc750-4.3-extraction.md section 12.11.
 
-Since the merge (section 12.14) the per-version module files are thin
-INCLUDE drivers around shared base modules with IF RC750_V60/ELSE/ENDIF
-regions; load() therefore expands INCLUDEs recursively and evaluates the
-regions for the requested version ('v43'/'v60') before diffing.
+The merged base modules (`rc750_*_base.a86`) hold both versions via
+`IF RC750_V60/ELSE/ENDIF` regions; load() therefore expands INCLUDEs
+recursively and evaluates the regions for the requested version
+('v43'/'v60') before diffing.
 """
 import difflib
 import re
@@ -36,9 +36,8 @@ MASK_HEX = re.compile(r"\b[0-9A-F]{4,5}h\b")
 MASK_LBL = re.compile(r"\bL[0-9A-F]{4}\b")
 LABEL = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:")
 
-# merged-base structure (gen_rc750_base.py): the per-version module files
-# are thin INCLUDE drivers around a shared base whose differences live in
-# non-nested "IF RC750_V60 / ELSE / ENDIF" regions.
+# merged-base structure: the shared base modules hold version differences
+# in non-nested "IF RC750_V60 / ELSE / ENDIF" regions.
 IF_V60 = re.compile(r"^IF\s+RC750_V60\s*$", re.IGNORECASE)
 ELSE_KW = re.compile(r"^ELSE\s*$", re.IGNORECASE)
 ENDIF_KW = re.compile(r"^ENDIF\s*$", re.IGNORECASE)
@@ -144,11 +143,11 @@ def region_range(raw, idx):
     return lo, hi
 
 
-def diff_pair(name_a, name_b):
+def diff_pair(name_a, name_b, ver_a="v43", ver_b="v60"):
     ra, na, ma, oa = load(UASM / name_a, PROV_F if "code" in name_a else PROV_H,
-                          "v60" if "v60" in name_a else "v43")
+                          ver_a)
     rb, nb, mb, ob = load(UASM / name_b, PROV_F if "code" in name_b else PROV_H,
-                          "v60" if "v60" in name_b else "v43")
+                          ver_b)
     la, lb = labeled(ra), labeled(rb)
     # drop blank normalized lines so SequenceMatcher aligns content
     ia = [i for i, x in enumerate(na) if x]
@@ -157,7 +156,7 @@ def diff_pair(name_a, name_b):
     sb = [nb[i] for i in ib]
     sm = difflib.SequenceMatcher(None, sa, sb, autojunk=False)
     eq = sum(op[2] - op[1] for op in sm.get_opcodes() if op[0] == "equal")
-    print(f"=== {name_a} vs {name_b} ===")
+    print(f"=== {name_a} ({ver_a}) vs {name_b} ({ver_b}) ===")
     print(f"norm linjer: {len(sa)} vs {len(sb)}; strict-identiske: {eq} "
           f"({100.0 * eq / max(len(sa), len(sb)):.1f} %)")
     real, relink = [], []
@@ -177,7 +176,7 @@ def diff_pair(name_a, name_b):
     print(f"relink-regioner (samme kilde, kun adresser/labels anderledes): "
           f"{len(relink)}, {sum(r[4] for r in relink)} linjer")
     for r in relink[:12]:
-        print(f"  {name_a[:12]} L{r[0]+1}-{r[1]+1} <-> {name_b[:12]} "
+        print(f"  {ver_a} L{r[0]+1}-{r[1]+1} <-> {ver_b} "
               f"L{r[2]+1}-{r[3]+1}  ({r[4]} linjer) ved "
               f"{oa[r[0]] if oa[r[0]] is not None else '?'}/"
               f"{ob[r[2]] if ob[r[2]] is not None else '?'}")
@@ -195,10 +194,10 @@ def diff_pair(name_a, name_b):
                      if ob[i] is not None), None)
         na_ = (a2 - a1 + 1) if a2 is not None else 0
         nb_ = (b2 - b1 + 1) if b2 is not None else 0
-        print(f"  {tag:7s} {name_a[:12]} L{a1+1}"
+        print(f"  {tag:7s} {ver_a} L{a1+1}"
               f"{'-'+str(a2+1) if a2 is not None and a2 != a1 else ''} "
               f"({na_} linjer, @{aoff if aoff else '?'}, label {alab}) <-> "
-              f"{name_b[:12]} L{b1+1}"
+              f"{ver_b} L{b1+1}"
               f"{'-'+str(b2+1) if b2 is not None and b2 != b1 else ''} "
               f"({nb_} linjer, @{boff if boff else '?'}, label {blab})")
         shown += 1
@@ -226,18 +225,18 @@ def block_map(raw, offs, labels, ranges, name):
 
 
 if __name__ == "__main__":
-    diff_pair("rc750v43_code.a86", "rc750v60_code.a86")
-    diff_pair("rc750v43_data.a86", "rc750v60_data.a86")
+    diff_pair("rc750_code_base.a86", "rc750_code_base.a86", "v43", "v60")
+    diff_pair("rc750_data_base.a86", "rc750_data_base.a86", "v43", "v60")
     # 12.11 big blocks (v4.3 offsets); code-side ones mapped in both modules
     code_blocks_43 = [(0x150F, 5159), (0x2938, 1574), (0x2F60, 1947)]
     low_blocks = [(0x0002, 1285), (0x068C, 845), (0x09DA, 682),
                   (0x0CA1, 318), (0x0DE2, 535)]
     ra, rb, oa, ob, la, lb = (None,) * 6
-    ra, na, ma, oa2 = load(UASM / "rc750v43_code.a86", PROV_F, "v43")
-    rb, nb, mb, ob2 = load(UASM / "rc750v60_code.a86", PROV_F, "v60")
+    ra, na, ma, oa2 = load(UASM / "rc750_code_base.a86", PROV_F, "v43")
+    rb, nb, mb, ob2 = load(UASM / "rc750_code_base.a86", PROV_F, "v60")
     la, lb = labeled(ra), labeled(rb)
     block_map(ra, oa2, la, code_blocks_43, "v4.3 kode")
     block_map(rb, ob2, lb, [(s + 0x100, n) for s, n in code_blocks_43],
               "v6.0 kode (+0x100)")
-    ra2, _, _, oa3 = load(UASM / "rc750v43_data.a86", PROV_H, "v43")
+    ra2, _, _, oa3 = load(UASM / "rc750_data_base.a86", PROV_H, "v43")
     block_map(ra2, oa3, labeled(ra2), low_blocks, "v4.3 data (delta 0)")

@@ -1,10 +1,11 @@
 ;=============================================================================
 ; RC750_RESET_VECTOR_BASE.A86 -- Fælles basismodul for RC750 boot PROM v4.3
-; og v6.0, CPU-resetvektor (ROM 7FF0h, 16 B). INCLUDEet via
-; rc750v43_reset_vector.a86 / rc750v60_reset_vector.a86; flag RC750_V60.
+; og v6.0, CPU-resetvektor (ROM 7FF0h, 16 B). INCLUDEt direkte af
+; rc750v43.a86 / rc750v60.a86; flag RC750_V60.
 ; Identisk indhold i begge PROM (CRC32 731d2f46 / 32d220c0).
 ;
-; GENERERET 2026-12-19 af tools/gen_rc750_base.py (git-historik for input).
+; Kanonisk håndredigeret kilde (bootstrapped én gang 2026-12-19 af
+; ../archive/gen_rc750_base.py).
 ;=============================================================================
 
     ORG  07FF0h

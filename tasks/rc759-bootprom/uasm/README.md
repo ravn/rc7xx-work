@@ -170,14 +170,15 @@ upatchet uasm afviser (A2028). Patch + rebuild-instruktion:
 
 Kilden er `rc750v60.a86` / `rc750v43.a86` -- den kanoniske tekst,
 der redigeres direkte. Siden 2026-12-18 er hver af dem en hovedfil der
-INCLUDE'er fire moduler (`*_data.a86`, `*_code.a86`, `*_reset_stub.a86`,
-`*_reset_vector.a86`; dækner kontinuert 0000h-7FFFh) -- samme mønster som
-`bootrom.a86` for RC759. INCLUDE er tekstuel, sa output er uændret; begge
-versioner verificeret byte-eksakte efter split.
+INCLUDE'er de fire fælles basismoduler (`rc750_data_base.a86`,
+`rc750_code_base.a86`, `rc750_reset_stub_base.a86`,
+`rc750_reset_vector_base.a86`; dækker kontinuert 0000h-7FFFh) -- samme
+mønster som `bootrom.a86` for RC759. INCLUDE er tekstuel, så output er
+uændret; begge versioner verificeret byte-eksakte.
 
 **Fælles tegntabel (2026-12-18):** `rc750_font_table.a86` (ROM 007Fh-0426h,
 936 B) er byte-identisk på samme offset i begge PROM [V] og INCLUDEs af
-begge `*_data.a86`-moduler (linjerne er splittet ved `[0078h]`/`[0427h]`).
+`rc750_data_base.a86` (linjerne er splittet ved `[0078h]`/`[0427h]`).
 Indhold: 55 glyph-poster `[tegnkode][16 rækkebytes]` + `00h`-terminator --
 klassisk 7-pixels-bred design, anderledes end RC759's DK710/DK914 (0 af 47
 fælles tegnkoder matcher [V]). Begge versioner verificeret byte-eksakte
@@ -317,20 +318,23 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
   se git-history).
 - `build_and_verify_rc750.py` — uasm-byg + byte-eksakt oracle for v4.3 + v6.0.
 - `rc750v60.a86` / `rc750v43.a86` — kanoniske RC750-hovedfiler
-  (redigeres direkte; INCLUDE'er de fire moduler nedenfor; oprindeligt
-  bootstrapget fra den porterede ASM86-kilde via `port_rc750_to_uasm.py`,
-  se git-history). Modulariseret 2026-12-18 fra monolit, byte-eksakt
-  verificeret efter split.
-- `rc750v60_{data,code,reset_stub,reset_vector}.a86` /
-  `rc750v43_{data,code,reset_stub,reset_vector}.a86` — tynde INCLUDE-
-  drivere (8 linjer); indholdet ligger i de fælles basismoduler.
-  Mergeet 2026-12-18 (se `../tools/gen_rc750_base.py` og
-  `../variants/rc750-4.3-extraction.md` §12.14).
-- `rc750_{code,data,reset_stub,reset_vector}_base.a86` — fælles
-  basismoduler v4.3+v6.0 med `IF RC750_V60`/ELSE/ENDIF-regioner per
-  afvigelse; **genererede** af `../tools/gen_rc750_base.py` (læser
-  pre-merge-originals fra git c0950b6) — redigeres ikke for hånd.
-  Begge orakler byte-eksakte efter merge (v4.3 731d2f46, v6.0 32d220c0).
+  (redigeres direkte; INCLUDE'er de fire fælles basismoduler direkte;
+  oprindeligt bootstrapget fra den porterede ASM86-kilde via
+  `port_rc750_to_uasm.py`, se git-history).
+- `rc750_{code,data,reset_stub,reset_vector}_base.a86` — **kanonisk
+  håndredigeret kilde** for RC750 v4.3+v6.0 med `IF RC750_V60`/ELSE/ENDIF-
+  regioner per afvigelse (INCLUDEt direkte af `rc750v43.a86` /
+  `rc750v60.a86`). Engangs-bootstrappet af `../archive/gen_rc750_base.py`
+  (de gamle tynde `rc750v43_*.a86`/`rc750v60_*.a86`-wrappers er fjernet).
+  55 kerne-labels i `rc750_code_base.a86` er navngivet (bl.a.
+  `selftest_main_loop`, `selftest_run_test_step`, `print_error_detail_field`,
+  `nvram_*`, `fdc_*`, `dma_*`, `sound_write_byte`). Begge orakler
+  byte-eksakte (v4.3 731d2f46, v6.0 32d220c0).
+- `rc750_ram_vars.a86` — typede `DB ?`/`DW ?`-RAM-variabler i
+  `RAMSEG SEGMENT AT 0000h` (udgiver 0 byte til `-bin`; `ASSUME CS:PROMSEG,
+  DS:RAMSEG` i hovedfilerne; inkl. `ES:ram_...`-overrides).
 - `rc750_font_table.a86` — fælles tegntabel v4.3/v6.0 (ROM 007Fh-0426h,
-  936 B, byte-identisk i begge PROM; INCLUDEket af `rc750_data_base.a86`).
+  936 B, byte-identisk i begge PROM; INCLUDEt af `rc750_data_base.a86`).
+- `../archive/asm86/` — pensionerede ASM86-kilder (`uasm/` er nu eneste
+  vedligeholdte byggesti for alle tre boot-PROMs).
 - `build/*.bin` — build-output, **ikke** committet.

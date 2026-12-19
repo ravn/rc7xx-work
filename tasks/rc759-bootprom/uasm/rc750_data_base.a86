@@ -1,6 +1,6 @@
 ;=============================================================================
 ; RC750_DATA_BASE.A86 -- Fælles basismodul for RC750 boot PROM v4.3 og v6.0,
-; dataområde. INCLUDEet via rc750v43_data.a86 / rc750v60_data.a86; regioner
+; dataområde. INCLUDEt direkte af rc750v43.a86 / rc750v60.a86; regioner
 ; styres af flaget RC750_V60 (EQU i hovedfilen: v4.3 = 0, v6.0 = 1).
 ; CRC32 731d2f46 / 32d220c0 -- verificeret af build_and_verify_rc750.py.
 ;
@@ -10,8 +10,8 @@
 ; Afvigelser (v6.0-omforankrede beskeder m.m.) står som
 ; IF RC750_V60 / ELSE / ENDIF. Fælles tegntabel: rc750_font_table.a86.
 ;
-; GENERERET 2026-12-19 af tools/gen_rc750_base.py fra modulene før fletningen
-; (git-historik). Redigeres direkte herefter.
+; Kanonisk håndredigeret kilde (bootstrapped én gang 2026-12-19 af
+; ../archive/gen_rc750_base.py). Redigeres direkte herefter.
 ;=============================================================================
 
     ORG  00000h

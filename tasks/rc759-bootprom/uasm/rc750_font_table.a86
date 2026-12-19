@@ -1,7 +1,7 @@
 ;=============================================================================
 ; RC750_FONT_TABLE.A86 -- fælles tegntabel for RC750 boot PROM v4.3 og v6.0.
 ; Dækning: ROM 007Fh-0426h (936 B) -- SAMME offset og byte-identisk i begge
-; PROM [V]. INCLUDEt af rc750v43_data.a86 og rc750v60_data.a86 mellem linje
+; PROM [V]. INCLUDEt af rc750_data_base.a86 mellem linje
 ; [0078h] (7 byte) og [0427h]; linierne [0080h]-[0418h] er kopieret uændret
 ; fra de oprindelige data-moduler.
 ;

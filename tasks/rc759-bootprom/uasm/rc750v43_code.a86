@@ -1,8 +1,0 @@
-;=============================================================================
-; RC750V43_CODE.A86 -- RC750 boot PROM v4.3, kode (+indlejrede datatabeller)
-; Tynd INCLUDE-driver: indholdet ligger i fælles basismodulen rc750_code_base.a86
-; (IF RC750_V60-regioner per afvigelse). Flaget sættes af hovedfilen
-; rc75043.a86 -- ikke definér det her (dobbelt-EQU i samme unit).
-; Dækning: ROM 1510h-7F7Fh (27248 B), CSEG F951h CRC32-PROM: 731d2f46
-;=============================================================================
-        INCLUDE rc750_code_base.a86

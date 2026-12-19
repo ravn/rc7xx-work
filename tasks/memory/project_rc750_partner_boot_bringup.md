@@ -877,3 +877,29 @@ eneste form der bevarer byte-identisk oracle.
 - `tools/map_v43_v60.py` er nu include-bevidst (resolver INCLUDE
   rekursivt + evaluerer RC750_V60-regioner for ønsket version) —
   §12.13-mappingen forbliver reproducerbar efter merge.
+- **2026-12-19 (forfremmelse til kanonisk kilde):** @ravn pensionerede
+  ASM86-stien (`uasm/` er nu eneste vedligeholdte byggesti). De 4
+  basismoduler (`rc750_*_base.a86`) er nu kanonisk håndredigeret kilde
+  INCLUDEt direkte af `rc750v43.a86`/`rc750v60.a86`; de 8 tynde wrappers
+  er fjernet, og `gen_rc750_base.py` samt de gamle ASM86-kilder er
+  arkiveret i `archive/`.
+- **2026-12-19 (RAMSEG + 55 navngivne labels):**
+  - `uasm -bin` understøtter `RAMSEG SEGMENT AT 0000h` uden at udgive bytes
+    til `.bin`; `ASSUME CS:PROMSEG, DS:RAMSEG` giver typede `DB ?`/`DW ?`-
+    variabler (også med `ES:ram_...`-override) -> `rc750_ram_vars.a86`
+    med 8 DS=0-variabler (`00120h`, `00121h`, `0012Dh`, `0012Fh`,
+    `00132h`, `00133h`, `00135h`, `0013Bh`).
+  - `ram_selftest_state` (`0012Dh`): lav byte = testnummer (`0..10` POST /
+    `0..14` menu), høj byte = 8 mode-/statusflag (`1000h` POST, `2000h`
+    SPACE, `4000h` gentag, `0800h` subtest-gate m.fl.).
+  - `print_error_detail_field` (`0x27BE`) læser 5-byte kædet felt-tabel
+    @`0x086D` -> bekræfter `0121h`=addr/lev/reg, `0123h`=exp,
+    `0125h`=rec/stat, `0127h`=segm.
+  - Faldgrube: `00123h`, `00125h`, `00130h`, `0013Ch` bruges også under et
+    andet `DS` i disk-/BPB-koden (L10540-L10920) -> må ikke globalt
+    erstattes med `RAMSEG`-symboler.
+  - 55 verificerede labels navngivet i `rc750_code_base.a86` (audit
+    fangede fejlnavngivne RC759-labels som `L2199`, `L2B2E`, `L5CE6`,
+    `L5CFD`, `L5E15`; `selftest_poll_devices` rettet til
+    `selftest_run_test_step` og `selftest_countdown_loop` til
+    `selftest_main_loop`).

@@ -11,20 +11,22 @@
 ; Enkelt segment; ORG = flad ROM-offset (regioner dækker 0000h-7FFFh).
 ;=============================================================================
 ;
-; Moduler (INCLUDEs i flankerende rækkefølge; dækner kontinuert 0000h-7FFFh):
-;   rc750v60_data.a86                ORG 0000h    5648 B  dataomraade
-;   rc750v60_code.a86                ORG 1610h   27008 B  kode (+indlejrede datatabeller)
-;   rc750v60_reset_stub.a86          ORG 7F80h     112 B  80186 reset-stub
-;   rc750v60_reset_vector.a86        ORG 7FF0h      16 B  CPU-resetvektor
+; Moduler (INCLUDEs i flankerende rækkefølge; dækker kontinuert 0000h-7FFFh):
+;   rc750_data_base.a86          ORG 0000h    5648 B  dataomraade
+;   rc750_code_base.a86          ORG 1610h   27008 B  kode (+indlejrede datatabeller)
+;   rc750_reset_stub_base.a86    ORG 7F80h     112 B  80186 reset-stub
+;   rc750_reset_vector_base.a86  ORG 7FF0h      16 B  CPU-resetvektor
 ; Modulariseret 2026-12-18 fra monolit; INCLUDE er tekstuel ->
 ; identisk assembler-output, verificeret byte-eksakt mod PROM.
 ; Fælles tegntabel m. v4.3: rc750_font_table.a86 (ROM 007Fh-0426h),
-; INCLUDEket af rc750_data_base.a86 -- byte-identisk i begge PROM.
-; Fælles basismoduler m. v4.3 (2026-12-19): rc750_{code,data,reset_stub,
-; reset_vector}_base.a86 med IF RC750_V60-regioner; wrapperne
-; rc750v60_*.a86 er tynde INCLUDE-drivere. Se tools/gen_rc750_base.py.
+; INCLUDEt af rc750_data_base.a86 -- byte-identisk i begge PROM.
+; Fælles basismoduler m. v4.3 (2026-12-18): rc750_{code,data,reset_stub,
+; reset_vector}_base.a86 med IF RC750_V60-regioner; kanonisk håndredigeret
+; kilde (bootstrapped én gang af ../archive/gen_rc750_base.py).
+        INCLUDE rc750_ram_vars.a86
+
 PROMSEG SEGMENT PARA PUBLIC 'CODE'
-        ASSUME  CS:PROMSEG
+        ASSUME  CS:PROMSEG, DS:RAMSEG
 ; ============================================================================
 ; RC750/SW1500 PARTNER - BOOT PROM v6.0 (32 KB) - lineær disassembler-udsaedning
 ; Binaer: roms/RC750_ROM_v6.0-ROE114-ROE115.rom (CRC32 32d220c0) - EPROM-par ROE114/ROE115
@@ -61,10 +63,10 @@ RESET_VECTOR_SEGMENT EQU 0FFFFh
 RC750_V60 EQU 1
 
 
-        INCLUDE rc750v60_data.a86
-        INCLUDE rc750v60_code.a86
-        INCLUDE rc750v60_reset_stub.a86
-        INCLUDE rc750v60_reset_vector.a86
+        INCLUDE rc750_data_base.a86
+        INCLUDE rc750_code_base.a86
+        INCLUDE rc750_reset_stub_base.a86
+        INCLUDE rc750_reset_vector_base.a86
 
 PROMSEG ENDS
 

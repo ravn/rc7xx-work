@@ -168,7 +168,12 @@ mnemoniker/ankre via R12/R13 -- se `reference_bootprom_uasm_port.md`).
 
 ## Næste (WP5+)
 
-WP4 (v6.0) er DONE. uasm-pass er DONE (2026-12-18). WP5: komplet oracle-
-parameterisering (stmt_diff og h86_verify har stadig v4.3-CRC som hardcoded
-default; profil-driven parameterisering er påbegyndt i h86_verify via
---profil men ikke færdiggjort overalt). WP6: docs + memory.
+WP4 (v6.0) er DONE. uasm-pass er DONE (2026-12-18).
+**2026-12-19:** @ravn besluttede at pensionere ASM86-stien — `uasm/` er nu
+eneste vedligeholdte byggesti for alle tre boot-PROMs, så WP5
+(ASM86-parameterisering af `h86_verify`/`stmt_diff`) udgår.
+RC750-basismodulerne (`rc750_*_base.a86`) er forfremmet til kanonisk
+håndredigeret kilde (de 8 tynde wrappers fjernet; `gen_rc750_base.py` og
+de gamle ASM86-kilder arkiveret i `archive/`). Næste oplagte arbejde:
+oprydning af `Lxxxx`-labels og reduktion af `IF RC750_V60`-regioner i
+basismodulerne.

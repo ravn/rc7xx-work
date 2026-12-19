@@ -1,8 +1,0 @@
-;=============================================================================
-; RC750V43_RESET_VECTOR.A86 -- RC750 boot PROM v4.3, CPU-resetvektor
-; Tynd INCLUDE-driver: indholdet ligger i fælles basismodulen rc750_reset_vector_base.a86
-; (IF RC750_V60-regioner per afvigelse). Flaget sættes af hovedfilen
-; rc75043.a86 -- ikke definér det her (dobbelt-EQU i samme unit).
-; Dækning: ROM 7FF0h (16 B) CRC32-PROM: 731d2f46
-;=============================================================================
-        INCLUDE rc750_reset_vector_base.a86

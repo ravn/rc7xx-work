@@ -1,0 +1,29 @@
+;=============================================================================
+; RC750_RAM_VARS.A86 -- RAM-variabler i segment 0000h (DS=0) for RC750 v4.3/v6.0.
+; SEGMENT AT 0000h udgiver 0 byte til -bin-billedet og giver typede symboler
+; (DW/DB ?) uden EQU eller eksplicit WORD PTR [...].
+;=============================================================================
+RAMSEG SEGMENT AT 0000h
+
+        ORG     00120h
+ram_selftest_error_code DB ?    ; POST/selftest fejlkode (01h, 13h, 18h-19h, 1Dh, 23h, 27h...)
+ram_selftest_error_addr DW ?    ; Fejlende adresse/offset i selvtest
+
+        ORG     0012Dh
+; Selvtest-tilstandsord:
+;   lav byte (AL) = aktuelt testnummer (0..10 ved POST, 0..14 i menu-loop)
+;   høj byte (AH) = mode-/statusflag (1000h=POST, 2000h=SPACE, 4000h=gentag, 0800h=subtest-gate)
+ram_selftest_state      DW ?
+ram_kbd_ctrl_alt_count  DB ?    ; CTRL+ALT-tæller (>= 2 aktiverer CTRL+ALT+SLET)
+
+        ORG     00132h
+ram_kbd_key_ready       DB ?    ; 0FFh når tast er klar i buffer
+ram_kbd_ascii_char      DB ?    ; Modtaget ASCII-tastaturtegn
+
+        ORG     00135h
+ram_timer_tick_count    DW ?    ; Frame-/timer-tick-tæller (brugt af timer_tick_wait_ax m.fl.)
+
+        ORG     0013Bh
+ram_selftest_active     DB ?    ; 0FFh mens selvtest kører (gater CTRL+ALT+SLET)
+
+RAMSEG ENDS
