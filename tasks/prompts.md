@@ -2444,3 +2444,7 @@ venter på ordre.
 - "3" / "1" (målte ~60 % instruktions-overlap RC759<->RC750; overførte 47 verificerede labels + 8 RC750-rutiner = 55 navngivne labels i `rc750_code_base.a86`)
 - "er der nogen du er i tvil om?" / CLion-inspektion / "ret den" / "ikke med equ men passende placering" / "er der andre vi kan gøre det med..." (rettede `selftest_run_test_step` + `selftest_main_loop`; oprettede `rc750_ram_vars.a86` med `RAMSEG SEGMENT AT 0000h` og 8 typede DS=0-variabler; verificerede `print_error_detail_field` @`0x086D`; alle 3 PROMs byte-eksakte)
 - "gem din nye viden i projektet, commit og fortsæt" (viden gemt, Milestone 1 committet, næste batch påbegyndt)
+- "højfrekvens" / "jatak" / "commit og giv status..." / "jatak" / "næste" / "commit, og lav en ny plan" (14+7 rutiner, 2 LAN RAM-variabler, kollaps af 394 IF-regioner, ASCII-formatering af data_base, ny 4-trins plan)
+- "fortsæt" / "check kvaliteten først" / "jatak" (Trin 1: udredte 0FF8h-datahale, 29 data-labels, 27 kollapsede data-IF-blokke)
+- "jatak" / "commit og fortsæt" (Trin 2: LANWORK/DISKWORK i rc750_ram_vars.a86 + 103 refs; Trin 3 Batch 1: 14 rutiner + dma_ctrl_port, 87,6 % CALL-dækning)
+- "har du brug for at genlæse manualen..." / "jatak" / "jatak. Lav et issue på at dokumentere rc-net protokollen. fortsæt" / "jatak" (verificerede §3.2 NVRAM + §10.4.3 RCLLC mod Partner Guide, oprettede `ravn/rc7xx-work#26`, Trin 3 Batch 2+3 -> 124 navngivne labels / 91,7 % CALL-dækning, Trin 4 dokumentation + commit)

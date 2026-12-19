@@ -362,7 +362,7 @@ L1764:
     POP      DX  ; [F176A: 5A]
     POP      AX  ; [F176B: 58]
     RETN  ; [F176C: C3]
-L176D:
+serial_diag_rx_char:
     PUSH     DX  ; [F176D: 52]
     MOV      DX, 00036h  ; [F176E: BA 36 00]
 L1771:
@@ -760,7 +760,7 @@ L1A54:
     CALL     beep_speaker_tone_ax  ; [F1A57: E8 1A 00]
     RETN  ; [F1A5A: C3]
     PUSH     AX  ; [F1A5B: 50]
-    CALL     L176D  ; [F1A5C: E8 0E FD]
+    CALL     serial_diag_rx_char  ; [F1A5C: E8 0E FD]
     PUSH     AX  ; [F1A5F: 50]
     IN       AL, 00072h  ; [F1A60: E4 72]
     TEST     AL, 00080h  ; [F1A62: A8 80]
@@ -2310,7 +2310,7 @@ L2700:
     MOV      CX, 0FFFFh  ; [F2703: B9 FF FF]
     CALL     print_string_es_ax  ; [F2706: E8 50 F2]
     RETN  ; [F2709: C3]
-L270A:
+menu_selftest_options:
     PUSH     AX  ; [F270A: 50]
     PUSH     BX  ; [F270B: 53]
     PUSH     CX  ; [F270C: 51]
@@ -2437,11 +2437,11 @@ selftest_check_keyboard:
 L2814:
     CMP      AL, 00034h  ; [F2814: 3C 34]
     JNZ      L281B  ; [F2816: 75 03]
-    CALL     L29CE  ; [F2818: E8 B3 01]
+    CALL     print_hw_config_summary  ; [F2818: E8 B3 01]
 L281B:
     CMP      AL, 00033h  ; [F281B: 3C 33]
     JNZ      L2822  ; [F281D: 75 03]
-    CALL     L270A  ; [F281F: E8 E8 FE]
+    CALL     menu_selftest_options  ; [F281F: E8 E8 FE]
 L2822:
     CMP      AL, 00032h  ; [F2822: 3C 32]
     JNZ      L2829  ; [F2824: 75 03]
@@ -2678,7 +2678,7 @@ L29C9:
     POP      BX  ; [F29CB: 5B]
     POP      AX  ; [F29CC: 58]
     RETN  ; [F29CD: C3]
-L29CE:
+print_hw_config_summary:
     PUSH     AX  ; [F29CE: 50]
     PUSH     BX  ; [F29CF: 53]
     PUSH     CX  ; [F29D0: 51]
@@ -3484,7 +3484,7 @@ L3075:
 L3088:
     MOV      AL, 00000h  ; [F3088: B0 00]
     RETN  ; [F308A: C3]
-L308B:
+lan_82586_send_ca_nop:
     MOV      WORD PTR [BX], 00000h  ; [F308B: C7 07 00 00]
     MOV      WORD PTR 00002h[BX], 00080h  ; [F308F: C7 47 02 80 00]
     MOV      DX, 00100h  ; [F3094: BA 00 01]
@@ -3609,7 +3609,7 @@ L31A7:
     JMP      NEAR PTR L3282  ; [F31B1: E9 CE 00]
 L31B4:
     MOV      BX, 0640Ah  ; [F31B4: BB 0A 64]
-    CALL     L308B  ; [F31B7: E8 D1 FE]
+    CALL     lan_82586_send_ca_nop  ; [F31B7: E8 D1 FE]
     CMP      AL, 000FFh  ; [F31BA: 3C FF]
     JNZ      L31C1  ; [F31BC: 75 03]
     JMP      NEAR PTR L3259  ; [F31BE: E9 98 00]
@@ -4413,7 +4413,7 @@ L3837:
     PUSH     ES  ; [F3844: 06]
     MOV      AX, 00000h  ; [F3845: B8 00 00]
     MOV      ES, AX  ; [F3848: 8E C0]
-    CALL     L5493  ; [F384A: E8 46 1C]
+    CALL     scsi_install_irq_vector  ; [F384A: E8 46 1C]
     POP      ES  ; [F384D: 07]
     POP      DS  ; [F384E: 1F]
     MOV      AL, BYTE PTR [06486h]  ; [F384F: A0 86 64]
@@ -4545,7 +4545,7 @@ L3960:
     MOV      DI, 00006h+V60_DISK_DELTA  ; [F396E: BF 06 00]
     MOV      BH, 00000h  ; [F3971: B7 00]
     MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F3973: 8A 1E 30 00]
-    CALL     L5A4C  ; [F3977: E8 D2 20]
+    CALL     scsi_build_req_sense_cmd  ; [F3977: E8 D2 20]
     POP      DS  ; [F397A: 1F]
     CLI  ; [F397B: FA]
     JNC      L3985  ; [F397C: 73 07]
@@ -4580,7 +4580,7 @@ L39A2:
     MOV      ES:ram_selftest_active, 000FFh  ; [F39B1: 26 C6 06 3B 01 FF]
     CALL     clear_screen_row_48  ; [F39B7: E8 2C 23]
     CALL     clear_screen_rows_1_24  ; [F39BA: E8 40 23]
-    CALL     L5493  ; [F39BD: E8 D3 1A]
+    CALL     scsi_install_irq_vector  ; [F39BD: E8 D3 1A]
     MOV      BYTE PTR [0002Ah+V60_DISK_DELTA], 00000h  ; [F39C0: C6 06 2A 00 00]
     MOV      DX, 0FFCAh  ; [F39C5: BA CA FF]
     MOV      AX, 00004h  ; [F39C8: B8 04 00]
@@ -4876,7 +4876,7 @@ L3C16:
 L3C6B:
     POPA  ; [F3C6B: 61]
     RETN  ; [F3C6C: C3]
-L3C6D:
+lan_save_mac_addr:
     PUSH     ES  ; [F3C6D: 06]
     PUSHA  ; [F3C6E: 60]
     MOV      AX, 03A00h  ; [F3C6F: B8 00 3A]
@@ -4942,7 +4942,7 @@ L3CA0:
     MOV      rcllc_remote_conn_idx, AL  ; [F3CE6: A2 66 4B]
     MOV      BP, SP  ; [F3CE9: 8B EC]
     MOV      BX, WORD PTR 00002h[BP]  ; [F3CEB: 8B 5E 02]
-    CALL     L3C6D  ; [F3CEE: E8 7C FF]
+    CALL     lan_save_mac_addr  ; [F3CEE: E8 7C FF]
     MOV      BYTE PTR [04B69h+V60_LAN_MC1_DELTA], 00000h  ; [F3CF1: C6 06 69 4B 00]
     MOV      rcllc_tx_seq, 00000h  ; [F3CF6: C6 06 68 4B 00]
     CALL     rcllc_build_rack  ; [F3CFB: E8 FE 06]
@@ -5153,7 +5153,7 @@ L3F1D:
     MOV      AX, 00010h  ; [F3F6B: B8 10 00]
     CALL     lan_82586_exec_scb_cmd  ; [F3F6E: E8 78 FB]
 L3F71:
-    CALL     L4306  ; [F3F71: E8 92 03]
+    CALL     lan_wait_tx_flag  ; [F3F71: E8 92 03]
     RETN  ; [F3F74: C3]
 call_net_int29h:
     PUSH     DS  ; [F3F75: 1E]
@@ -5162,7 +5162,7 @@ call_net_int29h:
     POP      BX  ; [F3F79: 5B]
     POP      DS  ; [F3F7A: 1F]
     RETN  ; [F3F7B: C3]
-L3F7C:
+lan_setup_tx_buf_ptr:
     MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F3F7C: BB 1E 01]
     MOV      DI, 00116h+V60_LAN_DELTA  ; [F3F7F: BF 16 01]
     CALL     lan_seg_off_to_24bit  ; [F3F82: E8 35 01]
@@ -5552,7 +5552,7 @@ L42FA:
 L4303:
     MOV      AL, 00001h  ; [F4303: B0 01]
     RETN  ; [F4305: C3]
-L4306:
+lan_wait_tx_flag:
     MOV      WORD PTR [04B4Dh+V60_LAN_DELTA], 00FFFh  ; [F4306: C7 06 4D 4B FF 0F]
 L430C:
     CLI  ; [F430C: FA]
@@ -5569,7 +5569,7 @@ L431D:
 L4321:
     MOV      AL, 00001h  ; [F4321: B0 01]
     RETN  ; [F4323: C3]
-L4324:
+lan_load_nvram_config:
     XOR      AH, AH  ; [F4324: 32 E4]
     MOV      AL, 0001Dh  ; [F4326: B0 1D]
     CALL     nvram_read_byte_al  ; [F4328: E8 83 18]
@@ -5810,7 +5810,7 @@ L453E:
     OR       AL, AL  ; [F456C: 0A C0]
     JNZ      L457E  ; [F456E: 75 0E]
 L4570:
-    CALL     L45A2  ; [F4570: E8 2F 00]
+    CALL     lan_check_tick_timeout  ; [F4570: E8 2F 00]
     MOV      ES, WORD PTR [04B47h+V60_LAN_DELTA]  ; [F4573: 8E 06 47 4B]
     MOV      DI, WORD PTR [04B49h+V60_LAN_DELTA]  ; [F4577: 8B 3E 49 4B]
     XOR      AL, AL  ; [F457B: 32 C0]
@@ -5831,7 +5831,7 @@ L4590:
     CALL     print_string_es_ax  ; [F459C: E8 BA D3]
     MOV      AL, 00001h  ; [F459F: B0 01]
     RETN  ; [F45A1: C3]
-L45A2:
+lan_check_tick_timeout:
     PUSH     ES  ; [F45A2: 06]
     MOV      AX, CS:WORD PTR [00002h]  ; [F45A3: 2E A1 02 00]
     MOV      ES, AX  ; [F45A7: 8E C0]
@@ -6423,7 +6423,7 @@ L4AD7:
     MOV      AL, 00000h  ; [F4AF2: B0 00]
     CALL     ppi_set_dma_prio  ; [F4AF4: E8 A4 0A]
     MOV      rcllc_local_conn_idx, 00000h  ; [F4AF7: C6 06 67 4B 00]
-    CALL     L4324  ; [F4AFC: E8 25 F8]
+    CALL     lan_load_nvram_config  ; [F4AFC: E8 25 F8]
         IF RC750_V60
     CMP      BYTE PTR [05B7Ah], 00000h  ; [F4C3B: 80 3E 7A 5B 00]
     JZ       L4C53  ; [F4C40: 74 11]
@@ -6455,7 +6455,7 @@ L4B1A:
     CALL     L3DED  ; [F4B29: E8 C1 F2]
     MOV      lan_net_active, 00000h  ; [F4B2C: C6 06 36 4B 00]
     MOV      WORD PTR [04B37h+V60_LAN_DELTA], 00000h  ; [F4B31: C7 06 37 4B 00 00]
-    CALL     L3F7C  ; [F4B37: E8 42 F4]
+    CALL     lan_setup_tx_buf_ptr  ; [F4B37: E8 42 F4]
     OR       AL, AL  ; [F4B3A: 0A C0]
     JZ       L4B41  ; [F4B3C: 74 03]
     JMP      NEAR PTR L4D82  ; [F4B3E: E9 41 02]
@@ -7531,7 +7531,7 @@ L5489:
 L5491:
     STC  ; [F5491: F9]
     RETN  ; [F5492: C3]
-L5493:
+scsi_install_irq_vector:
     PUSH     AX  ; [F5493: 50]
     PUSH     SI  ; [F5494: 56]
     PUSH     CX  ; [F5495: 51]
@@ -7701,7 +7701,7 @@ fdc_init_dma0_recal:
     MOV      WORD PTR [00025h+V60_DISK_DELTA], 0FFC8h  ; [F55CC: C7 06 25 00 C8 FF]
     MOV      dma_ctrl_port, 0FFCAh  ; [F55D2: C7 06 27 00 CA FF]
     MOV      AH, 00005h  ; [F55D8: B4 05]
-    CALL     L5B89  ; [F55DA: E8 AC 05]
+    CALL     ppi_porta_set_low_bits  ; [F55DA: E8 AC 05]
     MOV      DX, 00210h  ; [F55DD: BA 10 02]
     MOV      AL, 00042h  ; [F55E0: B0 42]
     CMP      scsi_unit_idx, 00000h  ; [F55E2: 80 3E 30 00 00]
@@ -7710,7 +7710,7 @@ fdc_init_dma0_recal:
 L55EB:
     OUT      DX, AL  ; [F55EB: EE]
     MOV      AL, 00001h  ; [F55EC: B0 01]
-    CALL     L5672  ; [F55EE: E8 81 00]
+    CALL     delay_long_al  ; [F55EE: E8 81 00]
     MOV      DX, 00200h  ; [F55F1: BA 00 02]
     IN       AL, DX  ; [F55F4: EC]
     AND      AL, 00080h  ; [F55F5: 24 80]
@@ -7755,14 +7755,14 @@ L561A:
     JZ       L563B  ; [F5630: 74 09]
     PUSH     AX  ; [F5632: 50]
     MOV      AL, 0000Ah  ; [F5633: B0 0A]
-    CALL     L5672  ; [F5635: E8 3A 00]
+    CALL     delay_long_al  ; [F5635: E8 3A 00]
     POP      AX  ; [F5638: 58]
     JMP SHORT     L561A  ; [F5639: EB DF]
 L563B:
     STC  ; [F563B: F9]
     JMP SHORT     L566C  ; [F563C: EB 2E]
 L563E:
-    CALL     L5AB3  ; [F563E: E8 72 04]
+    CALL     disk_compute_geometry  ; [F563E: E8 72 04]
     MOV      AX, WORD PTR [000EBh+V60_DISK_DELTA]  ; [F5641: A1 EB 00]
     SHR      AX, 00001h  ; [F5644: D1 E8]
     MOV      ES:WORD PTR [00075h], AX  ; [F5646: 26 A3 75 00]
@@ -7787,7 +7787,7 @@ L57EE:
     CLC  ; [F57EF: F8]
     RETN  ; [F57F0: C3]
         ENDIF
-L5672:
+delay_long_al:
     PUSH     AX  ; [F5672: 50]
     MOV      CX, 0FFFFh  ; [F5673: B9 FF FF]
 L5676:
@@ -7799,7 +7799,7 @@ L567A:
     LOOP     L5676  ; [F567D: E2 F7]
     POP      AX  ; [F567F: 58]
     DEC      AL  ; [F5680: FE C8]
-    JNZ      L5672  ; [F5682: 75 EE]
+    JNZ      delay_long_al  ; [F5682: 75 EE]
         IF RC750_V60
     RETN  ; [F5803: C3]
 L5804:
@@ -7816,7 +7816,7 @@ L5804:
     MOV      DX, 00200h  ; [F581D: BA 00 02]
     MOV      AL, 000C4h  ; [F5820: B0 C4]
     OUT      DX, AL  ; [F5822: EE]
-    CALL     L5753  ; [F5823: E8 EA 00]
+    CALL     fdc_wait_dma_done  ; [F5823: E8 EA 00]
     TEST     AL, 000BFh  ; [F5826: A8 BF]
     JNZ      L583F  ; [F5828: 75 15]
     MOV      SI, 000CEh  ; [F582A: BE CE 00]
@@ -7849,7 +7849,7 @@ L568F:
     MOV      AL, 00000h  ; [F5691: B0 00]
     MOV      DX, 00200h  ; [F5693: BA 00 02]
     OUT      DX, AL  ; [F5696: EE]
-    CALL     L5721  ; [F5697: E8 87 00]
+    CALL     fdc_wait_not_busy  ; [F5697: E8 87 00]
     POP      CX  ; [F569A: 59]
     POP      DX  ; [F569B: 5A]
     TEST     AL, 00004h  ; [F569C: A8 04]
@@ -7884,7 +7884,7 @@ L56BE:
     MOV      AL, 0001Ch  ; [F56C7: B0 1C]
     MOV      DX, 00200h  ; [F56C9: BA 00 02]
     OUT      DX, AL  ; [F56CC: EE]
-    CALL     L5721  ; [F56CD: E8 51 00]
+    CALL     fdc_wait_not_busy  ; [F56CD: E8 51 00]
     POP      CX  ; [F56D0: 59]
     POP      DX  ; [F56D1: 5A]
     TEST     AL, 00099h  ; [F56D2: A8 99]
@@ -7917,7 +7917,7 @@ L56EB:
     MOV      DX, 00200h  ; [F56FC: BA 00 02]
     MOV      AL, BYTE PTR [00003h]  ; [F56FF: A0 03 00]
     OUT      DX, AL  ; [F5702: EE]
-    CALL     L5753  ; [F5703: E8 4D 00]
+    CALL     fdc_wait_dma_done  ; [F5703: E8 4D 00]
     POP      CX  ; [F5706: 59]
     POP      DX  ; [F5707: 5A]
     TEST     AL, 00010h  ; [F5708: A8 10]
@@ -7938,7 +7938,7 @@ L571B:
 L571F:
     CLC  ; [F571F: F8]
     RETN  ; [F5720: C3]
-L5721:
+fdc_wait_not_busy:
     PUSH     CX  ; [F5721: 51]
     PUSH     DX  ; [F5722: 52]
     MOV      DX, 00200h  ; [F5723: BA 00 02]
@@ -7972,7 +7972,7 @@ L5750:
     POP      DX  ; [F5750: 5A]
     POP      CX  ; [F5751: 59]
     RETN  ; [F5752: C3]
-L5753:
+fdc_wait_dma_done:
     PUSH     CX  ; [F5753: 51]
     PUSH     DX  ; [F5754: 52]
     MOV      CX, 00009h  ; [F5755: B9 09 00]
@@ -8013,7 +8013,7 @@ scsi_init_dma1:
     MOV      WORD PTR [00025h+V60_DISK_DELTA], 0FFD8h  ; [F57A1: C7 06 25 00 D8 FF]
     MOV      dma_ctrl_port, 0FFDAh  ; [F57A7: C7 06 27 00 DA FF]
     MOV      AH, 00000h  ; [F57AD: B4 00]
-    CALL     L5B89  ; [F57AF: E8 D7 03]
+    CALL     ppi_porta_set_low_bits  ; [F57AF: E8 D7 03]
     MOV      AX, DS  ; [F57B2: 8C D8]
     MOV      BX, 000CCh+V60_DISK_DELTA  ; [F57B4: BB CC 00]
     CALL     dma_seg_off_to_20bit  ; [F57B7: E8 DC 03]
@@ -8056,7 +8056,7 @@ L57E9:
     JC       L5834  ; [F5810: 72 22]
     MOV      AL, BYTE PTR [000EFh+V60_DISK_DELTA]  ; [F5812: A0 EF 00]
     MOV      ES:BYTE PTR [00068h], AL  ; [F5815: 26 A2 68 00]
-    CALL     L5AB3  ; [F5819: E8 97 02]
+    CALL     disk_compute_geometry  ; [F5819: E8 97 02]
     MOV      AX, WORD PTR [000EBh+V60_DISK_DELTA]  ; [F581C: A1 EB 00]
     MUL      WORD PTR [000DEh+V60_DISK_DELTA]  ; [F581F: F7 26 DE 00]
     MOV      ES:WORD PTR [00075h], AX  ; [F5823: 26 A3 75 00]
@@ -8311,7 +8311,7 @@ L5A23:
 L5A4A:
     STC  ; [F5A4A: F9]
     RETN  ; [F5A4B: C3]
-L5A4C:
+scsi_build_req_sense_cmd:
     MOV      BYTE PTR [DI], 00003h  ; [F5A4C: C6 05 03]
     MOV      AL, BYTE PTR (0000Ch+V60_DISK_DELTA)[BX]  ; [F5A4F: 8A 47 0C]
     MOV      CL, 00005h  ; [F5A52: B1 05]
@@ -8351,7 +8351,7 @@ scsi_wait_cmd_done:
     JNZ      scsi_wait_cmd_done  ; [F5AAB: 75 F9]
     MOV      scsi_cmd_done_flag, 00000h  ; [F5AAD: C6 06 05 00 00]
     RETN  ; [F5AB2: C3]
-L5AB3:
+disk_compute_geometry:
     MOV      AX, 00001h  ; [F5AB3: B8 01 00]
     MOV      CL, BYTE PTR [000EDh+V60_DISK_DELTA]  ; [F5AB6: 8A 0E ED 00]
     SHL      AX, CL  ; [F5ABA: D3 E0]
@@ -8439,7 +8439,7 @@ L5B54:
     POP      AX  ; [F5B86: 58]
     POP      DX  ; [F5B87: 5A]
     RETN  ; [F5B88: C3]
-L5B89:
+ppi_porta_set_low_bits:
     PUSH     CX  ; [F5B89: 51]
     MOV      CH, 000C0h  ; [F5B8A: B5 C0]
     IN       AL, 00070h  ; [F5B8C: E4 70]
@@ -8510,7 +8510,7 @@ L5BFA:
     MOV      CX, 0FFFFh  ; [F5C05: B9 FF FF]
     MOV      AX, 00EE5h  ; [F5C08: B8 E5 0E]
     CALL     print_string_es_ax  ; [F5C0B: E8 4B BD]
-    CALL     L5C8E  ; [F5C0E: E8 7D 00]
+    CALL     conout_crlf  ; [F5C0E: E8 7D 00]
     MOV      BX, 0002Bh+V60_DISK_DELTA  ; [F5C11: BB 2B 00]
     XOR      SI, SI  ; [F5C14: 33 F6]
     MOV      CX, 00005h  ; [F5C16: B9 05 00]
@@ -8572,7 +8572,7 @@ L5C85:
     POP      AX  ; [F5C88: 58]
     MOV      ES:BYTE PTR [00067h], AL  ; [F5C89: 26 A2 67 00]
     RETN  ; [F5C8D: C3]
-L5C8E:
+conout_crlf:
     MOV      AX, 00EF8h  ; [F5C8E: B8 F8 0E]
     MOV      CX, 0FFFFh  ; [F5C91: B9 FF FF]
     CALL     print_string_es_ax  ; [F5C94: E8 C2 BC]
@@ -8589,7 +8589,7 @@ boot_print_media_option_si:
     MOV      CX, 0FFFFh  ; [F5CA6: B9 FF FF]
     MOV      AX, WORD PTR [BX+SI]  ; [F5CA9: 8B 00]
     CALL     print_string_es_ax  ; [F5CAB: E8 AB BC]
-    CALL     L5C8E  ; [F5CAE: E8 DD FF]
+    CALL     conout_crlf  ; [F5CAE: E8 DD FF]
     POP      SI  ; [F5CB1: 5E]
     POP      AX  ; [F5CB2: 58]
     POP      BX  ; [F5CB3: 5B]
@@ -9198,7 +9198,7 @@ L5D66:
     INC      AX  ; [F5D6E: 40]
     LOOP     L5D5D  ; [F5D6F: E2 EC]
     RETN  ; [F5D71: C3]
-L5D72:
+nvram_writeback_mirror:
         IF RC750_V60
     MOV      CX, 0005Fh  ; [F6385: B9 5F 00]
         ELSE
@@ -9357,7 +9357,7 @@ nvram_write_byte:
     RETN  ; [F5E67: C3]
 L5E68:
     CALL     clear_screen_rows_1_24  ; [F5E68: E8 92 FE]
-    CALL     L61D3  ; [F5E6B: E8 65 03]
+    CALL     print_avail_loadmedia  ; [F5E6B: E8 65 03]
     MOV      AX, 00000h  ; [F5E6E: B8 00 00]
     CALL     set_cursor_pos  ; [F5E71: E8 CA B9]
     MOV      AX, 00DC9h  ; [F5E74: B8 C9 0D]
@@ -9428,7 +9428,7 @@ L5F0A:
     PUSH     DI  ; [F5F0F: 57]
     CMP      ES:BYTE PTR 0003Bh[DI], 00033h  ; [F5F10: 26 80 7D 3B 33]
     JNZ      L5F1A  ; [F5F15: 75 03]
-    CALL     L61D3  ; [F5F17: E8 B9 02]
+    CALL     print_avail_loadmedia  ; [F5F17: E8 B9 02]
 L5F1A:
     MOV      AX, 00000h  ; [F5F1A: B8 00 00]
     CALL     set_cursor_pos  ; [F5F1D: E8 1E B9]
@@ -9731,7 +9731,7 @@ L6119:
     JMP SHORT     L6102  ; [F611F: EB E1]
     CMP      ES:BYTE PTR 0003Bh[DI], 0004Eh  ; [F6121: 26 80 7D 3B 4E]
     JZ       L612B  ; [F6126: 74 03]
-    CALL     L5D72  ; [F6128: E8 47 FC]
+    CALL     nvram_writeback_mirror  ; [F6128: E8 47 FC]
 L612B:
     MOV      BYTE PTR [06491h], 00000h  ; [F612B: C6 06 91 64 00]
     MOV      AX, 00200h  ; [F6130: B8 00 02]
@@ -9832,7 +9832,7 @@ L61CF:
     POP      BX  ; [F61D0: 5B]
     POP      AX  ; [F61D1: 58]
     RETN  ; [F61D2: C3]
-L61D3:
+print_avail_loadmedia:
     MOV      AX, 01400h  ; [F61D3: B8 00 14]
     CALL     set_cursor_pos  ; [F61D6: E8 65 B6]
     MOV      AX, OFFSET str_avail_loadmedia  ; [F61D9: B8 B1 14]
@@ -9913,7 +9913,7 @@ L6241:
     JNC      L627F  ; [F6274: 73 09]
     CALL     nvram_clear_all_4_banks  ; [F6276: E8 5C FB]
     CALL     L5DBE  ; [F6279: E8 42 FB]
-    CALL     L5D72  ; [F627C: E8 F3 FA]
+    CALL     nvram_writeback_mirror  ; [F627C: E8 F3 FA]
 L627F:
     CALL     L5D55  ; [F627F: E8 D3 FA]
     MOV      BYTE PTR [06491h], 00001h  ; [F6282: C6 06 91 64 01]

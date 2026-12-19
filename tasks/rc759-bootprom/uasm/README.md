@@ -326,13 +326,16 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
   regioner per afvigelse (INCLUDEt direkte af `rc750v43.a86` /
   `rc750v60.a86`). Engangs-bootstrappet af `../archive/gen_rc750_base.py`
   (de gamle tynde `rc750v43_*.a86`/`rc750v60_*.a86`-wrappers er fjernet).
-  55 kerne-labels i `rc750_code_base.a86` er navngivet (bl.a.
-  `selftest_main_loop`, `selftest_run_test_step`, `print_error_detail_field`,
-  `nvram_*`, `fdc_*`, `dma_*`, `sound_write_byte`). Begge orakler
-  byte-eksakte (v4.3 731d2f46, v6.0 32d220c0).
-- `rc750_ram_vars.a86` — typede `DB ?`/`DW ?`-RAM-variabler i
-  `RAMSEG SEGMENT AT 0000h` (udgiver 0 byte til `-bin`; `ASSUME CS:PROMSEG,
-  DS:RAMSEG` i hovedfilerne; inkl. `ES:ram_...`-overrides).
+  `rc750_code_base.a86` har nu **124 navngivne labels** (**91,7 %**
+  CALL-dækning: 656/715 kald) og kun **50** `IF RC750_V60`-regioner;
+  `rc750_data_base.a86` har **29 navngivne data-labels** og læsbare
+  ASCII-strenge. Begge orakler byte-eksakte (v4.3 731d2f46, v6.0 32d220c0).
+- `rc750_ram_vars.a86` — typede `DB ?`/`DW ?`-RAM-variabler i 3
+  `AT`-segmenter (`RAMSEG` @`0000h`, `LANWORK` @`3A00h`, `DISKWORK`
+  @`3A00h`; 26 variabler i alt, udgiver 0 byte til `-bin`).
+  `V60_*_DELTA`-forskydningerne er samlet heroppe; hovedfilerne sætter
+  `ASSUME CS:PROMSEG, DS:RAMSEG`, mens `code_base` skifter lokalt til
+  `LANWORK`/`DISKWORK` via `ASSUME DS:...`.
 - `rc750_font_table.a86` — fælles tegntabel v4.3/v6.0 (ROM 007Fh-0426h,
   936 B, byte-identisk i begge PROM; INCLUDEt af `rc750_data_base.a86`).
 - `../archive/asm86/` — pensionerede ASM86-kilder (`uasm/` er nu eneste

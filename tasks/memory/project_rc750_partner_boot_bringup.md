@@ -903,3 +903,16 @@ eneste form der bevarer byte-identisk oracle.
     `L5CFD`, `L5E15`; `selftest_poll_devices` rettet til
     `selftest_run_test_step` og `selftest_countdown_loop` til
     `selftest_main_loop`).
+- **2026-12-19 (konsolidering & RC-Net-dokumentationsissue):**
+  - Kollapset 394 + 27 = **421 mekaniske `IF RC750_V60`-regioner** i
+    `rc750_code_base.a86` (471 -> **50** tilbage, strict-identiske
+    kodelinjer 87,3 % -> **93,4 %**) via 4 `V60_*_DELTA`-konstanter og
+    29 navngivne tabeller/strenge i `rc750_data_base.a86` (udredt halestykke
+    fra `0FF8h` + læsbare ASCII-strenge, 814 -> 416 linjer).
+  - Tilføjet `LANWORK` og `DISKWORK` (`SEGMENT AT 3A00h`) i
+    `rc750_ram_vars.a86` (nu 26 typede variabler på tværs af 3 segmenter).
+  - Navngivet **124 rutiner** i `rc750_code_base.a86` (**91,7 %** af alle
+    direkte `CALL`-steder: 656 / 715), inkl. RCLLC/NVRAM-felter verificeret
+    mod `PARTNER_Programmers_Guide_v3_jun1986.txt` (§3.2, §10.4.3).
+  - Oprettet issue `ravn/rc7xx-work#26` for at dokumentere RC-Net /
+    RCLLC + NDOS netboot-protokollen.
