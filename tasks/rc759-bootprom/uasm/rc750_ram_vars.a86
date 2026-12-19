@@ -1,8 +1,26 @@
 ;=============================================================================
-; RC750_RAM_VARS.A86 -- RAM-variabler i segment 0000h (DS=0) for RC750 v4.3/v6.0.
-; SEGMENT AT 0000h udgiver 0 byte til -bin-billedet og giver typede symboler
-; (DW/DB ?) uden EQU eller eksplicit WORD PTR [...].
+; RC750_RAM_VARS.A86 -- Typede RAM-segmenter (AT) for RC750 v4.3/v6.0.
+; SEGMENT AT udgiver 0 byte til -bin-billedet og giver typede symboler
+; (DW/DB ?) uden EQU eller eksplicit BYTE/WORD PTR [...].
 ;=============================================================================
+
+; Arbejds-RAM-forskydninger i v6.0 ift. v4.3 (se §12.12):
+;   V60_DISK_DELTA    : +2 B i disk/SCSI-arbejdssegmentet (000xxh)
+;   V60_LAN_DELTA     : +1022h B i 82586 LAN-arbejdssegmentet (3A00h: 00xx-06xx, 4B36h-4B56h)
+;   V60_LAN_MC1_DELTA : +1023h B efter 1-byte multicast-flaget @05B7Ah (4B57h-4BBBh)
+;   V60_LAN_MC6_DELTA : +1029h B efter 6-byte multicast-adressen (4BBCh+)
+        IF RC750_V60
+V60_DISK_DELTA     EQU 00002h
+V60_LAN_DELTA      EQU 01022h
+V60_LAN_MC1_DELTA  EQU 01023h
+V60_LAN_MC6_DELTA  EQU 01029h
+        ELSE
+V60_DISK_DELTA     EQU 00000h
+V60_LAN_DELTA      EQU 00000h
+V60_LAN_MC1_DELTA  EQU 00000h
+V60_LAN_MC6_DELTA  EQU 00000h
+        ENDIF
+
 RAMSEG SEGMENT AT 0000h
 
         ORG     00120h
@@ -31,3 +49,41 @@ ram_lan_test_scb_status DW ?    ; 82586 LAN-selftest SCB-statusord
 ram_lan_test_irq_flag   DB ?    ; 0FFh sat af LAN-ISR, pollet af lan_82586_ca_wait_irq
 
 RAMSEG ENDS
+
+LANWORK SEGMENT AT 3A00h
+
+        ORG     000F8h+V60_LAN_DELTA
+lan_scb_cmd             DW ?    ; 82586 SCB kommandoord
+
+        ORG     000FCh+V60_LAN_DELTA
+lan_scb_rfa_ofs         DW ?    ; 82586 SCB RFA-offset
+
+        ORG     04B36h+V60_LAN_DELTA
+lan_net_active          DB ?    ; LAN/netboot aktiv-flag
+
+        ORG     04B5Ah+V60_LAN_MC1_DELTA
+lan_nvm_cfg_30          DB ?    ; NVRAM byte 30 kopi
+lan_nvm_cfg_29          DB ?    ; NVRAM byte 29 kopi
+
+LANWORK ENDS
+
+DISKWORK SEGMENT AT 3A00h
+
+        ORG     00005h+V60_DISK_DELTA
+scsi_cmd_done_flag      DB ?    ; 0FFh sat af SCSI-ISR, pollet af scsi_wait_cmd_done
+
+        ORG     00016h+V60_DISK_DELTA
+scsi_cmd_status         DB ?    ; SCSI kommandostatus
+scsi_buf_ptr            DW ?    ; SCSI datapeger
+scsi_cmd_phase          DB ?    ; SCSI fase: 0 idle..4 ok/5 fejl
+
+        ORG     00027h+V60_DISK_DELTA
+dma_go_magic            DW ?    ; DMA start-magic 0AE66h
+
+        ORG     0002Ah+V60_DISK_DELTA
+disk_boot_ok_flag       DB ?    ; 0FFh ved succesfuld disk-boot
+
+        ORG     00030h+V60_DISK_DELTA
+scsi_unit_idx           DB ?    ; Aktuel SCSI-enhedsindeks
+
+DISKWORK ENDS
