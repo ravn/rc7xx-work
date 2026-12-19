@@ -2380,7 +2380,7 @@ selftest_print_error_msg:
     PUSH     CX  ; [F2782: 51]
     PUSH     BP  ; [F2783: 55]
     PUSH     SI  ; [F2784: 56]
-    MOV      BX, 008E6h  ; [F2785: BB E6 08]
+    MOV      BX, OFFSET tbl_selftest_errors  ; [F2785: BB E6 08]
     MOV      SI, 00003h  ; [F2788: BE 03 00]
 L278B:
     CMP      AL, ES:BYTE PTR [BX]  ; [F278B: 26 3A 07]
@@ -2417,7 +2417,7 @@ print_error_detail_field:
 L27C2:
     XOR      AH, AH  ; [F27C2: 32 E4]
     MOV      CX, AX  ; [F27C4: 8B C8]
-    MOV      BX, 0086Dh  ; [F27C6: BB 6D 08]
+    MOV      BX, OFFSET tbl_error_detail  ; [F27C6: BB 6D 08]
     MOV      SI, 00005h  ; [F27C9: BE 05 00]
 L27CC:
     ADD      BX, SI  ; [F27CC: 03 DE]
@@ -2513,7 +2513,7 @@ L2877:
     CMP      CX, 00000h  ; [F2881: 83 F9 00]
     JZ       L28BC  ; [F2884: 74 36]
     PUSH     CX  ; [F2886: 51]
-    MOV      BX, 008AEh  ; [F2887: BB AE 08]
+    MOV      BX, OFFSET tbl_selftest_names  ; [F2887: BB AE 08]
     MOV      SI, 00004h  ; [F288A: BE 04 00]
 L288D:
     ADD      BX, SI  ; [F288D: 03 DE]
@@ -2923,7 +2923,7 @@ L2BA2:
     MOV      DI, CX  ; [F2BAA: 8B F9]
     CMP      CL, 00000h  ; [F2BAC: 80 F9 00]
     JZ       L2BD4  ; [F2BAF: 74 23]
-    MOV      BX, 008AEh  ; [F2BB1: BB AE 08]
+    MOV      BX, OFFSET tbl_selftest_names  ; [F2BB1: BB AE 08]
     MOV      SI, 00004h  ; [F2BB4: BE 04 00]
 L2BB7:
     ADD      BX, SI  ; [F2BB7: 03 DE]
@@ -2934,7 +2934,7 @@ L2BB7:
     CALL     print_string_es_ax  ; [F2BC4: E8 92 ED]
     SHL      DI, 00001h  ; [F2BC7: D1 E7]
 L2BC9:
-    CALL     ES:WORD PTR 00890h[DI]  ; [F2BC9: 26 FF 95 90 08]
+    CALL     ES:WORD PTR tbl_selftest_dispatch[DI]  ; [F2BC9: 26 FF 95 90 08]
     POP      SI  ; [F2BCE: 5E]
     POP      DI  ; [F2BCF: 5F]
     POP      CX  ; [F2BD0: 59]
@@ -4980,11 +4980,7 @@ L3D0E:
 L3D22:
     MOV      AX, 03000h  ; [F3D22: B8 00 30]
     CALL     set_cursor_pos  ; [F3D25: E8 16 DB]
-        IF RC750_V60
-    MOV      AX, 01153h  ; [F3E28: B8 53 11]
-        ELSE
-    MOV      AX, 0114Dh  ; [F3D28: B8 4D 11]
-        ENDIF
+    MOV      AX, OFFSET str_err_43_node_conflict  ; [F3D28: B8 4D 11]
     MOV      CX, 0FFFFh  ; [F3D2B: B9 FF FF]
     CALL     print_string_es_ax  ; [F3D2E: E8 28 DC]
     MOV      AL, 00002h  ; [F3D31: B0 02]
@@ -5319,11 +5315,7 @@ L408B:
 L40A8:
     MOV      AX, 03000h  ; [F40A8: B8 00 30]
     CALL     set_cursor_pos  ; [F40AB: E8 90 D7]
-        IF RC750_V60
-    MOV      AX, 0120Fh  ; [F41B3: B8 0F 12]
-        ELSE
-    MOV      AX, 01209h  ; [F40AE: B8 09 12]
-        ENDIF
+    MOV      AX, OFFSET str_err_46_eth_init  ; [F40AE: B8 09 12]
     MOV      CX, 0FFFFh  ; [F40B1: B9 FF FF]
     CALL     print_string_es_ax  ; [F40B4: E8 A2 D8]
     MOV      AL, 00001h  ; [F40B7: B0 01]
@@ -5842,11 +5834,7 @@ L4570:
 L457E:
     MOV      AX, 03000h  ; [F457E: B8 00 30]
     CALL     set_cursor_pos  ; [F4581: E8 BA D2]
-        IF RC750_V60
-    MOV      AX, 011B1h  ; [F46C0: B8 B1 11]
-        ELSE
-    MOV      AX, 011ABh  ; [F4584: B8 AB 11]
-        ENDIF
+    MOV      AX, OFFSET str_err_45_no_ndos_answer  ; [F4584: B8 AB 11]
     MOV      CX, 0FFFFh  ; [F4587: B9 FF FF]
     CALL     print_string_es_ax  ; [F458A: E8 CC D3]
     MOV      AL, 00001h  ; [F458D: B0 01]
@@ -5854,11 +5842,7 @@ L457E:
 L4590:
     MOV      AX, 03000h  ; [F4590: B8 00 30]
     CALL     set_cursor_pos  ; [F4593: E8 A8 D2]
-        IF RC750_V60
-    MOV      AX, 01124h  ; [F46D2: B8 24 11]
-        ELSE
-    MOV      AX, 0111Eh  ; [F4596: B8 1E 11]
-        ENDIF
+    MOV      AX, OFFSET str_err_41_tx  ; [F4596: B8 1E 11]
     MOV      CX, 0FFFFh  ; [F4599: B9 FF FF]
     CALL     print_string_es_ax  ; [F459C: E8 BA D3]
     MOV      AL, 00001h  ; [F459F: B0 01]
@@ -6200,11 +6184,7 @@ L48D4:
 L48E5:
     MOV      AX, 03000h  ; [F48E5: B8 00 30]
     CALL     set_cursor_pos  ; [F48E8: E8 53 CF]
-        IF RC750_V60
-    MOV      AX, 01039h  ; [F4A27: B8 39 10]
-        ELSE
-    MOV      AX, 01033h  ; [F48EB: B8 33 10]
-        ENDIF
+    MOV      AX, OFFSET str_err_42_logon  ; [F48EB: B8 33 10]
     MOV      CX, 0FFFFh  ; [F48EE: B9 FF FF]
     CALL     print_string_es_ax  ; [F48F1: E8 65 D0]
     MOV      AL, 00001h  ; [F48F4: B0 01]
@@ -6221,11 +6201,7 @@ L48F8:
 L4909:
     MOV      AX, 03000h  ; [F4909: B8 00 30]
     CALL     set_cursor_pos  ; [F490C: E8 2F CF]
-        IF RC750_V60
-    MOV      AX, 01068h  ; [F4A4B: B8 68 10]
-        ELSE
-    MOV      AX, 01062h  ; [F490F: B8 62 10]
-        ENDIF
+    MOV      AX, OFFSET str_err_42_ndos_multisec  ; [F490F: B8 62 10]
     MOV      CX, 0FFFFh  ; [F4912: B9 FF FF]
     CALL     print_string_es_ax  ; [F4915: E8 41 D0]
     MOV      AL, 00001h  ; [F4918: B0 01]
@@ -6240,11 +6216,7 @@ L491B:
 L492C:
     MOV      AX, 03000h  ; [F492C: B8 00 30]
     CALL     set_cursor_pos  ; [F492F: E8 0C CF]
-        IF RC750_V60
-    MOV      AX, 011E0h  ; [F4A6E: B8 E0 11]
-        ELSE
-    MOV      AX, 011DAh  ; [F4932: B8 DA 11]
-        ENDIF
+    MOV      AX, OFFSET str_err_42_ndos_bufsize  ; [F4932: B8 DA 11]
     MOV      CX, 0FFFFh  ; [F4935: B9 FF FF]
     CALL     print_string_es_ax  ; [F4938: E8 1E D0]
     MOV      AL, 00001h  ; [F493B: B0 01]
@@ -6274,11 +6246,7 @@ L4964:
     JNZ      L497A  ; [F4969: 75 0F]
     MOV      AX, 03000h  ; [F496B: B8 00 30]
     CALL     set_cursor_pos  ; [F496E: E8 CD CE]
-        IF RC750_V60
-    MOV      AX, 01097h  ; [F4AAD: B8 97 10]
-        ELSE
-    MOV      AX, 01091h  ; [F4971: B8 91 10]
-        ENDIF
+    MOV      AX, OFFSET str_err_42_openfile  ; [F4971: B8 91 10]
     MOV      CX, 0FFFFh  ; [F4974: B9 FF FF]
     CALL     print_string_es_ax  ; [F4977: E8 DF CF]
 L497A:
@@ -6337,11 +6305,7 @@ L49FC:
 L49FF:
     MOV      AX, 03000h  ; [F49FF: B8 00 30]
     CALL     set_cursor_pos  ; [F4A02: E8 39 CE]
-        IF RC750_V60
-    MOV      AX, 01246h  ; [F4B41: B8 46 12]
-        ELSE
-    MOV      AX, 01240h  ; [F4A05: B8 40 12]
-        ENDIF
+    MOV      AX, OFFSET str_err_47_os_too_big  ; [F4A05: B8 40 12]
     MOV      CX, 0FFFFh  ; [F4A08: B9 FF FF]
     CALL     print_string_es_ax  ; [F4A0B: E8 4B CF]
     MOV      AL, 00001h  ; [F4A0E: B0 01]
@@ -6349,11 +6313,7 @@ L49FF:
 L4A11:
     MOV      AX, 03000h  ; [F4A11: B8 00 30]
     CALL     set_cursor_pos  ; [F4A14: E8 27 CE]
-        IF RC750_V60
-    MOV      AX, 010C6h  ; [F4B53: B8 C6 10]
-        ELSE
-    MOV      AX, 010C0h  ; [F4A17: B8 C0 10]
-        ENDIF
+    MOV      AX, OFFSET str_err_42_readfile  ; [F4A17: B8 C0 10]
     MOV      CX, 0FFFFh  ; [F4A1A: B9 FF FF]
     CALL     print_string_es_ax  ; [F4A1D: E8 39 CF]
     MOV      AL, 00001h  ; [F4A20: B0 01]
@@ -6368,11 +6328,7 @@ L4A23:
 L4A34:
     MOV      AX, 03000h  ; [F4A34: B8 00 30]
     CALL     set_cursor_pos  ; [F4A37: E8 04 CE]
-        IF RC750_V60
-    MOV      AX, 010F5h  ; [F4B76: B8 F5 10]
-        ELSE
-    MOV      AX, 010EFh  ; [F4A3A: B8 EF 10]
-        ENDIF
+    MOV      AX, OFFSET str_err_42_closefile  ; [F4A3A: B8 EF 10]
     MOV      CX, 0FFFFh  ; [F4A3D: B9 FF FF]
     CALL     print_string_es_ax  ; [F4A40: E8 16 CF]
     MOV      AL, 00001h  ; [F4A43: B0 01]
@@ -6502,11 +6458,7 @@ L4C53:
     JNZ      L4B1A  ; [F4B06: 75 12]
     MOV      AX, 03000h  ; [F4B08: B8 00 30]
     CALL     set_cursor_pos  ; [F4B0B: E8 30 CD]
-        IF RC750_V60
-    MOV      AX, 01153h  ; [F4C62: B8 53 11]
-        ELSE
-    MOV      AX, 0114Dh  ; [F4B0E: B8 4D 11]
-        ENDIF
+    MOV      AX, OFFSET str_err_43_node_conflict  ; [F4B0E: B8 4D 11]
     MOV      CX, 0FFFFh  ; [F4B11: B9 FF FF]
     CALL     print_string_es_ax  ; [F4B14: E8 42 CE]
     JMP      NEAR PTR L4D82  ; [F4B17: E9 68 02]
@@ -8647,7 +8599,7 @@ boot_print_media_option_si:
     MOV      AX, 0F800h  ; [F5C9C: B8 00 F8]
     MOV      DS, AX  ; [F5C9F: 8E D8]
     SHL      SI, 00001h  ; [F5CA1: D1 E6]
-    MOV      BX, 00EFAh  ; [F5CA3: BB FA 0E]
+    MOV      BX, OFFSET tbl_loadmedium  ; [F5CA3: BB FA 0E]
     MOV      CX, 0FFFFh  ; [F5CA6: B9 FF FF]
     MOV      AX, WORD PTR [BX+SI]  ; [F5CA9: 8B 00]
     CALL     print_string_es_ax  ; [F5CAB: E8 AB BC]
@@ -8745,7 +8697,7 @@ L5D24:
     PUSH     SI  ; [F5D39: 56]
     MOV      AX, 0F800h  ; [F5D3A: B8 00 F8]
     MOV      DS, AX  ; [F5D3D: 8E D8]
-    MOV      BX, 00EFAh  ; [F5D3F: BB FA 0E]
+    MOV      BX, OFFSET tbl_loadmedium  ; [F5D3F: BB FA 0E]
     SHL      SI, 00001h  ; [F5D42: D1 E6]
     MOV      AX, WORD PTR [BX+SI]  ; [F5D44: 8B 00]
     ADD      AX, WORD PTR 00003h  ; [F5D46: 05 03 00]
@@ -9326,11 +9278,7 @@ L5DBE:
     MOV      CX, 0003Fh  ; [F5DBE: B9 3F 00]
         ENDIF
     MOV      DX, 06493h  ; [F5DC1: BA 93 64]
-        IF RC750_V60
-    MOV      BX, 0131Ch  ; [F63D6: BB 1C 13]
-        ELSE
-    MOV      BX, 01270h  ; [F5DC4: BB 70 12]
-        ENDIF
+    MOV      BX, OFFSET tbl_nvram_factory_default  ; [F5DC4: BB 70 12]
 L5DC7:
     MOV      AX, ES:WORD PTR [BX]  ; [F5DC7: 26 8B 07]
     PUSH     BX  ; [F5DCA: 53]
@@ -9431,19 +9379,11 @@ L5E68:
     MOV      AX, 00200h  ; [F5E7D: B8 00 02]
     MOV      WORD PTR [0648Fh], AX  ; [F5E80: A3 8F 64]
     CALL     set_cursor_pos  ; [F5E83: E8 B8 B9]
-        IF RC750_V60
-    MOV      AX, 0155Ch  ; [F6498: B8 5C 15]
-        ELSE
-    MOV      AX, 01454h  ; [F5E86: B8 54 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_net_params_hdr  ; [F5E86: B8 54 14]
     MOV      CX, 0FFFFh  ; [F5E89: B9 FF FF]
     CALL     print_string_es_ax  ; [F5E8C: E8 CA BA]
     ADD      WORD PTR [0648Fh], 00200h  ; [F5E8F: 81 06 8F 64 00 02]
-        IF RC750_V60
-    MOV      DI, 0137Bh  ; [F64A7: BF 7B 13]
-        ELSE
-    MOV      DI, 012AFh  ; [F5E95: BF AF 12]
-        ENDIF
+    MOV      DI, OFFSET tbl_net_param_menu  ; [F5E95: BF AF 12]
 L5E98:
     MOV      AX, WORD PTR [0648Fh]  ; [F5E98: A1 8F 64]
     CALL     set_cursor_pos  ; [F5E9B: E8 A0 B9]
@@ -9482,19 +9422,11 @@ L5EDE:
     CALL     beep_speaker_tone_ax  ; [F5EE1: E8 90 BB]
     MOV      AX, 01100h  ; [F5EE4: B8 00 11]
     CALL     set_cursor_pos  ; [F5EE7: E8 54 B9]
-        IF RC750_V60
-    MOV      AX, 0158Bh  ; [F64FC: B8 8B 15]
-        ELSE
-    MOV      AX, 01483h  ; [F5EEA: B8 83 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_select_crlf  ; [F5EEA: B8 83 14]
     MOV      CX, 0FFFFh  ; [F5EED: B9 FF FF]
     CALL     print_string_es_ax  ; [F5EF0: E8 66 BA]
     CALL     read_key_poll  ; [F5EF3: E8 80 BA]
-        IF RC750_V60
-    MOV      DI, 0137Bh  ; [F6508: BF 7B 13]
-        ELSE
-    MOV      DI, 012AFh  ; [F5EF6: BF AF 12]
-        ENDIF
+    MOV      DI, OFFSET tbl_net_param_menu  ; [F5EF6: BF AF 12]
 L5EF9:
     CMP      ES:BYTE PTR 0003Bh[DI], AL  ; [F5EF9: 26 38 45 3B]
     JZ       L5F0A  ; [F5EFD: 74 0B]
@@ -9524,11 +9456,7 @@ L5F2B:
     JZ       L5F5D  ; [F5F31: 74 2A]
     MOV      AX, 01100h  ; [F5F33: B8 00 11]
     CALL     set_cursor_pos  ; [F5F36: E8 05 B9]
-        IF RC750_V60
-    MOV      AX, 01596h  ; [F654B: B8 96 15]
-        ELSE
-    MOV      AX, 0148Eh  ; [F5F39: B8 8E 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_type_new_val  ; [F5F39: B8 8E 14]
     MOV      CX, 0FFFFh  ; [F5F3C: B9 FF FF]
     CALL     print_string_es_ax  ; [F5F3F: E8 17 BA]
     MOV      AX, 00400h  ; [F5F42: B8 00 04]
@@ -9583,11 +9511,7 @@ L5F98:
     PUSH     BX  ; [F5F98: 53]
     PUSH     SI  ; [F5F99: 56]
     MOV      CX, 00001h  ; [F5F9A: B9 01 00]
-        IF RC750_V60
-    MOV      AX, 01584h  ; [F65AF: B8 84 15]
-        ELSE
-    MOV      AX, 0147Ch  ; [F5F9D: B8 7C 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_sp_ccpm_crlf  ; [F5F9D: B8 7C 14]
     CALL     prompt_decimal_input  ; [F5FA0: E8 BD C6]
     CMP      AX, 000FFh  ; [F5FA3: 3D FF 00]
     JNC      L5FAE  ; [F5FA6: 73 06]
@@ -9629,11 +9553,7 @@ L5FCB:
 L5FE5:
     PUSH     SI  ; [F5FE5: 56]
     MOV      CX, 00001h  ; [F5FE6: B9 01 00]
-        IF RC750_V60
-    MOV      AX, 01584h  ; [F65FB: B8 84 15]
-        ELSE
-    MOV      AX, 0147Ch  ; [F5FE9: B8 7C 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_sp_ccpm_crlf  ; [F5FE9: B8 7C 14]
     CALL     prompt_decimal_input  ; [F5FEC: E8 71 C6]
     CMP      AX, 04001h  ; [F5FEF: 3D 01 40]
     JNC      L5FF9  ; [F5FF2: 73 05]
@@ -9673,11 +9593,7 @@ L6002:
 L6033:
     PUSH     SI  ; [F6033: 56]
     MOV      CX, 00001h  ; [F6034: B9 01 00]
-        IF RC750_V60
-    MOV      AX, 01584h  ; [F6649: B8 84 15]
-        ELSE
-    MOV      AX, 0147Ch  ; [F6037: B8 7C 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_sp_ccpm_crlf  ; [F6037: B8 7C 14]
     CALL     prompt_decimal_input  ; [F603A: E8 23 C6]
     SUB      AX, 002C3h  ; [F603D: 2D C3 02]
     POP      SI  ; [F6040: 5E]
@@ -9694,17 +9610,9 @@ L6045:
     PUSH     SI  ; [F6051: 56]
     MOV      AL, BYTE PTR [SI]  ; [F6052: 8A 04]
     AND      AL, ES:BYTE PTR 00001h[DI]  ; [F6054: 26 22 45 01]
-        IF RC750_V60
-    MOV      AX, 01581h  ; [F666A: B8 81 15]
-        ELSE
-    MOV      AX, 01479h  ; [F6058: B8 79 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_no_crlf  ; [F6058: B8 79 14]
     JZ       L6060  ; [F605B: 74 03]
-        IF RC750_V60
-    MOV      AX, 0157Eh  ; [F666F: B8 7E 15]
-        ELSE
-    MOV      AX, 01476h  ; [F605D: B8 76 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_yes_crlf  ; [F605D: B8 76 14]
 L6060:
     MOV      CX, 00001h  ; [F6060: B9 01 00]
     CALL     print_string_es_ax  ; [F6063: E8 F3 B8]
@@ -9770,11 +9678,7 @@ L60A4:
     ADD      SI, 00020h  ; [F60B3: 83 C6 20]
     CMP      BYTE PTR [SI], 00000h  ; [F60B6: 80 3C 00]
     JNZ      L60CB  ; [F60B9: 75 10]
-        IF RC750_V60
-    MOV      AX, 01585h  ; [F66E5: B8 85 15]
-        ELSE
-    MOV      AX, 0147Dh  ; [F60BB: B8 7D 14]
-        ENDIF
+    MOV      AX, OFFSET str_cfg_ccpm_crlf  ; [F60BB: B8 7D 14]
     MOV      CX, 0FFFFh  ; [F60BE: B9 FF FF]
     CALL     print_string_es_ax  ; [F60C1: E8 95 B8]
     POP      AX  ; [F60C4: 58]
@@ -9944,21 +9848,13 @@ L61CF:
 L61D3:
     MOV      AX, 01400h  ; [F61D3: B8 00 14]
     CALL     set_cursor_pos  ; [F61D6: E8 65 B6]
-        IF RC750_V60
-    MOV      AX, 015B9h  ; [F6803: B8 B9 15]
-        ELSE
-    MOV      AX, 014B1h  ; [F61D9: B8 B1 14]
-        ENDIF
+    MOV      AX, OFFSET str_avail_loadmedia  ; [F61D9: B8 B1 14]
     MOV      CX, 0FFFFh  ; [F61DC: B9 FF FF]
     CALL     print_string_es_ax  ; [F61DF: E8 77 B7]
     MOV      AX, 01500h  ; [F61E2: B8 00 15]
     ADD      AX, WORD PTR 0000Ah  ; [F61E5: 05 0A 00]
     CALL     set_cursor_pos  ; [F61E8: E8 53 B6]
-        IF RC750_V60
-    MOV      AX, 015FDh  ; [F6815: B8 FD 15]
-        ELSE
-    MOV      AX, 014F5h  ; [F61EB: B8 F5 14]
-        ENDIF
+    MOV      AX, OFFSET str_disks_hdr  ; [F61EB: B8 F5 14]
     MOV      CX, 00012h  ; [F61EE: B9 12 00]
     CALL     print_string_es_ax  ; [F61F1: E8 65 B7]
     PUSH     DS  ; [F61F4: 1E]
@@ -10011,11 +9907,7 @@ L6241:
     MOV      AX, 01600h  ; [F6241: B8 00 16]
     ADD      AX, WORD PTR 0000Ah  ; [F6244: 05 0A 00]
     CALL     set_cursor_pos  ; [F6247: E8 F4 B5]
-        IF RC750_V60
-    MOV      AX, 015DFh  ; [F6874: B8 DF 15]
-        ELSE
-    MOV      AX, 014D7h  ; [F624A: B8 D7 14]
-        ENDIF
+    MOV      AX, OFFSET str_downline_load_n  ; [F624A: B8 D7 14]
     MOV      CX, 0FFFFh  ; [F624D: B9 FF FF]
     CALL     print_string_es_ax  ; [F6250: E8 06 B7]
     RETN  ; [F6253: C3]

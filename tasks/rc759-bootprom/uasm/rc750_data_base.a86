@@ -4,11 +4,9 @@
 ; styres af flaget RC750_V60 (EQU i hovedfilen: v4.3 = 0, v6.0 = 1).
 ; CRC32 731d2f46 / 32d220c0 -- verificeret af build_and_verify_rc750.py.
 ;
-; DATA er delta-0: samme flade-offsetter i begge PROM (v6.0 ender på 160Fh
-; mod v4.3's 150Fh -- de ekstra 256 B er v6.0-ejede strenge/data-regioner).
-; Provenar-kommentarer [xxxxh] er derfor gyldige i begge varianter.
-; Afvigelser (v6.0-omforankrede beskeder m.m.) står som
-; IF RC750_V60 / ELSE / ENDIF. Fælles tegntabel: rc750_font_table.a86.
+; DATA er delta-0 fra 0000h-0FF7h; fra 0FF8h bærer delte linjer v4.3-offsettet,
+; mens v6.0 er forskudt +6h/+0ACh/+0CCh/+108h af de 5 redigeringspunkter (§12.12).
+; Fælles tegntabel: rc750_font_table.a86.
 ;
 ; Kanonisk håndredigeret kilde (bootstrapped én gang 2026-12-19 af
 ; ../archive/gen_rc750_base.py). Redigeres direkte herefter.
@@ -145,23 +143,31 @@ ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0
     DB  00Dh, 00Ah  ; [0815h]
     DB  'SELECT FROM MENU :', 0FFh  ; [0817h]
     DB  'RAM size, NET, Diskettes, SCSI controller', 00Dh, 00Ah  ; [082Ah]
-    DB  ' KB  YES     KB  NO     ', 0A0h, 006h  ; [0855h]
+    DB  ' KB  YES     KB  NO     '  ; [0855h]
+tbl_error_detail:
+    DB  0A0h, 006h  ; [086Dh]
     DB  000h, 000h, 002h, 0A8h, 006h, 002h, 000h, 003h  ; [086Fh]
     DB  0B0h, 006h, 004h, 000h, 0FFh, 0B8h, 006h, 000h  ; [0877h]
     DB  000h, 0FFh, 0C0h, 006h, 000h, 000h, 002h, 0C8h  ; [087Fh]
     DB  006h, 006h, 000h, 001h, 0D0h, 006h, 004h, 000h  ; [0887h]
-    DB  0FFh, 02Bh, 006h, 0DCh, 016h, 0E4h, 019h, 07Bh  ; [088Fh]
+    DB  0FFh  ; [088Fh]
+tbl_selftest_dispatch:
+    DB  02Bh, 006h, 0DCh, 016h, 0E4h, 019h, 07Bh  ; [0890h]
     DB  01Ah, 042h, 01Ah, 036h, 017h, 099h, 018h, 058h  ; [0897h]
     DB  019h, 012h, 019h, 0BCh, 019h, 09Dh, 01Bh, 095h  ; [089Fh]
     DB  01Eh, 0A1h  ; [08A7h]
-    DB  ' 9".#^', 009h, 012h  ; [08A9h]
+    DB  ' 9".#'  ; [08A9h]
+tbl_selftest_names:
+    DB  05Eh, 009h, 012h  ; [08AEh]
     DB  000h, 083h, 00Ah, 00Ah, 000h, 0C7h, 00Ah, 015h  ; [08B1h]
     DB  000h, 09Eh, 00Ah, 015h, 000h, 07Fh, 009h, 014h  ; [08B9h]
     DB  000h, 0A3h, 009h, 012h, 000h, 0F0h, 009h, 018h  ; [08C1h]
     DB  000h, 0DBh, 009h, 015h, 000h, 058h, 00Ah, 00Ah  ; [08C9h]
     DB  000h, 003h, 00Bh, 00Bh, 000h, 0ECh, 00Bh, 00Ah  ; [08D1h]
     DB  000h, 0BCh, 00Ch, 00Eh, 000h, 0E6h, 00Ch, 00Fh  ; [08D9h]
-    DB  000h, 054h, 00Dh, 011h, 000h, 007h, 063h, 007h  ; [08E1h]
+    DB  000h, 054h, 00Dh, 011h, 000h  ; [08E1h]
+tbl_selftest_errors:
+    DB  007h, 063h, 007h  ; [08E6h]
     DB  001h, 08Eh, 004h, 002h, 0A5h, 004h, 003h, 0B5h  ; [08E9h]
     DB  009h, 004h, 0C1h, 009h, 005h, 0C6h, 004h, 006h  ; [08F1h]
     DB  008h, 00Ah, 008h, 0D9h, 004h, 009h, 070h, 009h  ; [08F9h]
@@ -279,6 +285,7 @@ ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0
     DB  '-  RETRIES : 00000LOADING FROM SERVER NODE                      '  ; [0E70h]
     DB  '   COMMUNICATION ERRORNOT ENOUGH MEMORY  LOADMEDIUM: SELECT LOAD'  ; [0EB0h]
     DB  'MEDIUM: ', 00Dh, 00Ah  ; [0EF0h]
+tbl_loadmedium:
     DB  00Ah, 00Fh, 025h, 00Fh, 040h, 00Fh, 05Bh, 00Fh  ; [0EFAh]
     DB  076h, 00Fh, 0ACh, 00Fh, 091h, 00Fh, 0C7h, 00Fh  ; [0F02h]
     DB  'A: DRIVE A               ', 00Dh, 00Ah  ; [0F0Ah]
@@ -292,167 +299,106 @@ ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0
     DB  'SELECT: ', 003h, 000h  ; [0FEBh]
     DB  000h, 000h, 000h  ; [0FF5h]
         IF RC750_V60
-    DB  000h, 001h, 000h, 09Ah, 001h, 000h, 000h, 000h  ; [0FF8h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 002h  ; [1000h]
-    DB  000h, 0FFh, 0FFh, 000h, 000h, 000h, 000h, 000h  ; [1008h]
-    DB  000h, 000h, 000h, 000h, 01Eh, 000h  ; [1010h]
-    DB  'CCPM    SYS', 000h, 000h  ; [1016h]
-    DB  000h, 000h, 000h, 000h, 000h  ; [1023h]
-        ELSE
+    DB  000h, 001h, 000h, 09Ah, 001h, 000h  ; [0FF8h]
+        ENDIF
     DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [0FF8h]
     DB  000h, 002h, 000h, 0FFh, 0FFh, 000h, 000h, 000h  ; [1000h]
     DB  000h, 000h, 000h, 000h, 000h, 000h, 01Eh, 000h  ; [1008h]
     DB  'CCPM    SYS', 000h, 000h  ; [1010h]
-    DB  000h, 000h, 000h  ; [101Dh]
-        ENDIF
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1020h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1028h]
-        IF RC750_V60
-    DB  000h  ; [1038h]
-    DB  'error: 42    logon error       '  ; [1039h]
-        ELSE
-    DB  000h, 000h, 000h  ; [1030h]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [101Dh]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1025h]
+    DB  000h, 000h, 000h, 000h, 000h, 000h  ; [102Dh]
+str_err_42_logon:
     DB  'error: 42    logon error                     ', 00Dh, 00Ah  ; [1033h]
+str_err_42_ndos_multisec:
     DB  'error: 42    NDOS error (multisector)        ', 00Dh, 00Ah  ; [1062h]
-    DB  'error: 42    openfile error    '  ; [1091h]
-        ENDIF
-    DB  '              ', 00Dh, 00Ah  ; [10B0h]
-    DB  'error: 4'  ; [10C0h]
-        IF RC750_V60
-    DB  '2    NDOS error (multisector)        ', 00Dh, 00Ah  ; [1070h]
-    DB  'error: 42    openfile error                  ', 00Dh, 00Ah  ; [1097h]
-    DB  'error: 42    readfile error                  ', 00Dh, 00Ah  ; [10C6h]
-    DB  'error: 42    closefile error                 ', 00Dh, 00Ah  ; [10F5h]
-    DB  'error: 41    transmission er'  ; [1124h]
-        ELSE
-    DB  '2    readfile er'  ; [10C8h]
-        ENDIF
-    DB  'ror             '  ; [10D8h]
-        IF RC750_V60
-    DB  020h, 00Dh, 00Ah  ; [1150h]
-    DB  'error: 43    node  conflict error    '  ; [1153h]
-        ELSE
-    DB  '     ', 00Dh, 00Ah  ; [10E8h]
-    DB  'error: 42    closefile error     '  ; [10EFh]
-        ENDIF
-    DB  '        '  ; [1110h]
-        IF RC750_V60
-        ; (kun v4.3 -- v6.0 har ikke modstykke)
-        ELSE
-    DB  '    ', 00Dh, 00Ah  ; [1118h]
+str_err_42_openfile:
+    DB  'error: 42    openfile error                  ', 00Dh, 00Ah  ; [1091h]
+str_err_42_readfile:
+    DB  'error: 42    readfile error                  ', 00Dh, 00Ah  ; [10C0h]
+str_err_42_closefile:
+    DB  'error: 42    closefile error                 ', 00Dh, 00Ah  ; [10EFh]
+str_err_41_tx:
     DB  'error: 41    transmission error              ', 00Dh, 00Ah  ; [111Eh]
+str_err_43_node_conflict:
     DB  'error: 43    node  conflict error            ', 00Dh, 00Ah  ; [114Dh]
+str_err_44_no_conn:
     DB  'error: 44    no connection to server         ', 00Dh, 00Ah  ; [117Ch]
-    DB  'error: 45    no NDOS-answer from server      '  ; [11ABh]
-        ENDIF
-    DB  00Dh, 00Ah  ; [11D8h]
-    DB  'error:'  ; [11DAh]
+str_err_45_no_ndos_answer:
+    DB  'error: 45    no NDOS-answer from server      ', 00Dh, 00Ah  ; [11ABh]
+str_err_42_ndos_bufsize:
+    DB  'error: 42    NDOS error (bufsize)            ', 00Dh, 00Ah  ; [11DAh]
+str_err_46_eth_init:
+    DB  'error: 46    Ethernet controller initialization error', 00Dh, 00Ah  ; [1209h]
+str_err_47_os_too_big:
+    DB  'error: 47    Operating System too big        ', 00Dh, 00Ah  ; [1240h]
         IF RC750_V60
-    DB  ' 44    no connection to server  '  ; [1188h]
-        ELSE
-    DB  ' 42    NDOS error (bufsize)     '  ; [11E0h]
-        ENDIF
-    DB  '       ', 00Dh, 00Ah  ; [1200h]
-    DB  'error: '  ; [1209h]
-        IF RC750_V60
-    DB  '45    no NDOS-answer from server      ', 00Dh, 00Ah  ; [11B8h]
-        ELSE
-    DB  '46    Ethernet controller initialization error', 00Dh, 00Ah  ; [1210h]
-        ENDIF
-    DB  'error: 4'  ; [1240h]
-        IF RC750_V60
-    DB  '2    NDOS error (bufsize)            ', 00Dh, 00Ah  ; [11E8h]
-    DB  'error: 46    Ethernet controller initialization error', 00Dh, 00Ah  ; [120Fh]
-    DB  'error: 47    Operating System too big        ', 00Dh, 00Ah  ; [1246h]
     DB  '  LOADMEDIUM: DRIVE BAD FILE HEADER IN FILE: CCPM.SYS', 00Dh, 00Ah  ; [1275h]
     DB  'FLOPPY CONTROLLER ERROR', 00Dh, 00Ah  ; [12ACh]
     DB  'NOT ENOUGH MEMORY', 00Dh, 00Ah  ; [12C5h]
     DB  'NO FILE = CCPM.SYS', 00Dh, 00Ah  ; [12D8h]
     DB  'OEM ERROR, BAD DISK FORMAT', 00Dh, 00Ah  ; [12ECh]
-    DB  'CCPM    SYSRc Dos X', 0FFh, 000h  ; [1308h]
-    DB  000h, 000h, 000h, 000h, 000h, 066h, 000h, 047h  ; [131Dh]
-    DB  0AAh, 017h, 061h, 060h, 047h, 0AAh, 017h, 061h  ; [1325h]
-    DB  010h, 0A1h, 00Ah, 000h, 000h, 000h, 000h, 041h  ; [132Dh]
-    DB  002h, 000h, 000h, 000h, 000h, 000h, 002h, 002h  ; [1335h]
-    DB  'PASSWORD', 002h  ; [133Dh]
-    DB  'CCPM    ', 000h, 000h  ; [1346h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1350h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1358h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1360h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1368h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1370h]
-    DB  000h, 000h, 000h, 01Dh, 0FFh  ; [1378h]
-    DB  '<1> Local node id.                                    ', 00Dh, 00Ah  ; [137Dh]
-    DB  000h, 031h, 01Eh, 0FFh  ; [13B5h]
-    DB  '<2> Server node id.    '  ; [13B9h]
+    DB  'CCPM    SYSRc Dos X', 0FFh  ; [1308h]
         ELSE
-    DB  '7    Operating System too big        ', 00Dh, 00Ah  ; [1248h]
-    DB  0FFh, 000h, 000h, 000h, 000h, 000h, 000h, 066h  ; [126Fh]
-    DB  000h, 047h, 0AAh, 017h, 061h, 060h, 047h, 0AAh  ; [1277h]
-    DB  017h, 061h, 010h, 0A1h, 00Ah, 000h, 000h, 000h  ; [127Fh]
-    DB  000h, 041h, 002h, 000h, 000h, 000h, 000h, 000h  ; [1287h]
-    DB  002h, 002h  ; [128Fh]
+    DB  0FFh  ; [126Fh]
+        ENDIF
+tbl_nvram_factory_default:
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 066h, 000h  ; [1270h]
+    DB  047h, 0AAh, 017h, 061h, 060h, 047h, 0AAh, 017h  ; [1278h]
+    DB  061h, 010h, 0A1h, 00Ah, 000h, 000h, 000h, 000h  ; [1280h]
+    DB  041h, 002h, 000h, 000h, 000h, 000h, 000h, 002h  ; [1288h]
+    DB  002h  ; [1290h]
     DB  'PASSWORD', 002h  ; [1291h]
-    DB  'CCPM    ', 000h, 000h  ; [129Ah]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [12A4h]
-    DB  000h, 000h, 000h, 01Dh, 0FFh  ; [12ACh]
-    DB  '<1> Local node id.     '  ; [12B1h]
-        ENDIF
-    DB  '                               ', 00Dh  ; [12C8h]
+    DB  'CCPM    '  ; [129Ah]
         IF RC750_V60
-    DB  00Ah, 000h, 032h, 019h, 0FFh  ; [13F0h]
-    DB  '<3> Load medium  <see below>       '  ; [13F5h]
-        ELSE
-    DB  00Ah, 000h, 031h, 01Eh, 0FFh  ; [12E8h]
-    DB  '<2> Server node id.'  ; [12EDh]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [134Eh]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1356h]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [135Eh]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1366h]
         ENDIF
-    DB  '                '  ; [1300h]
-        IF RC750_V60
-    DB  020h, 020h, 020h, 00Dh, 00Ah, 006h, 033h, 00Bh  ; [1428h]
-    DB  0FFh  ; [1430h]
-    DB  '<4> Downline-load filename <type is: .SYS>            ', 00Dh, 00Ah  ; [1431h]
-    DB  002h, 034h, 001h, 0FFh  ; [1469h]
-    DB  '<5> Machine identification '  ; [146Dh]
-        ENDIF
-    DB  '                '  ; [1310h]
-        IF RC750_V60
-    DB  '      KBN: ', 00Dh, 00Ah  ; [1498h]
-    DB  003h, 035h, 005h, 0FFh  ; [14A5h]
-    DB  '<6> machine Serial Number      '  ; [14A9h]
-        ELSE
-    DB  020h, 020h, 020h, 00Dh, 00Ah, 000h, 032h, 019h  ; [1320h]
-    DB  0FFh  ; [1328h]
-    DB  '<3> Load medium  <see below>   '  ; [1329h]
-        ENDIF
-    DB  '                       ', 00Dh  ; [1348h]
-        IF RC750_V60
-    DB  00Ah, 004h, 036h, 04Eh, 0FFh  ; [14E0h]
-    DB  '<7> new multicast address value    '  ; [14E5h]
-        ELSE
-    DB  00Ah, 006h, 033h, 00Bh, 0FFh  ; [1360h]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [12A2h]
+    DB  000h, 000h, 000h, 000h, 000h  ; [12AAh]
+tbl_net_param_menu:
+    DB  01Dh, 0FFh  ; [12AFh]
+    DB  '<1> Local node id.                                    ', 00Dh, 00Ah  ; [12B1h]
+    DB  000h, 031h, 01Eh, 0FFh  ; [12E9h]
+    DB  '<2> Server node id.                                   ', 00Dh, 00Ah  ; [12EDh]
+    DB  000h, 032h, 019h, 0FFh  ; [1325h]
+    DB  '<3> Load medium  <see below>                          ', 00Dh, 00Ah  ; [1329h]
+    DB  006h, 033h, 00Bh, 0FFh  ; [1361h]
     DB  '<4> Downline-load filename <type is: .SYS>            ', 00Dh, 00Ah  ; [1365h]
     DB  002h, 034h, 001h, 0FFh  ; [139Dh]
-    DB  '<5> Machine identification     '  ; [13A1h]
-        ENDIF
-    DB  '                '  ; [13C0h]
-        IF RC750_V60
-    DB  020h, 020h, 020h, 00Dh, 00Ah, 001h, 037h, 00Fh  ; [1518h]
-        ELSE
-    DB  '  KBN: ', 00Dh, 00Ah  ; [13D0h]
+    DB  '<5> Machine identification                       KBN: ', 00Dh, 00Ah  ; [13A1h]
     DB  003h, 035h, 005h, 0FFh  ; [13D9h]
     DB  '<6> machine Serial Number                             ', 00Dh, 00Ah  ; [13DDh]
-    DB  004h, 036h, 00Fh  ; [1415h]
+    DB  004h, 036h  ; [1415h]
+        IF RC750_V60
+    DB  04Eh, 0FFh  ; [14E3h]
+    DB  '<7> new multicast address value                       ', 00Dh, 00Ah  ; [14E5h]
+    DB  001h, 037h  ; [151Dh]
         ENDIF
-    DB  00Fh  ; [1418h]
+    DB  00Fh, 00Fh  ; [1417h]
     DB  '<E> Exit and Update                                   ', 00Dh, 00Ah  ; [1419h]
     DB  005h, 045h, 0FFh  ; [1451h]
+str_cfg_net_params_hdr:
     DB  'Configuration of Net Parameters:', 00Dh, 00Ah  ; [1454h]
-    DB  059h, 00Dh, 00Ah, 04Eh, 00Dh, 00Ah  ; [1476h]
-    DB  ' CCPM', 00Dh, 00Ah  ; [147Ch]
+str_cfg_yes_crlf:
+    DB  'Y', 00Dh, 00Ah  ; [1476h]
+str_cfg_no_crlf:
+    DB  'N', 00Dh, 00Ah  ; [1479h]
+str_cfg_sp_ccpm_crlf:
+    DB  ' '  ; [147Ch]
+str_cfg_ccpm_crlf:
+    DB  'CCPM', 00Dh, 00Ah  ; [147Dh]
+str_cfg_select_crlf:
     DB  'Select:  ', 00Dh, 00Ah  ; [1483h]
+str_cfg_type_new_val:
     DB  'Type new value and press <RETURN>', 00Dh, 00Ah  ; [148Eh]
+str_avail_loadmedia:
     DB  '   Available loadmedia:             ', 00Dh, 00Ah  ; [14B1h]
+str_downline_load_n:
     DB  '   Downline-load: N         ', 00Dh, 00Ah  ; [14D7h]
+str_disks_hdr:
     DB  '   Disks:         ', 0FFh  ; [14F5h]
         IF RC750_V60
         ; (kun v4.3 -- v6.0 har ikke modstykke)
