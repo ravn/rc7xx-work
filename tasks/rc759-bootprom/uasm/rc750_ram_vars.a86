@@ -62,8 +62,16 @@ lan_scb_rfa_ofs         DW ?    ; 82586 SCB RFA-offset
 lan_net_active          DB ?    ; LAN/netboot aktiv-flag
 
         ORG     04B5Ah+V60_LAN_MC1_DELTA
-lan_nvm_cfg_30          DB ?    ; NVRAM byte 30 kopi
-lan_nvm_cfg_29          DB ?    ; NVRAM byte 29 kopi
+lan_drnet_server_id     DB ?    ; NVRAM byte 30: DR Net default server id (0-254)
+lan_drnet_node_id       DB ?    ; NVRAM byte 29: DR Net node id (0-254)
+
+        ORG     04B66h+V60_LAN_MC1_DELTA
+rcllc_remote_conn_idx   DB ?    ; RCLLC Param 1 i DATA/ACK: modpartens forbindelsesindeks
+rcllc_local_conn_idx    DB ?    ; RCLLC Param 0 i RESET/RACK: lokalt forbindelsesindeks
+rcllc_tx_seq            DB ?    ; RCLLC Param 0 i DATA: sekvensnummer (0/1)
+
+        ORG     04B6Ah+V60_LAN_MC1_DELTA
+rcllc_active_sap_seq    DB ?    ; RCLLC Param 1 i ACTIVE_SAP: 0..254 (loft 0FEh)
 
 LANWORK ENDS
 
@@ -78,7 +86,7 @@ scsi_buf_ptr            DW ?    ; SCSI datapeger
 scsi_cmd_phase          DB ?    ; SCSI fase: 0 idle..4 ok/5 fejl
 
         ORG     00027h+V60_DISK_DELTA
-dma_go_magic            DW ?    ; DMA start-magic 0AE66h
+dma_ctrl_port           DW ?    ; DMA kontrolport (0FFCAh=DMA0, 0FFDAh=DMA1)
 
         ORG     0002Ah+V60_DISK_DELTA
 disk_boot_ok_flag       DB ?    ; 0FFh ved succesfuld disk-boot
