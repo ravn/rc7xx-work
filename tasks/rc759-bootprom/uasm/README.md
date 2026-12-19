@@ -326,8 +326,8 @@ udtrykke PROM-encodningen (EA-fjernhop @7FE5).
   regioner per afvigelse (INCLUDEt direkte af `rc750v43.a86` /
   `rc750v60.a86`). Engangs-bootstrappet af `../archive/gen_rc750_base.py`
   (de gamle tynde `rc750v43_*.a86`/`rc750v60_*.a86`-wrappers er fjernet).
-  `rc750_code_base.a86` har nu **124 navngivne labels** (**91,7 %**
-  CALL-dækning: 656/715 kald) og kun **50** `IF RC750_V60`-regioner;
+  `rc750_code_base.a86` har nu **175 navngivne labels** (**100 %**
+  CALL-dækning: 715/715 kald) og kun **50** `IF RC750_V60`-regioner;
   `rc750_data_base.a86` har **29 navngivne data-labels** og læsbare
   ASCII-strenge. Begge orakler byte-eksakte (v4.3 731d2f46, v6.0 32d220c0).
 - `rc750_ram_vars.a86` — typede `DB ?`/`DW ?`-RAM-variabler i 3
