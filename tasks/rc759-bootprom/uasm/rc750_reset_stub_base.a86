@@ -4,7 +4,7 @@
 ; rc750v43.a86 / rc750v60.a86; flag RC750_V60 (EQU i hovedfilen). CRC32 731d2f46 / 32d220c0 -- build_and_verify_rc750.py.
 ;
 ; Den eneste reelle (byte-påvirkende) forskel: JMPF-målet i det sidste
-; DB-ord (F951:0004 i v4.3, F961:0004 i v6.0) + provenar-kommentar.
+; DB-ord (F951:0004 i v4.3, F961:0004 i v6.0).
 ; Adresse-labelet reset_stub: (v4.3) er ubrugt i v6.0-builds (ingen
 ; referencer til det).
 ;
@@ -24,55 +24,55 @@
 ; ----------------------------------------------------------------------------
 reset_stub:
         ENDIF
-    CLI  ; [F7F80: FA]
-    MOV      SP, 00001h  ; [F7F81: BC 01 00]
-    MOV      BP, 09000h  ; [F7F84: BD 00 90]
-    JNC      L7FC2  ; [F7F87: 73 39]
-    OR       BP, 00200h  ; [F7F89: 81 CD 00 02]
-    MOV      DX, 00076h  ; [F7F8D: BA 76 00]
-    MOV      AL, 0000Eh  ; [F7F90: B0 0E]
-    OUT      DX, AL  ; [F7F92: EE]
-    MOV      AX, 0FFFFh  ; [F7F93: B8 FF FF]
+    CLI                                     ; disable interrupts
+    MOV      SP, 00001h                     ; SP = 1 (flag/scratch)
+    MOV      BP, 09000h                     ; BP = 0x9000
+    JNC      L7FC2                          ; if (!CF) skip 80186/PIC init -> L7FC2
+    OR       BP, 00200h                     ; BP |= 0x0200
+    MOV      DX, 00076h                     ; PPI control port 0x76
+    MOV      AL, 0000Eh                     ; set PC7 (bit set/reset)
+    OUT      DX, AL                         ; out(0x76, 0x0E)
+    MOV      AX, 0FFFFh                     ; delay counter = 0xFFFF
 L7F96:
-    MOV      CL, 000F0h  ; [F7F96: B1 F0]
-    SHR      CL, CL  ; [F7F98: D2 E9]
-    DEC      AX  ; [F7F9A: 48]
-    JNZ      L7F96  ; [F7F9B: 75 F9]
+    MOV      CL, 000F0h                     ; inner shift count = 240
+    SHR      CL, CL                         ; short bus delay
+    DEC      AX                             ; ax--
+    JNZ      L7F96                          ; while (ax != 0)
 L7F9D:
-    MOV      AL, 00001h  ; [F7F9D: B0 01]
-    LOCK XCHG     ES:BYTE PTR [BX], AL  ; [F7F9F: F0 26 86 07]
-    CMP      AL, 00001h  ; [F7FA3: 3C 01]
-    JZ       L7F9D  ; [F7FA5: 74 F6]
-    MOV      ES:BYTE PTR 00001h[BX], 00003h  ; [F7FA7: 26 C6 47 01 03]
-    MOV      DX, 00240h  ; [F7FAC: BA 40 02]
-    OUT      DX, AX  ; [F7FAF: EF]
-    MOV      AX, 00000h  ; [F7FB0: B8 00 00]
-    MOV      DS, AX  ; [F7FB3: 8E D8]
-    MOV      DI, 00058h  ; [F7FB5: BF 58 00]
-    MOV      WORD PTR [DI], BX  ; [F7FB8: 89 1D]
-    MOV      WORD PTR 00002h[DI], ES  ; [F7FBA: 8C 45 02]
-    MOV      CX, 003E8h  ; [F7FBD: B9 E8 03]
+    MOV      AL, 00001h                     ; lock value = 1
+    LOCK XCHG     ES:BYTE PTR [BX], AL      ; atomic swap(ES:[BX], AL)
+    CMP      AL, 00001h                     ; already locked?
+    JZ       L7F9D                          ; spin until ES:[BX] == 0
+    MOV      ES:BYTE PTR 00001h[BX], 00003h ; ES:[BX+1] = 3
+    MOV      DX, 00240h                     ; port 0x0240
+    OUT      DX, AX                         ; out(0x0240, AX)
+    MOV      AX, 00000h                     ; AX = 0 (IVT segment)
+    MOV      DS, AX                         ; DS = 0000h
+    MOV      DI, 00058h                     ; IVT slot 0x0058 (INT 16h)
+    MOV      WORD PTR [DI], BX              ; [0000:0058h] = BX
+    MOV      WORD PTR 00002h[DI], ES        ; [0000:005Ah] = ES
+    MOV      CX, 003E8h                     ; CX = 1000
 L7FC0:
-    LOOP     L7FC0  ; [F7FC0: E2 FE]
+    LOOP     L7FC0                          ; for (cx = 1000; cx; cx--)
 L7FC2:
-    MOV      DX, 0FFA0h  ; [F7FC2: BA A0 FF]
-    MOV      AX, 0F838h  ; [F7FC5: B8 38 F8]
-    OUT      DX, AX  ; [F7FC8: EF]
-    MOV      AX, 0003Ah  ; [F7FC9: B8 3A 00]
-    MOV      DX, 0FFA4h  ; [F7FCC: BA A4 FF]
-    OUT      DX, AX  ; [F7FCF: EF]
-    MOV      AX, 090BAh  ; [F7FD0: B8 BA 90]
-    MOV      DX, 0FFA8h  ; [F7FD3: BA A8 FF]
-    OUT      DX, AX  ; [F7FD6: EF]
-    MOV      DX, 0FFA6h  ; [F7FD7: BA A6 FF]
-    MOV      AX, 001F8h  ; [F7FDA: B8 F8 01]
-    OUT      DX, AX  ; [F7FDD: EF]
-    MOV      DX, 0FFA2h  ; [F7FDE: BA A2 FF]
-    MOV      AX, 03FF8h  ; [F7FE1: B8 F8 3F]
-    OUT      DX, AX  ; [F7FE4: EF]
+    MOV      DX, 0FFA0h                     ; 80186 UMCS (upper memory CS)
+    MOV      AX, 0F838h                     ; base 0xF8000, 32KB, 0WS
+    OUT      DX, AX                         ; out(0xFFA0, 0xF838)
+    MOV      AX, 0003Ah                     ; PACS value
+    MOV      DX, 0FFA4h                     ; 80186 PACS (peripheral CS)
+    OUT      DX, AX                         ; out(0xFFA4, 0x003A)
+    MOV      AX, 090BAh                     ; MPCS value
+    MOV      DX, 0FFA8h                     ; 80186 MPCS (mid-range/periph)
+    OUT      DX, AX                         ; out(0xFFA8, 0x90BA)
+    MOV      DX, 0FFA6h                     ; 80186 MMCS (mid-range memory CS)
+    MOV      AX, 001F8h                     ; MMCS value
+    OUT      DX, AX                         ; out(0xFFA6, 0x01F8)
+    MOV      DX, 0FFA2h                     ; 80186 LMCS (lower memory CS)
+    MOV      AX, 03FF8h                     ; LMCS value
+    OUT      DX, AX                         ; out(0xFFA2, 0x3FF8)
         IF RC750_V60
-    DB  0EAh, 004h, 000h, 061h, 0F9h  ; ASM86 magter ikkje direkte fjern-hop — ERROR NO 7 for både `seg:off` og `seg, off` (maalt p21)  ; [F7FE5: EA 04 00 61 F9]
+    DB  0EAh, 004h, 000h, 061h, 0F9h  ; ASM86 magter ikkje direkte fjern-hop — ERROR NO 7 for både `seg:off` og `seg, off` (maalt p21)
         ELSE
-    DB  0EAh, 004h, 000h, 051h, 0F9h  ; ASM86 magter ikkje direkte fjern-hop — ERROR NO 7 for både `seg:off` og `seg, off` (maalt p21)  ; [F7FE5: EA 04 00 51 F9]
+    DB  0EAh, 004h, 000h, 051h, 0F9h  ; ASM86 magter ikkje direkte fjern-hop — ERROR NO 7 for både `seg:off` og `seg, off` (maalt p21)
         ENDIF
     DB  0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh  ; [006Ah]

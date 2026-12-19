@@ -23,9 +23,29 @@ V60_LAN_MC6_DELTA  EQU 00000h
 
 RAMSEG SEGMENT AT 0000h
 
+        ORG     00050h
+ram_sys_ram_base        DW ?    ; RAM-bund (0000h)
+ram_sys_ram_banks       DW ?    ; Antal 64 KB RAM-banker (0052h)
+ram_sys_ram_low_ofs     DW ?    ; Lav offset 08000h til KB-beregning (0054h)
+ram_sys_ram_banks_copy  DW ?    ; Kopi af ram_sys_ram_banks til KB-beregning (0056h)
+ram_reset_handshake_ofs DW ?    ; Gemt BX / håndtryks-offset (02000h, 0058h)
+ram_reset_handshake_seg DW ?    ; Gemt ES / øverste RAM-bank (005Ah)
+ram_hw_port220_bit5     DB ?    ; Port 0x220 bit 5 option-flag (0FFh hvis aktiv, 005Ch)
+ram_hw_net_present      DB ?    ; Port 0x220 bit 4: 0FFh hvis 82586 LAN-kort er detekteret (005Dh)
+ram_hw_port220_rest     DB 4 DUP(?) ; Port 0x220 bit 3..0 option-flag (005Eh-0061h)
+ram_hw_ppi_portb_cfg    DB ?    ; PPI port B (0x72) konfigurationsbits 5-6: (in(0x72)>>5)&3 (0062h)
+ram_hw_floppy_count     DB ?    ; Antal detekterede diskettedrev (0..2, 0063h)
+ram_hw_scsi_mask        DB ?    ; 8-bit bitmaske over detekterede SCSI-enheder (ID 0..7, 0064h)
+ram_kbd_id_byte1        DB ?    ; Tastatur-ID/handshake byte 1 (init 0AAh -> ~AL fra port 0x20, 0065h)
+ram_kbd_id_byte2        DB ?    ; Tastatur-ID/handshake byte 2 (init 0FFh -> AL fra port 0x20, 0066h)
+ram_boot_drive_char     DB ?    ; Valgt boot-drevbogstav ('A'-'E', 'Q'/51h ved genstart, 0067h)
+
         ORG     00120h
 ram_selftest_error_code DB ?    ; POST/selftest fejlkode (01h, 13h, 18h-19h, 1Dh, 23h, 27h...)
 ram_selftest_error_addr DW ?    ; Fejlende adresse/offset i selvtest
+ram_selftest_expected_word DW ? ; Forventet ord ved hukommelses-/selvtestfejl (00123h)
+ram_selftest_actual_word   DW ? ; Faktisk læst ord ved hukommelses-/selvtestfejl (00125h)
+ram_selftest_error_cx   DW ?    ; Gemt CX ved RAM-selvtestfejl kode 02h (00127h)
 
         ORG     0012Dh
 ; Selvtest-tilstandsord:
@@ -33,20 +53,40 @@ ram_selftest_error_addr DW ?    ; Fejlende adresse/offset i selvtest
 ;   høj byte (AH) = mode-/statusflag (1000h=POST, 2000h=SPACE, 4000h=gentag, 0800h=subtest-gate)
 ram_selftest_state      DW ?
 ram_kbd_ctrl_alt_count  DB ?    ; CTRL+ALT-tæller (>= 2 aktiverer CTRL+ALT+SLET)
+ram_selftest_pass_count DW ?    ; Antal gennemløb i selvtest / gemt SP-værdi (00130h)
 
         ORG     00132h
 ram_kbd_key_ready       DB ?    ; 0FFh når tast er klar i buffer
 ram_kbd_ascii_char      DB ?    ; Modtaget ASCII-tastaturtegn
+ram_kbd_last_raw_byte   DB ?    ; Rå byte læst fra tastaturport 0x20 (00134h)
 
         ORG     00135h
 ram_timer_tick_count    DW ?    ; Frame-/timer-tick-tæller (brugt af timer_tick_wait_ax m.fl.)
+ram_cursor_pos          DW ?    ; Aktuel markørposition (AH=række, AL=kolonne, 00137h)
+ram_pic_last_isr_level  DW ?    ; Seneste returværdi fra pic_8259_get_isr_level (0FFFFh=ingen, 00139h)
 
         ORG     0013Bh
 ram_selftest_active     DB ?    ; 0FFh mens selvtest kører (gater CTRL+ALT+SLET)
+ram_vram_base_seg       DW ?    ; VRAM-basesegment (0013Ch)
+
+        ORG     00300h
+ram_v24_loader_seg      DW ?    ; Øverste RAM-segment / allokeringsloft for V24 Downline Loader
 
         ORG     06476h
 ram_lan_test_scb_status DW ?    ; 82586 LAN-selftest SCB-statusord
 ram_lan_test_irq_flag   DB ?    ; 0FFh sat af LAN-ISR, pollet af lan_82586_ca_wait_irq
+
+        ORG     0647Ah
+ram_sio_test_tx_ptr     DW ?    ; TX-bufferpeger i 8274 SIO loopback-selvtest (0400h..2400h)
+ram_sio_test_rx_ptr     DW ?    ; RX-bufferpeger i 8274 SIO loopback-selvtest (2400h..4400h)
+ram_sio_test_rx_count   DW ?    ; Antal modtagne bytes i 8274 SIO-selvtest
+
+        ORG     06486h
+ram_boot_drive_idx      DB ?    ; Valgt boot-drevindeks (0='A', ...)
+
+        ORG     0648Fh
+ram_cfg_menu_cursor     DW ?    ; Aktuel markørposition ved optegning af tbl_net_param_menu
+ram_cfg_menu_running    DB ?    ; 1 mens konfigurationsmenuen kører, 0 ved <E> Exit
 
 RAMSEG ENDS
 

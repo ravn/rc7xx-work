@@ -916,3 +916,12 @@ eneste form der bevarer byte-identisk oracle.
     mod `PARTNER_Programmers_Guide_v3_jun1986.txt` (§3.2, §10.4.3).
   - Oprettet issue `ravn/rc7xx-work#26` for at dokumentere RC-Net /
     RCLLC + NDOS netboot-protokollen.
+  - Afkodet **V24 Downline Loader (VER. 83.10.06)** (`P: SIO CHANNEL A`):
+    initialiserer 8254 (`0x40`/`0x42`, divisor `001Ah` ≈ 9600 baud) og
+    8274 ch A (`0x30`/`0x34`), installerer en 60-indgangs CP/M-86
+    mini-BDOS (`CL <= 3Bh`, `@3ABBh` v4.3 / `@3B1Eh` v6.0) over en
+    7-kommando seriel værtsprotokol (`01h` Open, `02h` File Size, `03h` Read
+    Sequential 128B+checksum, `05h` Close, `06h` Read Console Buffer, `07h`
+    ConIn, samt ConOut+echo), svarer `1430h` på `CL=0Ch`, og loader `.CMD`-programmer
+    via `CL=3Bh` (`v24_rx_cmd_header`, `cmd_find_group_dl`,
+    `cpm_init_zero_page`). Dokumenteret i `rc750-4.3-extraction.md` §12.15.

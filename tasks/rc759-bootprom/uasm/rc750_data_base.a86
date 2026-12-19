@@ -52,7 +52,9 @@ ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0
     DB  015h  ; [048Eh]
     DB  ' Prom checksum error ', 003h, 011h  ; [048Fh]
     DB  'RAM memory error ', 006h  ; [04A6h]
-    DB  ':Memory test :', 011h  ; [04B8h]
+    DB  ':'  ; [04B8h]
+str_memory_test:
+    DB  'Memory test :', 011h  ; [04B9h]
     DB  'illegal interrupt', 004h, 018h  ; [04C7h]
     DB  '>> instruction exception', 0FFh, 010h  ; [04DAh]
     DB  'crt status e'  ; [04F4h]
@@ -76,7 +78,6 @@ ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0
     DB  04Bh, 005h, 061h, 0F9h, 094h, 00Bh, 061h, 0F9h  ; [057Dh]
     DB  0B7h, 00Bh, 061h, 0F9h, 0CDh, 00Bh, 061h, 0F9h  ; [0585h]
     DB  0DBh, 00Bh, 061h, 0F9h, 0A0h, 00Bh, 061h, 0F9h  ; [058Dh]
-    DB  03Eh, 03Eh, 020h  ; [0595h]
         ELSE
     DB  'rror', 003h  ; [0500h]
     DB  03Ch, 00Ch, 051h, 0F9h, 03Ch, 00Ch, 051h, 0F9h  ; [0505h]
@@ -97,9 +98,10 @@ ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0
     DB  04Bh, 005h, 051h, 0F9h, 094h, 00Bh, 051h, 0F9h  ; [057Dh]
     DB  0B7h, 00Bh, 051h, 0F9h, 0CDh, 00Bh, 051h, 0F9h  ; [0585h]
     DB  0DBh, 00Bh, 051h, 0F9h, 0A0h, 00Bh, 051h, 0F9h  ; [058Dh]
-    DB  03Eh, 03Eh, 020h  ; [0595h]
         ENDIF
-    DB  'Snooper', 00Dh, 00Ah  ; [0598h]
+str_snooper_hdr:
+    DB  '>> Snooper', 00Dh, 00Ah  ; [0595h]
+str_snooper_end:
     DB  '>> End of snooper', 00Dh, 00Ah  ; [05A1h]
     DB  00Dh, 00Ah  ; [05B4h]
     DB  '<O> : output to port', 00Dh, 00Ah  ; [05B6h]
@@ -109,14 +111,21 @@ ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0
     DB  '<,> : continue selected', 00Dh, 00Ah  ; [0610h]
     DB  '<X> : exit from snooper', 00Dh, 00Ah  ; [0629h]
     DB  0FFh  ; [0642h]
-    DB  'port : data :segm.:RC750 *** ', 080h  ; [0643h]
+str_prompt_port:
+    DB  'port :'  ; [0643h]
+str_prompt_data:
+    DB  ' data :'  ; [0649h]
+str_prompt_segm:
+    DB  'segm.:RC750 *** ', 080h  ; [0650h]
     DB  ' TEST, '  ; [0661h]
         IF RC750_V60
     DB  'V.6.0 **'  ; [0668h]
         ELSE
     DB  'V.4.3 **'  ; [0668h]
         ENDIF
-    DB  02Ah, 00Dh  ; [0670h]
+    DB  '*'  ; [0670h]
+str_selftest_banner:
+    DB  00Dh  ; [0671h]
     DB  '*** ', 080h  ; [0672h]
     DB  ', PC, Selftest, V'  ; [0677h]
         IF RC750_V60
@@ -124,24 +133,39 @@ ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0
         ELSE
     DB  '.4.3 ***'  ; [0688h]
         ENDIF
+str_crlf:
     DB  00Dh, 00Ah  ; [0690h]
+str_error_sp:
     DB  ' error ', 00Dh, 00Ah  ; [0692h]
-    DB  045h, 04Eh, 044h, 00Dh, 00Ah  ; [069Bh]
-    DB  ', addr.: , exp.: , rec.: , lev.: , reg.:, segm.:, stat :  drive:'  ; [06A0h]
-    DB  ' ? <Y/N>, > Parameters <', 00Dh, 00Ah  ; [06E0h]
+str_end_crlf:
+    DB  'END', 00Dh, 00Ah  ; [069Bh]
+str_err_addr:
+    DB  ', addr.: , exp.: , rec.: , lev.: , reg.:, segm.:, stat :'  ; [06A0h]
+str_prompt_drive:
+    DB  '  drive:'  ; [06D8h]
+str_prompt_yn:
+    DB  ' ? <Y/N>, '  ; [06E0h]
+str_parameters_hdr:
+    DB  '> Parameters <', 00Dh, 00Ah  ; [06EAh]
     DB  'halt on error        loop in test         boot after test      s'  ; [06FAh]
     DB  'uppress status checksuppress data check  ', 012h  ; [073Ah]
     DB  'test no.: too big!', 0FFh  ; [0764h]
+str_halted_crlf:
     DB  '--HALTED--', 00Dh, 00Ah  ; [0777h]
+str_pass_hdr:
     DB  '**** pass :', 00Dh, 00Ah  ; [0783h]
     DB  '---- MENU ----', 00Dh, 00Ah  ; [0790h]
     DB  '<0>: proceed test', 00Dh, 00Ah  ; [07A0h]
-    DB  '<1>: list of tests', 00Dh, 00Ah  ; [07B3h]
+    DB  '<1>: '  ; [07B3h]
+str_list_of_tests:
+    DB  'list of tests', 00Dh, 00Ah  ; [07B8h]
     DB  '<2>: enter snooper', 00Dh, 00Ah  ; [07C7h]
     DB  '<3>: change parameters', 00Dh, 00Ah  ; [07DBh]
     DB  '<4>: show hardware configuration', 00Dh, 00Ah  ; [07F3h]
     DB  00Dh, 00Ah  ; [0815h]
+str_select_sp:
     DB  'SELECT FROM MENU :', 0FFh  ; [0817h]
+str_hw_cfg_hdr:
     DB  'RAM size, NET, Diskettes, SCSI controller', 00Dh, 00Ah  ; [082Ah]
     DB  ' KB  YES     KB  NO     '  ; [0855h]
 tbl_error_detail:
@@ -204,6 +228,7 @@ tbl_selftest_errors:
     DB  'illegal level serviced', 004h  ; [0A41h]
     DB  'Keyboard :', 00Bh  ; [0A58h]
     DB  'Test result', 003h  ; [0A63h]
+str_no_result_rx:
     DB  'no result received, PPI 8255 :', 00Fh  ; [0A6Fh]
     DB  'port, bit error', 002h  ; [0A8Eh]
     DB  'Non volatile memory :', 012h  ; [0A9Eh]
@@ -212,7 +237,9 @@ tbl_selftest_errors:
     DB  'control signals', 002h, 00Ch  ; [0ADDh]
     DB  'data signals', 002h, 000h  ; [0AEEh]
     DB  000h, 001h, 020h, 005h, 060h, 000h, 000h  ; [0AFCh]
-    DB  'LAN 82586 :No Network Controller', 00Dh, 00Ah  ; [0B03h]
+    DB  'LAN 82586 :'  ; [0B03h]
+str_no_net_ctrl:
+    DB  'No Network Controller', 00Dh, 00Ah  ; [0B0Eh]
     DB  015h  ; [0B25h]
     DB  'Self Diagnostic error', 007h, 015h  ; [0B26h]
     DB  'Transmit Status error', 007h, 014h  ; [0B3Dh]
@@ -231,7 +258,9 @@ tbl_selftest_errors:
     DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [0BDBh]
     DB  000h, 062h, 064h, 000h, 024h, 000h, 000h, 010h  ; [0BE3h]
     DB  080h  ; [0BEBh]
-    DB  'SIO 8274 :Use testcable KBL 580', 00Dh, 00Ah  ; [0BECh]
+    DB  'SIO 8274 :'  ; [0BECh]
+str_use_kbl580:
+    DB  'Use testcable KBL 580', 00Dh, 00Ah  ; [0BF6h]
     DB  011h  ; [0C0Dh]
     DB  '8274 parity error', 004h, 012h  ; [0C0Eh]
     DB  '8274 overrun error', 004h, 016h  ; [0C21h]
@@ -256,11 +285,14 @@ tbl_selftest_errors:
     DB  040h, 001h, 017h, 003h, 0C1h, 010h, 0FFh, 018h  ; [0CA8h]
     DB  014h, 04Ch, 005h, 0EAh, 002h, 030h, 001h, 013h  ; [0CB0h]
     DB  003h, 0C1h, 010h, 0FFh  ; [0CB8h]
-    DB  'Display test :type <1> : to freeze pictureFlexible disk :', 00Ah  ; [0CBCh]
+    DB  'Display test :'  ; [0CBCh]
+str_type_1_freeze:
+    DB  'type <1> : to freeze pictureFlexible disk :', 00Ah  ; [0CCAh]
     DB  'Data lost ', 007h, 00Ah  ; [0CF6h]
     DB  'CRC error ', 007h, 011h  ; [0D02h]
     DB  'Record not found ', 007h, 00Bh  ; [0D0Eh]
     DB  'Seek error ', 007h, 00Ah  ; [0D21h]
+str_not_ready:
     DB  'NOT READY ', 007h, 000h  ; [0D2Eh]
     DB  001h, 000h, 046h, 007h, 001h, 022h, 003h, 000h  ; [0D3Ah]
     DB  04Bh, 006h, 001h, 04Ch, 005h, 000h, 014h, 002h  ; [0D42h]
@@ -272,7 +304,9 @@ tbl_selftest_errors:
     DB  'Command error', 007h, 00Ah  ; [0D91h]
     DB  'MISC error', 007h, 014h  ; [0DA0h]
     DB  'Incorrect SCSI state', 0FFh, 010h  ; [0DACh]
-    DB  027h, 0C4h, 009h, 04Ch, 01Dh, 088h, 013h, 080h  ; [0DC2h]
+    DB  '''', 0C4h, 009h, 'L', 01Dh, 088h, 013h  ; [0DC2h]
+str_bootloader_banner:
+    DB  080h  ; [0DC9h]
     DB  ' BOOTLOADER  v'  ; [0DCAh]
         IF RC750_V60
     DB  'ersion 6.0      '  ; [0DD8h]
@@ -280,11 +314,34 @@ tbl_selftest_errors:
     DB  'ersion 4.3      '  ; [0DD8h]
         ENDIF
     DB  '      ', 00Dh, 00Ah  ; [0DE8h]
-    DB  'NON EXISTING MEDIUMINSERT DISKETTEDISKETTE NOT FORMATTEDDISK NOT'  ; [0DF0h]
-    DB  ' FORMATTEDPRESS RESETLOADER ERRORCONNECTING TO SERVER NODE      '  ; [0E30h]
-    DB  '-  RETRIES : 00000LOADING FROM SERVER NODE                      '  ; [0E70h]
-    DB  '   COMMUNICATION ERRORNOT ENOUGH MEMORY  LOADMEDIUM: SELECT LOAD'  ; [0EB0h]
-    DB  'MEDIUM: ', 00Dh, 00Ah  ; [0EF0h]
+str_non_existing_medium:
+    DB  'NON EXISTING MEDIUM'  ; [0DF0h]
+str_insert_diskette:
+    DB  'INSERT DISKETTE'  ; [0E03h]
+str_diskette_not_fmt:
+    DB  'DISKETTE NOT FORMATTED'  ; [0E12h]
+str_disk_not_fmt:
+    DB  'DISK NOT'  ; [0E28h]
+    DB  ' FORMATTED'  ; [0E30h]
+str_press_reset:
+    DB  'PRESS RESET'  ; [0E3Ah]
+str_loader_error:
+    DB  'LOADER ERROR'  ; [0E45h]
+str_connecting_server:
+    DB  'CONNECTING TO SERVER NODE      '  ; [0E51h]
+    DB  '-  RETRIES : 00000'  ; [0E70h]
+str_loading_server:
+    DB  'LOADING FROM SERVER NODE                      '  ; [0E82h]
+    DB  '   COMMUNICATION ERROR'  ; [0EB0h]
+str_not_enough_mem:
+    DB  'NOT ENOUGH MEMORY'  ; [0EC6h]
+str_loadmedium_prefix:
+    DB  '  LOADMEDIUM: '  ; [0ED7h]
+str_select_loadmedium:
+    DB  'SELECT LOAD'  ; [0EE5h]
+    DB  'MEDIUM: '  ; [0EF0h]
+str_boot_crlf:
+    DB  00Dh, 00Ah  ; [0EF8h]
 tbl_loadmedium:
     DB  00Ah, 00Fh, 025h, 00Fh, 040h, 00Fh, 05Bh, 00Fh  ; [0EFAh]
     DB  076h, 00Fh, 0ACh, 00Fh, 091h, 00Fh, 0C7h, 00Fh  ; [0F02h]
@@ -296,6 +353,7 @@ tbl_loadmedium:
     DB  'N: DOWNLINE LOAD         ', 00Dh, 00Ah  ; [0F91h]
     DB  'P: SIO CHANNEL A         ', 00Dh, 00Ah  ; [0FACh]
     DB  'K: CONFIGURATION OF NET PARAMETERS', 00Dh, 00Ah  ; [0FC7h]
+str_select_colon:
     DB  'SELECT: ', 003h, 000h  ; [0FEBh]
     DB  000h, 000h, 000h  ; [0FF5h]
         IF RC750_V60
@@ -333,10 +391,16 @@ str_err_46_eth_init:
 str_err_47_os_too_big:
     DB  'error: 47    Operating System too big        ', 00Dh, 00Ah  ; [1240h]
         IF RC750_V60
-    DB  '  LOADMEDIUM: DRIVE BAD FILE HEADER IN FILE: CCPM.SYS', 00Dh, 00Ah  ; [1275h]
+str_v60_loadmedium_drive:
+    DB  '  LOADMEDIUM: DRIVE '  ; [1275h]
+str_v60_bad_file_hdr:
+    DB  'BAD FILE HEADER IN FILE: CCPM.SYS', 00Dh, 00Ah  ; [1289h]
     DB  'FLOPPY CONTROLLER ERROR', 00Dh, 00Ah  ; [12ACh]
+str_v60_not_enough_mem:
     DB  'NOT ENOUGH MEMORY', 00Dh, 00Ah  ; [12C5h]
+str_v60_no_file_ccpm:
     DB  'NO FILE = CCPM.SYS', 00Dh, 00Ah  ; [12D8h]
+str_v60_oem_bad_disk:
     DB  'OEM ERROR, BAD DISK FORMAT', 00Dh, 00Ah  ; [12ECh]
     DB  'CCPM    SYSRc Dos X', 0FFh  ; [1308h]
         ELSE
