@@ -1900,11 +1900,11 @@ L234E:
     MOV      CX, 0000Dh  ; [F23B1: B9 0D 00]
     CALL     print_string_es_ax  ; [F23B4: E8 A2 F5]
     CALL     crt_82730_mailbox_cmd  ; [F23B7: E8 CA F3]
-    CALL     L2A4C  ; [F23BA: E8 8F 06]
+    CALL     selftest_report_status  ; [F23BA: E8 8F 06]
     MOV      AX, 00400h  ; [F23BD: B8 00 04]
     MOV      CX, 01000h  ; [F23C0: B9 00 10]
     CALL     clear_memory_words  ; [F23C3: E8 56 FE]
-    CALL     L2B47  ; [F23C6: E8 7E 07]
+    CALL     selftest_print_pass_count  ; [F23C6: E8 7E 07]
     MOV      AX, 00006h  ; [F23C9: B8 06 00]
     CALL     timer_tick_wait_ax  ; [F23CC: E8 BA FE]
     MOV      ram_selftest_error_code, 00000h  ; [F23CF: C6 06 20 01 00]
@@ -1939,7 +1939,7 @@ L240D:
     MOV      ram_selftest_state, AX  ; [F240D: A3 2D 01]
     CALL     selftest_check_keyboard  ; [F2410: E8 E7 03]
     CALL     selftest_run_test_step  ; [F2413: E8 58 07]
-    CALL     L2A4C  ; [F2416: E8 33 06]
+    CALL     selftest_report_status  ; [F2416: E8 33 06]
     JMP SHORT     selftest_main_loop  ; [F2419: EB B9]
 ; --- Dataomraade: dataomraade (241Bh - 242Bh) ---
     DB  030h, 031h, 032h, 033h, 034h, 035h, 036h, 037h  ; [0F0Bh] Hextabel (16 byte): 30-39,41-46 = '0123456789ABC'; MOV BX,0F0B @2429 peger herpaa; bruges af L242B; JMPS @2419 gor omraadet utilgaengelig ved fallthrough; byte 0x36 @2421 giver SS:-fejl [V]
@@ -2348,7 +2348,7 @@ L2752:
     CMP      AX, WORD PTR 0000Fh  ; [F2765: 3D 0F 00]
     JC       L2771  ; [F2768: 72 07]
     MOV      AL, 00007h  ; [F276A: B0 07]
-    CALL     L2781  ; [F276C: E8 12 00]
+    CALL     selftest_print_error_msg  ; [F276C: E8 12 00]
     JMP SHORT     L2752  ; [F276F: EB E1]
 L2771:
     MOV      BL, AL  ; [F2771: 8A D8]
@@ -2358,7 +2358,7 @@ L2771:
     POP      BX  ; [F277E: 5B]
     POP      AX  ; [F277F: 58]
     RETN  ; [F2780: C3]
-L2781:
+selftest_print_error_msg:
     PUSH     BX  ; [F2781: 53]
     PUSH     CX  ; [F2782: 51]
     PUSH     BP  ; [F2783: 55]
@@ -2738,7 +2738,7 @@ L2A3D:
     POP      BX  ; [F2A49: 5B]
     POP      AX  ; [F2A4A: 58]
     RETN  ; [F2A4B: C3]
-L2A4C:
+selftest_report_status:
     PUSH     AX  ; [F2A4C: 50]
     PUSH     CX  ; [F2A4D: 51]
     PUSH     DX  ; [F2A4E: 52]
@@ -2751,7 +2751,7 @@ L2A4C:
     CALL     print_string_es_ax  ; [F2A5F: E8 F7 EE]
     JMP      NEAR PTR L2AF4  ; [F2A62: E9 8F 00]
 L2A65:
-    CALL     L2781  ; [F2A65: E8 19 FD]
+    CALL     selftest_print_error_msg  ; [F2A65: E8 19 FD]
     CALL     get_cursor_pos  ; [F2A68: E8 C1 ED]
     PUSH     AX  ; [F2A6B: 50]
     PUSH     ES  ; [F2A6C: 06]
@@ -2858,7 +2858,7 @@ clear_status_line_vram:
     POP      AX  ; [F2B44: 58]
     POP      ES  ; [F2B45: 07]
     RETN  ; [F2B46: C3]
-L2B47:
+selftest_print_pass_count:
     MOV      AX, ram_selftest_state  ; [F2B47: A1 2D 01]
     PUSH     AX  ; [F2B4A: 50]
     OR       AX, 08000h  ; [F2B4B: 0D 00 80]
@@ -2895,7 +2895,7 @@ selftest_run_test_step:
     JNZ      L2B9C  ; [F2B91: 75 09]
 L2B93:
     INC      WORD PTR [00130h]  ; [F2B93: FF 06 30 01]
-    CALL     L2B47  ; [F2B97: E8 AD FF]
+    CALL     selftest_print_pass_count  ; [F2B97: E8 AD FF]
     JMP SHORT     L2BA2  ; [F2B9A: EB 06]
 L2B9C:
     TEST     CX, 04000h  ; [F2B9C: F7 C1 00 40]
@@ -3438,9 +3438,9 @@ L3011:
     PUSH     DS  ; [F301F: 1E]
     MOV      DS, CS:WORD PTR [00002h]  ; [F3020: 2E 8E 1E 02 00]
     PUSHA  ; [F3025: 60]
-    MOV      BYTE PTR [06478h], 000FFh  ; [F3026: C6 06 78 64 FF]
+    MOV      ram_lan_test_irq_flag, 000FFh  ; [F3026: C6 06 78 64 FF]
     MOV      BX, 0640Ah  ; [F302B: BB 0A 64]
-    CMP      BYTE PTR [06478h], 00001h  ; [F302E: 80 3E 78 64 01]
+    CMP      ram_lan_test_irq_flag, 00001h  ; [F302E: 80 3E 78 64 01]
     JZ       L3047  ; [F3033: 74 12]
     MOV      AX, 00770h  ; [F3035: B8 70 07]
     MOV      CX, 0FFFFh  ; [F3038: B9 FF FF]
@@ -3448,10 +3448,10 @@ L303B:
     TEST     WORD PTR 00002h[BX], AX  ; [F303B: 85 47 02]
     JZ       L3047  ; [F303E: 74 07]
     LOOP     L303B  ; [F3040: E2 F9]
-    MOV      BYTE PTR [06478h], 00000h  ; [F3042: C6 06 78 64 00]
+    MOV      ram_lan_test_irq_flag, 00000h  ; [F3042: C6 06 78 64 00]
 L3047:
     MOV      AX, WORD PTR [BX]  ; [F3047: 8B 07]
-    MOV      WORD PTR [06476h], AX  ; [F3049: A3 76 64]
+    MOV      ram_lan_test_scb_status, AX  ; [F3049: A3 76 64]
     AND      AX, 0F000h  ; [F304C: 25 00 F0]
     MOV      CX, WORD PTR 00002h[BX]  ; [F304F: 8B 4F 02]
     OR       AX, CX  ; [F3052: 0B C1]
@@ -3468,13 +3468,13 @@ L305B:
     POP      AX  ; [F3067: 58]
     IRET  ; [F3068: CF]
 lan_82586_ca_wait_irq:
-    MOV      BYTE PTR [06478h], 00000h  ; [F3069: C6 06 78 64 00]
+    MOV      ram_lan_test_irq_flag, 00000h  ; [F3069: C6 06 78 64 00]
     MOV      DX, 00100h  ; [F306E: BA 00 01]
     IN       AL, DX  ; [F3071: EC]
     MOV      CX, 0FFFFh  ; [F3072: B9 FF FF]
 L3075:
     STI  ; [F3075: FB]
-    CMP      BYTE PTR [06478h], 000FFh  ; [F3076: 80 3E 78 64 FF]
+    CMP      ram_lan_test_irq_flag, 000FFh  ; [F3076: 80 3E 78 64 FF]
     CLI  ; [F307B: FA]
     JZ       L3088  ; [F307C: 74 0A]
     LOOP     L3075  ; [F307E: E2 F5]
@@ -3561,7 +3561,7 @@ L3108:
     MOV      AX, 02400h  ; [F3138: B8 00 24]
     MOV      CX, 00008h  ; [F313B: B9 08 00]
     CALL     zero_memory_words  ; [F313E: E8 EF F0]
-    MOV      BYTE PTR [06478h], 00001h  ; [F3141: C6 06 78 64 01]
+    MOV      ram_lan_test_irq_flag, 00001h  ; [F3141: C6 06 78 64 01]
     MOV      DX, 00100h  ; [F3146: BA 00 01]
     IN       AL, DX  ; [F3149: EC]
     MOV      CX, 0FFFFh  ; [F314A: B9 FF FF]
@@ -4762,7 +4762,7 @@ L3AB1:
     RETN  ; [F3AD5: C3]
 L3AD6:
     JMP      NEAR PTR L4AD7  ; [F3AD6: E9 FE 0F]
-L3AD9:
+lan_copy_mac_to_tx:
     PUSHA  ; [F3AD9: 60]
     MOV      AX, 03A00h  ; [F3ADA: B8 00 3A]
     MOV      ES, AX  ; [F3ADD: 8E C0]
@@ -6325,7 +6325,7 @@ L43FC:
         ELSE
     MOV      SI, 04B6Eh  ; [F4425: BE 6E 4B]
         ENDIF
-    CALL     L3AD9  ; [F4428: E8 AE F6]
+    CALL     lan_copy_mac_to_tx  ; [F4428: E8 AE F6]
     MOV      CX, 00006h  ; [F442B: B9 06 00]
     CALL     lan_82586_set_tx_len  ; [F442E: E8 CA F6]
     RETN  ; [F4431: C3]
@@ -6362,7 +6362,7 @@ L4432:
         ELSE
     MOV      SI, 04B6Eh  ; [F445C: BE 6E 4B]
         ENDIF
-    CALL     L3AD9  ; [F445F: E8 77 F6]
+    CALL     lan_copy_mac_to_tx  ; [F445F: E8 77 F6]
     POP      ES  ; [F4462: 07]
     MOV      CX, 00006h  ; [F4463: B9 06 00]
     CALL     lan_82586_set_tx_len  ; [F4466: E8 92 F6]
@@ -6404,7 +6404,7 @@ L446A:
         ELSE
     MOV      SI, 04B6Eh  ; [F4493: BE 6E 4B]
         ENDIF
-    CALL     L3AD9  ; [F4496: E8 40 F6]
+    CALL     lan_copy_mac_to_tx  ; [F4496: E8 40 F6]
     POP      ES  ; [F4499: 07]
     POP      CX  ; [F449A: 59]
     CALL     lan_82586_set_tx_len  ; [F449B: E8 5D F6]
@@ -7506,7 +7506,7 @@ L4AD7:
     POP      DS  ; [F4AF0: 1F]
     POP      ES  ; [F4AF1: 07]
     MOV      AL, 00000h  ; [F4AF2: B0 00]
-    CALL     L559B  ; [F4AF4: E8 A4 0A]
+    CALL     ppi_set_dma_prio  ; [F4AF4: E8 A4 0A]
         IF RC750_V60
     MOV      BYTE PTR [05B8Ah], 00000h  ; [F4C33: C6 06 8A 5B 00]
         ELSE
@@ -8277,7 +8277,7 @@ L5080:
     LOOP     L5080  ; [F5086: E2 F8]
 L5088:
     RETN  ; [F5088: C3]
-L5089:
+v24_rx_128b_block:
     MOV      CX, 00080h  ; [F5089: B9 80 00]
     XOR      BL, BL  ; [F508C: 32 DB]
 L508E:
@@ -8338,7 +8338,7 @@ L50DA:
     CALL     v24_rx_byte  ; [F50EF: E8 94 FE]
     CMP      AL, 00000h  ; [F50F2: 3C 00]
     JNZ      L5101  ; [F50F4: 75 0B]
-    CALL     L5089  ; [F50F6: E8 90 FF]
+    CALL     v24_rx_128b_block  ; [F50F6: E8 90 FF]
     OR       AL, AL  ; [F50F9: 0A C0]
     JZ       L5100  ; [F50FB: 74 03]
     JMP      NEAR PTR L4E7B  ; [F50FD: E9 7B FD]
@@ -8423,7 +8423,7 @@ L515A:
     MOV      AX, ES  ; [F5170: 8C C0]
     MOV      DS, AX  ; [F5172: 8E D8]
 L5174:
-    CALL     L5089  ; [F5174: E8 12 FF]
+    CALL     v24_rx_128b_block  ; [F5174: E8 12 FF]
     OR       AL, AL  ; [F5177: 0A C0]
     JZ       L517E  ; [F5179: 74 03]
     JMP      NEAR PTR L4E7B  ; [F517B: E9 FD FC]
@@ -8476,7 +8476,7 @@ L51AE:
 L51BD:
     CMP      AL, 00001h  ; [F51BD: 3C 01]
     JZ       L51CB  ; [F51BF: 74 0A]
-    CALL     L5089  ; [F51C1: E8 C5 FE]
+    CALL     v24_rx_128b_block  ; [F51C1: E8 C5 FE]
     OR       AL, AL  ; [F51C4: 0A C0]
     JZ       L51AE  ; [F51C6: 74 E6]
     JMP      NEAR PTR L4E7B  ; [F51C8: E9 B0 FC]
@@ -9043,7 +9043,7 @@ L5529:
     MOV      CX, 0000Fh  ; [F5532: B9 0F 00]
 L5535:
     PUSH     CX  ; [F5535: 51]
-    CALL     L5836  ; [F5536: E8 FD 02]
+    CALL     scsi_pulse_reset  ; [F5536: E8 FD 02]
         IF RC750_V60
     MOV      DI, 00008h  ; [F56A7: BF 08 00]
         ELSE
@@ -9078,7 +9078,7 @@ L5554:
     MOV      CX, 0000Ah  ; [F555D: B9 0A 00]
 L5560:
     PUSH     CX  ; [F5560: 51]
-    CALL     L5836  ; [F5561: E8 D2 02]
+    CALL     scsi_pulse_reset  ; [F5561: E8 D2 02]
         IF RC750_V60
     MOV      DI, 00008h  ; [F56D2: BF 08 00]
         ELSE
@@ -9123,13 +9123,13 @@ L5595:
     POP      SI  ; [F5598: 5E]
     POP      AX  ; [F5599: 58]
     RETN  ; [F559A: C3]
-L559B:
+ppi_set_dma_prio:
     OR       AL, 0000Ah  ; [F559B: 0C 0A]
     OUT      00076h, AL  ; [F559D: E6 76]
     RETN  ; [F559F: C3]
 L55A0:
     MOV      AL, 00000h  ; [F55A0: B0 00]
-    CALL     L559B  ; [F55A2: E8 F6 FF]
+    CALL     ppi_set_dma_prio  ; [F55A2: E8 F6 FF]
     MOV      BYTE PTR [00000h], 00000h  ; [F55A5: C6 06 00 00 00]
     MOV      BYTE PTR [00002h], 00001h  ; [F55AA: C6 06 02 00 01]
     MOV      BYTE PTR [00001h], 00000h  ; [F55AF: C6 06 01 00 00]
@@ -9477,7 +9477,7 @@ L5781:
     RETN  ; [F5783: C3]
 L5784:
     MOV      AL, 00001h  ; [F5784: B0 01]
-    CALL     L559B  ; [F5786: E8 12 FE]
+    CALL     ppi_set_dma_prio  ; [F5786: E8 12 FE]
         IF RC750_V60
     MOV      WORD PTR [0001Fh], 0FFD6h  ; [F5946: C7 06 1F 00 D6 FF]
     MOV      WORD PTR [00021h], 0FFD4h  ; [F594C: C7 06 21 00 D4 FF]
@@ -9529,7 +9529,7 @@ L57D5:
     MOV      CX, 0000Ah  ; [F57D5: B9 0A 00]
 L57D8:
     PUSH     CX  ; [F57D8: 51]
-    CALL     L5836  ; [F57D9: E8 5A 00]
+    CALL     scsi_pulse_reset  ; [F57D9: E8 5A 00]
         IF RC750_V60
     MOV      DI, 00008h  ; [F5999: BF 08 00]
         ELSE
@@ -9587,7 +9587,7 @@ L57E9:
 L5834:
     STC  ; [F5834: F9]
     RETN  ; [F5835: C3]
-L5836:
+scsi_pulse_reset:
     PUSH     AX  ; [F5836: 50]
     PUSH     BX  ; [F5837: 53]
     MOV      AL, 00001h  ; [F5838: B0 01]

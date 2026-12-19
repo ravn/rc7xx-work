@@ -26,4 +26,8 @@ ram_timer_tick_count    DW ?    ; Frame-/timer-tick-tæller (brugt af timer_tick
         ORG     0013Bh
 ram_selftest_active     DB ?    ; 0FFh mens selvtest kører (gater CTRL+ALT+SLET)
 
+        ORG     06476h
+ram_lan_test_scb_status DW ?    ; 82586 LAN-selftest SCB-statusord
+ram_lan_test_irq_flag   DB ?    ; 0FFh sat af LAN-ISR, pollet af lan_82586_ca_wait_irq
+
 RAMSEG ENDS
