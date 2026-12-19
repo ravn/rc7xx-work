@@ -57,12 +57,12 @@ OUTW MACRO port, val
 ENDM
 
 LOAD_DS_RAM MACRO
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      DS, AX
 ENDM
 
 LOAD_DS_PROM MACRO
-    MOV      AX, CS:WORD PTR [00000h]
+    MOV      AX, CS:cs_prom_data_seg
     MOV      DS, AX
 ENDM
 
@@ -76,16 +76,11 @@ WAIT_TICKS MACRO n
     CALL     timer_tick_wait_ax
 ENDM
 
-        IF RC750_V60
-    ORG  01610h
-    ORG 01610h
-        ELSE
-    ORG  01510h
-    ORG 01510h
-        ENDIF
+    ORG  00000h
 
 ; --- Segmenttabel (CS:0000h = 0F800h PROM-data, CS:0002h = 0000h RAM) ---
-    DW  0F800h, 00000h
+cs_prom_data_seg        DW 0F800h
+cs_ram_seg              DW 00000h
 ; ----------------------------------------------------------------------------
 ; main_init (ROM: 1514h, CODE_F951:0004h)
 ; Main init: OUT 0xFF38=003F, OUT 0xFF3A=003F, OUT 0xFF28=00CD, PPI OUT 0x76,0x82 / 0x76,0x0D [V §1]
@@ -231,7 +226,7 @@ L15F0:
     MOV      BX, 00173h
     JMP      NEAR PTR L1650
 L1650:
-    MOV      AX, CS:WORD PTR [00000h]
+    MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
     MOV      DI, 00002h
     MOV      DX, 00036h
@@ -509,7 +504,7 @@ L1841:
     INC      AH                             ; row++
     JMP SHORT     L1841                     ; continue wrapping
 L184B:
-    MOV      BX, CS:WORD PTR [00002h]       ; BX = RAM segment (0000h)
+    MOV      BX, CS:cs_ram_seg              ; BX = RAM segment (0000h)
     MOV      DS, BX                         ; DS = RAM segment
     MOV      BP, 00137h                     ; offset of cursor (row/col)
     MOV      DS:WORD PTR [BP], AX           ; store cursor pos (AH=row, AL=col)
@@ -526,7 +521,7 @@ conout_char PROC NEAR
     PUSH     DS
     PUSH     ES
     PUSH     BP
-    MOV      BX, CS:WORD PTR [00002h]
+    MOV      BX, CS:cs_ram_seg
     MOV      DS, BX
     MOV      BX, ram_vram_base_seg
     MOV      ES, BX
@@ -630,8 +625,8 @@ L1922:
 conout_hex_word ENDP
 
 ; --- Dataomraade: dataomraade (192Ch - 1938h) ---
-    DB  010h, 027h, 0E8h, 003h, 064h, 000h, 00Ah, 000h  ; [041Ch] Divisortabel (6 ord): DW 10000,1000,100,10,1,0; DIV WORD [CS:SI+041C] @1940; rutine @1938 kaldet fra 11 steder (CALL 00428h); reelner sweep saa 1938 faar label L1938; E8 03 @192E (= 1000-logejsbyte) mislæst som CALL [V]
-    DB  001h, 000h, 000h, 000h  ; [0424h]
+tbl_dec_divisors_16:
+    DW  10000, 1000, 100, 10, 1, 0          ; [041Ch] divisortabel til conout_dec_word
 conout_dec_word PROC NEAR
     PUSH     BX                             ; save BX
     PUSH     DX                             ; save DX
@@ -639,7 +634,7 @@ conout_dec_word PROC NEAR
     MOV      SI, 00000h                     ; SI = index into divisor table
 L193E:
     SUB      DX, DX                         ; DX = 0 (zero-extend AX)
-    IDIV     CS:WORD PTR 0041Ch[SI]         ; AX = quot, DX = rem
+    IDIV     CS:tbl_dec_divisors_16[SI]     ; AX = quot, DX = rem
     MOV      BL, 00030h                     ; '0'
     ADD      AL, BL                         ; AL = '0' + digit
     CALL     conout_char                    ; conout_char(AL)
@@ -679,8 +674,8 @@ print_string_es_ax ENDP
 read_key_poll PROC NEAR
     PUSH     DS                             ; save DS
     PUSH     ES                             ; save ES
-    MOV      DS, CS:WORD PTR [00002h]       ; DS = RAM segment (0000h)
-    MOV      ES, CS:WORD PTR [00000h]       ; ES = PROM segment (0F800h)
+    MOV      DS, CS:cs_ram_seg              ; DS = RAM segment (0000h)
+    MOV      ES, CS:cs_prom_data_seg        ; ES = PROM segment (0F800h)
 L1982:
     CMP      ram_kbd_key_ready, 000FFh      ; key ready flag == 0xFF?
     JZ       L198E                          ; if (key_ready == 0xFF) break
@@ -722,13 +717,14 @@ L19C2:
 L19CA:
     RETN
 
+isr_kbd::
     PUSH     DS
     PUSH     ES
     PUSH     AX
     PUSH     BX
     PUSH     DX
     LOAD_DS_RAM
-    MOV      AX, CS:WORD PTR [00000h]
+    MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
     MOV      DX, 00020h
     IN       AL, DX
@@ -795,6 +791,7 @@ L1A54:
     CALL     beep_speaker_tone_ax
     RETN
 
+isr_serial_diag_rx::
     PUSH     AX
     CALL     serial_diag_rx_char
     PUSH     AX
@@ -906,6 +903,7 @@ L1B00:
     MOV      CX, 0FFFFh
     MOV      DI, 0077Eh
     JMP      NEAR PTR L16C6
+selftest_00_ram_memory::
     CLI
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
@@ -1156,7 +1154,7 @@ L1D97:
     MOV      AX, WORD PTR 00006h[BP]
     TEST     AX, 00200h
     JZ       L1DC5
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      DI, 00058h
     MOV      BX, ES:WORD PTR [DI]
@@ -1239,7 +1237,7 @@ L1E62:
     MOV      AX, 0F000h
     MOV      DS, AX
     MOV      DI, 03004h
-    MOV      AX, CS:WORD PTR [00000h]
+    MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
     MOV      SI, 0065Ch
     MOV      CX, 00015h
@@ -1493,6 +1491,7 @@ L2065::
     MOV      AX, WORD PTR 00006h[BP]
     MOV      ram_selftest_state, AX
     JMP      NEAR PTR init_video_buffers_and_selftest
+isr_sio_chb_tx::
     PUSH     AX
     PUSH     DX
     OUTB     00036h, 00028h
@@ -1500,6 +1499,7 @@ L2065::
     POP      DX
     POP      AX
     IRET
+isr_sio_chb_ext::
     PUSH     AX
     PUSH     DX
     OUTB     00036h, 00010h
@@ -1507,6 +1507,7 @@ L2065::
     POP      DX
     POP      AX
     IRET
+isr_sio_chb_rx::
     PUSH     AX
     PUSH     DX
     MOV      DX, 00032h
@@ -1514,6 +1515,7 @@ L2065::
     IN       AL, DX
     MOV      DX, 00036h
     JMP SHORT     L20BA
+isr_sio_chb_spec::
     PUSH     AX
     PUSH     DX
     MOV      DX, 00030h
@@ -1530,6 +1532,7 @@ L20BA:
     POP      DX
     POP      AX
     IRET
+isr_sio_cha_tx::
     PUSH     AX
     PUSH     DX
     OUTB     00034h, 00028h
@@ -1539,6 +1542,7 @@ L20BA:
     POP      DX
     POP      AX
     IRET
+isr_sio_cha_ext::
     PUSH     AX
     PUSH     DX
     OUTB     00034h, 00010h
@@ -1546,6 +1550,7 @@ L20BA:
     POP      DX
     POP      AX
     IRET
+isr_sio_cha_rx::
     PUSH     AX
     PUSH     DX
     MOV      DX, 00030h
@@ -1554,6 +1559,7 @@ L20BA:
     POP      DX
     POP      AX
     IRET
+isr_dma_timer_tick::
     PUSH     AX
     PUSH     BX
     PUSH     DX
@@ -1597,12 +1603,15 @@ L213B:
     POP      BX
     POP      AX
     IRET
+isr_exc_instr::
     MOV      ram_selftest_error_code, 00008h
     IRET
+isr_pic_eoi::
     PUSH     AX
     CALL     pic_8259_get_isr_level
     POP      AX
     IRET
+isr_beep_2x::
     PUSH     AX
     PUSH     CX
     MOV      CX, 00002h
@@ -1614,6 +1623,7 @@ L215D:
     POP      CX
     POP      AX
     IRET
+isr_exc_default::
     PUSH     AX
     CALL     pic_8259_get_isr_level
     MOV      ram_selftest_error_addr, AX
@@ -1719,7 +1729,7 @@ clear_memory_words PROC NEAR
     PUSH     DI                             ; save DI
     CLD                                     ; forward direction
     MOV      DI, AX                         ; DI = dest offset
-    MOV      AX, CS:WORD PTR [00002h]       ; AX = RAM segment (0000h)
+    MOV      AX, CS:cs_ram_seg              ; AX = RAM segment (0000h)
     MOV      ES, AX                         ; ES = RAM segment
     XOR      AX, AX                         ; AX = 0 (fill pattern start)
 L2229:
@@ -1736,7 +1746,7 @@ zero_memory_words PROC NEAR
     PUSH     DI                             ; save DI
     CLD                                     ; forward direction
     MOV      DI, AX                         ; DI = dest offset
-    MOV      AX, CS:WORD PTR [00002h]       ; AX = RAM segment (0000h)
+    MOV      AX, CS:cs_ram_seg              ; AX = RAM segment (0000h)
     MOV      ES, AX                         ; ES = RAM segment
     XOR      AX, AX                         ; AX = 0
     REP STOSW                               ; memset16(ES:DI, 0, CX)
@@ -1754,7 +1764,7 @@ compare_memory_words PROC NEAR
     MOV      AL, 00000h                     ; AL = 0 (OK)
     TEST     ram_selftest_state, 00400h     ; skip verify flag set?
     JNZ      L227B                          ; if (skip_verify) return 0
-    MOV      AX, CS:WORD PTR [00002h]       ; AX = RAM segment (0000h)
+    MOV      AX, CS:cs_ram_seg              ; AX = RAM segment (0000h)
     MOV      ES, AX                         ; ES = RAM segment
     CLD                                     ; forward direction
     REP CMPSW                               ; compare CX words (DS:SI vs ES:DI)
@@ -1882,7 +1892,7 @@ L234E:
     IN       AL, DX
     CALL     sio_8274_get_int_vector
     LOAD_DS_RAM
-    MOV      AX, CS:WORD PTR [00000h]
+    MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
     CALL     setup_interrupt_vectors
     CALL     clear_hw_detect_table
@@ -2107,7 +2117,7 @@ L2599:
     MOV      AL, 0002Eh
 L259B:
     PUSH     DS
-    MOV      CX, CS:WORD PTR [00002h]
+    MOV      CX, CS:cs_ram_seg
     MOV      DS, CX
     MOV      DS:BYTE PTR [BP], AL
     INC      BP
@@ -2121,7 +2131,7 @@ L25B3:
     MOV      AL, 0002Eh
 L25B5:
     PUSH     DS
-    MOV      CX, CS:WORD PTR [00002h]
+    MOV      CX, CS:cs_ram_seg
     MOV      DS, CX
     MOV      DS:BYTE PTR [BP], AL
     INC      BP
@@ -2198,8 +2208,7 @@ L2643:
     RETN
 snooper_main_loop ENDP
 
-const_dec_base_10:
-    DW  0000Ah                              ; Base-10 konstant (CS:[0114Eh], brugt af MUL/DIV i prompt_decimal_input)
+const_dec_base_10        DW 0000Ah         ; Base-10 konstant (brugt af MUL/DIV i prompt_decimal_input)
 prompt_decimal_input PROC NEAR
     PUSH     DX
     PUSH     BX
@@ -2217,7 +2226,7 @@ L2674:
     CMP      AL, 00058h
     JNZ      L268F
     MOV      AX, CX
-    DIV      CS:WORD PTR [0114Eh]
+    DIV      CS:const_dec_base_10
     MOV      CX, AX
     MOV      BX, AX
     JMP SHORT     L2674
@@ -2228,7 +2237,7 @@ L268F:
     JNC      L2674
     PUSH     AX
     MOV      AX, CX
-    MUL      CS:WORD PTR [0114Eh]
+    MUL      CS:const_dec_base_10
     MOV      CX, AX
     POP      AX
     JC       L26AD
@@ -2883,6 +2892,7 @@ L2BD4:
     POP      AX
     POP      DX
     JMP SHORT     L2BC9
+selftest_01_ram_refresh::
     LEA      AX, WORD PTR [00400h]
     MOV      CX, 01000h
     CALL     clear_memory_words
@@ -2922,6 +2932,7 @@ L2C33:
     MOV      ram_selftest_error_code, 00009h
     RETN
 
+selftest_05_timer_186::
     OUTW     0FF60h, 00000h
     MOV      DX, 0FF62h
     MOV      AX, 02710h
@@ -3069,6 +3080,7 @@ dma0_test_transfer_setup PROC NEAR
     POP      AX
     RETN
 
+selftest_06_dma_186::
     MOV      AX, 02400h
     MOV      CX, 01000h
     CALL     zero_memory_words
@@ -3120,6 +3132,7 @@ L2E07:
     MOV      ram_pic_last_isr_level, AX
     POP      AX
     IRET
+selftest_08_pic_8259::
     STI
     DELAY_BUSY 0C350h
     CLI
@@ -3150,6 +3163,7 @@ trigger_i186_timer2_irq PROC NEAR
     POP      DX
     RETN
 
+selftest_07_irq_186::
     PUSH     DS
     PUSH     ES
     MOV      ram_pic_last_isr_level, 0FFFFh
@@ -3197,6 +3211,7 @@ L2EBD:
 L2ECB:
     RETN
 
+selftest_09_keyboard::
     TEST     ram_selftest_state, 00800h
     JNZ      L2EF3
     MOV      AL, ram_kbd_id_byte1
@@ -3214,6 +3229,7 @@ L2EE5:
 L2EF3:
     RETN
 
+selftest_02_ppi_8255::
     OUTB     00076h, 0000Bh
     MOV      DX, 00070h
     IN       AL, DX
@@ -3264,6 +3280,7 @@ L2F38:
     MOV      ram_selftest_expected_word, BX
     MOV      ram_selftest_actual_word, AX
     JMP SHORT     L2F31
+selftest_04_nvram::
     MOV      AX, 00000h
     MOV      BL, 00000h
     MOV      BH, 00003h
@@ -3290,6 +3307,7 @@ L2F5C:
 L2F8A:
     RETN
 
+selftest_03_centronic::
     TEST     ram_selftest_state, 01000h
     JNZ      L2FB2
     MOV      DX, 00260h
@@ -3363,7 +3381,7 @@ L3011:
     JMP SHORT     L2FE9
     PUSH     AX
     PUSH     DS
-    MOV      DS, CS:WORD PTR [00002h]
+    MOV      DS, CS:cs_ram_seg
     PUSHA
     MOV      ram_lan_test_irq_flag, 000FFh
     MOV      BX, 0640Ah
@@ -3429,6 +3447,7 @@ L309B:
     CALL     lan_82586_ca_wait_irq
     RETN
 
+selftest_10_lan_82586::
     MOV      DX, 00220h
     IN       AL, DX
     NOT      AL
@@ -3448,7 +3467,7 @@ L30C1:
     MOV      WORD PTR 00008h[BX], 00003h
     MOV      BX, 0FFE0h
 L30DC:
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     PUSH     AX
     MOV      CL, 0000Ch
     SHR      AX, CL
@@ -3466,7 +3485,7 @@ L30DC:
     MOV      DS, AX
     JMP SHORT     L30DC
 L3108:
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     LOAD_DS_PROM
     MOV      DI, 0640Ah
@@ -3673,10 +3692,12 @@ L32D8:
     POP      AX
     RETN
 
+isr_sio_test_chb_spec::
     PUSH     AX
     PUSH     DX
     MOV      DX, 00036h
     JMP SHORT     L32ED
+isr_sio_test_cha_spec::
     PUSH     AX
     PUSH     DX
     MOV      DX, 00034h
@@ -3700,6 +3721,7 @@ L3305:
     POP      DX
     POP      AX
     IRET
+isr_sio_test_cha_ext::
     PUSH     AX
     PUSH     DX
     MOV      DX, 00034h
@@ -3719,10 +3741,12 @@ L3332:
     POP      DX
     POP      AX
     IRET
+isr_sio_test_chb_ext::
     PUSH     AX
     PUSH     DX
     MOV      DX, 00036h
     JMP SHORT     L3316
+isr_sio_test_cha_rx::
     PUSH     AX
     PUSH     BX
     PUSH     DX
@@ -3746,6 +3770,7 @@ L3332:
     POP      BX
     POP      AX
     IRET
+isr_sio_test_cha_tx::
     PUSH     AX
     PUSH     BX
     PUSH     DX
@@ -3776,6 +3801,7 @@ L338D:
     POP      AX
     RETN
 
+selftest_11_sio_8274::
     OUTB     00260h, 00000h
     IN       AL, DX
     TEST     AL, 00010h
@@ -3790,7 +3816,7 @@ L33B8:
     WAIT_TICKS 0005Ah
     JMP      NEAR PTR L358B
 L33CA:
-    MOV      AX, CS:WORD PTR [00000h]
+    MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
     MOV      DI, 00CA2h
     MOV      DX, 00036h
@@ -3991,6 +4017,7 @@ L359F:
     JZ       crt_test_wait_or_freeze
     RETN
 
+selftest_12_display::
     MOV      AX, ram_selftest_state
     PUSH     AX
     AND      AX, 07FFFh
@@ -4164,7 +4191,7 @@ L3706:
     MOV      BYTE PTR [00003h], AL
     CALL     fdc_seek_verify
     JC       L373A
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      BX, 02400h
     CALL     dma_seg_off_to_20bit
     PUSH     ES
@@ -4189,6 +4216,7 @@ L373F:
     PUTS     str_not_ready, 10
     RETN
 
+selftest_13_flexible_disk::
     CALL     fdc_selftest_motor_probe
     MOV      BP, 06480h
     MOV      AX, 02400h
@@ -4304,6 +4332,7 @@ L382C:
 L3837:
     MOV      ram_selftest_error_code, 0001Eh
     JMP SHORT     L37F0
+selftest_14_winchester_disk::
     PUSH     DS
     MOV      DX, 03A00h
     MOV      DS, DX
@@ -4374,11 +4403,7 @@ L38AD:
     MOV      ES, AX
     CLD
     MOV      DI, 00088h
-        IF RC750_V60
-    MOV      AX, 04433h
-        ELSE
-    MOV      AX, 04376h
-        ENDIF
+    MOV      AX, OFFSET isr_scsi_irq
     STOSW
     MOV      AX, CS
     STOSW
@@ -4393,7 +4418,7 @@ L3919:
     MOV      DX, 03A00h
     MOV      DS, DX
     MOV      BX, 02400h
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     CALL     dma_seg_off_to_20bit
     MOV      AX, 00010h
     MOV      CX, 02000h
@@ -4497,7 +4522,7 @@ L3A03:
     CMP      AL, 00008h
     JZ       L3A4C
     CALL     boot_check_media_code
-    MOV      DI, 0252Ch
+    MOV      DI, OFFSET tbl_boot_medium_dispatch
     SHL      AX, 00001h
     ADD      DI, AX
     CALL     CS:WORD PTR [DI+ZERO_DISP]
@@ -4506,12 +4531,9 @@ L3A03:
     OUTB     00076h, 0000Ah
     JMP     DWORD PTR [00031h+V60_DISK_DELTA]
 ; --- Dataomraade: dataomraade (3A3Ch - 3A4Ch) ---
-    DB  07Bh, 025h, 07Bh, 025h, 07Bh, 025h, 07Bh, 025h  ; [252Ch] Dispatch-tabel (8 CS-offsets)
-        IF RC750_V60
-    DB  07Bh, 025h, 0E6h, 038h, 0A8h, 025h, 06Eh, 052h  ; [2534h]
-        ELSE
-    DB  07Bh, 025h, 083h, 038h, 0A8h, 025h, 044h, 04Dh  ; [2534h]
-        ENDIF
+tbl_boot_medium_dispatch:
+    DW  OFFSET boot_medium_disk, OFFSET boot_medium_disk, OFFSET boot_medium_disk, OFFSET boot_medium_disk
+    DW  OFFSET boot_medium_disk, OFFSET boot_medium_v24, OFFSET boot_medium_lan, OFFSET boot_medium_cfg
 L3A4C:
     GOTOXY   48, 1
     PUTS     str_loader_error, 12
@@ -4528,6 +4550,7 @@ L3A5B:
     STI
 L3A88:
     JMP      NEAR PTR L3A88
+boot_medium_disk::
     SHR      AL, 00001h
     PUSH     AX
     MOV      BYTE PTR [00030h+V60_DISK_DELTA], AL
@@ -4549,7 +4572,8 @@ L3AA6:
 L3AB1:
     MOV      ES:BYTE PTR [BX], 00001h
     JMP      NEAR PTR L535B
-    MOV      AX, CS:WORD PTR [00002h]
+boot_medium_lan::
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     CMP      ES:ram_hw_net_present, 000FFh
     JZ       L3AD6
@@ -4613,8 +4637,7 @@ lan_82586_set_tx_len ENDP
 ; ----------------------------------------------------------------------------
 dispatch_table:
 ; --- Dataomraade: dataomraade (3B2Eh - 3B38h) ---
-    DB  095h, 027h, 09Eh, 027h, 095h, 027h, 059h, 028h  ; [261Eh] Dispatch-tabel: 5 ord med handler-adresser (2795/279E/2795/2859/2824); CALL WORD [CS:BX+261E] @26C1 [V]
-    DB  024h, 028h  ; [2626h]
+    DW  02795h, 0279Eh, 02795h, 02859h, 02824h ; [261Eh] 5 handler-offsets
 ; ----------------------------------------------------------------------------
 ; alloc_list_op (ROM: 3B38h, CODE_F951:2628h)
 ; Atomær list-operation under PUSHF/CLI (XCHG [4B37]/[4B39]/[4B3B], flag [4B6D]); kaldes fra 301F/3059/30CD/36D0 [V ekstraktionsdoc §4]
@@ -4638,7 +4661,7 @@ L3B3D:
     JNZ      L3B78
 L3B63:
     PUSH     ES
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
@@ -4686,7 +4709,7 @@ L3BCA:
     MOV      BL, AL
     XOR      BH, BH
     SHL      BX, 00001h
-    CALL     CS:WORD PTR 0261Eh[BX]
+    CALL     CS:dispatch_table[BX]
     POP      BX
     JMP      NEAR PTR L3BED
 L3BDA:
@@ -5122,20 +5145,12 @@ L3F8E:
     CLI
     XOR      AX, AX
     MOV      ES, AX
-        IF RC750_V60
-    MOV      AX, 02C22h
-        ELSE
-    MOV      AX, 02BF2h
-        ENDIF
+    MOV      AX, OFFSET isr_lan_82586_a
     MOV      DI, 00094h
     STOSW
     MOV      AX, CS
     STOSW
-        IF RC750_V60
-    MOV      AX, 02D79h
-        ELSE
-    MOV      AX, 02D49h
-        ENDIF
+    MOV      AX, OFFSET isr_lan_82586_c
     MOV      DI, 000A4h
     STOSW
     MOV      AX, CS
@@ -5168,11 +5183,7 @@ L408B:
     CLI
     XOR      AX, AX
     MOV      ES, AX
-        IF RC750_V60
-    MOV      AX, 02C5Ah
-        ELSE
-    MOV      AX, 02C2Ah
-        ENDIF
+    MOV      AX, OFFSET isr_lan_82586_b
     MOV      DI, 00094h
     STOSW
     MOV      AX, CS
@@ -5247,6 +5258,7 @@ L40E7:
     MOV      ES, AX
     RETN
 
+isr_lan_82586_a::
     CLI
     PUSHA
     PUSH     DS
@@ -5271,6 +5283,7 @@ L411A:
     POP      DS
     POPA
     IRET
+isr_lan_82586_b::
     CLI
     PUSHA
     PUSH     DS
@@ -5371,6 +5384,7 @@ L4246:
     POPA
     IRET
     IRET
+isr_lan_82586_c::
     CLI
     PUSHA
     MOV      BP, SP
@@ -5683,7 +5697,7 @@ L450C:
     MOV      AL, 00004h
     MOV      BYTE PTR [04B59h+V60_LAN_MC1_DELTA], AL
     PUSH     ES
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
@@ -5703,7 +5717,7 @@ L453E:
     MOV      AL, 00003h
     MOV      BYTE PTR [04B59h+V60_LAN_MC1_DELTA], AL
     PUSH     ES
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
@@ -5734,7 +5748,7 @@ lan_start_rx_unit ENDP
 
 lan_check_tick_timeout PROC NEAR
     PUSH     ES
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     CMP      ES:ram_timer_tick_count, 003E8h
     POP      ES
@@ -5751,7 +5765,7 @@ L45BB:
     CALL     rcllc_build_data
     MOV      BYTE PTR [04B59h+V60_LAN_MC1_DELTA], 00004h
     PUSH     ES
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
@@ -5768,7 +5782,7 @@ L45F1:
     LOOP     L45BB
 L45F3:
     PUSH     ES
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      ES:ram_timer_tick_count, 00000h
     POP      ES
@@ -5780,7 +5794,7 @@ lan_check_mem_size PROC NEAR
     PUSHA
     PUSH     ES
     MOV      BYTE PTR [04BADh+V60_LAN_MC1_DELTA], 00000h
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_vram_base_seg
     CMP      AX, 03000h
@@ -6277,7 +6291,7 @@ L4A6E:
     STI
     XOR      AX, AX
     MOV      DS, AX
-    MOV      AX, CS:WORD PTR [00000h]
+    MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
     CALL     snooper_main_loop
 L4AA5:
@@ -6293,7 +6307,7 @@ ndos_handle_close_reply ENDP
 ; ----------------------------------------------------------------------------
 divisor_table:
 ; --- Dataomraade: dataomraade (4AAAh - 4AB2h) ---
-    DB  064h, 000h, 00Ah, 000h, 001h, 000h, 000h, 000h  ; [359Ah] Divisortabel: DW 100, 10, 1, 0; IDIV [CS:SI+359A] @35AE; rutine @35A2 [V]
+    DW  100, 10, 1, 0                       ; [359Ah] divisortabel til decimal_convert
 ; ----------------------------------------------------------------------------
 ; decimal_convert (ROM: 4AB2h, CODE_F951:35A2h)
 ; Decimal-konvertering: 3 cifre af [4B5A] udskrives via CALL 034D; kaldes fra 36A6/3708 [V]
@@ -6307,11 +6321,7 @@ decimal_convert PROC NEAR
     MOV      AL, lan_drnet_server_id
 L4ABC:
     XOR      DX, DX
-        IF RC750_V60
-    IDIV     CS:WORD PTR 035D6h[SI]
-        ELSE
-    IDIV     CS:WORD PTR 0359Ah[SI]
-        ENDIF
+    IDIV     CS:divisor_table[SI]
     MOV      BL, 00030h
     ADD      AL, BL
     CALL     conout_char
@@ -6400,7 +6410,7 @@ L4B41:
     CALL     lan_82586_exec_scb_cmd
     MOV      rcllc_active_sap_seq, 00000h
     PUSH     ES
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      ES:ram_timer_tick_count, 00000h
     POP      ES
@@ -6416,7 +6426,7 @@ L4BBB:
     MOV      AL, 00001h
     MOV      BYTE PTR [04B59h+V60_LAN_MC1_DELTA], AL
     PUSH     ES
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
@@ -6629,6 +6639,7 @@ L4D8B:
     MOV      BYTE PTR [0002Ah+V60_DISK_DELTA], 00000h
     RETN
 
+boot_medium_v24::
     XOR      AX, AX
     MOV      ES, AX
     MOV      AX, ES:ram_sys_ram_banks
@@ -6648,27 +6659,15 @@ L4D8B:
     XOR      AX, AX
     MOV      ES, AX
     MOV      DI, 00380h
-        IF RC750_V60
-    MOV      AX, 03AF4h
-        ELSE
-    MOV      AX, 03A91h
-        ENDIF
+    MOV      AX, OFFSET v24_bdos_entry
     STOSW
     MOV      AX, CS
     STOSW
-        IF RC750_V60
-    MOV      AX, 03AF4h
-        ELSE
-    MOV      AX, 03A91h
-        ENDIF
+    MOV      AX, OFFSET v24_bdos_entry
     STOSW
     MOV      AX, CS
     STOSW
-        IF RC750_V60
-    MOV      AX, 03AF4h
-        ELSE
-    MOV      AX, 03A91h
-        ENDIF
+    MOV      AX, OFFSET v24_bdos_entry
     STOSW
     MOV      AX, CS
     STOSW
@@ -6691,11 +6690,7 @@ L4D8B:
     PUSH     DS
     MOV      AX, CS
     MOV      DS, AX
-        IF RC750_V60
-    MOV      DX, 039F5h
-        ELSE
-    MOV      DX, 03992h
-        ENDIF
+    MOV      DX, OFFSET str_v24_banner
     CALL     print_dollar_str_dx
     POP      DS
     MOV      AL, 00008h
@@ -6721,43 +6716,27 @@ L4E56:
     MOV      DS, AX
     JMP     ES:DWORD PTR [00031h+V60_DISK_DELTA]
 L4E6E::
-        IF RC750_V60
-    MOV      DX, 03A21h
-        ELSE
-    MOV      DX, 039BEh
-        ENDIF
+    MOV      DX, OFFSET str_v24_bad_hdr
     PUSH     DS
     MOV      AX, CS
     MOV      DS, AX
     CALL     print_dollar_str_dx
     JMP SHORT     L4E93
 L4E7B::
-        IF RC750_V60
-    MOV      DX, 03A5Dh
-        ELSE
-    MOV      DX, 039FAh
-        ENDIF
+    MOV      DX, OFFSET str_v24_comm_err
     PUSH     DS
     MOV      AX, CS
     MOV      DS, AX
     CALL     print_dollar_str_dx
     JMP SHORT     L4E93
 L4E88::
-        IF RC750_V60
-    MOV      DX, 03A4Fh
-        ELSE
-    MOV      DX, 039ECh
-        ENDIF
+    MOV      DX, OFFSET str_v24_read_err
     PUSH     DS
     MOV      AX, CS
     MOV      DS, AX
     CALL     print_dollar_str_dx
 L4E93:
-        IF RC750_V60
-    MOV      DX, 03A33h
-        ELSE
-    MOV      DX, 039D0h
-        ENDIF
+    MOV      DX, OFFSET str_v24_aborted
     CALL     print_dollar_str_dx
     POP      DS
     XOR      AX, AX
@@ -6767,13 +6746,20 @@ L4E93:
 decimal_convert ENDP
 
 ; --- V24 Downline Loader strenge ($-terminerede) og 8274-init-tabeller (4EA2h - 4F35h) ---
+str_v24_banner::
     DB  00Ch, 'RC750 V24 DOWNLINE LOADER  VER. 83.10.06', 00Dh, 00Ah, '$'  ; [3992h]
+str_v24_bad_hdr::
     DB  'BAD FILE HEADER', 00Ah, 00Dh, '$'  ; [39BEh]
+str_v24_aborted::
     DB  'V24 DOWNLINE LOAD ABORTED', 00Dh, 00Ah, '$'  ; [39D0h]
+str_v24_read_err::
     DB  'READ ERRORS', 00Dh, 00Ah, '$'  ; [39ECh]
+str_v24_comm_err::
     DB  'COMMUNICATION ERROR', 00Dh, 00Ah, '$'  ; [39FAh]
     ; 8274 ch B / ch A init-sekvenser ([3A10h]/[3A1Ah] i v4.3, [3A73h]/[3A7Dh] i v6.0)
+tbl_v24_sio_init_b::
     DB  018h, 014h, 04Ch, 005h, 0EAh, 001h, 000h, 003h, 0C1h, 0FFh  ; [3A10h]
+tbl_v24_sio_init_a::
     DB  018h, 014h, 04Ch, 005h, 0EAh, 002h, 030h, 001h, 000h, 003h, 0C1h, 0FFh  ; [3A1Ah]
 v24_init_8254_baud PROC NEAR
     MOV      DX, 00040h
@@ -6786,11 +6772,7 @@ v24_init_8254_baud PROC NEAR
     OUT      DX, AL
     XCHG     AL, AH
     OUT      DX, AL
-        IF RC750_V60
-    MOV      DI, 03A73h
-        ELSE
-    MOV      DI, 03A10h
-        ENDIF
+    MOV      DI, OFFSET tbl_v24_sio_init_b
     MOV      DX, 00036h
     MOV      CX, 00002h
 L4F52:
@@ -6801,11 +6783,7 @@ L4F52:
     INC      DI
     JMP SHORT     L4F52
 L4F5F:
-        IF RC750_V60
-    MOV      DI, 03A7Dh
-        ELSE
-    MOV      DI, 03A1Ah
-        ENDIF
+    MOV      DI, OFFSET tbl_v24_sio_init_a
     MOV      DX, 00034h
     LOOP     L4F52
     RETN
@@ -6841,7 +6819,7 @@ L4F8A:
     POP      DX
     RETN
 
-L4F95:
+L4F95::
     XOR      AX, AX
     XOR      BX, BX
 L4F99:
@@ -6851,6 +6829,7 @@ L4F99:
     POP      SP
     MOV      SS, SI
     IRET
+v24_bdos_entry::
     CLI                                     ; disable interrupts during stack switch
     MOV      SI, SS                         ; save caller SS
     MOV      DI, SP                         ; save caller SP
@@ -6872,53 +6851,31 @@ L4F99:
     XOR      CH, CH                         ; CX = CL
     MOV      DI, CX                         ; DI = BDOS function index
     SHL      DI, 00001h                     ; DI *= 2 (word table offset)
-        IF RC750_V60
-    CALL     CS:WORD PTR 03B1Eh[DI]         ; dispatch via 60-entry table @3B1Eh
-        ELSE
-    CALL     CS:WORD PTR 03ABBh[DI]         ; dispatch via 60-entry table @3ABBh
-        ENDIF
+    CALL     CS:tbl_v24_bdos_dispatch[DI]   ; dispatch via 60-entry table
     JMP      NEAR PTR L4F99                 ; restore caller stack & IRET
 v24_rx_byte ENDP
-; --- Dataomraade: dataomraade (4FCBh - 504Ch) ---
-        IF RC750_V60
-    DB  0E8h, 03Ah, 096h, 03Bh, 09Fh, 03Bh, 0E8h, 03Ah  ; [3B1Eh] Hop-tabel (60 entries): handler-adresser til CL<=0x3B-dispatch (CMP CL,3B / JG L50F8 @511B); MOV DI,CX; SHL DI,1; CALL WORD [CS:DI+3B1E] @5126 (IP 3B1E = flat 512E); table[0]=0x3AE8->0x50F8 (default-handler), table[1]=0x3B96->0x51A6, table[2]=0x3B9F->0x51AF; 120 byte; slutter ved B0 07 (MOV AL,07) @51A6; 5 fejl indvendt (CALL D15B, CMP@5131, CALL 2391, CALL DECB, CMP@51A3) [V]
-    DB  0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah  ; [3B26h]
-    DB  0E8h, 03Ah, 0A8h, 03Bh, 0B8h, 03Bh, 0F3h, 03Bh  ; [3B2Eh]
-    DB  0F6h, 03Bh, 0E8h, 03Ah, 0E8h, 03Ah, 002h, 03Ch  ; [3B36h]
-    DB  02Dh, 03Ch, 0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah  ; [3B3Eh]
-    DB  038h, 03Ch, 0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah  ; [3B46h]
-    DB  0E8h, 03Ah, 0E8h, 03Ah, 057h, 03Ch, 0E8h, 03Ah  ; [3B4Eh]
-    DB  0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah  ; [3B56h]
-    DB  0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah, 05Dh, 03Ch  ; [3B5Eh]
-    DB  0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah  ; [3B66h]
-    DB  0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah  ; [3B6Eh]
-    DB  0E8h, 03Ah, 076h, 03Ch, 0E8h, 03Ah, 0E8h, 03Ah  ; [3B76h]
-    DB  0E8h, 03Ah, 0FBh, 03Bh, 0E8h, 03Ah, 077h, 03Ch  ; [3B7Eh]
-    DB  0E8h, 03Ah, 0E8h, 03Ah, 0E8h, 03Ah, 07Dh, 03Ch  ; [3B86h]
-    DB  0E8h, 03Ah, 0A3h, 03Ch, 0E8h, 03Ah, 0ADh, 03Ch  ; [3B8Eh]
-    MOV      AL, 00007h
+; --- V24 Downline Loader: 60-entry CP/M-86 BDOS hop-tabel (CL=00h..3Bh) ---
+tbl_v24_bdos_dispatch:
+    DW  OFFSET L4F95, OFFSET v24_bdos_conin, OFFSET v24_tx_rx_echo_dl, OFFSET L4F95               ; CL=00h..03h
+    DW  OFFSET L4F95, OFFSET L4F95, OFFSET L4F95, OFFSET L4F95                                     ; CL=04h..07h
+    DW  OFFSET L4F95, OFFSET print_dollar_str_dx, OFFSET v24_bdos_read_con_buf, OFFSET v24_bdos_ret_zero ; CL=08h..0Bh
+    DW  OFFSET v24_bdos_version, OFFSET L4F95, OFFSET L4F95, OFFSET v24_bdos_open_file             ; CL=0Ch..0Fh
+    DW  OFFSET v24_send_enq_get_reply, OFFSET L4F95, OFFSET L4F95, OFFSET L4F95                    ; CL=10h..13h
+    DW  OFFSET v24_bdos_read_seq, OFFSET L4F95, OFFSET L4F95, OFFSET L4F95                         ; CL=14h..17h
+    DW  OFFSET L4F95, OFFSET L4F95, OFFSET v24_bdos_set_dma_ofs, OFFSET L4F95                      ; CL=18h..1Bh
+    DW  OFFSET L4F95, OFFSET L4F95, OFFSET L4F95, OFFSET L4F95                                     ; CL=1Ch..1Fh
+    DW  OFFSET L4F95, OFFSET L4F95, OFFSET L4F95, OFFSET v24_bdos_file_size                        ; CL=20h..23h
+    DW  OFFSET L4F95, OFFSET L4F95, OFFSET L4F95, OFFSET L4F95                                     ; CL=24h..27h
+    DW  OFFSET L4F95, OFFSET L4F95, OFFSET L4F95, OFFSET L4F95                                     ; CL=28h..2Bh
+    DW  OFFSET L4F95, OFFSET v24_bdos_noop, OFFSET L4F95, OFFSET L4F95                             ; CL=2Ch..2Fh
+    DW  OFFSET L4F95, OFFSET v24_bdos_get_alloc, OFFSET L4F95, OFFSET v24_bdos_set_dma_seg         ; CL=30h..33h
+    DW  OFFSET L4F95, OFFSET L4F95, OFFSET L4F95, OFFSET v24_update_load_addr                      ; CL=34h..37h
+    DW  OFFSET L4F95, OFFSET v24_bdos_reset_load_addr, OFFSET L4F95, OFFSET v24_rx_cmd_header      ; CL=38h..3Bh
+v24_bdos_conin::
+    MOV      AL, 00007h                     ; ConIn: send cmd 07h
     CALL     v24_tx_byte
-    CALL     v24_rx_byte
+    CALL     v24_rx_byte                    ; return char in AL
     RETN
-        ELSE
-    DB  085h, 03Ah, 033h, 03Bh, 03Ch, 03Bh, 085h, 03Ah  ; [3ABBh] CMP-blob: efter unconditional JMPN L4F99 @4FC8, gentagne 3A 85/85 3A-garbage + urefereret CALL/CALL/RETN; slutter ved live-label L504C (MOV AL,DL); 16x ENO8 CMP AL/AX,DI-07AC6h-fejl herfra [V]
-    DB  085h, 03Ah, 085h, 03Ah, 085h, 03Ah, 085h, 03Ah  ; [3AC3h]
-    DB  085h, 03Ah, 045h, 03Bh, 055h, 03Bh, 090h, 03Bh  ; [3ACBh]
-    DB  093h, 03Bh, 085h, 03Ah, 085h, 03Ah, 09Fh, 03Bh  ; [3AD3h]
-    DB  0CAh, 03Bh, 085h, 03Ah, 085h, 03Ah, 085h, 03Ah  ; [3ADBh]
-    DB  0D5h, 03Bh, 085h, 03Ah, 085h, 03Ah, 085h, 03Ah  ; [3AE3h]
-    DB  085h, 03Ah, 085h, 03Ah, 0F4h, 03Bh, 085h, 03Ah  ; [3AEBh]
-    DB  085h, 03Ah, 085h, 03Ah, 085h, 03Ah, 085h, 03Ah  ; [3AF3h]
-    DB  085h, 03Ah, 085h, 03Ah, 085h, 03Ah, 0FAh, 03Bh  ; [3AFBh]
-    DB  085h, 03Ah, 085h, 03Ah, 085h, 03Ah, 085h, 03Ah  ; [3B03h]
-    DB  085h, 03Ah, 085h, 03Ah, 085h, 03Ah, 085h, 03Ah  ; [3B0Bh]
-    DB  085h, 03Ah, 013h, 03Ch, 085h, 03Ah, 085h, 03Ah  ; [3B13h]
-    DB  085h, 03Ah, 098h, 03Bh, 085h, 03Ah, 014h, 03Ch  ; [3B1Bh]
-    DB  085h, 03Ah, 085h, 03Ah, 085h, 03Ah, 01Ah, 03Ch  ; [3B23h]
-    DB  085h, 03Ah, 040h, 03Ch, 085h, 03Ah, 04Ah, 03Ch  ; [3B2Bh]
-    DB  0B0h, 007h, 0E8h, 020h, 0FFh, 0E8h, 03Bh, 0FFh  ; [3B33h]
-    DB  0C3h  ; [3B3Bh]
-        ENDIF
 v24_tx_rx_echo_dl PROC NEAR
     MOV      AL, DL                         ; AL = char in DL
     CALL     v24_tx_byte                    ; send char over V24
@@ -6938,6 +6895,7 @@ L5057:
 L5064:
     RETN                                    ; return
 
+v24_bdos_read_con_buf::
     MOV      DI, DX                         ; DI = console input buffer (BDOS 0Ah)
     MOV      AL, 00006h                     ; cmd 06h = Read Console Buffer
     CALL     v24_tx_byte                    ; send cmd 06h
@@ -6974,17 +6932,21 @@ L508E:
     MOV      AL, BL                         ; return AL (0 = checksum OK)
     RETN                                    ; return
 
+v24_bdos_ret_zero::
     XOR      AX, AX
     RETN
 
+v24_bdos_version::
     MOV      AL, 00030h                     ; AL = 30h (CP/M-86 3.0)
     MOV      AH, 00014h                     ; AH = 14h (8086)
     RETN                                    ; return 0x1430 (BDOS 0Ch version)
 
+v24_bdos_get_alloc::
     MOV      CX, 00002h
     MOV      AX, 0FFFFh
     RETN
 
+v24_bdos_open_file::
     MOV      SI, DX                         ; SI = FCB pointer
     MOV      AL, 00001h                     ; cmd 01h = Open File
     CALL     v24_tx_byte                    ; send cmd 01h
@@ -7019,6 +6981,7 @@ v24_send_enq_get_reply PROC NEAR
     XOR      AH, AH                         ; AX = AL
     RETN                                    ; return
 
+v24_bdos_read_seq::
     LDS      DI, ES:[00037h+V60_DISK_DELTA] ; DS:DI = DMA buffer
     MOV      AL, 00003h                     ; cmd 03h = Read Sequential
     CALL     v24_tx_byte                    ; send cmd 03h
@@ -7036,9 +6999,11 @@ L5101:
     XOR      AH, AH                         ; return status in AX
     RETN
 
+v24_bdos_set_dma_ofs::
     MOV      ES:WORD PTR [00037h+V60_DISK_DELTA], DX ; set DMA offset
     RETN
 
+v24_bdos_file_size::
     MOV      DI, DX                         ; DI = FCB pointer
     MOV      AL, 00002h                     ; cmd 02h = File Size
     CALL     v24_tx_byte                    ; send cmd 02h
@@ -7050,8 +7015,10 @@ L5101:
     MOV      BYTE PTR 00023h[DI], AL        ; FCB.r2 = 0
     RETN                                    ; return
 
+v24_bdos_noop::
     RETN
 
+v24_bdos_set_dma_seg::
     MOV      ES:WORD PTR [00039h+V60_DISK_DELTA], DX ; set DMA segment
     RETN
 v24_send_enq_get_reply ENDP
@@ -7078,6 +7045,7 @@ L514B:
     XOR      AH, AH
     RETN
 
+v24_bdos_reset_load_addr::
     MOV      AX, 00040h
     MOV      ES:WORD PTR [0004Ah+V60_DISK_DELTA], AX
     XOR      AX, AX
@@ -7478,11 +7446,7 @@ scsi_install_irq_vector PROC NEAR
     MOV      scsi_cmd_done_flag, 00000h
     CLD
     MOV      DI, 00088h
-        IF RC750_V60
-    MOV      AX, 04433h
-        ELSE
-    MOV      AX, 04376h
-        ENDIF
+    MOV      AX, OFFSET isr_scsi_irq
     STOSW
     MOV      AX, CS
     STOSW
@@ -8075,6 +8039,7 @@ L5881:
     MOV      AL, 00001h
     RETN
 
+isr_scsi_irq::
     CLI
     PUSHA
     OUTB     00000h, 00020h
@@ -8288,7 +8253,7 @@ scsi_build_req_sense_cmd PROC NEAR
     MOV      AH, BYTE PTR [000EFh+V60_DISK_DELTA]
     MOV      BYTE PTR 00005h[DI], AH
     PUSH     BX
-    MOV      AX, CS:WORD PTR [00002h]
+    MOV      AX, CS:cs_ram_seg
     MOV      BX, 06482h
     CALL     dma_seg_off_to_20bit
     MOV      CX, 00004h
@@ -9013,14 +8978,14 @@ L623E:
     SHL      AX, CL
     STC
     MOV      ES, AX
-    JMP     CS:DWORD PTR [04C52h]
+    JMP     DWORD PTR CS:reset_vector_ptr
 ; ----------------------------------------------------------------------------
 ; reset_vector_ptr (ROM: 6262h, CODE_F961:4C52h)
 ; Fjern-pointer DW 0000h, 0FFFFh: JMPF [CS:4C52] @4C4D -> FFFF:0000 = reset-vektor (genstart) [V]
 ; ----------------------------------------------------------------------------
 reset_vector_ptr:
 ; --- Dataomraade: dataomraade (6262h - 6266h) ---
-    DB  000h, 000h, 0FFh, 0FFh  ; [4C52h] Fjern-pointer: DW 0000h, 0FFFFh; JMPF [CS:4C52] @4C4D -> FFFF:0000 = reset-vektor (genstart) [V]
+    DW  00000h, 0FFFFh                      ; [4C52h] far ptr FFFF:0000h (reset-vektor)
 disk_calc_fat12_offset PROC NEAR
     MOV      AX, WORD PTR [0013Ch]
     XOR      DX, DX
@@ -9377,11 +9342,7 @@ L5E98:
     SHL      BX, 00001h
     PUSH     DI
     MOV      AL, 00000h
-        IF RC750_V60
-    CALL     CS:WORD PTR 04F70h[BX]
-        ELSE
-    CALL     CS:WORD PTR 04A5Eh[BX]
-        ENDIF
+    CALL     CS:tbl_cfg_menu_dispatch[BX]
     POP      DI
 L5ED2:
     ADD      DI, 0003Ch
@@ -9441,23 +9402,15 @@ L5F5D:
     XOR      BH, BH
     SHL      BX, 00001h
     MOV      AL, 00001h
-        IF RC750_V60
-    CALL     CS:WORD PTR 04F70h[BX]
-        ELSE
-    CALL     CS:WORD PTR 04A5Eh[BX]
-        ENDIF
+    CALL     CS:tbl_cfg_menu_dispatch[BX]
     POP      DI
     RETN
 
 ; --- Dataomraade: dataomraade (5F6Eh - 5F7Ch) ---
-        IF RC750_V60
-    DB  07Eh, 04Fh, 047h, 050h, 0C1h, 050h, 017h, 050h  ; [4F70h] Diskretabel (7 ord): handler-adresser; CALL WORD [CS:BX+4F70] @6579 (XOR BH,BH; SHL BX,1; MOV AL,01 goer forud; IP 4F70 = flat 6580); handler[0]=0x4F7E->0x658E (kode starter lige efter tabellen); dispatch-funktion slutter POP DI @657E, RETN @657F; uden region mislaeses som JLE 4FC1 + RCL -> 2 fejl [V]
-    DB  0CDh, 04Fh, 03Bh, 051h, 05Bh, 051h  ; [4F78h]
-        ELSE
-    DB  06Ch, 04Ah, 035h, 04Bh, 097h, 04Bh, 005h, 04Bh  ; [4A5Eh] Diskretabel (7 ord): handler-adresser 4A6C/4B35/4B97/4B05/4ABB/4C11/4C31; CALL WORD [CS:BX+4A5E] @4A57 i L5F5D (BL=ES:[BP+DI+3Ah], BX=BL*2); 6/7 deler prolog 57 50 BE 92 64 (PUSH DI/PUSH AX/MOV SI,6492); table[0]=4A6C=L5F7C (code starter lige efter tabellen); uden region mislaes som INSB (0x6C)+garbage -> ERROR NO 1 [V]
-    DB  0BBh, 04Ah, 011h, 04Ch, 031h, 04Ch  ; [4A66h]
-        ENDIF
-L5F7C:
+tbl_cfg_menu_dispatch::
+    DW  OFFSET L5F7C, OFFSET L6045, OFFSET cfg_menu_h2, OFFSET cfg_menu_h3
+    DW  OFFSET L5FCB, OFFSET cfg_menu_h5, OFFSET L6141
+L5F7C::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
@@ -9500,7 +9453,7 @@ L5FB7:
     POP      DI
     MOV      AL, 00001h
     JMP SHORT     L5F7C
-L5FCB:
+L5FCB::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
@@ -9539,6 +9492,7 @@ L6002:
     POP      DI
     MOV      AL, 00001h
     JMP SHORT     L5FCB
+cfg_menu_h3::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
@@ -9566,7 +9520,7 @@ L6033:
     POP      DI
     RETN
 
-L6045:
+L6045::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
@@ -9635,6 +9589,7 @@ L60A4:
     POP      DI
     RETN
 
+cfg_menu_h2::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
@@ -9709,6 +9664,7 @@ L6119:
     INC      SI
     LOOP     L6119
     JMP SHORT     L6102
+cfg_menu_h5::
     CMP      ES:BYTE PTR 0003Bh[DI], 0004Eh
     JZ       L612B
     CALL     nvram_writeback_mirror
@@ -9722,7 +9678,7 @@ L613B:
     LOOP     L613B
     RETN
 
-L6141:
+L6141::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
@@ -9875,13 +9831,14 @@ L6241:
     PUTS     str_downline_load_n
     RETN
 
+boot_medium_cfg::
     PUSH     DS
     PUSH     ES
     XOR      AX, AX
     MOV      ES, AX
     MOV      ES:ram_boot_drive_char, AL
     MOV      ES:ram_selftest_active, 00000h
-    MOV      AX, CS:WORD PTR [00000h]
+    MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
     LOAD_DS_RAM
     PUSHA
@@ -9907,9 +9864,3 @@ L6287:
     POP      DS
     JMP      NEAR PTR L39A2
 print_avail_loadmedia ENDP
-; --- Padding: ubrugt PROM-plads, 7387 byte 0FFh (62A5h - 7F80h) ---
-        IF RC750_V60
-    DB  5809 DUP(0FFh)
-        ELSE
-    DB  7387 DUP(0FFh)
-        ENDIF

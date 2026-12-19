@@ -8,9 +8,10 @@
 ; ../archive/gen_rc750_base.py).
 ;=============================================================================
 
-    ORG  07FF0h
-    ORG 07FF0h
+    ORG  00000h
 
-    DB  0FAh, 0EAh, 000h, 000h, 0F8h, 0FFh, 001h, 0FFh  ; [0000h]
+    CLI
+    JMP      FAR PTR reset_stub
+    DB  001h, 0FFh  ; [0006h]
     DB  000h, 000h, 000h, 000h, 000h, 060h, 00Fh, 000h  ; [0008h]
 

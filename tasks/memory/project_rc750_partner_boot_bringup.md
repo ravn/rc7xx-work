@@ -925,3 +925,7 @@ eneste form der bevarer byte-identisk oracle.
     ConIn, samt ConOut+echo), svarer `1430h` på `CL=0Ch`, og loader `.CMD`-programmer
     via `CL=3Bh` (`v24_rx_cmd_header`, `cmd_find_group_dl`,
     `cpm_init_zero_page`). Dokumenteret i `rc750-4.3-extraction.md` §12.15.
+  - **2026-12-20 (`uasm -omf` + `wlink` & symbolske tabeller):**
+    - Skiftet `build_and_verify_rc750.py` til `uasm -omf` + Open Watcom `wlink` (`output raw offset=0xf8000`, `option fillchar=0xff`, `.map`-filer).
+    - Opdelt `PROMSEG` i 4 rigtige segmenter (`DATASEG`, `CODESEG`, `RESETSEG`, `VECSEG`) og fjernet al manuel `0FFh`-padding.
+    - Bruger nu native `DD isr_...` (44 IVT-indgange), `JMP FAR PTR` i `reset_stub`/`reset_vector`, samt symbolske tabeller for selvtest, boot-medium, V24 BDOS og cfg_menu (`IF RC750_V60`-blokke reduceret til `26` i code, `8` i data, `0` i reset_stub/reset_vector). Byte-eksakt `731d2f46` / `32d220c0`.

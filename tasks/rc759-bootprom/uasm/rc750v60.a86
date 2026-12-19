@@ -6,9 +6,9 @@
 ; (git-history).
 ;
 ; Assembler: uasm v2.60 (MASM-kompatibel), 80186-tilstand (-1).
-; Build:     uasm -q -1 -bin -Forc750v60.bin rc750v60.a86
+; Build:     uasm -q -1 -omf -Forc750v60.obj rc750v60.a86 + wlink (raw 0xf8000)
 ; Det flade -bin-image skal vaere byte-identisk med RC750-PROM'en.
-; Enkelt segment; ORG = flad ROM-offset (regioner dækker 0000h-7FFFh).
+; Fire PARA-justerede segmenter (DATASEG/CODESEG/RESETSEG/VECSEG) svarende til 80186-kortet.
 ;=============================================================================
 ;
 ; Moduler (INCLUDEs i flankerende rækkefølge; dækker kontinuert 0000h-7FFFh):
@@ -29,8 +29,6 @@ RC750_V60 EQU 1
 
         INCLUDE rc750_ram_vars.a86
 
-PROMSEG SEGMENT PARA PUBLIC 'CODE'
-        ASSUME  CS:PROMSEG, DS:RAMSEG
 ; ============================================================================
 ; RC750/SW1500 PARTNER - BOOT PROM v6.0 (32 KB) - lineær disassembler-udsaedning
 ; Binaer: roms/RC750_ROM_v6.0-ROE114-ROE115.rom (CRC32 32d220c0) - EPROM-par ROE114/ROE115
@@ -63,11 +61,22 @@ CPU_RESET_PHYSICAL EQU 0FFF0h
 RESET_VECTOR_ROM_OFFSET EQU 07FF0h
 RESET_VECTOR_SEGMENT EQU 0FFFFh
 
+DATASEG SEGMENT USE16 PARA PUBLIC 'DATA'
         INCLUDE rc750_data_base.a86
-        INCLUDE rc750_code_base.a86
-        INCLUDE rc750_reset_stub_base.a86
-        INCLUDE rc750_reset_vector_base.a86
+DATASEG ENDS
 
-PROMSEG ENDS
+CODESEG SEGMENT USE16 PARA PUBLIC 'CODE'
+        ASSUME  CS:CODESEG, DS:RAMSEG
+        INCLUDE rc750_code_base.a86
+CODESEG ENDS
+
+RESETSEG SEGMENT USE16 PARA PUBLIC 'RESET'
+        ASSUME  CS:RESETSEG
+        INCLUDE rc750_reset_stub_base.a86
+RESETSEG ENDS
+
+VECSEG SEGMENT USE16 PARA PUBLIC 'VEC'
+        INCLUDE rc750_reset_vector_base.a86
+VECSEG ENDS
 
         END

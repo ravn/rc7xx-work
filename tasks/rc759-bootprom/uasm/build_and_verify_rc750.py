@@ -26,6 +26,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]  # /Users/ravn/z80
 UASM = ROOT / "tasks/rc75x-ccpm/tools/uasm/ClangUnixR/uasm"
+WLINK = ROOT / "open-watcom-v2/rel/armo64/wlink"
 BUILD = HERE / "build"
 EXPECTED_SIZE = 32768
 
@@ -51,9 +52,14 @@ def verify(tag: str) -> bool:
         print(f"[{tag}] VERDICT: PROM ikke fundet: {prom}")
         return False
     BUILD.mkdir(exist_ok=True)
-    out = BUILD / (Path(src_name).stem + ".bin")
-    out.unlink(missing_ok=True)
-    cmd = [str(UASM), "-q", "-1", "-bin", f"-Fo{out}", src_name]
+    stem = Path(src_name).stem
+    obj = BUILD / f"{stem}.obj"
+    lnk = BUILD / f"{stem}.lnk"
+    map_file = BUILD / f"{stem}.map"
+    out = BUILD / f"{stem}.bin"
+    for f in (obj, lnk, map_file, out):
+        f.unlink(missing_ok=True)
+    cmd = [str(UASM), "-q", "-1", "-omf", f"-Fo{obj}", src_name]
     r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True)
     if r.stdout.strip():
         print(r.stdout, end="")
@@ -62,14 +68,32 @@ def verify(tag: str) -> bool:
     if r.returncode != 0:
         print(f"[{tag}] VERDICT: UASM FEJLEDE (se fejl ovenfor)")
         return False
+    lnk.write_text(
+        f"output raw offset=0xf8000\n"
+        f"option quiet\n"
+        f"option fillchar=0xff\n"
+        f"option map={map_file}\n"
+        f"disable 1014, 1023\n"
+        f"order\n"
+        f"  clname DATA segaddr=0xf800\n"
+        f"  clname CODE\n"
+        f"  clname RESET segaddr=0xfff8\n"
+        f"  clname VEC segaddr=0xffff\n"
+        f"file {obj}\n"
+        f"name {out}\n",
+        encoding="utf-8",
+    )
+    rw = subprocess.run([str(WLINK), f"@{lnk}"], cwd=HERE, capture_output=True, text=True)
+    if rw.stdout.strip():
+        print(rw.stdout, end="")
+    if rw.stderr.strip():
+        print(rw.stderr, end="", file=sys.stderr)
+    if rw.returncode != 0:
+        print(f"[{tag}] VERDICT: WLINK FEJLEDE (se fejl ovenfor)")
+        return False
     if not out.exists():
-        # -Fo styrer possibly kun OMF-navnet; -bin kan have skrevet default-navn
-        alt = HERE / (Path(src_name).stem + ".bin")
-        if alt.exists():
-            alt.replace(out)
-        else:
-            print(f"[{tag}] VERDICT: outputfil ikke fundet")
-            return False
+        print(f"[{tag}] VERDICT: outputfil ikke fundet")
+        return False
     got = out.read_bytes()
     want = prom.read_bytes()
     crc_got = zlib.crc32(got) & 0xFFFFFFFF

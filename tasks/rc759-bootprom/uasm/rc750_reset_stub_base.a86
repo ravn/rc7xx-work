@@ -12,18 +12,13 @@
 ; ../archive/gen_rc750_base.py).
 ;=============================================================================
 
-    ORG  07F80h
-    ORG 07F80h
+    ORG  00000h
 
-        IF RC750_V60
-        ; (kun v4.3 -- v6.0 har ikke modstykke)
-        ELSE
 ; ----------------------------------------------------------------------------
 ; reset_stub (ROM: 7F80h, RESET_FFF8:0000h)
-; 80186 reset-stub: CLI, stack, PPI 0x76, LOCK XCHG-poling, 16-bit portprogrammering, JMPF F951:0004 [V §1]
+; 80186 reset-stub: CLI, stack, PPI 0x76, LOCK XCHG-poling, 16-bit portprogrammering, JMPF F951/F961:0004 [V §1]
 ; ----------------------------------------------------------------------------
 reset_stub:
-        ENDIF
     CLI                                     ; disable interrupts
     MOV      SP, 00001h                     ; SP = 1 (flag/scratch)
     MOV      BP, 09000h                     ; BP = 0x9000
@@ -70,9 +65,5 @@ L7FC2:
     MOV      DX, 0FFA2h                     ; 80186 LMCS (lower memory CS)
     MOV      AX, 03FF8h                     ; LMCS value
     OUT      DX, AX                         ; out(0xFFA2, 0x3FF8)
-        IF RC750_V60
-    DB  0EAh, 004h, 000h, 061h, 0F9h  ; ASM86 magter ikkje direkte fjern-hop — ERROR NO 7 for både `seg:off` og `seg, off` (maalt p21)
-        ELSE
-    DB  0EAh, 004h, 000h, 051h, 0F9h  ; ASM86 magter ikkje direkte fjern-hop — ERROR NO 7 for både `seg:off` og `seg, off` (maalt p21)
-        ENDIF
+    JMP      FAR PTR main_init
     DB  0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh  ; [006Ah]
