@@ -31,6 +31,23 @@
 ; der gælder begge varianter.
 ;=============================================================================
 
+; Arbejds-RAM-forskydninger i v6.0 ift. v4.3 (se §12.12):
+;   V60_DISK_DELTA    : +2 B i disk/SCSI-arbejdssegmentet (000xxh)
+;   V60_LAN_DELTA     : +1022h B i 82586 LAN-arbejdssegmentet (3A00h: 00xx-06xx, 4B36h-4B56h)
+;   V60_LAN_MC1_DELTA : +1023h B efter 1-byte multicast-flaget @05B7Ah (4B57h-4BBBh)
+;   V60_LAN_MC6_DELTA : +1029h B efter 6-byte multicast-adressen (4BBCh+)
+        IF RC750_V60
+V60_DISK_DELTA     EQU 00002h
+V60_LAN_DELTA      EQU 01022h
+V60_LAN_MC1_DELTA  EQU 01023h
+V60_LAN_MC6_DELTA  EQU 01029h
+        ELSE
+V60_DISK_DELTA     EQU 00000h
+V60_LAN_DELTA      EQU 00000h
+V60_LAN_MC1_DELTA  EQU 00000h
+V60_LAN_MC6_DELTA  EQU 00000h
+        ENDIF
+
         IF RC750_V60
     ORG  01610h
     ORG 01610h
@@ -4254,11 +4271,7 @@ L36F0:
     PUSH     DS  ; [F36F3: 1E]
     MOV      DX, 03A00h  ; [F36F4: BA 00 3A]
     MOV      DS, DX  ; [F36F7: 8E DA]
-        IF RC750_V60
-    MOV      BL, BYTE PTR [00032h]  ; [F37F9: 8A 1E 32 00]
-        ELSE
-    MOV      BL, BYTE PTR [00030h]  ; [F36F9: 8A 1E 30 00]
-        ENDIF
+    MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F36F9: 8A 1E 30 00]
     MOV      AL, 00046h  ; [F36FD: B0 46]
     CMP      BL, 00000h  ; [F36FF: 80 FB 00]
     JZ       L3706  ; [F3702: 74 02]
@@ -4325,11 +4338,7 @@ L3762:
     PUSH     DS  ; [F3786: 1E]
     MOV      DX, 03A00h  ; [F3787: BA 00 3A]
     MOV      DS, DX  ; [F378A: 8E DA]
-        IF RC750_V60
-    MOV      BYTE PTR [00032h], AL  ; [F388C: A2 32 00]
-        ELSE
-    MOV      BYTE PTR [00030h], AL  ; [F378C: A2 30 00]
-        ENDIF
+    MOV      BYTE PTR [00030h+V60_DISK_DELTA], AL  ; [F378C: A2 30 00]
     MOV      BYTE PTR [00003h], 0001Ch  ; [F378F: C6 06 03 00 1C]
     PUSH     CX  ; [F3794: 51]
     PUSH     ES  ; [F3795: 06]
@@ -4372,11 +4381,7 @@ L37B2:
     PUSH     DS  ; [F37D9: 1E]
     MOV      DX, 03A00h  ; [F37DA: BA 00 3A]
     MOV      DS, DX  ; [F37DD: 8E DA]
-        IF RC750_V60
-    MOV      BYTE PTR [00032h], AL  ; [F38DF: A2 32 00]
-        ELSE
-    MOV      BYTE PTR [00030h], AL  ; [F37DF: A2 30 00]
-        ENDIF
+    MOV      BYTE PTR [00030h+V60_DISK_DELTA], AL  ; [F37DF: A2 30 00]
     POP      DS  ; [F37E2: 1F]
     CALL     L36F0  ; [F37E3: E8 0A FF]
     JC       fdc_decode_status_error  ; [F37E6: 72 0C]
@@ -4470,18 +4475,10 @@ L38AD:
     PUSH     DS  ; [F38B2: 1E]
     MOV      DX, 03A00h  ; [F38B3: BA 00 3A]
     MOV      DS, DX  ; [F38B6: 8E DA]
-        IF RC750_V60
-    MOV      BYTE PTR [00032h], AL  ; [F39B8: A2 32 00]
-        ELSE
-    MOV      BYTE PTR [00030h], AL  ; [F38B8: A2 30 00]
-        ENDIF
+    MOV      BYTE PTR [00030h+V60_DISK_DELTA], AL  ; [F38B8: A2 30 00]
     XOR      AH, AH  ; [F38BB: 32 E4]
     MOV      SI, AX  ; [F38BD: 8B F0]
-        IF RC750_V60
-    MOV      BX, 0002Dh  ; [F39BF: BB 2D 00]
-        ELSE
-    MOV      BX, 0002Bh  ; [F38BF: BB 2B 00]
-        ENDIF
+    MOV      BX, 0002Bh+V60_DISK_DELTA  ; [F38BF: BB 2B 00]
     MOV      AL, BYTE PTR [BX+SI]  ; [F38C2: 8A 00]
     POP      DS  ; [F38C4: 1F]
     CMP      AL, 00000h  ; [F38C5: 3C 00]
@@ -4497,19 +4494,11 @@ L38AD:
     PUSH     DS  ; [F38DC: 1E]
     MOV      DX, 03A00h  ; [F38DD: BA 00 3A]
     MOV      DS, DX  ; [F38E0: 8E DA]
-        IF RC750_V60
-    MOV      BYTE PTR [00007h], 00000h  ; [F39E2: C6 06 07 00 00]
-        ELSE
-    MOV      BYTE PTR [00005h], 00000h  ; [F38E2: C6 06 05 00 00]
-        ENDIF
+    MOV      BYTE PTR [00005h+V60_DISK_DELTA], 00000h  ; [F38E2: C6 06 05 00 00]
     MOV      AX, 006D8h  ; [F38E7: B8 D8 06]
     MOV      CX, 00008h  ; [F38EA: B9 08 00]
     CALL     print_string_es_ax  ; [F38ED: E8 69 E0]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [00032h]  ; [F39F0: A0 32 00]
-        ELSE
-    MOV      AL, BYTE PTR [00030h]  ; [F38F0: A0 30 00]
-        ENDIF
+    MOV      AL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F38F0: A0 30 00]
     ADD      AL, 00041h  ; [F38F3: 04 41]
     CALL     conout_char  ; [F38F5: E8 65 DF]
     MOV      AL, 00020h  ; [F38F8: B0 20]
@@ -4543,11 +4532,7 @@ L3919:
     MOV      AX, 00010h  ; [F3929: B8 10 00]
     MOV      CX, 02000h  ; [F392C: B9 00 20]
     CALL     dma_start_transfer  ; [F392F: E8 F0 21]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F3A32: BF 08 00]
-        ELSE
-    MOV      DI, 00006h  ; [F3932: BF 06 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F3932: BF 06 00]
     MOV      AL, 00000h  ; [F3935: B0 00]
     MOV      BYTE PTR 00001h[DI], AL  ; [F3937: 88 45 01]
     MOV      AX, ES:WORD PTR [BP]  ; [F393A: 26 8B 46 00]
@@ -4574,17 +4559,9 @@ L3960:
     PUSH     DS  ; [F3968: 1E]
     MOV      DX, 03A00h  ; [F3969: BA 00 3A]
     MOV      DS, DX  ; [F396C: 8E DA]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F3A6E: BF 08 00]
-        ELSE
-    MOV      DI, 00006h  ; [F396E: BF 06 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F396E: BF 06 00]
     MOV      BH, 00000h  ; [F3971: B7 00]
-        IF RC750_V60
-    MOV      BL, BYTE PTR [00032h]  ; [F3A73: 8A 1E 32 00]
-        ELSE
-    MOV      BL, BYTE PTR [00030h]  ; [F3973: 8A 1E 30 00]
-        ENDIF
+    MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F3973: 8A 1E 30 00]
     CALL     L5A4C  ; [F3977: E8 D2 20]
     POP      DS  ; [F397A: 1F]
     CLI  ; [F397B: FA]
@@ -4621,11 +4598,7 @@ L39A2:
     CALL     clear_screen_row_48  ; [F39B7: E8 2C 23]
     CALL     clear_screen_rows_1_24  ; [F39BA: E8 40 23]
     CALL     L5493  ; [F39BD: E8 D3 1A]
-        IF RC750_V60
-    MOV      BYTE PTR [0002Ch], 00000h  ; [F3AC0: C6 06 2C 00 00]
-        ELSE
-    MOV      BYTE PTR [0002Ah], 00000h  ; [F39C0: C6 06 2A 00 00]
-        ENDIF
+    MOV      BYTE PTR [0002Ah+V60_DISK_DELTA], 00000h  ; [F39C0: C6 06 2A 00 00]
     MOV      DX, 0FFCAh  ; [F39C5: BA CA FF]
     MOV      AX, 00004h  ; [F39C8: B8 04 00]
     OUT      DX, AX  ; [F39CB: EF]
@@ -4646,11 +4619,7 @@ L39A2:
     CALL     nvram_read_byte_al  ; [F39EB: E8 C0 21]
     CALL     L5463  ; [F39EE: E8 72 1A]
     JNC      L3A03  ; [F39F1: 73 10]
-        IF RC750_V60
-    CMP      BYTE PTR [0002Dh], 00000h  ; [F3AF3: 80 3E 2D 00 00]
-        ELSE
-    CMP      BYTE PTR [0002Bh], 00000h  ; [F39F3: 80 3E 2B 00 00]
-        ENDIF
+    CMP      BYTE PTR [0002Bh+V60_DISK_DELTA], 00000h  ; [F39F3: 80 3E 2B 00 00]
     JZ       L39FF  ; [F39F8: 74 05]
     MOV      AL, 00000h  ; [F39FA: B0 00]
     JMP      NEAR PTR L3A03  ; [F39FC: E9 04 00]
@@ -4675,20 +4644,12 @@ L3A03:
     SHL      AX, 00001h  ; [F3A22: D1 E0]
     ADD      DI, AX  ; [F3A24: 03 F8]
     CALL     CS:WORD PTR [DI+ZERO_DISP]  ; [F3A26: 2E FF 95 00 00]
-        IF RC750_V60
-    CMP      BYTE PTR [0002Ch], 000FFh  ; [F3B2B: 80 3E 2C 00 FF]
-        ELSE
-    CMP      BYTE PTR [0002Ah], 000FFh  ; [F3A2B: 80 3E 2A 00 FF]
-        ENDIF
+    CMP      BYTE PTR [0002Ah+V60_DISK_DELTA], 000FFh  ; [F3A2B: 80 3E 2A 00 FF]
     JNZ      L3A5B  ; [F3A30: 75 29]
     MOV      DX, 00076h  ; [F3A32: BA 76 00]
     MOV      AL, 0000Ah  ; [F3A35: B0 0A]
     OUT      DX, AL  ; [F3A37: EE]
-        IF RC750_V60
-    JMP     DWORD PTR [00033h]  ; [F3B38: FF 2E 33 00]
-        ELSE
-    JMP     DWORD PTR [00031h]  ; [F3A38: FF 2E 31 00]
-        ENDIF
+    JMP     DWORD PTR [00031h+V60_DISK_DELTA]  ; [F3A38: FF 2E 31 00]
 ; --- Dataomraade: dataomraade (3A3Ch - 3A4Ch) ---
     DB  07Bh, 025h, 07Bh, 025h, 07Bh, 025h, 07Bh, 025h  ; [252Ch] Doed JPO-blok: efter unconditional JMPF WORD [0031] @3A38, 5x JPO (7B 25) + 83 38 A8 + 25 44 4D; ingen referencer ind i omraadet; slutter ved L3A4C (MOV AX,3001) [V]
         IF RC750_V60
@@ -4724,19 +4685,11 @@ L3A88:
     JMP      NEAR PTR L3A88  ; [F3A88: E9 FD FF]
     SHR      AL, 00001h  ; [F3A8B: D0 E8]
     PUSH     AX  ; [F3A8D: 50]
-        IF RC750_V60
-    MOV      BYTE PTR [00032h], AL  ; [F3B8E: A2 32 00]
-        ELSE
-    MOV      BYTE PTR [00030h], AL  ; [F3A8E: A2 30 00]
-        ENDIF
+    MOV      BYTE PTR [00030h+V60_DISK_DELTA], AL  ; [F3A8E: A2 30 00]
     ADD      AL, 00041h  ; [F3A91: 04 41]
     MOV      ES:BYTE PTR [00067h], AL  ; [F3A93: 26 A2 67 00]
     POP      AX  ; [F3A97: 58]
-        IF RC750_V60
-    MOV      BX, 0002Dh  ; [F3B98: BB 2D 00]
-        ELSE
-    MOV      BX, 0002Bh  ; [F3A98: BB 2B 00]
-        ENDIF
+    MOV      BX, 0002Bh+V60_DISK_DELTA  ; [F3A98: BB 2B 00]
     XLAT  ; [F3A9B: D7]
     CMP      AL, 00000h  ; [F3A9C: 3C 00]
     MOV      BX, 00069h  ; [F3A9E: BB 69 00]
@@ -4766,11 +4719,7 @@ lan_copy_mac_to_tx:
     PUSHA  ; [F3AD9: 60]
     MOV      AX, 03A00h  ; [F3ADA: B8 00 3A]
     MOV      ES, AX  ; [F3ADD: 8E C0]
-        IF RC750_V60
-    MOV      DI, 01130h  ; [F3BDF: BF 30 11]
-        ELSE
-    MOV      DI, 0010Eh  ; [F3ADF: BF 0E 01]
-        ENDIF
+    MOV      DI, 0010Eh+V60_LAN_DELTA  ; [F3ADF: BF 0E 01]
     MOV      CX, 00003h  ; [F3AE2: B9 03 00]
     REP MOVSW  ; [F3AE5: F3 A5]
     POPA  ; [F3AE7: 61]
@@ -4779,51 +4728,30 @@ lan_82586_exec_scb_cmd:
     PUSHF  ; [F3AE9: 9C]
     CLI  ; [F3AEA: FA]
 L3AEB:
-        IF RC750_V60
-    CMP      WORD PTR [0111Ah], 00000h  ; [F3BEB: 83 3E 1A 11 00]
-        ELSE
-    CMP      WORD PTR [000F8h], 00000h  ; [F3AEB: 83 3E F8 00 00]
-        ENDIF
+    CMP      WORD PTR [000F8h+V60_LAN_DELTA], 00000h  ; [F3AEB: 83 3E F8 00 00]
     JNZ      L3AEB  ; [F3AF0: 75 F9]
-        IF RC750_V60
-    MOV      WORD PTR [0111Ah], AX  ; [F3BF2: A3 1A 11]
-        ELSE
-    MOV      WORD PTR [000F8h], AX  ; [F3AF2: A3 F8 00]
-        ENDIF
+    MOV      WORD PTR [000F8h+V60_LAN_DELTA], AX  ; [F3AF2: A3 F8 00]
     MOV      DX, 00100h  ; [F3AF5: BA 00 01]
     IN       AL, DX  ; [F3AF8: EC]
     POPF  ; [F3AF9: 9D]
     RETN  ; [F3AFA: C3]
 lan_82586_set_tx_len:
     XCHG     CL, CH  ; [F3AFB: 86 CD]
-        IF RC750_V60
-    MOV      WORD PTR [01136h], CX  ; [F3BFD: 89 0E 36 11]
-        ELSE
-    MOV      WORD PTR [00114h], CX  ; [F3AFD: 89 0E 14 01]
-        ENDIF
+    MOV      WORD PTR [00114h+V60_LAN_DELTA], CX  ; [F3AFD: 89 0E 14 01]
     XCHG     CL, CH  ; [F3B01: 86 CD]
     CMP      CX, 0002Eh  ; [F3B03: 83 F9 2E]
     JNC      L3B0B  ; [F3B06: 73 03]
     MOV      CX, 0002Eh  ; [F3B08: B9 2E 00]
 L3B0B:
     OR       CX, 08000h  ; [F3B0B: 81 C9 00 80]
-        IF RC750_V60
-    MOV      WORD PTR [01138h], CX  ; [F3C0F: 89 0E 38 11]
-    MOV      WORD PTR [0112Ah], 08004h  ; [F3C13: C7 06 2A 11 04 80]
-        ELSE
-    MOV      WORD PTR [00116h], CX  ; [F3B0F: 89 0E 16 01]
-    MOV      WORD PTR [00108h], 08004h  ; [F3B13: C7 06 08 01 04 80]
-        ENDIF
+    MOV      WORD PTR [00116h+V60_LAN_DELTA], CX  ; [F3B0F: 89 0E 16 01]
+    MOV      WORD PTR [00108h+V60_LAN_DELTA], 08004h  ; [F3B13: C7 06 08 01 04 80]
     MOV      AX, 00100h  ; [F3B19: B8 00 01]
     CALL     lan_82586_exec_scb_cmd  ; [F3B1C: E8 CA FF]
     CALL     L42E3  ; [F3B1F: E8 C1 07]
     OR       AL, AL  ; [F3B22: 0A C0]
     JNZ      L3B2D  ; [F3B24: 75 07]
-        IF RC750_V60
-    MOV      WORD PTR [01128h], 00000h  ; [F3C26: C7 06 28 11 00 00]
-        ELSE
-    MOV      WORD PTR [00106h], 00000h  ; [F3B26: C7 06 06 01 00 00]
-        ENDIF
+    MOV      WORD PTR [00106h+V60_LAN_DELTA], 00000h  ; [F3B26: C7 06 06 01 00 00]
     RETN  ; [F3B2C: C3]
 L3B2D:
     RETN  ; [F3B2D: C3]
@@ -4840,36 +4768,19 @@ dispatch_table:
 ; Atomær list-operation under PUSHF/CLI (XCHG [4B37]/[4B39]/[4B3B], flag [4B6D]); kaldes fra 301F/3059/30CD/36D0 [V ekstraktionsdoc §4]
 ; ----------------------------------------------------------------------------
 alloc_list_op:
-        IF RC750_V60
-    MOV      BYTE PTR [05B73h], 000FFh  ; [F3C38: C6 06 73 5B FF]
-        ELSE
-    MOV      BYTE PTR [04B51h], 000FFh  ; [F3B38: C6 06 51 4B FF]
-        ENDIF
+    MOV      BYTE PTR [04B51h+V60_LAN_DELTA], 000FFh  ; [F3B38: C6 06 51 4B FF]
 L3B3D:
     CALL     L3F1D  ; [F3B3D: E8 DD 03]
     OR       AL, AL  ; [F3B40: 0A C0]
     JNZ      L3B63  ; [F3B42: 75 1F]
     PUSHF  ; [F3B44: 9C]
     CLI  ; [F3B45: FA]
-        IF RC750_V60
-    MOV      BYTE PTR [05B90h], 00000h  ; [F3C46: C6 06 90 5B 00]
-        ELSE
-    MOV      BYTE PTR [04B6Dh], 00000h  ; [F3B46: C6 06 6D 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04B6Dh+V60_LAN_MC1_DELTA], 00000h  ; [F3B46: C6 06 6D 4B 00]
     XOR      CX, CX  ; [F3B4B: 33 C9]
-        IF RC750_V60
-    XCHG     WORD PTR [05B59h], CX  ; [F3C4D: 87 0E 59 5B]
-        ELSE
-    XCHG     WORD PTR [04B37h], CX  ; [F3B4D: 87 0E 37 4B]
-        ENDIF
+    XCHG     WORD PTR [04B37h+V60_LAN_DELTA], CX  ; [F3B4D: 87 0E 37 4B]
     MOV      BX, 00000h  ; [F3B51: BB 00 00]
-        IF RC750_V60
-    XCHG     WORD PTR [05B5Bh], BX  ; [F3C54: 87 1E 5B 5B]
-    MOV      WORD PTR [05B5Dh], 00000h  ; [F3C58: C7 06 5D 5B 00 00]
-        ELSE
-    XCHG     WORD PTR [04B39h], BX  ; [F3B54: 87 1E 39 4B]
-    MOV      WORD PTR [04B3Bh], 00000h  ; [F3B58: C7 06 3B 4B 00 00]
-        ENDIF
+    XCHG     WORD PTR [04B39h+V60_LAN_DELTA], BX  ; [F3B54: 87 1E 39 4B]
+    MOV      WORD PTR [04B3Bh+V60_LAN_DELTA], 00000h  ; [F3B58: C7 06 3B 4B 00 00]
     POPF  ; [F3B5E: 9D]
     OR       CX, CX  ; [F3B5F: 0B C9]
     JNZ      L3B78  ; [F3B61: 75 15]
@@ -4879,11 +4790,7 @@ L3B63:
     MOV      ES, AX  ; [F3B68: 8E C0]
     MOV      AX, ES:ram_timer_tick_count  ; [F3B6A: 26 A1 35 01]
     POP      ES  ; [F3B6E: 07]
-        IF RC750_V60
-    CMP      AX, WORD PTR [05B71h]  ; [F3C6F: 3B 06 71 5B]
-        ELSE
-    CMP      AX, WORD PTR [04B4Fh]  ; [F3B6F: 3B 06 4F 4B]
-        ENDIF
+    CMP      AX, WORD PTR [04B4Fh+V60_LAN_DELTA]  ; [F3B6F: 3B 06 4F 4B]
     JC       L3B3D  ; [F3B73: 72 C8]
     MOV      AL, 00001h  ; [F3B75: B0 01]
     RETN  ; [F3B77: C3]
@@ -4916,17 +4823,9 @@ L3B98:
     JNZ      L3BEA  ; [F3BB1: 75 37]
     CMP      ES:BYTE PTR 00002h[DI], 00003h  ; [F3BB3: 26 80 7D 02 03]
     JNZ      L3BEA  ; [F3BB8: 75 30]
-        IF RC750_V60
-    CMP      BYTE PTR [05B73h], 00000h  ; [F3CBA: 80 3E 73 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B51h], 00000h  ; [F3BBA: 80 3E 51 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B51h+V60_LAN_DELTA], 00000h  ; [F3BBA: 80 3E 51 4B 00]
     JZ       L3BDA  ; [F3BBF: 74 19]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Ch]  ; [F3CC1: A0 7C 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B59h]  ; [F3BC1: A0 59 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B59h+V60_LAN_MC1_DELTA]  ; [F3BC1: A0 59 4B]
     CMP      ES:BYTE PTR 00003h[DI], AL  ; [F3BC4: 26 38 45 03]
     JNZ      L3BDA  ; [F3BC8: 75 10]
 L3BCA:
@@ -4949,11 +4848,7 @@ L3BED:
     POP      BX  ; [F3BED: 5B]
     POP      CX  ; [F3BEE: 59]
     LOOP     L3B78  ; [F3BEF: E2 87]
-        IF RC750_V60
-    CMP      BYTE PTR [05B73h], 000FFh  ; [F3CF1: 80 3E 73 5B FF]
-        ELSE
-    CMP      BYTE PTR [04B51h], 000FFh  ; [F3BF1: 80 3E 51 4B FF]
-        ENDIF
+    CMP      BYTE PTR [04B51h+V60_LAN_DELTA], 000FFh  ; [F3BF1: 80 3E 51 4B FF]
     JNZ      L3BFB  ; [F3BF6: 75 03]
     JMP      NEAR PTR L3B3D  ; [F3BF8: E9 42 FF]
 L3BFB:
@@ -4963,11 +4858,7 @@ L3BFE:
     CALL     L3C84  ; [F3BFE: E8 83 00]
     OR       AL, AL  ; [F3C01: 0A C0]
     JNZ      L3BEA  ; [F3C03: 75 E5]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F3D05: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F3C05: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F3C05: A0 5A 4B]
     CMP      ES:BYTE PTR 00008h[DI], AL  ; [F3C08: 26 38 45 08]
     JNZ      L3BEA  ; [F3C0C: 75 DC]
     PUSHA  ; [F3C0E: 60]
@@ -4976,53 +4867,25 @@ L3BFE:
     JMP      NEAR PTR L3BEA  ; [F3C13: E9 D4 FF]
 L3C16:
     PUSHA  ; [F3C16: 60]
-        IF RC750_V60
-    CMP      BYTE PTR [05B58h], 00000h  ; [F3D17: 80 3E 58 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B36h], 00000h  ; [F3C17: 80 3E 36 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B36h+V60_LAN_DELTA], 00000h  ; [F3C17: 80 3E 36 4B 00]
     JZ       L3C6B  ; [F3C1C: 74 4D]
-        IF RC750_V60
-    CMP      BYTE PTR [05B64h], 00004h  ; [F3D1E: 80 3E 64 5B 04]
-        ELSE
-    CMP      BYTE PTR [04B42h], 00004h  ; [F3C1E: 80 3E 42 4B 04]
-        ENDIF
+    CMP      BYTE PTR [04B42h+V60_LAN_DELTA], 00004h  ; [F3C1E: 80 3E 42 4B 04]
     JC       L3C6B  ; [F3C23: 72 46]
-        IF RC750_V60
-    CMP      BYTE PTR [05B63h], 00004h  ; [F3D25: 80 3E 63 5B 04]
-        ELSE
-    CMP      BYTE PTR [04B41h], 00004h  ; [F3C25: 80 3E 41 4B 04]
-        ENDIF
+    CMP      BYTE PTR [04B41h+V60_LAN_DELTA], 00004h  ; [F3C25: 80 3E 41 4B 04]
     JC       L3C6B  ; [F3C2A: 72 3F]
     PUSHF  ; [F3C2C: 9C]
     CLI  ; [F3C2D: FA]
-        IF RC750_V60
-    MOV      SI, WORD PTR [05B5Fh]  ; [F3D2E: 8B 36 5F 5B]
-    MOV      DI, WORD PTR [05B65h]  ; [F3D32: 8B 3E 65 5B]
-        ELSE
-    MOV      SI, WORD PTR [04B3Dh]  ; [F3C2E: 8B 36 3D 4B]
-    MOV      DI, WORD PTR [04B43h]  ; [F3C32: 8B 3E 43 4B]
-        ENDIF
+    MOV      SI, WORD PTR [04B3Dh+V60_LAN_DELTA]  ; [F3C2E: 8B 36 3D 4B]
+    MOV      DI, WORD PTR [04B43h+V60_LAN_DELTA]  ; [F3C32: 8B 3E 43 4B]
     MOV      WORD PTR 00006h[SI], DI  ; [F3C36: 89 7C 06]
-        IF RC750_V60
-    MOV      WORD PTR [0111Eh], SI  ; [F3D39: 89 36 1E 11]
-    MOV      BYTE PTR [05B64h], 00000h  ; [F3D3D: C6 06 64 5B 00]
-    MOV      WORD PTR [05B5Fh], 00000h  ; [F3D42: C7 06 5F 5B 00 00]
-    MOV      WORD PTR [05B61h], 00000h  ; [F3D48: C7 06 61 5B 00 00]
-    MOV      BYTE PTR [05B63h], 00000h  ; [F3D4E: C6 06 63 5B 00]
-    MOV      WORD PTR [05B65h], 00000h  ; [F3D53: C7 06 65 5B 00 00]
-    MOV      WORD PTR [05B67h], 00000h  ; [F3D59: C7 06 67 5B 00 00]
-    MOV      BYTE PTR [05B58h], 00000h  ; [F3D5F: C6 06 58 5B 00]
-        ELSE
-    MOV      WORD PTR [000FCh], SI  ; [F3C39: 89 36 FC 00]
-    MOV      BYTE PTR [04B42h], 00000h  ; [F3C3D: C6 06 42 4B 00]
-    MOV      WORD PTR [04B3Dh], 00000h  ; [F3C42: C7 06 3D 4B 00 00]
-    MOV      WORD PTR [04B3Fh], 00000h  ; [F3C48: C7 06 3F 4B 00 00]
-    MOV      BYTE PTR [04B41h], 00000h  ; [F3C4E: C6 06 41 4B 00]
-    MOV      WORD PTR [04B43h], 00000h  ; [F3C53: C7 06 43 4B 00 00]
-    MOV      WORD PTR [04B45h], 00000h  ; [F3C59: C7 06 45 4B 00 00]
-    MOV      BYTE PTR [04B36h], 00000h  ; [F3C5F: C6 06 36 4B 00]
-        ENDIF
+    MOV      WORD PTR [000FCh+V60_LAN_DELTA], SI  ; [F3C39: 89 36 FC 00]
+    MOV      BYTE PTR [04B42h+V60_LAN_DELTA], 00000h  ; [F3C3D: C6 06 42 4B 00]
+    MOV      WORD PTR [04B3Dh+V60_LAN_DELTA], 00000h  ; [F3C42: C7 06 3D 4B 00 00]
+    MOV      WORD PTR [04B3Fh+V60_LAN_DELTA], 00000h  ; [F3C48: C7 06 3F 4B 00 00]
+    MOV      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F3C4E: C6 06 41 4B 00]
+    MOV      WORD PTR [04B43h+V60_LAN_DELTA], 00000h  ; [F3C53: C7 06 43 4B 00 00]
+    MOV      WORD PTR [04B45h+V60_LAN_DELTA], 00000h  ; [F3C59: C7 06 45 4B 00 00]
+    MOV      BYTE PTR [04B36h+V60_LAN_DELTA], 00000h  ; [F3C5F: C6 06 36 4B 00]
     POPF  ; [F3C64: 9D]
     MOV      AX, 00010h  ; [F3C65: B8 10 00]
     CALL     lan_82586_exec_scb_cmd  ; [F3C68: E8 7E FE]
@@ -5034,11 +4897,7 @@ L3C6D:
     PUSHA  ; [F3C6E: 60]
     MOV      AX, 03A00h  ; [F3C6F: B8 00 3A]
     MOV      ES, AX  ; [F3C72: 8E C0]
-        IF RC750_V60
-    MOV      DI, 05B91h  ; [F3D74: BF 91 5B]
-        ELSE
-    MOV      DI, 04B6Eh  ; [F3C74: BF 6E 4B]
-        ENDIF
+    MOV      DI, 04B6Eh+V60_LAN_MC1_DELTA  ; [F3C74: BF 6E 4B]
     MOV      SI, BX  ; [F3C77: 8B F3]
     ADD      SI, 0000Eh  ; [F3C79: 83 C6 0E]
     MOV      CX, 00006h  ; [F3C7C: B9 06 00]
@@ -5049,11 +4908,7 @@ L3C6D:
 L3C84:
     PUSH     DI  ; [F3C84: 57]
     PUSH     SI  ; [F3C85: 56]
-        IF RC750_V60
-    MOV      SI, 05B91h  ; [F3D86: BE 91 5B]
-        ELSE
-    MOV      SI, 04B6Eh  ; [F3C86: BE 6E 4B]
-        ENDIF
+    MOV      SI, 04B6Eh+V60_LAN_MC1_DELTA  ; [F3C86: BE 6E 4B]
     MOV      DI, BX  ; [F3C89: 8B FB]
     ADD      DI, 0000Eh  ; [F3C8B: 83 C7 0E]
     MOV      CX, 00006h  ; [F3C8E: B9 06 00]
@@ -5077,34 +4932,18 @@ L3CA0:
     MOV      BX, WORD PTR 00002h[BP]  ; [F3CA7: 8B 5E 02]
     CALL     call_net_int29h  ; [F3CAA: E8 C8 02]
     RETN  ; [F3CAD: C3]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F3DAE: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F3CAE: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F3CAE: A0 5A 4B]
     CMP      ES:BYTE PTR 00008h[DI], AL  ; [F3CB1: 26 38 45 08]
     JNZ      L3D0E  ; [F3CB5: 75 57]
     MOV      AL, ES:BYTE PTR 00011h[DI]  ; [F3CB7: 26 8A 45 11]
-        IF RC750_V60
-    MOV      BYTE PTR [05B7Fh], AL  ; [F3DBB: A2 7F 5B]
-        ELSE
-    MOV      BYTE PTR [04B5Ch], AL  ; [F3CBB: A2 5C 4B]
-        ENDIF
+    MOV      BYTE PTR [04B5Ch+V60_LAN_MC1_DELTA], AL  ; [F3CBB: A2 5C 4B]
     MOV      AL, ES:BYTE PTR 00012h[DI]  ; [F3CBE: 26 8A 45 12]
-        IF RC750_V60
-    MOV      BYTE PTR [05BBFh], AL  ; [F3DC2: A2 BF 5B]
-        ELSE
-    MOV      BYTE PTR [04B9Ch], AL  ; [F3CC2: A2 9C 4B]
-        ENDIF
+    MOV      BYTE PTR [04B9Ch+V60_LAN_MC1_DELTA], AL  ; [F3CC2: A2 9C 4B]
     PUSH     DI  ; [F3CC5: 57]
     MOV      SI, DI  ; [F3CC6: 8B F7]
     ADD      SI, 00009h  ; [F3CC8: 83 C6 09]
     MOV      CX, 00008h  ; [F3CCB: B9 08 00]
-        IF RC750_V60
-    MOV      DI, 05B80h  ; [F3DCE: BF 80 5B]
-        ELSE
-    MOV      DI, 04B5Dh  ; [F3CCE: BF 5D 4B]
-        ENDIF
+    MOV      DI, 04B5Dh+V60_LAN_MC1_DELTA  ; [F3CCE: BF 5D 4B]
     PUSH     ES  ; [F3CD1: 06]
     MOV      AX, 03A00h  ; [F3CD2: B8 00 3A]
     MOV      ES, AX  ; [F3CD5: 8E C0]
@@ -5116,38 +4955,21 @@ L3CA0:
     MOV      DS, AX  ; [F3CDF: 8E D8]
     POP      DI  ; [F3CE1: 5F]
     MOV      AL, ES:BYTE PTR 00004h[DI]  ; [F3CE2: 26 8A 45 04]
-        IF RC750_V60
-    MOV      BYTE PTR [05B89h], AL  ; [F3DE6: A2 89 5B]
-        ELSE
-    MOV      BYTE PTR [04B66h], AL  ; [F3CE6: A2 66 4B]
-        ENDIF
+    MOV      BYTE PTR [04B66h+V60_LAN_MC1_DELTA], AL  ; [F3CE6: A2 66 4B]
     MOV      BP, SP  ; [F3CE9: 8B EC]
     MOV      BX, WORD PTR 00002h[BP]  ; [F3CEB: 8B 5E 02]
     CALL     L3C6D  ; [F3CEE: E8 7C FF]
-        IF RC750_V60
-    MOV      BYTE PTR [05B8Ch], 00000h  ; [F3DF1: C6 06 8C 5B 00]
-    MOV      BYTE PTR [05B8Bh], 00000h  ; [F3DF6: C6 06 8B 5B 00]
-        ELSE
-    MOV      BYTE PTR [04B69h], 00000h  ; [F3CF1: C6 06 69 4B 00]
-    MOV      BYTE PTR [04B68h], 00000h  ; [F3CF6: C6 06 68 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04B69h+V60_LAN_MC1_DELTA], 00000h  ; [F3CF1: C6 06 69 4B 00]
+    MOV      BYTE PTR [04B68h+V60_LAN_MC1_DELTA], 00000h  ; [F3CF6: C6 06 68 4B 00]
     CALL     L43FC  ; [F3CFB: E8 FE 06]
     MOV      BP, SP  ; [F3CFE: 8B EC]
     MOV      BX, WORD PTR 00002h[BP]  ; [F3D00: 8B 5E 02]
     CALL     call_net_int29h  ; [F3D03: E8 6F 02]
     XOR      AL, AL  ; [F3D06: 32 C0]
-        IF RC750_V60
-    MOV      BYTE PTR [05B73h], 00000h  ; [F3E08: C6 06 73 5B 00]
-        ELSE
-    MOV      BYTE PTR [04B51h], 00000h  ; [F3D08: C6 06 51 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04B51h+V60_LAN_DELTA], 00000h  ; [F3D08: C6 06 51 4B 00]
     RETN  ; [F3D0D: C3]
 L3D0E:
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F3E0E: A0 7E 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F3D0E: A0 5B 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F3D0E: A0 5B 4B]
     CMP      ES:BYTE PTR 00008h[DI], AL  ; [F3D11: 26 38 45 08]
     JZ       L3D22  ; [F3D15: 74 0B]
     MOV      BP, SP  ; [F3D17: 8B EC]
@@ -5172,11 +4994,7 @@ L3D22:
     CALL     L3C84  ; [F3D39: E8 48 FF]
     OR       AL, AL  ; [F3D3C: 0A C0]
     JNZ      L3D4E  ; [F3D3E: 75 0E]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B8Bh]  ; [F3E40: A0 8B 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B68h]  ; [F3D40: A0 68 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B68h+V60_LAN_MC1_DELTA]  ; [F3D40: A0 68 4B]
     CMP      AL, ES:BYTE PTR 00004h[DI]  ; [F3D43: 26 3A 45 04]
     JNZ      L3D4E  ; [F3D47: 75 05]
     XOR      AL, AL  ; [F3D49: 32 C0]
@@ -5192,11 +5010,7 @@ L3D59:
     MOV      BX, WORD PTR 00002h[BP]  ; [F3D5B: 8B 5E 02]
     CALL     call_net_int29h  ; [F3D5E: E8 14 02]
     MOV      AL, 00000h  ; [F3D61: B0 00]
-        IF RC750_V60
-    MOV      BYTE PTR [05B73h], 00000h  ; [F3E63: C6 06 73 5B 00]
-        ELSE
-    MOV      BYTE PTR [04B51h], 00000h  ; [F3D63: C6 06 51 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04B51h+V60_LAN_DELTA], 00000h  ; [F3D63: C6 06 51 4B 00]
     RETN  ; [F3D68: C3]
     MOV      BP, SP  ; [F3D69: 8B EC]
     MOV      BX, WORD PTR 00002h[BP]  ; [F3D6B: 8B 5E 02]
@@ -5210,37 +5024,20 @@ L3D59:
     CMP      ES:BYTE PTR 00002h[DI], 00003h  ; [F3D82: 26 80 7D 02 03]
     JNZ      L3DE2  ; [F3D87: 75 59]
     MOV      AL, ES:BYTE PTR 00004h[DI]  ; [F3D89: 26 8A 45 04]
-        IF RC750_V60
-    CMP      BYTE PTR [05B8Ch], AL  ; [F3E8D: 38 06 8C 5B]
-        ELSE
-    CMP      BYTE PTR [04B69h], AL  ; [F3D8D: 38 06 69 4B]
-        ENDIF
+    CMP      BYTE PTR [04B69h+V60_LAN_MC1_DELTA], AL  ; [F3D8D: 38 06 69 4B]
     JNZ      L3DDB  ; [F3D91: 75 48]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05BE8h]  ; [F3E93: A0 E8 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04BBFh]  ; [F3D93: A0 BF 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04BBFh+V60_LAN_MC6_DELTA]  ; [F3D93: A0 BF 4B]
     CMP      AL, ES:BYTE PTR 0000Bh[DI]  ; [F3D96: 26 3A 45 0B]
     JNZ      L3DD2  ; [F3D9A: 75 36]
     MOV      AL, ES:BYTE PTR 00006h[DI]  ; [F3D9C: 26 8A 45 06]
     CMP      AL, 00007h  ; [F3DA0: 3C 07]
     JNZ      L3DD2  ; [F3DA2: 75 2E]
-        IF RC750_V60
-    MOV      BYTE PTR [05BE9h], 000FFh  ; [F3EA4: C6 06 E9 5B FF]
-    INC      BYTE PTR [05B8Ch]  ; [F3EA9: FE 06 8C 5B]
-    AND      BYTE PTR [05B8Ch], 00001h  ; [F3EAD: 80 26 8C 5B 01]
-    MOV      BYTE PTR [05B73h], 00000h  ; [F3EB2: C6 06 73 5B 00]
-    MOV      WORD PTR [05B69h], ES  ; [F3EB7: 8C 06 69 5B]
-    MOV      WORD PTR [05B6Bh], DI  ; [F3EBB: 89 3E 6B 5B]
-        ELSE
-    MOV      BYTE PTR [04BC0h], 000FFh  ; [F3DA4: C6 06 C0 4B FF]
-    INC      BYTE PTR [04B69h]  ; [F3DA9: FE 06 69 4B]
-    AND      BYTE PTR [04B69h], 00001h  ; [F3DAD: 80 26 69 4B 01]
-    MOV      BYTE PTR [04B51h], 00000h  ; [F3DB2: C6 06 51 4B 00]
-    MOV      WORD PTR [04B47h], ES  ; [F3DB7: 8C 06 47 4B]
-    MOV      WORD PTR [04B49h], DI  ; [F3DBB: 89 3E 49 4B]
-        ENDIF
+    MOV      BYTE PTR [04BC0h+V60_LAN_MC6_DELTA], 000FFh  ; [F3DA4: C6 06 C0 4B FF]
+    INC      BYTE PTR [04B69h+V60_LAN_MC1_DELTA]  ; [F3DA9: FE 06 69 4B]
+    AND      BYTE PTR [04B69h+V60_LAN_MC1_DELTA], 00001h  ; [F3DAD: 80 26 69 4B 01]
+    MOV      BYTE PTR [04B51h+V60_LAN_DELTA], 00000h  ; [F3DB2: C6 06 51 4B 00]
+    MOV      WORD PTR [04B47h+V60_LAN_DELTA], ES  ; [F3DB7: 8C 06 47 4B]
+    MOV      WORD PTR [04B49h+V60_LAN_DELTA], DI  ; [F3DBB: 89 3E 49 4B]
     PUSH     ES  ; [F3DBF: 06]
     PUSH     DI  ; [F3DC0: 57]
     CALL     L4432  ; [F3DC1: E8 6E 06]
@@ -5248,21 +5045,12 @@ L3D59:
     POP      ES  ; [F3DC5: 07]
     MOV      BP, SP  ; [F3DC6: 8B EC]
     MOV      BX, WORD PTR 00002h[BP]  ; [F3DC8: 8B 5E 02]
-        IF RC750_V60
-    MOV      WORD PTR [05B6Dh], BX  ; [F3ECB: 89 1E 6D 5B]
-        ELSE
-    MOV      WORD PTR [04B4Bh], BX  ; [F3DCB: 89 1E 4B 4B]
-        ENDIF
+    MOV      WORD PTR [04B4Bh+V60_LAN_DELTA], BX  ; [F3DCB: 89 1E 4B 4B]
     XOR      AL, AL  ; [F3DCF: 32 C0]
     RETN  ; [F3DD1: C3]
 L3DD2:
-        IF RC750_V60
-    INC      BYTE PTR [05B8Ch]  ; [F3ED2: FE 06 8C 5B]
-    AND      BYTE PTR [05B8Ch], 00001h  ; [F3ED6: 80 26 8C 5B 01]
-        ELSE
-    INC      BYTE PTR [04B69h]  ; [F3DD2: FE 06 69 4B]
-    AND      BYTE PTR [04B69h], 00001h  ; [F3DD6: 80 26 69 4B 01]
-        ENDIF
+    INC      BYTE PTR [04B69h+V60_LAN_MC1_DELTA]  ; [F3DD2: FE 06 69 4B]
+    AND      BYTE PTR [04B69h+V60_LAN_MC1_DELTA], 00001h  ; [F3DD6: 80 26 69 4B 01]
 L3DDB:
     PUSH     ES  ; [F3DDB: 06]
     PUSH     DI  ; [F3DDC: 57]
@@ -5276,53 +5064,29 @@ L3DE2:
     MOV      AL, 00001h  ; [F3DEA: B0 01]
     RETN  ; [F3DEC: C3]
 L3DED:
-        IF RC750_V60
-    MOV      WORD PTR [01128h], 00000h  ; [F3EED: C7 06 28 11 00 00]
-    MOV      WORD PTR [0112Ah], 00000h  ; [F3EF3: C7 06 2A 11 00 00]
-    MOV      WORD PTR [0112Ch], 00000h  ; [F3EF9: C7 06 2C 11 00 00]
-    MOV      AX, 01138h  ; [F3EFF: B8 38 11]
-    MOV      WORD PTR [0112Eh], AX  ; [F3F02: A3 2E 11]
-    MOV      WORD PTR [01136h], 00000h  ; [F3F05: C7 06 36 11 00 00]
-    MOV      WORD PTR [01138h], 08000h  ; [F3F0B: C7 06 38 11 00 80]
-    MOV      WORD PTR [0113Ah], 00000h  ; [F3F11: C7 06 3A 11 00 00]
-    MOV      DI, 05B22h  ; [F3F17: BF 22 5B]
-        ELSE
-    MOV      WORD PTR [00106h], 00000h  ; [F3DED: C7 06 06 01 00 00]
-    MOV      WORD PTR [00108h], 00000h  ; [F3DF3: C7 06 08 01 00 00]
-    MOV      WORD PTR [0010Ah], 00000h  ; [F3DF9: C7 06 0A 01 00 00]
-    MOV      AX, 00116h  ; [F3DFF: B8 16 01]
-    MOV      WORD PTR [0010Ch], AX  ; [F3E02: A3 0C 01]
-    MOV      WORD PTR [00114h], 00000h  ; [F3E05: C7 06 14 01 00 00]
-    MOV      WORD PTR [00116h], 08000h  ; [F3E0B: C7 06 16 01 00 80]
-    MOV      WORD PTR [00118h], 00000h  ; [F3E11: C7 06 18 01 00 00]
-    MOV      DI, 04B00h  ; [F3E17: BF 00 4B]
-        ENDIF
+    MOV      WORD PTR [00106h+V60_LAN_DELTA], 00000h  ; [F3DED: C7 06 06 01 00 00]
+    MOV      WORD PTR [00108h+V60_LAN_DELTA], 00000h  ; [F3DF3: C7 06 08 01 00 00]
+    MOV      WORD PTR [0010Ah+V60_LAN_DELTA], 00000h  ; [F3DF9: C7 06 0A 01 00 00]
+    MOV      AX, 00116h+V60_LAN_DELTA  ; [F3DFF: B8 16 01]
+    MOV      WORD PTR [0010Ch+V60_LAN_DELTA], AX  ; [F3E02: A3 0C 01]
+    MOV      WORD PTR [00114h+V60_LAN_DELTA], 00000h  ; [F3E05: C7 06 14 01 00 00]
+    MOV      WORD PTR [00116h+V60_LAN_DELTA], 08000h  ; [F3E0B: C7 06 16 01 00 80]
+    MOV      WORD PTR [00118h+V60_LAN_DELTA], 00000h  ; [F3E11: C7 06 18 01 00 00]
+    MOV      DI, 04B00h+V60_LAN_DELTA  ; [F3E17: BF 00 4B]
     MOV      WORD PTR [DI], 00000h  ; [F3E1A: C7 05 00 00]
     MOV      WORD PTR 00002h[DI], 00002h  ; [F3E1E: C7 45 02 02 00]
-        IF RC750_V60
-    MOV      WORD PTR 00004h[DI], 05B2Ch  ; [F3F23: C7 45 04 2C 5B]
-        ELSE
-    MOV      WORD PTR 00004h[DI], 04B0Ah  ; [F3E23: C7 45 04 0A 4B]
-        ENDIF
+    MOV      WORD PTR 00004h[DI], 04B0Ah+V60_LAN_DELTA  ; [F3E23: C7 45 04 0A 4B]
     MOV      WORD PTR 00006h[DI], 00A04h  ; [F3E28: C7 45 06 04 0A]
     MOV      WORD PTR 00008h[DI], 06600h  ; [F3E2D: C7 45 08 00 66]
     MOV      WORD PTR 0000Ah[DI], 00000h  ; [F3E32: C7 45 0A 00 00]
     MOV      AX, 00001h  ; [F3E37: B8 01 00]
     MOV      WORD PTR 0000Ch[DI], AX  ; [F3E3A: 89 45 0C]
-        IF RC750_V60
-    MOV      AX, 05B38h  ; [F3F3D: B8 38 5B]
-        ELSE
-    MOV      AX, 04B16h  ; [F3E3D: B8 16 4B]
-        ENDIF
+    MOV      AX, 04B16h+V60_LAN_DELTA  ; [F3E3D: B8 16 4B]
     MOV      WORD PTR 0000Eh[DI], AX  ; [F3E40: 89 45 0E]
     MOV      WORD PTR 00016h[DI], 00000h  ; [F3E43: C7 45 16 00 00]
     MOV      AX, 00003h  ; [F3E48: B8 03 00]
     MOV      WORD PTR 00018h[DI], AX  ; [F3E4B: 89 45 18]
-        IF RC750_V60
-    MOV      WORD PTR 0001Ah[DI], 05B46h  ; [F3F4E: C7 45 1A 46 5B]
-        ELSE
-    MOV      WORD PTR 0001Ah[DI], 04B24h  ; [F3E4E: C7 45 1A 24 4B]
-        ENDIF
+    MOV      WORD PTR 0001Ah[DI], 04B24h+V60_LAN_DELTA  ; [F3E4E: C7 45 1A 24 4B]
     MOV      WORD PTR 0001Ch[DI], 00006h  ; [F3E53: C7 45 1C 06 00]
         IF RC750_V60
     MOV      SI, 05BD1h  ; [F3F58: BE D1 5B]
@@ -5339,41 +5103,21 @@ L3DED:
         ENDIF
     MOV      WORD PTR 00024h[DI], 00000h  ; [F3E67: C7 45 24 00 00]
     MOV      WORD PTR 00026h[DI], 08002h  ; [F3E6C: C7 45 26 02 80]
-        IF RC750_V60
-    MOV      WORD PTR 00028h[DI], 05B2Ch  ; [F3F76: C7 45 28 2C 5B]
-        ELSE
-    MOV      WORD PTR 00028h[DI], 04B0Ah  ; [F3E71: C7 45 28 0A 4B]
-        ENDIF
+    MOV      WORD PTR 00028h[DI], 04B0Ah+V60_LAN_DELTA  ; [F3E71: C7 45 28 0A 4B]
     MOV      WORD PTR 0002Ah[DI], 00A04h  ; [F3E76: C7 45 2A 04 0A]
     MOV      WORD PTR 0002Ch[DI], 02600h  ; [F3E7B: C7 45 2C 00 26]
-        IF RC750_V60
-    MOV      WORD PTR [01118h], 00000h  ; [F3F85: C7 06 18 11 00 00]
-    MOV      WORD PTR [0111Ah], 00000h  ; [F3F8B: C7 06 1A 11 00 00]
-    MOV      WORD PTR [0111Ch], 05B22h  ; [F3F91: C7 06 1C 11 22 5B]
-    MOV      WORD PTR [0111Eh], 015A2h  ; [F3F97: C7 06 1E 11 A2 15]
-    MOV      WORD PTR [01120h], 00000h  ; [F3F9D: C7 06 20 11 00 00]
-    MOV      WORD PTR [01122h], 00000h  ; [F3FA3: C7 06 22 11 00 00]
-    MOV      WORD PTR [01124h], 00000h  ; [F3FA9: C7 06 24 11 00 00]
-    MOV      WORD PTR [01126h], 00000h  ; [F3FAF: C7 06 26 11 00 00]
-        ELSE
-    MOV      WORD PTR [000F6h], 00000h  ; [F3E80: C7 06 F6 00 00 00]
-    MOV      WORD PTR [000F8h], 00000h  ; [F3E86: C7 06 F8 00 00 00]
-    MOV      WORD PTR [000FAh], 04B00h  ; [F3E8C: C7 06 FA 00 00 4B]
-    MOV      WORD PTR [000FCh], 00580h  ; [F3E92: C7 06 FC 00 80 05]
-    MOV      WORD PTR [000FEh], 00000h  ; [F3E98: C7 06 FE 00 00 00]
-    MOV      WORD PTR [00100h], 00000h  ; [F3E9E: C7 06 00 01 00 00]
-    MOV      WORD PTR [00102h], 00000h  ; [F3EA4: C7 06 02 01 00 00]
-    MOV      WORD PTR [00104h], 00000h  ; [F3EAA: C7 06 04 01 00 00]
-        ENDIF
+    MOV      WORD PTR [000F6h+V60_LAN_DELTA], 00000h  ; [F3E80: C7 06 F6 00 00 00]
+    MOV      WORD PTR [000F8h+V60_LAN_DELTA], 00000h  ; [F3E86: C7 06 F8 00 00 00]
+    MOV      WORD PTR [000FAh+V60_LAN_DELTA], 04B00h+V60_LAN_DELTA  ; [F3E8C: C7 06 FA 00 00 4B]
+    MOV      WORD PTR [000FCh+V60_LAN_DELTA], 00580h+V60_LAN_DELTA  ; [F3E92: C7 06 FC 00 80 05]
+    MOV      WORD PTR [000FEh+V60_LAN_DELTA], 00000h  ; [F3E98: C7 06 FE 00 00 00]
+    MOV      WORD PTR [00100h+V60_LAN_DELTA], 00000h  ; [F3E9E: C7 06 00 01 00 00]
+    MOV      WORD PTR [00102h+V60_LAN_DELTA], 00000h  ; [F3EA4: C7 06 02 01 00 00]
+    MOV      WORD PTR [00104h+V60_LAN_DELTA], 00000h  ; [F3EAA: C7 06 04 01 00 00]
     MOV      CX, 00010h  ; [F3EB0: B9 10 00]
     MOV      BX, 00000h  ; [F3EB3: BB 00 00]
-        IF RC750_V60
-    MOV      DI, 015A2h  ; [F3FBB: BF A2 15]
-    MOV      SI, 01702h  ; [F3FBE: BE 02 17]
-        ELSE
-    MOV      DI, 00580h  ; [F3EB6: BF 80 05]
-    MOV      SI, 006E0h  ; [F3EB9: BE E0 06]
-        ENDIF
+    MOV      DI, 00580h+V60_LAN_DELTA  ; [F3EB6: BF 80 05]
+    MOV      SI, 006E0h+V60_LAN_DELTA  ; [F3EB9: BE E0 06]
 L3EBC:
     MOV      WORD PTR [DI], 00000h  ; [F3EBC: C7 05 00 00]
     MOV      WORD PTR 00002h[DI], 00000h  ; [F3EC0: C7 45 02 00 00]
@@ -5387,19 +5131,10 @@ L3EBC:
     SUB      DI, 00016h  ; [F3EDC: 83 EF 16]
     MOV      WORD PTR 00004h[DI], 00000h  ; [F3EDF: C7 45 04 00 00]
     MOV      WORD PTR 00002h[DI], 08000h  ; [F3EE4: C7 45 02 00 80]
-        IF RC750_V60
-    MOV      DI, 015A2h  ; [F3FEE: BF A2 15]
-    MOV      WORD PTR 00006h[DI], 01702h  ; [F3FF1: C7 45 06 02 17]
-        ELSE
-    MOV      DI, 00580h  ; [F3EE9: BF 80 05]
-    MOV      WORD PTR 00006h[DI], 006E0h  ; [F3EEC: C7 45 06 E0 06]
-        ENDIF
+    MOV      DI, 00580h+V60_LAN_DELTA  ; [F3EE9: BF 80 05]
+    MOV      WORD PTR 00006h[DI], 006E0h+V60_LAN_DELTA  ; [F3EEC: C7 45 06 E0 06]
     MOV      CX, 00010h  ; [F3EF1: B9 10 00]
-        IF RC750_V60
-    MOV      DI, 01702h  ; [F3FF9: BF 02 17]
-        ELSE
-    MOV      DI, 006E0h  ; [F3EF4: BF E0 06]
-        ENDIF
+    MOV      DI, 006E0h+V60_LAN_DELTA  ; [F3EF4: BF E0 06]
 L3EF7:
     MOV      WORD PTR [DI], 00000h  ; [F3EF7: C7 05 00 00]
     MOV      AX, DI  ; [F3EFB: 8B C7]
@@ -5415,53 +5150,25 @@ L3EF7:
     MOV      WORD PTR 00008h[DI], AX  ; [F3F19: 89 45 08]
     RETN  ; [F3F1C: C3]
 L3F1D:
-        IF RC750_V60
-    CMP      BYTE PTR [05B58h], 00000h  ; [F4022: 80 3E 58 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B36h], 00000h  ; [F3F1D: 80 3E 36 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B36h+V60_LAN_DELTA], 00000h  ; [F3F1D: 80 3E 36 4B 00]
     JZ       L3F71  ; [F3F22: 74 4D]
-        IF RC750_V60
-    CMP      BYTE PTR [05B64h], 00000h  ; [F4029: 80 3E 64 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B42h], 00000h  ; [F3F24: 80 3E 42 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B42h+V60_LAN_DELTA], 00000h  ; [F3F24: 80 3E 42 4B 00]
     JZ       L3F71  ; [F3F29: 74 46]
-        IF RC750_V60
-    CMP      BYTE PTR [05B63h], 00000h  ; [F4030: 80 3E 63 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B41h], 00000h  ; [F3F2B: 80 3E 41 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F3F2B: 80 3E 41 4B 00]
     JZ       L3F71  ; [F3F30: 74 3F]
     PUSHF  ; [F3F32: 9C]
     CLI  ; [F3F33: FA]
-        IF RC750_V60
-    MOV      SI, WORD PTR [05B5Fh]  ; [F4039: 8B 36 5F 5B]
-    MOV      DI, WORD PTR [05B65h]  ; [F403D: 8B 3E 65 5B]
-        ELSE
-    MOV      SI, WORD PTR [04B3Dh]  ; [F3F34: 8B 36 3D 4B]
-    MOV      DI, WORD PTR [04B43h]  ; [F3F38: 8B 3E 43 4B]
-        ENDIF
+    MOV      SI, WORD PTR [04B3Dh+V60_LAN_DELTA]  ; [F3F34: 8B 36 3D 4B]
+    MOV      DI, WORD PTR [04B43h+V60_LAN_DELTA]  ; [F3F38: 8B 3E 43 4B]
     MOV      WORD PTR 00006h[SI], DI  ; [F3F3C: 89 7C 06]
-        IF RC750_V60
-    MOV      WORD PTR [0111Eh], SI  ; [F4044: 89 36 1E 11]
-    MOV      BYTE PTR [05B64h], 00000h  ; [F4048: C6 06 64 5B 00]
-    MOV      WORD PTR [05B5Fh], 00000h  ; [F404D: C7 06 5F 5B 00 00]
-    MOV      WORD PTR [05B61h], 00000h  ; [F4053: C7 06 61 5B 00 00]
-    MOV      BYTE PTR [05B63h], 00000h  ; [F4059: C6 06 63 5B 00]
-    MOV      WORD PTR [05B65h], 00000h  ; [F405E: C7 06 65 5B 00 00]
-    MOV      WORD PTR [05B67h], 00000h  ; [F4064: C7 06 67 5B 00 00]
-    MOV      BYTE PTR [05B58h], 00000h  ; [F406A: C6 06 58 5B 00]
-        ELSE
-    MOV      WORD PTR [000FCh], SI  ; [F3F3F: 89 36 FC 00]
-    MOV      BYTE PTR [04B42h], 00000h  ; [F3F43: C6 06 42 4B 00]
-    MOV      WORD PTR [04B3Dh], 00000h  ; [F3F48: C7 06 3D 4B 00 00]
-    MOV      WORD PTR [04B3Fh], 00000h  ; [F3F4E: C7 06 3F 4B 00 00]
-    MOV      BYTE PTR [04B41h], 00000h  ; [F3F54: C6 06 41 4B 00]
-    MOV      WORD PTR [04B43h], 00000h  ; [F3F59: C7 06 43 4B 00 00]
-    MOV      WORD PTR [04B45h], 00000h  ; [F3F5F: C7 06 45 4B 00 00]
-    MOV      BYTE PTR [04B36h], 00000h  ; [F3F65: C6 06 36 4B 00]
-        ENDIF
+    MOV      WORD PTR [000FCh+V60_LAN_DELTA], SI  ; [F3F3F: 89 36 FC 00]
+    MOV      BYTE PTR [04B42h+V60_LAN_DELTA], 00000h  ; [F3F43: C6 06 42 4B 00]
+    MOV      WORD PTR [04B3Dh+V60_LAN_DELTA], 00000h  ; [F3F48: C7 06 3D 4B 00 00]
+    MOV      WORD PTR [04B3Fh+V60_LAN_DELTA], 00000h  ; [F3F4E: C7 06 3F 4B 00 00]
+    MOV      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F3F54: C6 06 41 4B 00]
+    MOV      WORD PTR [04B43h+V60_LAN_DELTA], 00000h  ; [F3F59: C7 06 43 4B 00 00]
+    MOV      WORD PTR [04B45h+V60_LAN_DELTA], 00000h  ; [F3F5F: C7 06 45 4B 00 00]
+    MOV      BYTE PTR [04B36h+V60_LAN_DELTA], 00000h  ; [F3F65: C6 06 36 4B 00]
     POPF  ; [F3F6A: 9D]
     MOV      AX, 00010h  ; [F3F6B: B8 10 00]
     CALL     lan_82586_exec_scb_cmd  ; [F3F6E: E8 78 FB]
@@ -5476,25 +5183,12 @@ call_net_int29h:
     POP      DS  ; [F3F7A: 1F]
     RETN  ; [F3F7B: C3]
 L3F7C:
-        IF RC750_V60
-    MOV      BX, 01140h  ; [F4081: BB 40 11]
-    MOV      DI, 01138h  ; [F4084: BF 38 11]
-        ELSE
-    MOV      BX, 0011Eh  ; [F3F7C: BB 1E 01]
-    MOV      DI, 00116h  ; [F3F7F: BF 16 01]
-        ENDIF
+    MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F3F7C: BB 1E 01]
+    MOV      DI, 00116h+V60_LAN_DELTA  ; [F3F7F: BF 16 01]
     CALL     lan_seg_off_to_24bit  ; [F3F82: E8 35 01]
-        IF RC750_V60
-    MOV      BX, 017A2h  ; [F408A: BB A2 17]
-        ELSE
-    MOV      BX, 00780h  ; [F3F85: BB 80 07]
-        ENDIF
+    MOV      BX, 00780h+V60_LAN_DELTA  ; [F3F85: BB 80 07]
     MOV      CX, 00010h  ; [F3F88: B9 10 00]
-        IF RC750_V60
-    MOV      DI, 01702h  ; [F4090: BF 02 17]
-        ELSE
-    MOV      DI, 006E0h  ; [F3F8B: BF E0 06]
-        ENDIF
+    MOV      DI, 006E0h+V60_LAN_DELTA  ; [F3F8B: BF E0 06]
 L3F8E:
     PUSH     CX  ; [F3F8E: 51]
     CALL     lan_seg_off_to_24bit  ; [F3F8F: E8 28 01]
@@ -5524,11 +5218,7 @@ L3F8E:
     MOV      DS, AX  ; [F3FCF: 8E D8]
     MOV      AX, 03A00h  ; [F3FD1: B8 00 3A]
     MOV      ES, AX  ; [F3FD4: 8E C0]
-        IF RC750_V60
-    MOV      DI, 05B50h  ; [F40DB: BF 50 5B]
-        ELSE
-    MOV      DI, 04B2Eh  ; [F3FD6: BF 2E 4B]
-        ENDIF
+    MOV      DI, 04B2Eh+V60_LAN_DELTA  ; [F3FD6: BF 2E 4B]
     MOV      SI, 06000h  ; [F3FD9: BE 00 60]
     MOV      CX, 00004h  ; [F3FDC: B9 04 00]
     MOV      AX, DS  ; [F3FDF: 8C D8]
@@ -5536,11 +5226,7 @@ L3F8E:
     MOV      ES, AX  ; [F3FE2: 8E C0]
     MOV      DI, 06000h  ; [F3FE4: BF 00 60]
     MOV      ES:WORD PTR [DI], 00001h  ; [F3FE7: 26 C7 05 01 00]
-        IF RC750_V60
-    MOV      AX, 01118h  ; [F40F1: B8 18 11]
-        ELSE
-    MOV      AX, 000F6h  ; [F3FEC: B8 F6 00]
-        ENDIF
+    MOV      AX, 000F6h+V60_LAN_DELTA  ; [F3FEC: B8 F6 00]
     MOV      ES:WORD PTR 00002h[DI], AX  ; [F3FEF: 26 89 45 02]
     MOV      AX, DS  ; [F3FF3: 8C D8]
     MOV      CL, 00004h  ; [F3FF5: B1 04]
@@ -5554,11 +5240,7 @@ L3F8E:
     MOV      ES, AX  ; [F400A: 8E C0]
     MOV      DI, 0FFE0h  ; [F400C: BF E0 FF]
     MOV      ES:WORD PTR [DI], 00001h  ; [F400F: 26 C7 05 01 00]
-        IF RC750_V60
-    MOV      AX, 01118h  ; [F4119: B8 18 11]
-        ELSE
-    MOV      AX, 000F6h  ; [F4014: B8 F6 00]
-        ENDIF
+    MOV      AX, 000F6h+V60_LAN_DELTA  ; [F4014: B8 F6 00]
     MOV      ES:WORD PTR 00002h[DI], AX  ; [F4017: 26 89 45 02]
     MOV      AX, DS  ; [F401B: 8C D8]
     MOV      CL, 00004h  ; [F401D: B1 04]
@@ -5598,36 +5280,20 @@ L3F8E:
     MOV      DX, 00100h  ; [F4053: BA 00 01]
     IN       AL, DX  ; [F4056: EC]
     CALL     L42E3  ; [F4057: E8 89 02]
-        IF RC750_V60
-    MOV      WORD PTR [01118h], 00000h  ; [F415F: C7 06 18 11 00 00]
-        ELSE
-    MOV      WORD PTR [000F6h], 00000h  ; [F405A: C7 06 F6 00 00 00]
-        ENDIF
+    MOV      WORD PTR [000F6h+V60_LAN_DELTA], 00000h  ; [F405A: C7 06 F6 00 00 00]
     MOV      AX, DS  ; [F4060: 8C D8]
     MOV      ES, AX  ; [F4062: 8E C0]
-        IF RC750_V60
-    MOV      DI, 05B32h  ; [F4169: BF 32 5B]
-        ELSE
-    MOV      DI, 04B10h  ; [F4064: BF 10 4B]
-        ENDIF
+    MOV      DI, 04B10h+V60_LAN_DELTA  ; [F4064: BF 10 4B]
     CALL     L40D7  ; [F4067: E8 6D 00]
     MOV      AX, 00100h  ; [F406A: B8 00 01]
     CALL     lan_82586_exec_scb_cmd  ; [F406D: E8 79 FA]
     CALL     L42E3  ; [F4070: E8 70 02]
-        IF RC750_V60
-    MOV      SI, 05B22h  ; [F4178: BE 22 5B]
-        ELSE
-    MOV      SI, 04B00h  ; [F4073: BE 00 4B]
-        ENDIF
+    MOV      SI, 04B00h+V60_LAN_DELTA  ; [F4073: BE 00 4B]
     CMP      WORD PTR [SI], 0A000h  ; [F4076: 81 3C 00 A0]
     JZ       L407F  ; [F407A: 74 03]
     JMP      NEAR PTR L40A8  ; [F407C: E9 29 00]
 L407F:
-        IF RC750_V60
-    MOV      SI, 05B38h  ; [F4184: BE 38 5B]
-        ELSE
-    MOV      SI, 04B16h  ; [F407F: BE 16 4B]
-        ENDIF
+    MOV      SI, 04B16h+V60_LAN_DELTA  ; [F407F: BE 16 4B]
     CMP      WORD PTR [SI], 0A000h  ; [F4082: 81 3C 00 A0]
     JZ       L408B  ; [F4086: 74 03]
     JMP      NEAR PTR L40A8  ; [F4088: E9 1D 00]
@@ -5647,11 +5313,7 @@ L408B:
     MOV      AX, DS  ; [F409A: 8C D8]
     MOV      ES, AX  ; [F409C: 8E C0]
     STI  ; [F409E: FB]
-        IF RC750_V60
-    MOV      WORD PTR [0111Ch], 01128h  ; [F41A4: C7 06 1C 11 28 11]
-        ELSE
-    MOV      WORD PTR [000FAh], 00106h  ; [F409F: C7 06 FA 00 06 01]
-        ENDIF
+    MOV      WORD PTR [000FAh+V60_LAN_DELTA], 00106h+V60_LAN_DELTA  ; [F409F: C7 06 FA 00 06 01]
     XOR      AL, AL  ; [F40A5: 32 C0]
     RETN  ; [F40A7: C3]
 L40A8:
@@ -5681,11 +5343,7 @@ lan_seg_off_to_24bit:
     MOV      WORD PTR 00006h[DI], CX  ; [F40D3: 89 4D 06]
     RETN  ; [F40D6: C3]
 L40D7:
-        IF RC750_V60
-    MOV      SI, 05B74h  ; [F41DC: BE 74 5B]
-        ELSE
-    MOV      SI, 04B52h  ; [F40D7: BE 52 4B]
-        ENDIF
+    MOV      SI, 04B52h+V60_LAN_DELTA  ; [F40D7: BE 52 4B]
         IF RC750_V60
     CMP      BYTE PTR [05B7Ah], 00000h  ; [F41DF: 80 3E 7A 5B 00]
     JZ       L420A  ; [F41E4: 74 24]
@@ -5711,11 +5369,7 @@ L420A:
     JNC      L40E7  ; [F40E4: 73 01]
     INC      DX  ; [F40E6: 42]
 L40E7:
-        IF RC750_V60
-    MOV      SI, 05BEBh  ; [F4217: BE EB 5B]
-        ELSE
-    MOV      SI, 04BC2h  ; [F40E7: BE C2 4B]
-        ENDIF
+    MOV      SI, 04BC2h+V60_LAN_MC6_DELTA  ; [F40E7: BE C2 4B]
     ADD      AX, WORD PTR [SI]  ; [F40EA: 03 04]
     MOV      WORD PTR [DI], AX  ; [F40EC: 89 05]
     ADC      DX, WORD PTR 00002h[SI]  ; [F40EE: 13 54 02]
@@ -5731,34 +5385,17 @@ L40E7:
     PUSH     DS  ; [F4104: 1E]
     MOV      AX, 03A00h  ; [F4105: B8 00 3A]
     MOV      DS, AX  ; [F4108: 8E D8]
-        IF RC750_V60
-    CMP      BYTE PTR [05BE5h], 00002h  ; [F423A: 80 3E E5 5B 02]
-        ELSE
-    CMP      BYTE PTR [04BBCh], 00002h  ; [F410A: 80 3E BC 4B 02]
-        ENDIF
+    CMP      BYTE PTR [04BBCh+V60_LAN_MC6_DELTA], 00002h  ; [F410A: 80 3E BC 4B 02]
     JZ       L411A  ; [F410F: 74 09]
     MOV      AX, 00770h  ; [F4111: B8 70 07]
 L4114:
-        IF RC750_V60
-    AND      AX, WORD PTR [0111Ah]  ; [F4244: 23 06 1A 11]
-        ELSE
-    AND      AX, WORD PTR [000F8h]  ; [F4114: 23 06 F8 00]
-        ENDIF
+    AND      AX, WORD PTR [000F8h+V60_LAN_DELTA]  ; [F4114: 23 06 F8 00]
     JNZ      L4114  ; [F4118: 75 FA]
 L411A:
-        IF RC750_V60
-    MOV      AX, WORD PTR [01118h]  ; [F424A: A1 18 11]
-        ELSE
-    MOV      AX, WORD PTR [000F6h]  ; [F411A: A1 F6 00]
-        ENDIF
+    MOV      AX, WORD PTR [000F6h+V60_LAN_DELTA]  ; [F411A: A1 F6 00]
     AND      AX, 0F000h  ; [F411D: 25 00 F0]
-        IF RC750_V60
-    MOV      WORD PTR [0111Ah], AX  ; [F4250: A3 1A 11]
-    MOV      BYTE PTR [05BE5h], 00001h  ; [F4253: C6 06 E5 5B 01]
-        ELSE
-    MOV      WORD PTR [000F8h], AX  ; [F4120: A3 F8 00]
-    MOV      BYTE PTR [04BBCh], 00001h  ; [F4123: C6 06 BC 4B 01]
-        ENDIF
+    MOV      WORD PTR [000F8h+V60_LAN_DELTA], AX  ; [F4120: A3 F8 00]
+    MOV      BYTE PTR [04BBCh+V60_LAN_MC6_DELTA], 00001h  ; [F4123: C6 06 BC 4B 01]
     MOV      DX, 00100h  ; [F4128: BA 00 01]
     IN       AL, DX  ; [F412B: EC]
     MOV      AL, 00020h  ; [F412C: B0 20]
@@ -5775,50 +5412,21 @@ L411A:
     MOV      AX, 03A00h  ; [F413D: B8 00 3A]
     MOV      DS, AX  ; [F4140: 8E D8]
 L4142:
-        IF RC750_V60
-    CMP      WORD PTR [0111Ah], 00000h  ; [F4272: 83 3E 1A 11 00]
-        ELSE
-    CMP      WORD PTR [000F8h], 00000h  ; [F4142: 83 3E F8 00 00]
-        ENDIF
+    CMP      WORD PTR [000F8h+V60_LAN_DELTA], 00000h  ; [F4142: 83 3E F8 00 00]
     JNZ      L4142  ; [F4147: 75 F9]
-        IF RC750_V60
-    MOV      AX, WORD PTR [01118h]  ; [F4279: A1 18 11]
-        ELSE
-    MOV      AX, WORD PTR [000F6h]  ; [F4149: A1 F6 00]
-        ENDIF
+    MOV      AX, WORD PTR [000F6h+V60_LAN_DELTA]  ; [F4149: A1 F6 00]
     AND      AX, 0F000h  ; [F414C: 25 00 F0]
-        IF RC750_V60
-    MOV      WORD PTR [0111Ah], AX  ; [F427F: A3 1A 11]
-    TEST     WORD PTR [0111Ah], 0A000h  ; [F4282: F7 06 1A 11 00 A0]
-        ELSE
-    MOV      WORD PTR [000F8h], AX  ; [F414F: A3 F8 00]
-    TEST     WORD PTR [000F8h], 0A000h  ; [F4152: F7 06 F8 00 00 A0]
-        ENDIF
+    MOV      WORD PTR [000F8h+V60_LAN_DELTA], AX  ; [F414F: A3 F8 00]
+    TEST     WORD PTR [000F8h+V60_LAN_DELTA], 0A000h  ; [F4152: F7 06 F8 00 00 A0]
     JZ       L415F  ; [F4158: 74 05]
-        IF RC750_V60
-    MOV      BYTE PTR [05BE5h], 00001h  ; [F428A: C6 06 E5 5B 01]
-        ELSE
-    MOV      BYTE PTR [04BBCh], 00001h  ; [F415A: C6 06 BC 4B 01]
-        ENDIF
+    MOV      BYTE PTR [04BBCh+V60_LAN_MC6_DELTA], 00001h  ; [F415A: C6 06 BC 4B 01]
 L415F:
-        IF RC750_V60
-    TEST     WORD PTR [0111Ah], 05000h  ; [F428F: F7 06 1A 11 00 50]
-        ELSE
-    TEST     WORD PTR [000F8h], 05000h  ; [F415F: F7 06 F8 00 00 50]
-        ENDIF
+    TEST     WORD PTR [000F8h+V60_LAN_DELTA], 05000h  ; [F415F: F7 06 F8 00 00 50]
     JNZ      L4170  ; [F4165: 75 09]
-        IF RC750_V60
-    OR       WORD PTR [0111Ah], WORD PTR 00000h  ; [F4297: 81 0E 1A 11 00 00]
-        ELSE
-    OR       WORD PTR [000F8h], WORD PTR 00000h  ; [F4167: 81 0E F8 00 00 00]
-        ENDIF
+    OR       WORD PTR [000F8h+V60_LAN_DELTA], WORD PTR 00000h  ; [F4167: 81 0E F8 00 00 00]
     JMP      NEAR PTR L4246  ; [F416D: E9 D6 00]
 L4170:
-        IF RC750_V60
-    MOV      BX, WORD PTR [0111Eh]  ; [F42A0: 8B 1E 1E 11]
-        ELSE
-    MOV      BX, WORD PTR [000FCh]  ; [F4170: 8B 1E FC 00]
-        ENDIF
+    MOV      BX, WORD PTR [000FCh+V60_LAN_DELTA]  ; [F4170: 8B 1E FC 00]
     CMP      BX, 00000h  ; [F4174: 83 FB 00]
     JZ       L41E3  ; [F4177: 74 6A]
 L4179:
@@ -5826,34 +5434,16 @@ L4179:
     JNZ      L41D5  ; [F417D: 75 56]
     CMP      WORD PTR [BX], 0A000h  ; [F417F: 81 3F 00 A0]
     JNZ      L41B6  ; [F4183: 75 31]
-        IF RC750_V60
-    INC      WORD PTR [05B59h]  ; [F42B5: FF 06 59 5B]
-    CMP      WORD PTR [05B5Bh], 00000h  ; [F42B9: 83 3E 5B 5B 00]
-        ELSE
-    INC      WORD PTR [04B37h]  ; [F4185: FF 06 37 4B]
-    CMP      WORD PTR [04B39h], 00000h  ; [F4189: 83 3E 39 4B 00]
-        ENDIF
+    INC      WORD PTR [04B37h+V60_LAN_DELTA]  ; [F4185: FF 06 37 4B]
+    CMP      WORD PTR [04B39h+V60_LAN_DELTA], 00000h  ; [F4189: 83 3E 39 4B 00]
     JNZ      L419A  ; [F418E: 75 0A]
-        IF RC750_V60
-    MOV      WORD PTR [05B5Bh], BX  ; [F42C0: 89 1E 5B 5B]
-    MOV      WORD PTR [05B5Dh], BX  ; [F42C4: 89 1E 5D 5B]
-        ELSE
-    MOV      WORD PTR [04B39h], BX  ; [F4190: 89 1E 39 4B]
-    MOV      WORD PTR [04B3Bh], BX  ; [F4194: 89 1E 3B 4B]
-        ENDIF
+    MOV      WORD PTR [04B39h+V60_LAN_DELTA], BX  ; [F4190: 89 1E 39 4B]
+    MOV      WORD PTR [04B3Bh+V60_LAN_DELTA], BX  ; [F4194: 89 1E 3B 4B]
     JMP SHORT     L41A5  ; [F4198: EB 0B]
 L419A:
-        IF RC750_V60
-    MOV      SI, WORD PTR [05B5Dh]  ; [F42CA: 8B 36 5D 5B]
-        ELSE
-    MOV      SI, WORD PTR [04B3Bh]  ; [F419A: 8B 36 3B 4B]
-        ENDIF
+    MOV      SI, WORD PTR [04B3Bh+V60_LAN_DELTA]  ; [F419A: 8B 36 3B 4B]
     MOV      WORD PTR 00004h[SI], BX  ; [F419E: 89 5C 04]
-        IF RC750_V60
-    MOV      WORD PTR [05B5Dh], BX  ; [F42D1: 89 1E 5D 5B]
-        ELSE
-    MOV      WORD PTR [04B3Bh], BX  ; [F41A1: 89 1E 3B 4B]
-        ENDIF
+    MOV      WORD PTR [04B3Bh+V60_LAN_DELTA], BX  ; [F41A1: 89 1E 3B 4B]
 L41A5:
     TEST     WORD PTR 00002h[BX], 08000h  ; [F41A5: F7 47 02 00 80]
     JZ       L41B1  ; [F41AA: 74 05]
@@ -5878,77 +5468,34 @@ L41D1:
     MOV      BX, SI  ; [F41D1: 8B DE]
     JMP SHORT     L4179  ; [F41D3: EB A4]
 L41D5:
-        IF RC750_V60
-    MOV      WORD PTR [0111Eh], BX  ; [F4305: 89 1E 1E 11]
-    MOV      BYTE PTR [05BE6h], 00001h  ; [F4309: C6 06 E6 5B 01]
-    MOV      BYTE PTR [05B90h], 000FFh  ; [F430E: C6 06 90 5B FF]
-        ELSE
-    MOV      WORD PTR [000FCh], BX  ; [F41D5: 89 1E FC 00]
-    MOV      BYTE PTR [04BBDh], 00001h  ; [F41D9: C6 06 BD 4B 01]
-    MOV      BYTE PTR [04B6Dh], 000FFh  ; [F41DE: C6 06 6D 4B FF]
-        ENDIF
+    MOV      WORD PTR [000FCh+V60_LAN_DELTA], BX  ; [F41D5: 89 1E FC 00]
+    MOV      BYTE PTR [04BBDh+V60_LAN_MC6_DELTA], 00001h  ; [F41D9: C6 06 BD 4B 01]
+    MOV      BYTE PTR [04B6Dh+V60_LAN_MC1_DELTA], 000FFh  ; [F41DE: C6 06 6D 4B FF]
 L41E3:
-        IF RC750_V60
-    TEST     WORD PTR [0111Ah], 01000h  ; [F4313: F7 06 1A 11 00 10]
-        ELSE
-    TEST     WORD PTR [000F8h], 01000h  ; [F41E3: F7 06 F8 00 00 10]
-        ENDIF
+    TEST     WORD PTR [000F8h+V60_LAN_DELTA], 01000h  ; [F41E3: F7 06 F8 00 00 10]
     JNZ      L41F4  ; [F41E9: 75 09]
-        IF RC750_V60
-    OR       WORD PTR [0111Ah], WORD PTR 00000h  ; [F431B: 81 0E 1A 11 00 00]
-        ELSE
-    OR       WORD PTR [000F8h], WORD PTR 00000h  ; [F41EB: 81 0E F8 00 00 00]
-        ENDIF
+    OR       WORD PTR [000F8h+V60_LAN_DELTA], WORD PTR 00000h  ; [F41EB: 81 0E F8 00 00 00]
     JMP      NEAR PTR L4246  ; [F41F1: E9 52 00]
 L41F4:
-        IF RC750_V60
-    CMP      BYTE PTR [05B64h], 00000h  ; [F4324: 80 3E 64 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B42h], 00000h  ; [F41F4: 80 3E 42 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B42h+V60_LAN_DELTA], 00000h  ; [F41F4: 80 3E 42 4B 00]
     JZ       L423B  ; [F41F9: 74 40]
-        IF RC750_V60
-    CMP      BYTE PTR [05B63h], 00000h  ; [F432B: 80 3E 63 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B41h], 00000h  ; [F41FB: 80 3E 41 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F41FB: 80 3E 41 4B 00]
     JZ       L423B  ; [F4200: 74 39]
-        IF RC750_V60
-    OR       WORD PTR [0111Ah], WORD PTR 00010h  ; [F4332: 81 0E 1A 11 10 00]
-    MOV      SI, WORD PTR [05B5Fh]  ; [F4338: 8B 36 5F 5B]
-    MOV      DI, WORD PTR [05B65h]  ; [F433C: 8B 3E 65 5B]
-        ELSE
-    OR       WORD PTR [000F8h], WORD PTR 00010h  ; [F4202: 81 0E F8 00 10 00]
-    MOV      SI, WORD PTR [04B3Dh]  ; [F4208: 8B 36 3D 4B]
-    MOV      DI, WORD PTR [04B43h]  ; [F420C: 8B 3E 43 4B]
-        ENDIF
+    OR       WORD PTR [000F8h+V60_LAN_DELTA], WORD PTR 00010h  ; [F4202: 81 0E F8 00 10 00]
+    MOV      SI, WORD PTR [04B3Dh+V60_LAN_DELTA]  ; [F4208: 8B 36 3D 4B]
+    MOV      DI, WORD PTR [04B43h+V60_LAN_DELTA]  ; [F420C: 8B 3E 43 4B]
     MOV      WORD PTR 00006h[SI], DI  ; [F4210: 89 7C 06]
-        IF RC750_V60
-    MOV      WORD PTR [0111Eh], SI  ; [F4343: 89 36 1E 11]
-    MOV      BYTE PTR [05B64h], 00000h  ; [F4347: C6 06 64 5B 00]
-    MOV      WORD PTR [05B5Fh], 00000h  ; [F434C: C7 06 5F 5B 00 00]
-    MOV      WORD PTR [05B61h], 00000h  ; [F4352: C7 06 61 5B 00 00]
-    MOV      BYTE PTR [05B63h], 00000h  ; [F4358: C6 06 63 5B 00]
-    MOV      WORD PTR [05B65h], 00000h  ; [F435D: C7 06 65 5B 00 00]
-    MOV      WORD PTR [05B67h], 00000h  ; [F4363: C7 06 67 5B 00 00]
-        ELSE
-    MOV      WORD PTR [000FCh], SI  ; [F4213: 89 36 FC 00]
-    MOV      BYTE PTR [04B42h], 00000h  ; [F4217: C6 06 42 4B 00]
-    MOV      WORD PTR [04B3Dh], 00000h  ; [F421C: C7 06 3D 4B 00 00]
-    MOV      WORD PTR [04B3Fh], 00000h  ; [F4222: C7 06 3F 4B 00 00]
-    MOV      BYTE PTR [04B41h], 00000h  ; [F4228: C6 06 41 4B 00]
-    MOV      WORD PTR [04B43h], 00000h  ; [F422D: C7 06 43 4B 00 00]
-    MOV      WORD PTR [04B45h], 00000h  ; [F4233: C7 06 45 4B 00 00]
-        ENDIF
+    MOV      WORD PTR [000FCh+V60_LAN_DELTA], SI  ; [F4213: 89 36 FC 00]
+    MOV      BYTE PTR [04B42h+V60_LAN_DELTA], 00000h  ; [F4217: C6 06 42 4B 00]
+    MOV      WORD PTR [04B3Dh+V60_LAN_DELTA], 00000h  ; [F421C: C7 06 3D 4B 00 00]
+    MOV      WORD PTR [04B3Fh+V60_LAN_DELTA], 00000h  ; [F4222: C7 06 3F 4B 00 00]
+    MOV      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F4228: C6 06 41 4B 00]
+    MOV      WORD PTR [04B43h+V60_LAN_DELTA], 00000h  ; [F422D: C7 06 43 4B 00 00]
+    MOV      WORD PTR [04B45h+V60_LAN_DELTA], 00000h  ; [F4233: C7 06 45 4B 00 00]
     JMP SHORT     L4246  ; [F4239: EB 0B]
 L423B:
-        IF RC750_V60
-    OR       WORD PTR [0111Ah], WORD PTR 00000h  ; [F436B: 81 0E 1A 11 00 00]
-    MOV      BYTE PTR [05B58h], 000FFh  ; [F4371: C6 06 58 5B FF]
-        ELSE
-    OR       WORD PTR [000F8h], WORD PTR 00000h  ; [F423B: 81 0E F8 00 00 00]
-    MOV      BYTE PTR [04B36h], 000FFh  ; [F4241: C6 06 36 4B FF]
-        ENDIF
+    OR       WORD PTR [000F8h+V60_LAN_DELTA], WORD PTR 00000h  ; [F423B: 81 0E F8 00 00 00]
+    MOV      BYTE PTR [04B36h+V60_LAN_DELTA], 000FFh  ; [F4241: C6 06 36 4B FF]
 L4246:
     MOV      DX, 00100h  ; [F4246: BA 00 01]
     IN       AL, DX  ; [F4249: EC]
@@ -5969,147 +5516,74 @@ L4246:
     MOV      DI, WORD PTR 00006h[BX]  ; [F4261: 8B 7F 06]
     CMP      DI, 0FFFFh  ; [F4264: 83 FF FF]
     JZ       L42AD  ; [F4267: 74 44]
-        IF RC750_V60
-    CMP      BYTE PTR [05B63h], 00000h  ; [F4399: 80 3E 63 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B41h], 00000h  ; [F4269: 80 3E 41 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F4269: 80 3E 41 4B 00]
     JNZ      L4276  ; [F426E: 75 06]
-        IF RC750_V60
-    MOV      WORD PTR [05B65h], DI  ; [F43A0: 89 3E 65 5B]
-        ELSE
-    MOV      WORD PTR [04B43h], DI  ; [F4270: 89 3E 43 4B]
-        ENDIF
+    MOV      WORD PTR [04B43h+V60_LAN_DELTA], DI  ; [F4270: 89 3E 43 4B]
     JMP SHORT     L4282  ; [F4274: EB 0C]
 L4276:
-        IF RC750_V60
-    MOV      SI, WORD PTR [05B67h]  ; [F43A6: 8B 36 67 5B]
-        ELSE
-    MOV      SI, WORD PTR [04B45h]  ; [F4276: 8B 36 45 4B]
-        ENDIF
+    MOV      SI, WORD PTR [04B45h+V60_LAN_DELTA]  ; [F4276: 8B 36 45 4B]
     AND      WORD PTR 00008h[SI], 07FFFh  ; [F427A: 81 64 08 FF 7F]
     MOV      WORD PTR 00002h[SI], DI  ; [F427F: 89 7C 02]
 L4282:
-        IF RC750_V60
-    INC      BYTE PTR [05B63h]  ; [F43B2: FE 06 63 5B]
-        ELSE
-    INC      BYTE PTR [04B41h]  ; [F4282: FE 06 41 4B]
-        ENDIF
+    INC      BYTE PTR [04B41h+V60_LAN_DELTA]  ; [F4282: FE 06 41 4B]
 L4286:
     TEST     WORD PTR 00008h[DI], 08000h  ; [F4286: F7 45 08 00 80]
     JNZ      L42A0  ; [F428B: 75 13]
     TEST     WORD PTR [DI], 08000h  ; [F428D: F7 05 00 80]
     JNZ      L42A0  ; [F4291: 75 0D]
-        IF RC750_V60
-    INC      BYTE PTR [05B63h]  ; [F43C3: FE 06 63 5B]
-        ELSE
-    INC      BYTE PTR [04B41h]  ; [F4293: FE 06 41 4B]
-        ENDIF
+    INC      BYTE PTR [04B41h+V60_LAN_DELTA]  ; [F4293: FE 06 41 4B]
     MOV      WORD PTR [DI], 00000h  ; [F4297: C7 05 00 00]
     MOV      DI, WORD PTR 00002h[DI]  ; [F429B: 8B 7D 02]
     JMP SHORT     L4286  ; [F429E: EB E6]
 L42A0:
     MOV      WORD PTR [DI], 00000h  ; [F42A0: C7 05 00 00]
     OR       WORD PTR 00008h[DI], 08000h  ; [F42A4: 81 4D 08 00 80]
-        IF RC750_V60
-    MOV      WORD PTR [05B67h], DI  ; [F43D9: 89 3E 67 5B]
-        ELSE
-    MOV      WORD PTR [04B45h], DI  ; [F42A9: 89 3E 45 4B]
-        ENDIF
+    MOV      WORD PTR [04B45h+V60_LAN_DELTA], DI  ; [F42A9: 89 3E 45 4B]
 L42AD:
-        IF RC750_V60
-    INC      BYTE PTR [05B64h]  ; [F43DD: FE 06 64 5B]
-        ELSE
-    INC      BYTE PTR [04B42h]  ; [F42AD: FE 06 42 4B]
-        ENDIF
+    INC      BYTE PTR [04B42h+V60_LAN_DELTA]  ; [F42AD: FE 06 42 4B]
     MOV      WORD PTR [BX], 00000h  ; [F42B1: C7 07 00 00]
     MOV      WORD PTR 00002h[BX], 08000h  ; [F42B5: C7 47 02 00 80]
     MOV      WORD PTR 00006h[BX], 0FFFFh  ; [F42BA: C7 47 06 FF FF]
-        IF RC750_V60
-    CMP      BYTE PTR [05B64h], 00001h  ; [F43EF: 80 3E 64 5B 01]
-        ELSE
-    CMP      BYTE PTR [04B42h], 00001h  ; [F42BF: 80 3E 42 4B 01]
-        ENDIF
+    CMP      BYTE PTR [04B42h+V60_LAN_DELTA], 00001h  ; [F42BF: 80 3E 42 4B 01]
     JNZ      L42D0  ; [F42C4: 75 0A]
-        IF RC750_V60
-    MOV      WORD PTR [05B5Fh], BX  ; [F43F6: 89 1E 5F 5B]
-    MOV      WORD PTR [05B61h], BX  ; [F43FA: 89 1E 61 5B]
-        ELSE
-    MOV      WORD PTR [04B3Dh], BX  ; [F42C6: 89 1E 3D 4B]
-    MOV      WORD PTR [04B3Fh], BX  ; [F42CA: 89 1E 3F 4B]
-        ENDIF
+    MOV      WORD PTR [04B3Dh+V60_LAN_DELTA], BX  ; [F42C6: 89 1E 3D 4B]
+    MOV      WORD PTR [04B3Fh+V60_LAN_DELTA], BX  ; [F42CA: 89 1E 3F 4B]
     JMP SHORT     L42E0  ; [F42CE: EB 10]
 L42D0:
-        IF RC750_V60
-    MOV      SI, WORD PTR [05B61h]  ; [F4400: 8B 36 61 5B]
-        ELSE
-    MOV      SI, WORD PTR [04B3Fh]  ; [F42D0: 8B 36 3F 4B]
-        ENDIF
+    MOV      SI, WORD PTR [04B3Fh+V60_LAN_DELTA]  ; [F42D0: 8B 36 3F 4B]
     MOV      WORD PTR 00002h[SI], 00000h  ; [F42D4: C7 44 02 00 00]
     MOV      WORD PTR 00004h[SI], BX  ; [F42D9: 89 5C 04]
-        IF RC750_V60
-    MOV      WORD PTR [05B61h], BX  ; [F440C: 89 1E 61 5B]
-        ELSE
-    MOV      WORD PTR [04B3Fh], BX  ; [F42DC: 89 1E 3F 4B]
-        ENDIF
+    MOV      WORD PTR [04B3Fh+V60_LAN_DELTA], BX  ; [F42DC: 89 1E 3F 4B]
 L42E0:
     POP      DS  ; [F42E0: 1F]
     POPA  ; [F42E1: 61]
     IRET  ; [F42E2: CF]
 L42E3:
-        IF RC750_V60
-    MOV      WORD PTR [05B6Fh], 00FFFh  ; [F4413: C7 06 6F 5B FF 0F]
-        ELSE
-    MOV      WORD PTR [04B4Dh], 00FFFh  ; [F42E3: C7 06 4D 4B FF 0F]
-        ENDIF
+    MOV      WORD PTR [04B4Dh+V60_LAN_DELTA], 00FFFh  ; [F42E3: C7 06 4D 4B FF 0F]
 L42E9:
     CLI  ; [F42E9: FA]
-        IF RC750_V60
-    CMP      BYTE PTR [05BE5h], 00001h  ; [F441A: 80 3E E5 5B 01]
-        ELSE
-    CMP      BYTE PTR [04BBCh], 00001h  ; [F42EA: 80 3E BC 4B 01]
-        ENDIF
+    CMP      BYTE PTR [04BBCh+V60_LAN_MC6_DELTA], 00001h  ; [F42EA: 80 3E BC 4B 01]
     JZ       L42FA  ; [F42EF: 74 09]
     STI  ; [F42F1: FB]
-        IF RC750_V60
-    DEC      WORD PTR [05B6Fh]  ; [F4422: FF 0E 6F 5B]
-        ELSE
-    DEC      WORD PTR [04B4Dh]  ; [F42F2: FF 0E 4D 4B]
-        ENDIF
+    DEC      WORD PTR [04B4Dh+V60_LAN_DELTA]  ; [F42F2: FF 0E 4D 4B]
     JZ       L4303  ; [F42F6: 74 0B]
     JMP SHORT     L42E9  ; [F42F8: EB EF]
 L42FA:
     XOR      AL, AL  ; [F42FA: 32 C0]
-        IF RC750_V60
-    MOV      BYTE PTR [05BE5h], 00000h  ; [F442C: C6 06 E5 5B 00]
-        ELSE
-    MOV      BYTE PTR [04BBCh], 00000h  ; [F42FC: C6 06 BC 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04BBCh+V60_LAN_MC6_DELTA], 00000h  ; [F42FC: C6 06 BC 4B 00]
     STI  ; [F4301: FB]
     RETN  ; [F4302: C3]
 L4303:
     MOV      AL, 00001h  ; [F4303: B0 01]
     RETN  ; [F4305: C3]
 L4306:
-        IF RC750_V60
-    MOV      WORD PTR [05B6Fh], 00FFFh  ; [F4436: C7 06 6F 5B FF 0F]
-        ELSE
-    MOV      WORD PTR [04B4Dh], 00FFFh  ; [F4306: C7 06 4D 4B FF 0F]
-        ENDIF
+    MOV      WORD PTR [04B4Dh+V60_LAN_DELTA], 00FFFh  ; [F4306: C7 06 4D 4B FF 0F]
 L430C:
     CLI  ; [F430C: FA]
-        IF RC750_V60
-    CMP      BYTE PTR [05BE6h], 00001h  ; [F443D: 80 3E E6 5B 01]
-        ELSE
-    CMP      BYTE PTR [04BBDh], 00001h  ; [F430D: 80 3E BD 4B 01]
-        ENDIF
+    CMP      BYTE PTR [04BBDh+V60_LAN_MC6_DELTA], 00001h  ; [F430D: 80 3E BD 4B 01]
     JGE      L431D  ; [F4312: 7D 09]
     STI  ; [F4314: FB]
-        IF RC750_V60
-    DEC      WORD PTR [05B6Fh]  ; [F4445: FF 0E 6F 5B]
-        ELSE
-    DEC      WORD PTR [04B4Dh]  ; [F4315: FF 0E 4D 4B]
-        ENDIF
+    DEC      WORD PTR [04B4Dh+V60_LAN_DELTA]  ; [F4315: FF 0E 4D 4B]
     JZ       L4321  ; [F4319: 74 06]
     JMP SHORT     L430C  ; [F431B: EB EF]
 L431D:
@@ -6123,27 +5597,15 @@ L4324:
     XOR      AH, AH  ; [F4324: 32 E4]
     MOV      AL, 0001Dh  ; [F4326: B0 1D]
     CALL     nvram_read_byte_al  ; [F4328: E8 83 18]
-        IF RC750_V60
-    MOV      BYTE PTR [05B7Eh], AL  ; [F445B: A2 7E 5B]
-        ELSE
-    MOV      BYTE PTR [04B5Bh], AL  ; [F432B: A2 5B 4B]
-        ENDIF
+    MOV      BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA], AL  ; [F432B: A2 5B 4B]
     MOV      AL, 0001Eh  ; [F432E: B0 1E]
     XOR      AH, AH  ; [F4330: 32 E4]
     CALL     nvram_read_byte_al  ; [F4332: E8 79 18]
-        IF RC750_V60
-    MOV      BYTE PTR [05B7Dh], AL  ; [F4465: A2 7D 5B]
-        ELSE
-    MOV      BYTE PTR [04B5Ah], AL  ; [F4335: A2 5A 4B]
-        ENDIF
+    MOV      BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA], AL  ; [F4335: A2 5A 4B]
     MOV      CX, 00006h  ; [F4338: B9 06 00]
     XOR      AH, AH  ; [F433B: 32 E4]
     MOV      AL, 00001h  ; [F433D: B0 01]
-        IF RC750_V60
-    MOV      SI, 05B74h  ; [F446F: BE 74 5B]
-        ELSE
-    MOV      SI, 04B52h  ; [F433F: BE 52 4B]
-        ENDIF
+    MOV      SI, 04B52h+V60_LAN_DELTA  ; [F433F: BE 52 4B]
 L4342:
     PUSH     CX  ; [F4342: 51]
     PUSH     AX  ; [F4343: 50]
@@ -6165,11 +5627,7 @@ L4342:
         ENDIF
     MOV      AL, 0001Fh  ; [F4352: B0 1F]
     CALL     nvram_read_byte_al  ; [F4354: E8 57 18]
-        IF RC750_V60
-    MOV      BYTE PTR [05B88h], AL  ; [F4493: A2 88 5B]
-        ELSE
-    MOV      BYTE PTR [04B65h], AL  ; [F4357: A2 65 4B]
-        ENDIF
+    MOV      BYTE PTR [04B65h+V60_LAN_MC1_DELTA], AL  ; [F4357: A2 65 4B]
     PUSH     DS  ; [F435A: 1E]
     PUSH     ES  ; [F435B: 06]
     MOV      AX, 03A00h  ; [F435C: B8 00 3A]
@@ -6195,11 +5653,7 @@ L4342:
     MOV      CX, 00008h  ; [F437F: B9 08 00]
     MOV      AH, 00001h  ; [F4382: B4 01]
     MOV      AL, 0000Bh  ; [F4384: B0 0B]
-        IF RC750_V60
-    MOV      DI, 05B99h  ; [F44C2: BF 99 5B]
-        ELSE
-    MOV      DI, 04B76h  ; [F4386: BF 76 4B]
-        ENDIF
+    MOV      DI, 04B76h+V60_LAN_MC1_DELTA  ; [F4386: BF 76 4B]
 L4389:
     PUSH     AX  ; [F4389: 50]
     PUSH     CX  ; [F438A: 51]
@@ -6215,26 +5669,13 @@ L4389:
 L4399:
     RETN  ; [F4399: C3]
 L439A:
-        IF RC750_V60
-    MOV      SI, 01574h  ; [F44D6: BE 74 15]
-    MOV      AL, BYTE PTR [05B8Dh]  ; [F44D9: A0 8D 5B]
-        ELSE
-    MOV      SI, 00552h  ; [F439A: BE 52 05]
-    MOV      AL, BYTE PTR [04B6Ah]  ; [F439D: A0 6A 4B]
-        ENDIF
+    MOV      SI, 00552h+V60_LAN_DELTA  ; [F439A: BE 52 05]
+    MOV      AL, BYTE PTR [04B6Ah+V60_LAN_MC1_DELTA]  ; [F439D: A0 6A 4B]
     CMP      AL, 000FEh  ; [F43A0: 3C FE]
     JZ       L43A8  ; [F43A2: 74 04]
-        IF RC750_V60
-    INC      BYTE PTR [05B8Dh]  ; [F44E0: FE 06 8D 5B]
-        ELSE
-    INC      BYTE PTR [04B6Ah]  ; [F43A4: FE 06 6A 4B]
-        ENDIF
+    INC      BYTE PTR [04B6Ah+V60_LAN_MC1_DELTA]  ; [F43A4: FE 06 6A 4B]
 L43A8:
-        IF RC750_V60
-    MOV      SI, 01574h  ; [F44E4: BE 74 15]
-        ELSE
-    MOV      SI, 00552h  ; [F43A8: BE 52 05]
-        ENDIF
+    MOV      SI, 00552h+V60_LAN_DELTA  ; [F43A8: BE 52 05]
     MOV      BYTE PTR [SI], 00008h  ; [F43AB: C6 04 08]
     MOV      BYTE PTR 00001h[SI], 00008h  ; [F43AE: C6 44 01 08]
     MOV      BYTE PTR 00002h[SI], 00003h  ; [F43B2: C6 44 02 03]
@@ -6243,98 +5684,48 @@ L43A8:
     MOV      BYTE PTR 00004h[SI], 00000h  ; [F43BB: C6 44 04 00]
     MOV      BYTE PTR 00005h[SI], AL  ; [F43BF: 88 44 05]
     MOV      WORD PTR 00006h[SI], 0FFFFh  ; [F43C2: C7 44 06 FF FF]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F4503: A0 7E 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F43C7: A0 5B 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F43C7: A0 5B 4B]
     MOV      BYTE PTR 00008h[SI], AL  ; [F43CA: 88 44 08]
-        IF RC750_V60
-    MOV      BX, 01574h  ; [F4509: BB 74 15]
-    MOV      DI, 01138h  ; [F450C: BF 38 11]
-        ELSE
-    MOV      BX, 00552h  ; [F43CD: BB 52 05]
-    MOV      DI, 00116h  ; [F43D0: BF 16 01]
-        ENDIF
+    MOV      BX, 00552h+V60_LAN_DELTA  ; [F43CD: BB 52 05]
+    MOV      DI, 00116h+V60_LAN_DELTA  ; [F43D0: BF 16 01]
     CALL     lan_seg_off_to_24bit  ; [F43D3: E8 E4 FC]
-        IF RC750_V60
-    CMP      BYTE PTR [05BF1h], 000FFh  ; [F4512: 80 3E F1 5B FF]
-        ELSE
-    CMP      BYTE PTR [04BC8h], 000FFh  ; [F43D6: 80 3E C8 4B FF]
-        ENDIF
+    CMP      BYTE PTR [04BC8h+V60_LAN_MC6_DELTA], 000FFh  ; [F43D6: 80 3E C8 4B FF]
     JZ       L43E2  ; [F43DB: 74 05]
-        IF RC750_V60
-    MOV      SI, 05BD1h  ; [F4519: BE D1 5B]
-        ELSE
-    MOV      SI, 04BAEh  ; [F43DD: BE AE 4B]
-        ENDIF
+    MOV      SI, 04BAEh+V60_LAN_MC1_DELTA  ; [F43DD: BE AE 4B]
     JMP SHORT     L43E5  ; [F43E0: EB 03]
 L43E2:
-        IF RC750_V60
-    MOV      SI, 05B91h  ; [F451E: BE 91 5B]
-        ELSE
-    MOV      SI, 04B6Eh  ; [F43E2: BE 6E 4B]
-        ENDIF
+    MOV      SI, 04B6Eh+V60_LAN_MC1_DELTA  ; [F43E2: BE 6E 4B]
 L43E5:
     PUSH     DS  ; [F43E5: 1E]
     POP      ES  ; [F43E6: 07]
-        IF RC750_V60
-    MOV      DI, 01130h  ; [F4523: BF 30 11]
-        ELSE
-    MOV      DI, 0010Eh  ; [F43E7: BF 0E 01]
-        ENDIF
+    MOV      DI, 0010Eh+V60_LAN_DELTA  ; [F43E7: BF 0E 01]
     MOV      CX, 00003h  ; [F43EA: B9 03 00]
     REP MOVSW  ; [F43ED: F3 A5]
-        IF RC750_V60
-    MOV      WORD PTR [01138h], 0802Eh  ; [F452B: C7 06 38 11 2E 80]
-        ELSE
-    MOV      WORD PTR [00116h], 0802Eh  ; [F43EF: C7 06 16 01 2E 80]
-        ENDIF
+    MOV      WORD PTR [00116h+V60_LAN_DELTA], 0802Eh  ; [F43EF: C7 06 16 01 2E 80]
     MOV      CX, 0002Eh  ; [F43F5: B9 2E 00]
     CALL     lan_82586_set_tx_len  ; [F43F8: E8 00 F7]
     RETN  ; [F43FB: C3]
 L43FC:
-        IF RC750_V60
-    MOV      SI, 01140h  ; [F4538: BE 40 11]
-        ELSE
-    MOV      SI, 0011Eh  ; [F43FC: BE 1E 01]
-        ENDIF
+    MOV      SI, 0011Eh+V60_LAN_DELTA  ; [F43FC: BE 1E 01]
     MOV      BYTE PTR [SI], 00008h  ; [F43FF: C6 04 08]
     MOV      BYTE PTR 00001h[SI], 00008h  ; [F4402: C6 44 01 08]
     MOV      BYTE PTR 00002h[SI], 00003h  ; [F4406: C6 44 02 03]
     MOV      AL, 00002h  ; [F440A: B0 02]
     MOV      BYTE PTR 00003h[SI], AL  ; [F440C: 88 44 03]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B8Ah]  ; [F454B: A0 8A 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B67h]  ; [F440F: A0 67 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B67h+V60_LAN_MC1_DELTA]  ; [F440F: A0 67 4B]
     MOV      BYTE PTR 00004h[SI], AL  ; [F4412: 88 44 04]
     MOV      AL, ES:BYTE PTR 00004h[DI]  ; [F4415: 26 8A 45 04]
     MOV      BYTE PTR 00005h[SI], AL  ; [F4419: 88 44 05]
-        IF RC750_V60
-    MOV      BX, 01140h  ; [F4558: BB 40 11]
-    MOV      DI, 01138h  ; [F455B: BF 38 11]
-        ELSE
-    MOV      BX, 0011Eh  ; [F441C: BB 1E 01]
-    MOV      DI, 00116h  ; [F441F: BF 16 01]
-        ENDIF
+    MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F441C: BB 1E 01]
+    MOV      DI, 00116h+V60_LAN_DELTA  ; [F441F: BF 16 01]
     CALL     lan_seg_off_to_24bit  ; [F4422: E8 95 FC]
-        IF RC750_V60
-    MOV      SI, 05B91h  ; [F4561: BE 91 5B]
-        ELSE
-    MOV      SI, 04B6Eh  ; [F4425: BE 6E 4B]
-        ENDIF
+    MOV      SI, 04B6Eh+V60_LAN_MC1_DELTA  ; [F4425: BE 6E 4B]
     CALL     lan_copy_mac_to_tx  ; [F4428: E8 AE F6]
     MOV      CX, 00006h  ; [F442B: B9 06 00]
     CALL     lan_82586_set_tx_len  ; [F442E: E8 CA F6]
     RETN  ; [F4431: C3]
 L4432:
-        IF RC750_V60
-    MOV      SI, 01140h  ; [F456E: BE 40 11]
-        ELSE
-    MOV      SI, 0011Eh  ; [F4432: BE 1E 01]
-        ENDIF
+    MOV      SI, 0011Eh+V60_LAN_DELTA  ; [F4432: BE 1E 01]
     MOV      BYTE PTR [SI], 00008h  ; [F4435: C6 04 08]
     MOV      BYTE PTR 00001h[SI], 00008h  ; [F4438: C6 44 01 08]
     MOV      BYTE PTR 00002h[SI], 00003h  ; [F443C: C6 44 02 03]
@@ -6342,26 +5733,13 @@ L4432:
     MOV      BYTE PTR 00003h[SI], AL  ; [F4442: 88 44 03]
     MOV      AL, ES:BYTE PTR 00004h[DI]  ; [F4445: 26 8A 45 04]
     MOV      BYTE PTR 00004h[SI], AL  ; [F4449: 88 44 04]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B89h]  ; [F4588: A0 89 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B66h]  ; [F444C: A0 66 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B66h+V60_LAN_MC1_DELTA]  ; [F444C: A0 66 4B]
     MOV      BYTE PTR 00005h[SI], AL  ; [F444F: 88 44 05]
-        IF RC750_V60
-    MOV      BX, 01140h  ; [F458E: BB 40 11]
-    MOV      DI, 01138h  ; [F4591: BF 38 11]
-        ELSE
-    MOV      BX, 0011Eh  ; [F4452: BB 1E 01]
-    MOV      DI, 00116h  ; [F4455: BF 16 01]
-        ENDIF
+    MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F4452: BB 1E 01]
+    MOV      DI, 00116h+V60_LAN_DELTA  ; [F4455: BF 16 01]
     CALL     lan_seg_off_to_24bit  ; [F4458: E8 5F FC]
     PUSH     ES  ; [F445B: 06]
-        IF RC750_V60
-    MOV      SI, 05B91h  ; [F4598: BE 91 5B]
-        ELSE
-    MOV      SI, 04B6Eh  ; [F445C: BE 6E 4B]
-        ENDIF
+    MOV      SI, 04B6Eh+V60_LAN_MC1_DELTA  ; [F445C: BE 6E 4B]
     CALL     lan_copy_mac_to_tx  ; [F445F: E8 77 F6]
     POP      ES  ; [F4462: 07]
     MOV      CX, 00006h  ; [F4463: B9 06 00]
@@ -6369,192 +5747,96 @@ L4432:
     RETN  ; [F4469: C3]
 L446A:
     PUSH     CX  ; [F446A: 51]
-        IF RC750_V60
-    MOV      BX, 01140h  ; [F45A7: BB 40 11]
-        ELSE
-    MOV      BX, 0011Eh  ; [F446B: BB 1E 01]
-        ENDIF
+    MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F446B: BB 1E 01]
     MOV      BYTE PTR [BX], 00008h  ; [F446E: C6 07 08]
     MOV      BYTE PTR 00001h[BX], 00008h  ; [F4471: C6 47 01 08]
     MOV      BYTE PTR 00002h[BX], 00003h  ; [F4475: C6 47 02 03]
     MOV      BYTE PTR 00003h[BX], 00003h  ; [F4479: C6 47 03 03]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B8Bh]  ; [F45B9: A0 8B 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B68h]  ; [F447D: A0 68 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B68h+V60_LAN_MC1_DELTA]  ; [F447D: A0 68 4B]
     MOV      BYTE PTR 00004h[BX], AL  ; [F4480: 88 47 04]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B89h]  ; [F45BF: A0 89 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B66h]  ; [F4483: A0 66 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B66h+V60_LAN_MC1_DELTA]  ; [F4483: A0 66 4B]
     MOV      BYTE PTR 00005h[BX], AL  ; [F4486: 88 47 05]
-        IF RC750_V60
-    MOV      BX, 01140h  ; [F45C5: BB 40 11]
-    MOV      DI, 01138h  ; [F45C8: BF 38 11]
-        ELSE
-    MOV      BX, 0011Eh  ; [F4489: BB 1E 01]
-    MOV      DI, 00116h  ; [F448C: BF 16 01]
-        ENDIF
+    MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F4489: BB 1E 01]
+    MOV      DI, 00116h+V60_LAN_DELTA  ; [F448C: BF 16 01]
     CALL     lan_seg_off_to_24bit  ; [F448F: E8 28 FC]
     PUSH     ES  ; [F4492: 06]
-        IF RC750_V60
-    MOV      SI, 05B91h  ; [F45CF: BE 91 5B]
-        ELSE
-    MOV      SI, 04B6Eh  ; [F4493: BE 6E 4B]
-        ENDIF
+    MOV      SI, 04B6Eh+V60_LAN_MC1_DELTA  ; [F4493: BE 6E 4B]
     CALL     lan_copy_mac_to_tx  ; [F4496: E8 40 F6]
     POP      ES  ; [F4499: 07]
     POP      CX  ; [F449A: 59]
     CALL     lan_82586_set_tx_len  ; [F449B: E8 5D F6]
     RETN  ; [F449E: C3]
 L449F:
-        IF RC750_V60
-    CMP      BYTE PTR [05B58h], 00000h  ; [F45DB: 80 3E 58 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B36h], 00000h  ; [F449F: 80 3E 36 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B36h+V60_LAN_DELTA], 00000h  ; [F449F: 80 3E 36 4B 00]
     JZ       L44F3  ; [F44A4: 74 4D]
-        IF RC750_V60
-    CMP      BYTE PTR [05B64h], 00000h  ; [F45E2: 80 3E 64 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B42h], 00000h  ; [F44A6: 80 3E 42 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B42h+V60_LAN_DELTA], 00000h  ; [F44A6: 80 3E 42 4B 00]
     JZ       L44F3  ; [F44AB: 74 46]
-        IF RC750_V60
-    CMP      BYTE PTR [05B63h], 00000h  ; [F45E9: 80 3E 63 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B41h], 00000h  ; [F44AD: 80 3E 41 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F44AD: 80 3E 41 4B 00]
     JZ       L44F3  ; [F44B2: 74 3F]
     PUSHF  ; [F44B4: 9C]
     CLI  ; [F44B5: FA]
-        IF RC750_V60
-    MOV      SI, WORD PTR [05B5Fh]  ; [F45F2: 8B 36 5F 5B]
-    MOV      DI, WORD PTR [05B65h]  ; [F45F6: 8B 3E 65 5B]
-        ELSE
-    MOV      SI, WORD PTR [04B3Dh]  ; [F44B6: 8B 36 3D 4B]
-    MOV      DI, WORD PTR [04B43h]  ; [F44BA: 8B 3E 43 4B]
-        ENDIF
+    MOV      SI, WORD PTR [04B3Dh+V60_LAN_DELTA]  ; [F44B6: 8B 36 3D 4B]
+    MOV      DI, WORD PTR [04B43h+V60_LAN_DELTA]  ; [F44BA: 8B 3E 43 4B]
     MOV      WORD PTR 00006h[SI], DI  ; [F44BE: 89 7C 06]
-        IF RC750_V60
-    MOV      WORD PTR [0111Eh], SI  ; [F45FD: 89 36 1E 11]
-    MOV      BYTE PTR [05B64h], 00000h  ; [F4601: C6 06 64 5B 00]
-    MOV      WORD PTR [05B5Fh], 00000h  ; [F4606: C7 06 5F 5B 00 00]
-    MOV      WORD PTR [05B61h], 00000h  ; [F460C: C7 06 61 5B 00 00]
-    MOV      BYTE PTR [05B63h], 00000h  ; [F4612: C6 06 63 5B 00]
-    MOV      WORD PTR [05B65h], 00000h  ; [F4617: C7 06 65 5B 00 00]
-    MOV      WORD PTR [05B67h], 00000h  ; [F461D: C7 06 67 5B 00 00]
-    MOV      BYTE PTR [05B58h], 00000h  ; [F4623: C6 06 58 5B 00]
-        ELSE
-    MOV      WORD PTR [000FCh], SI  ; [F44C1: 89 36 FC 00]
-    MOV      BYTE PTR [04B42h], 00000h  ; [F44C5: C6 06 42 4B 00]
-    MOV      WORD PTR [04B3Dh], 00000h  ; [F44CA: C7 06 3D 4B 00 00]
-    MOV      WORD PTR [04B3Fh], 00000h  ; [F44D0: C7 06 3F 4B 00 00]
-    MOV      BYTE PTR [04B41h], 00000h  ; [F44D6: C6 06 41 4B 00]
-    MOV      WORD PTR [04B43h], 00000h  ; [F44DB: C7 06 43 4B 00 00]
-    MOV      WORD PTR [04B45h], 00000h  ; [F44E1: C7 06 45 4B 00 00]
-    MOV      BYTE PTR [04B36h], 00000h  ; [F44E7: C6 06 36 4B 00]
-        ENDIF
+    MOV      WORD PTR [000FCh+V60_LAN_DELTA], SI  ; [F44C1: 89 36 FC 00]
+    MOV      BYTE PTR [04B42h+V60_LAN_DELTA], 00000h  ; [F44C5: C6 06 42 4B 00]
+    MOV      WORD PTR [04B3Dh+V60_LAN_DELTA], 00000h  ; [F44CA: C7 06 3D 4B 00 00]
+    MOV      WORD PTR [04B3Fh+V60_LAN_DELTA], 00000h  ; [F44D0: C7 06 3F 4B 00 00]
+    MOV      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F44D6: C6 06 41 4B 00]
+    MOV      WORD PTR [04B43h+V60_LAN_DELTA], 00000h  ; [F44DB: C7 06 43 4B 00 00]
+    MOV      WORD PTR [04B45h+V60_LAN_DELTA], 00000h  ; [F44E1: C7 06 45 4B 00 00]
+    MOV      BYTE PTR [04B36h+V60_LAN_DELTA], 00000h  ; [F44E7: C6 06 36 4B 00]
     POPF  ; [F44EC: 9D]
     MOV      AX, 00010h  ; [F44ED: B8 10 00]
     CALL     lan_82586_exec_scb_cmd  ; [F44F0: E8 F6 F5]
 L44F3:
-        IF RC750_V60
-    MOV      BYTE PTR [05BE9h], 00000h  ; [F462F: C6 06 E9 5B 00]
-    MOV      BYTE PTR [05BBEh], 0000Fh  ; [F4634: C6 06 BE 5B 0F]
-    MOV      BYTE PTR [05BE9h], 00000h  ; [F4639: C6 06 E9 5B 00]
-        ELSE
-    MOV      BYTE PTR [04BC0h], 00000h  ; [F44F3: C6 06 C0 4B 00]
-    MOV      BYTE PTR [04B9Bh], 0000Fh  ; [F44F8: C6 06 9B 4B 0F]
-    MOV      BYTE PTR [04BC0h], 00000h  ; [F44FD: C6 06 C0 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04BC0h+V60_LAN_MC6_DELTA], 00000h  ; [F44F3: C6 06 C0 4B 00]
+    MOV      BYTE PTR [04B9Bh+V60_LAN_MC1_DELTA], 0000Fh  ; [F44F8: C6 06 9B 4B 0F]
+    MOV      BYTE PTR [04BC0h+V60_LAN_MC6_DELTA], 00000h  ; [F44FD: C6 06 C0 4B 00]
 L4502:
-        IF RC750_V60
-    CMP      BYTE PTR [05BBEh], 00000h  ; [F463E: 80 3E BE 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B9Bh], 00000h  ; [F4502: 80 3E 9B 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B9Bh+V60_LAN_MC1_DELTA], 00000h  ; [F4502: 80 3E 9B 4B 00]
     JNZ      L450C  ; [F4507: 75 03]
     JMP      NEAR PTR L4590  ; [F4509: E9 84 00]
 L450C:
-        IF RC750_V60
-    DEC      BYTE PTR [05BBEh]  ; [F4648: FE 0E BE 5B]
-        ELSE
-    DEC      BYTE PTR [04B9Bh]  ; [F450C: FE 0E 9B 4B]
-        ENDIF
+    DEC      BYTE PTR [04B9Bh+V60_LAN_MC1_DELTA]  ; [F450C: FE 0E 9B 4B]
     PUSH     CX  ; [F4510: 51]
     CALL     L446A  ; [F4511: E8 56 FF]
     MOV      AL, 00004h  ; [F4514: B0 04]
-        IF RC750_V60
-    MOV      BYTE PTR [05B7Ch], AL  ; [F4652: A2 7C 5B]
-        ELSE
-    MOV      BYTE PTR [04B59h], AL  ; [F4516: A2 59 4B]
-        ENDIF
+    MOV      BYTE PTR [04B59h+V60_LAN_MC1_DELTA], AL  ; [F4516: A2 59 4B]
     PUSH     ES  ; [F4519: 06]
     MOV      AX, CS:WORD PTR [00002h]  ; [F451A: 2E A1 02 00]
     MOV      ES, AX  ; [F451E: 8E C0]
     MOV      AX, ES:ram_timer_tick_count  ; [F4520: 26 A1 35 01]
     POP      ES  ; [F4524: 07]
-        IF RC750_V60
-    MOV      WORD PTR [05B71h], 0007Dh  ; [F4661: C7 06 71 5B 7D 00]
-    ADD      WORD PTR [05B71h], AX  ; [F4667: 01 06 71 5B]
-        ELSE
-    MOV      WORD PTR [04B4Fh], 0007Dh  ; [F4525: C7 06 4F 4B 7D 00]
-    ADD      WORD PTR [04B4Fh], AX  ; [F452B: 01 06 4F 4B]
-        ENDIF
+    MOV      WORD PTR [04B4Fh+V60_LAN_DELTA], 0007Dh  ; [F4525: C7 06 4F 4B 7D 00]
+    ADD      WORD PTR [04B4Fh+V60_LAN_DELTA], AX  ; [F452B: 01 06 4F 4B]
     CALL     alloc_list_op  ; [F452F: E8 06 F6]
     POP      CX  ; [F4532: 59]
-        IF RC750_V60
-    CMP      BYTE PTR [05BE9h], 000FFh  ; [F466F: 80 3E E9 5B FF]
-        ELSE
-    CMP      BYTE PTR [04BC0h], 000FFh  ; [F4533: 80 3E C0 4B FF]
-        ENDIF
+    CMP      BYTE PTR [04BC0h+V60_LAN_MC6_DELTA], 000FFh  ; [F4533: 80 3E C0 4B FF]
     JZ       L453E  ; [F4538: 74 04]
     OR       AL, AL  ; [F453A: 0A C0]
     JNZ      L4502  ; [F453C: 75 C4]
 L453E:
-        IF RC750_V60
-    INC      BYTE PTR [05B8Bh]  ; [F467A: FE 06 8B 5B]
-    AND      BYTE PTR [05B8Bh], 00001h  ; [F467E: 80 26 8B 5B 01]
-    CMP      BYTE PTR [05BE9h], 000FFh  ; [F4683: 80 3E E9 5B FF]
-        ELSE
-    INC      BYTE PTR [04B68h]  ; [F453E: FE 06 68 4B]
-    AND      BYTE PTR [04B68h], 00001h  ; [F4542: 80 26 68 4B 01]
-    CMP      BYTE PTR [04BC0h], 000FFh  ; [F4547: 80 3E C0 4B FF]
-        ENDIF
+    INC      BYTE PTR [04B68h+V60_LAN_MC1_DELTA]  ; [F453E: FE 06 68 4B]
+    AND      BYTE PTR [04B68h+V60_LAN_MC1_DELTA], 00001h  ; [F4542: 80 26 68 4B 01]
+    CMP      BYTE PTR [04BC0h+V60_LAN_MC6_DELTA], 000FFh  ; [F4547: 80 3E C0 4B FF]
     JZ       L4570  ; [F454C: 74 22]
     MOV      AL, 00003h  ; [F454E: B0 03]
-        IF RC750_V60
-    MOV      BYTE PTR [05B7Ch], AL  ; [F468C: A2 7C 5B]
-        ELSE
-    MOV      BYTE PTR [04B59h], AL  ; [F4550: A2 59 4B]
-        ENDIF
+    MOV      BYTE PTR [04B59h+V60_LAN_MC1_DELTA], AL  ; [F4550: A2 59 4B]
     PUSH     ES  ; [F4553: 06]
     MOV      AX, CS:WORD PTR [00002h]  ; [F4554: 2E A1 02 00]
     MOV      ES, AX  ; [F4558: 8E C0]
     MOV      AX, ES:ram_timer_tick_count  ; [F455A: 26 A1 35 01]
     POP      ES  ; [F455E: 07]
-        IF RC750_V60
-    MOV      WORD PTR [05B71h], 00EA6h  ; [F469B: C7 06 71 5B A6 0E]
-    ADD      WORD PTR [05B71h], AX  ; [F46A1: 01 06 71 5B]
-        ELSE
-    MOV      WORD PTR [04B4Fh], 00EA6h  ; [F455F: C7 06 4F 4B A6 0E]
-    ADD      WORD PTR [04B4Fh], AX  ; [F4565: 01 06 4F 4B]
-        ENDIF
+    MOV      WORD PTR [04B4Fh+V60_LAN_DELTA], 00EA6h  ; [F455F: C7 06 4F 4B A6 0E]
+    ADD      WORD PTR [04B4Fh+V60_LAN_DELTA], AX  ; [F4565: 01 06 4F 4B]
     CALL     alloc_list_op  ; [F4569: E8 CC F5]
     OR       AL, AL  ; [F456C: 0A C0]
     JNZ      L457E  ; [F456E: 75 0E]
 L4570:
     CALL     L45A2  ; [F4570: E8 2F 00]
-        IF RC750_V60
-    MOV      ES, WORD PTR [05B69h]  ; [F46AF: 8E 06 69 5B]
-    MOV      DI, WORD PTR [05B6Bh]  ; [F46B3: 8B 3E 6B 5B]
-        ELSE
-    MOV      ES, WORD PTR [04B47h]  ; [F4573: 8E 06 47 4B]
-    MOV      DI, WORD PTR [04B49h]  ; [F4577: 8B 3E 49 4B]
-        ENDIF
+    MOV      ES, WORD PTR [04B47h+V60_LAN_DELTA]  ; [F4573: 8E 06 47 4B]
+    MOV      DI, WORD PTR [04B49h+V60_LAN_DELTA]  ; [F4577: 8B 3E 49 4B]
     XOR      AL, AL  ; [F457B: 32 C0]
     RETN  ; [F457D: C3]
 L457E:
@@ -6597,34 +5879,20 @@ L45BB:
     PUSH     CX  ; [F45BB: 51]
     CALL     L46E0  ; [F45BC: E8 21 01]
     CALL     L446A  ; [F45BF: E8 A8 FE]
-        IF RC750_V60
-    MOV      BYTE PTR [05B7Ch], 00004h  ; [F46FE: C6 06 7C 5B 04]
-        ELSE
-    MOV      BYTE PTR [04B59h], 00004h  ; [F45C2: C6 06 59 4B 04]
-        ENDIF
+    MOV      BYTE PTR [04B59h+V60_LAN_MC1_DELTA], 00004h  ; [F45C2: C6 06 59 4B 04]
     PUSH     ES  ; [F45C7: 06]
     MOV      AX, CS:WORD PTR [00002h]  ; [F45C8: 2E A1 02 00]
     MOV      ES, AX  ; [F45CC: 8E C0]
     MOV      AX, ES:ram_timer_tick_count  ; [F45CE: 26 A1 35 01]
     POP      ES  ; [F45D2: 07]
-        IF RC750_V60
-    MOV      WORD PTR [05B71h], 0007Dh  ; [F470F: C7 06 71 5B 7D 00]
-    ADD      WORD PTR [05B71h], AX  ; [F4715: 01 06 71 5B]
-        ELSE
-    MOV      WORD PTR [04B4Fh], 0007Dh  ; [F45D3: C7 06 4F 4B 7D 00]
-    ADD      WORD PTR [04B4Fh], AX  ; [F45D9: 01 06 4F 4B]
-        ENDIF
+    MOV      WORD PTR [04B4Fh+V60_LAN_DELTA], 0007Dh  ; [F45D3: C7 06 4F 4B 7D 00]
+    ADD      WORD PTR [04B4Fh+V60_LAN_DELTA], AX  ; [F45D9: 01 06 4F 4B]
     CALL     alloc_list_op  ; [F45DD: E8 58 F5]
     OR       AL, AL  ; [F45E0: 0A C0]
     POP      CX  ; [F45E2: 59]
     JNZ      L45F1  ; [F45E3: 75 0C]
-        IF RC750_V60
-    INC      BYTE PTR [05B8Bh]  ; [F4721: FE 06 8B 5B]
-    AND      BYTE PTR [05B8Bh], 00001h  ; [F4725: 80 26 8B 5B 01]
-        ELSE
-    INC      BYTE PTR [04B68h]  ; [F45E5: FE 06 68 4B]
-    AND      BYTE PTR [04B68h], 00001h  ; [F45E9: 80 26 68 4B 01]
-        ENDIF
+    INC      BYTE PTR [04B68h+V60_LAN_MC1_DELTA]  ; [F45E5: FE 06 68 4B]
+    AND      BYTE PTR [04B68h+V60_LAN_MC1_DELTA], 00001h  ; [F45E9: 80 26 68 4B 01]
     JMP      NEAR PTR L45F3  ; [F45EE: E9 02 00]
 L45F1:
     LOOP     L45BB  ; [F45F1: E2 C8]
@@ -6639,11 +5907,7 @@ L45F3:
 L4604:
     PUSHA  ; [F4604: 60]
     PUSH     ES  ; [F4605: 06]
-        IF RC750_V60
-    MOV      BYTE PTR [05BD0h], 00000h  ; [F4742: C6 06 D0 5B 00]
-        ELSE
-    MOV      BYTE PTR [04BADh], 00000h  ; [F4606: C6 06 AD 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04BADh+V60_LAN_MC1_DELTA], 00000h  ; [F4606: C6 06 AD 4B 00]
     MOV      AX, CS:WORD PTR [00002h]  ; [F460B: 2E A1 02 00]
     MOV      ES, AX  ; [F460F: 8E C0]
     MOV      AX, ES:WORD PTR [0013Ch]  ; [F4611: 26 A1 3C 01]
@@ -6665,67 +5929,33 @@ L4604:
     ADD      BX, AX  ; [F462D: 03 D8]
     POP      AX  ; [F462F: 58]
     SUB      AX, BX  ; [F4630: 2B C3]
-        IF RC750_V60
-    MOV      WORD PTR [05BCEh], AX  ; [F476E: A3 CE 5B]
-        ELSE
-    MOV      WORD PTR [04BABh], AX  ; [F4632: A3 AB 4B]
-        ENDIF
+    MOV      WORD PTR [04BABh+V60_LAN_MC1_DELTA], AX  ; [F4632: A3 AB 4B]
     MOV      AX, 03A00h  ; [F4635: B8 00 3A]
-        IF RC750_V60
-    SUB      AX, WORD PTR [05BC6h]  ; [F4774: 2B 06 C6 5B]
-        ELSE
-    SUB      AX, WORD PTR [04BA3h]  ; [F4638: 2B 06 A3 4B]
-        ENDIF
+    SUB      AX, WORD PTR [04BA3h+V60_LAN_MC1_DELTA]  ; [F4638: 2B 06 A3 4B]
     MOV      CL, 00006h  ; [F463C: B1 06]
     SHR      AX, CL  ; [F463E: D3 E8]
-        IF RC750_V60
-    MOV      WORD PTR [05BCCh], AX  ; [F477C: A3 CC 5B]
-        ELSE
-    MOV      WORD PTR [04BA9h], AX  ; [F4640: A3 A9 4B]
-        ENDIF
+    MOV      WORD PTR [04BA9h+V60_LAN_MC1_DELTA], AX  ; [F4640: A3 A9 4B]
     POP      ES  ; [F4643: 07]
     POPA  ; [F4644: 61]
     RETN  ; [F4645: C3]
 L4646:
-        IF RC750_V60
-    SUB      AX, WORD PTR [05BC6h]  ; [F4782: 2B 06 C6 5B]
-        ELSE
-    SUB      AX, WORD PTR [04BA3h]  ; [F4646: 2B 06 A3 4B]
-        ENDIF
+    SUB      AX, WORD PTR [04BA3h+V60_LAN_MC1_DELTA]  ; [F4646: 2B 06 A3 4B]
     MOV      CL, 00006h  ; [F464A: B1 06]
     SHR      AX, CL  ; [F464C: D3 E8]
-        IF RC750_V60
-    MOV      WORD PTR [05BCCh], AX  ; [F478A: A3 CC 5B]
-    MOV      WORD PTR [05BCEh], 00000h  ; [F478D: C7 06 CE 5B 00 00]
-        ELSE
-    MOV      WORD PTR [04BA9h], AX  ; [F464E: A3 A9 4B]
-    MOV      WORD PTR [04BABh], 00000h  ; [F4651: C7 06 AB 4B 00 00]
-        ENDIF
+    MOV      WORD PTR [04BA9h+V60_LAN_MC1_DELTA], AX  ; [F464E: A3 A9 4B]
+    MOV      WORD PTR [04BABh+V60_LAN_MC1_DELTA], 00000h  ; [F4651: C7 06 AB 4B 00 00]
     POP      ES  ; [F4657: 07]
     POPA  ; [F4658: 61]
     RETN  ; [F4659: C3]
 L465A:
     PUSHA  ; [F465A: 60]
-        IF RC750_V60
-    MOV      AX, WORD PTR [05BCCh]  ; [F4797: A1 CC 5B]
-    CMP      WORD PTR [05BCAh], AX  ; [F479A: 39 06 CA 5B]
-        ELSE
-    MOV      AX, WORD PTR [04BA9h]  ; [F465B: A1 A9 4B]
-    CMP      WORD PTR [04BA7h], AX  ; [F465E: 39 06 A7 4B]
-        ENDIF
+    MOV      AX, WORD PTR [04BA9h+V60_LAN_MC1_DELTA]  ; [F465B: A1 A9 4B]
+    CMP      WORD PTR [04BA7h+V60_LAN_MC1_DELTA], AX  ; [F465E: 39 06 A7 4B]
     JL       L468E  ; [F4662: 7C 2A]
     JG       L4681  ; [F4664: 7F 1B]
-        IF RC750_V60
-    CMP      WORD PTR [05BCEh], 00000h  ; [F47A2: 83 3E CE 5B 00]
-        ELSE
-    CMP      WORD PTR [04BABh], 00000h  ; [F4666: 83 3E AB 4B 00]
-        ENDIF
+    CMP      WORD PTR [04BABh+V60_LAN_MC1_DELTA], 00000h  ; [F4666: 83 3E AB 4B 00]
     JZ       L4695  ; [F466B: 74 28]
-        IF RC750_V60
-    MOV      BYTE PTR [05BD0h], 000FFh  ; [F47A9: C6 06 D0 5B FF]
-        ELSE
-    MOV      BYTE PTR [04BADh], 000FFh  ; [F466D: C6 06 AD 4B FF]
-        ENDIF
+    MOV      BYTE PTR [04BADh+V60_LAN_MC1_DELTA], 000FFh  ; [F466D: C6 06 AD 4B FF]
     MOV      AX, 03A00h  ; [F4672: B8 00 3A]
         IF RC750_V60
     MOV      WORD PTR [05BC6h], AX  ; [F47B1: A3 C6 5B]
@@ -6738,22 +5968,12 @@ L465A:
         ENDIF
     JMP      NEAR PTR L468E  ; [F467E: E9 0D 00]
 L4681:
-        IF RC750_V60
-    MOV      AX, WORD PTR [05BCCh]  ; [F47BD: A1 CC 5B]
-    ADD      AX, WORD PTR [05BCEh]  ; [F47C0: 03 06 CE 5B]
-    CMP      WORD PTR [05BCAh], AX  ; [F47C4: 39 06 CA 5B]
-        ELSE
-    MOV      AX, WORD PTR [04BA9h]  ; [F4681: A1 A9 4B]
-    ADD      AX, WORD PTR [04BABh]  ; [F4684: 03 06 AB 4B]
-    CMP      WORD PTR [04BA7h], AX  ; [F4688: 39 06 A7 4B]
-        ENDIF
+    MOV      AX, WORD PTR [04BA9h+V60_LAN_MC1_DELTA]  ; [F4681: A1 A9 4B]
+    ADD      AX, WORD PTR [04BABh+V60_LAN_MC1_DELTA]  ; [F4684: 03 06 AB 4B]
+    CMP      WORD PTR [04BA7h+V60_LAN_MC1_DELTA], AX  ; [F4688: 39 06 A7 4B]
     JGE      L4695  ; [F468C: 7D 07]
 L468E:
-        IF RC750_V60
-    INC      WORD PTR [05BCAh]  ; [F47CA: FF 06 CA 5B]
-        ELSE
-    INC      WORD PTR [04BA7h]  ; [F468E: FF 06 A7 4B]
-        ENDIF
+    INC      WORD PTR [04BA7h+V60_LAN_MC1_DELTA]  ; [F468E: FF 06 A7 4B]
     POPA  ; [F4692: 61]
     CLC  ; [F4693: F8]
     RETN  ; [F4694: C3]
@@ -6771,35 +5991,17 @@ ndos_parse_os_load_header:
     MOV      BX, ES:WORD PTR 00001h[SI]  ; [F46A5: 26 8B 5C 01]
     MOV      AX, ES:WORD PTR 00003h[SI]  ; [F46A9: 26 8B 44 03]
     ADD      BX, AX  ; [F46AD: 03 D8]
-        IF RC750_V60
-    MOV      WORD PTR [05BC2h], AX  ; [F47EB: A3 C2 5B]
-    MOV      WORD PTR [05BC0h], 00000h  ; [F47EE: C7 06 C0 5B 00 00]
-        ELSE
-    MOV      WORD PTR [04B9Fh], AX  ; [F46AF: A3 9F 4B]
-    MOV      WORD PTR [04B9Dh], 00000h  ; [F46B2: C7 06 9D 4B 00 00]
-        ENDIF
+    MOV      WORD PTR [04B9Fh+V60_LAN_MC1_DELTA], AX  ; [F46AF: A3 9F 4B]
+    MOV      WORD PTR [04B9Dh+V60_LAN_MC1_DELTA], 00000h  ; [F46B2: C7 06 9D 4B 00 00]
     SUB      AX, WORD PTR 00008h  ; [F46B8: 2D 08 00]
-        IF RC750_V60
-    MOV      WORD PTR [05BC6h], AX  ; [F47F7: A3 C6 5B]
-    MOV      WORD PTR [05BC8h], 00000h  ; [F47FA: C7 06 C8 5B 00 00]
-        ELSE
-    MOV      WORD PTR [04BA3h], AX  ; [F46BB: A3 A3 4B]
-    MOV      WORD PTR [04BA5h], 00000h  ; [F46BE: C7 06 A5 4B 00 00]
-        ENDIF
+    MOV      WORD PTR [04BA3h+V60_LAN_MC1_DELTA], AX  ; [F46BB: A3 A3 4B]
+    MOV      WORD PTR [04BA5h+V60_LAN_MC1_DELTA], 00000h  ; [F46BE: C7 06 A5 4B 00 00]
     MOV      AX, ES:WORD PTR 0000Ch[SI]  ; [F46C4: 26 8B 44 0C]
     CMP      AX, BX  ; [F46C8: 3B C3]
     JNZ      L46DC  ; [F46CA: 75 10]
-        IF RC750_V60
-    MOV      WORD PTR [05BC4h], AX  ; [F4808: A3 C4 5B]
-        ELSE
-    MOV      WORD PTR [04BA1h], AX  ; [F46CC: A3 A1 4B]
-        ENDIF
+    MOV      WORD PTR [04BA1h+V60_LAN_MC1_DELTA], AX  ; [F46CC: A3 A1 4B]
     CALL     L4604  ; [F46CF: E8 32 FF]
-        IF RC750_V60
-    MOV      WORD PTR [05BCAh], 00000h  ; [F480E: C7 06 CA 5B 00 00]
-        ELSE
-    MOV      WORD PTR [04BA7h], 00000h  ; [F46D2: C7 06 A7 4B 00 00]
-        ENDIF
+    MOV      WORD PTR [04BA7h+V60_LAN_MC1_DELTA], 00000h  ; [F46D2: C7 06 A7 4B 00 00]
     CLC  ; [F46D8: F8]
     POP      BX  ; [F46D9: 5B]
     POP      SI  ; [F46DA: 5E]
@@ -6810,24 +6012,12 @@ L46DC:
     POP      SI  ; [F46DE: 5E]
     RETN  ; [F46DF: C3]
 L46E0:
-        IF RC750_V60
-    MOV      BX, 01140h  ; [F481C: BB 40 11]
-        ELSE
-    MOV      BX, 0011Eh  ; [F46E0: BB 1E 01]
-        ENDIF
+    MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F46E0: BB 1E 01]
     MOV      BYTE PTR 00006h[BX], 00006h  ; [F46E3: C6 47 06 06]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F4823: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F46E7: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F46E7: A0 5A 4B]
     XOR      AH, AH  ; [F46EA: 32 E4]
     MOV      WORD PTR 00007h[BX], AX  ; [F46EC: 89 47 07]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F482B: A0 7E 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F46EF: A0 5B 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F46EF: A0 5B 4B]
     MOV      AH, 000FFh  ; [F46F2: B4 FF]
     MOV      WORD PTR 00009h[BX], AX  ; [F46F4: 89 47 09]
     MOV      BYTE PTR 0000Bh[BX], 0004Dh  ; [F46F7: C6 47 0B 4D]
@@ -6836,56 +6026,29 @@ L46E0:
     MOV      CX, 00010h  ; [F4704: B9 10 00]
     RETN  ; [F4707: C3]
 L4708:
-        IF RC750_V60
-    MOV      BYTE PTR [05BE8h], 00040h  ; [F4844: C6 06 E8 5B 40]
-    MOV      BX, 01140h  ; [F4849: BB 40 11]
-        ELSE
-    MOV      BYTE PTR [04BBFh], 00040h  ; [F4708: C6 06 BF 4B 40]
-    MOV      BX, 0011Eh  ; [F470D: BB 1E 01]
-        ENDIF
+    MOV      BYTE PTR [04BBFh+V60_LAN_MC6_DELTA], 00040h  ; [F4708: C6 06 BF 4B 40]
+    MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F470D: BB 1E 01]
     MOV      BYTE PTR 00006h[BX], 00006h  ; [F4710: C6 47 06 06]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F4850: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F4714: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F4714: A0 5A 4B]
     XOR      AH, AH  ; [F4717: 32 E4]
     MOV      WORD PTR 00007h[BX], AX  ; [F4719: 89 47 07]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F4858: A0 7E 5B]
-    MOV      AH, BYTE PTR [05BEAh]  ; [F485B: 8A 26 EA 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F471C: A0 5B 4B]
-    MOV      AH, BYTE PTR [04BC1h]  ; [F471F: 8A 26 C1 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F471C: A0 5B 4B]
+    MOV      AH, BYTE PTR [04BC1h+V60_LAN_MC6_DELTA]  ; [F471F: 8A 26 C1 4B]
     MOV      WORD PTR 00009h[BX], AX  ; [F4723: 89 47 09]
     MOV      BYTE PTR 0000Bh[BX], 00040h  ; [F4726: C6 47 0B 40]
     MOV      WORD PTR 0000Ch[BX], 00014h  ; [F472A: C7 47 0C 14 00]
-        IF RC750_V60
-    MOV      DI, 0114Eh  ; [F486B: BF 4E 11]
-    MOV      SI, 05B80h  ; [F486E: BE 80 5B]
-        ELSE
-    MOV      DI, 0012Ch  ; [F472F: BF 2C 01]
-    MOV      SI, 04B5Dh  ; [F4732: BE 5D 4B]
-        ENDIF
+    MOV      DI, 0012Ch+V60_LAN_DELTA  ; [F472F: BF 2C 01]
+    MOV      SI, 04B5Dh+V60_LAN_MC1_DELTA  ; [F4732: BE 5D 4B]
     PUSH     DS  ; [F4735: 1E]
     POP      ES  ; [F4736: 07]
     MOV      CX, 00008h  ; [F4737: B9 08 00]
     REP MOVSB  ; [F473A: F3 A4]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F4878: A0 7E 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F473C: A0 5B 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F473C: A0 5B 4B]
     MOV      BYTE PTR [DI], AL  ; [F473F: 88 05]
     INC      DI  ; [F4741: 47]
     MOV      WORD PTR [DI], 00000h  ; [F4742: C7 05 00 00]
     INC      DI  ; [F4746: 47]
-        IF RC750_V60
-    MOV      SI, 05BDDh  ; [F4883: BE DD 5B]
-        ELSE
-    MOV      SI, 04BB4h  ; [F4747: BE B4 4B]
-        ENDIF
+    MOV      SI, 04BB4h+V60_LAN_MC6_DELTA  ; [F4747: BE B4 4B]
     MOV      CX, 00008h  ; [F474A: B9 08 00]
     REP MOVSB  ; [F474D: F3 A4]
     XOR      AL, AL  ; [F474F: 32 C0]
@@ -6899,75 +6062,38 @@ L4708:
     MOV      CX, 00023h  ; [F475D: B9 23 00]
     RETN  ; [F4760: C3]
 L4761:
-        IF RC750_V60
-    MOV      BYTE PTR [05BE8h], 00041h  ; [F489D: C6 06 E8 5B 41]
-    MOV      BX, 01140h  ; [F48A2: BB 40 11]
-        ELSE
-    MOV      BYTE PTR [04BBFh], 00041h  ; [F4761: C6 06 BF 4B 41]
-    MOV      BX, 0011Eh  ; [F4766: BB 1E 01]
-        ENDIF
+    MOV      BYTE PTR [04BBFh+V60_LAN_MC6_DELTA], 00041h  ; [F4761: C6 06 BF 4B 41]
+    MOV      BX, 0011Eh+V60_LAN_DELTA  ; [F4766: BB 1E 01]
     MOV      BYTE PTR 00006h[BX], 00006h  ; [F4769: C6 47 06 06]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F48A9: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F476D: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F476D: A0 5A 4B]
     XOR      AH, AH  ; [F4770: 32 E4]
     MOV      WORD PTR 00007h[BX], AX  ; [F4772: 89 47 07]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F48B1: A0 7E 5B]
-    MOV      AH, BYTE PTR [05BEAh]  ; [F48B4: 8A 26 EA 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F4775: A0 5B 4B]
-    MOV      AH, BYTE PTR [04BC1h]  ; [F4778: 8A 26 C1 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F4775: A0 5B 4B]
+    MOV      AH, BYTE PTR [04BC1h+V60_LAN_MC6_DELTA]  ; [F4778: 8A 26 C1 4B]
     MOV      WORD PTR 00009h[BX], AX  ; [F477C: 89 47 09]
     MOV      BYTE PTR 0000Bh[BX], 00041h  ; [F477F: C6 47 0B 41]
     MOV      WORD PTR 0000Ch[BX], 00009h  ; [F4783: C7 47 0C 09 00]
-        IF RC750_V60
-    MOV      DI, 0114Eh  ; [F48C4: BF 4E 11]
-    MOV      SI, 05B80h  ; [F48C7: BE 80 5B]
-        ELSE
-    MOV      DI, 0012Ch  ; [F4788: BF 2C 01]
-    MOV      SI, 04B5Dh  ; [F478B: BE 5D 4B]
-        ENDIF
+    MOV      DI, 0012Ch+V60_LAN_DELTA  ; [F4788: BF 2C 01]
+    MOV      SI, 04B5Dh+V60_LAN_MC1_DELTA  ; [F478B: BE 5D 4B]
     PUSH     DS  ; [F478E: 1E]
     POP      ES  ; [F478F: 07]
     MOV      CX, 00008h  ; [F4790: B9 08 00]
     REP MOVSB  ; [F4793: F3 A4]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F48D1: A0 7E 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F4795: A0 5B 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F4795: A0 5B 4B]
     MOV      BYTE PTR [DI], AL  ; [F4798: 88 05]
     INC      DI  ; [F479A: 47]
     MOV      WORD PTR [DI], 00000h  ; [F479B: C7 05 00 00]
     MOV      CX, 00018h  ; [F479F: B9 18 00]
     RETN  ; [F47A2: C3]
 L47A3:
-        IF RC750_V60
-    MOV      BYTE PTR [05BE8h], 0002Ch  ; [F48DF: C6 06 E8 5B 2C]
-    MOV      DI, 01140h  ; [F48E4: BF 40 11]
-        ELSE
-    MOV      BYTE PTR [04BBFh], 0002Ch  ; [F47A3: C6 06 BF 4B 2C]
-    MOV      DI, 0011Eh  ; [F47A8: BF 1E 01]
-        ENDIF
+    MOV      BYTE PTR [04BBFh+V60_LAN_MC6_DELTA], 0002Ch  ; [F47A3: C6 06 BF 4B 2C]
+    MOV      DI, 0011Eh+V60_LAN_DELTA  ; [F47A8: BF 1E 01]
     MOV      BYTE PTR 00006h[DI], 00006h  ; [F47AB: C6 45 06 06]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F48EB: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F47AF: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F47AF: A0 5A 4B]
     XOR      AH, AH  ; [F47B2: 32 E4]
     MOV      WORD PTR 00007h[DI], AX  ; [F47B4: 89 45 07]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F48F3: A0 7E 5B]
-    MOV      AH, BYTE PTR [05BEAh]  ; [F48F6: 8A 26 EA 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F47B7: A0 5B 4B]
-    MOV      AH, BYTE PTR [04BC1h]  ; [F47BA: 8A 26 C1 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F47B7: A0 5B 4B]
+    MOV      AH, BYTE PTR [04BC1h+V60_LAN_MC6_DELTA]  ; [F47BA: 8A 26 C1 4B]
     MOV      WORD PTR 00009h[DI], AX  ; [F47BE: 89 45 09]
     MOV      BYTE PTR 0000Bh[DI], 0002Ch  ; [F47C1: C6 45 0B 2C]
     MOV      WORD PTR 0000Ch[DI], 00001h  ; [F47C5: C7 45 0C 01 00]
@@ -6977,28 +6103,14 @@ L47A3:
     MOV      CX, 00010h  ; [F47D3: B9 10 00]
     RETN  ; [F47D6: C3]
 L47D7:
-        IF RC750_V60
-    MOV      BYTE PTR [05BE8h], 0004Bh  ; [F4913: C6 06 E8 5B 4B]
-    MOV      DI, 01140h  ; [F4918: BF 40 11]
-        ELSE
-    MOV      BYTE PTR [04BBFh], 0004Bh  ; [F47D7: C6 06 BF 4B 4B]
-    MOV      DI, 0011Eh  ; [F47DC: BF 1E 01]
-        ENDIF
+    MOV      BYTE PTR [04BBFh+V60_LAN_MC6_DELTA], 0004Bh  ; [F47D7: C6 06 BF 4B 4B]
+    MOV      DI, 0011Eh+V60_LAN_DELTA  ; [F47DC: BF 1E 01]
     MOV      BYTE PTR 00006h[DI], 00006h  ; [F47DF: C6 45 06 06]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F491F: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F47E3: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F47E3: A0 5A 4B]
     XOR      AH, AH  ; [F47E6: 32 E4]
     MOV      WORD PTR 00007h[DI], AX  ; [F47E8: 89 45 07]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F4927: A0 7E 5B]
-    MOV      AH, BYTE PTR [05BEAh]  ; [F492A: 8A 26 EA 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F47EB: A0 5B 4B]
-    MOV      AH, BYTE PTR [04BC1h]  ; [F47EE: 8A 26 C1 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F47EB: A0 5B 4B]
+    MOV      AH, BYTE PTR [04BC1h+V60_LAN_MC6_DELTA]  ; [F47EE: 8A 26 C1 4B]
     MOV      WORD PTR 00009h[DI], AX  ; [F47F2: 89 45 09]
     MOV      BYTE PTR 0000Bh[DI], 0004Bh  ; [F47F5: C6 45 0B 4B]
     MOV      WORD PTR 0000Ch[DI], 00001h  ; [F47F9: C7 45 0C 01 00]
@@ -7006,52 +6118,25 @@ L47D7:
     MOV      CX, 00010h  ; [F4803: B9 10 00]
     RETN  ; [F4806: C3]
 L4807:
-        IF RC750_V60
-    MOV      BYTE PTR [05BE8h], 0000Fh  ; [F4943: C6 06 E8 5B 0F]
-    MOV      DI, 01140h  ; [F4948: BF 40 11]
-        ELSE
-    MOV      BYTE PTR [04BBFh], 0000Fh  ; [F4807: C6 06 BF 4B 0F]
-    MOV      DI, 0011Eh  ; [F480C: BF 1E 01]
-        ENDIF
+    MOV      BYTE PTR [04BBFh+V60_LAN_MC6_DELTA], 0000Fh  ; [F4807: C6 06 BF 4B 0F]
+    MOV      DI, 0011Eh+V60_LAN_DELTA  ; [F480C: BF 1E 01]
     MOV      BYTE PTR 00006h[DI], 00006h  ; [F480F: C6 45 06 06]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F494F: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F4813: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F4813: A0 5A 4B]
     XOR      AH, AH  ; [F4816: 32 E4]
     MOV      WORD PTR 00007h[DI], AX  ; [F4818: 89 45 07]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F4957: A0 7E 5B]
-    MOV      AH, BYTE PTR [05BEAh]  ; [F495A: 8A 26 EA 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F481B: A0 5B 4B]
-    MOV      AH, BYTE PTR [04BC1h]  ; [F481E: 8A 26 C1 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F481B: A0 5B 4B]
+    MOV      AH, BYTE PTR [04BC1h+V60_LAN_MC6_DELTA]  ; [F481E: 8A 26 C1 4B]
     MOV      WORD PTR 00009h[DI], AX  ; [F4822: 89 45 09]
     MOV      BYTE PTR 0000Bh[DI], 0000Fh  ; [F4825: C6 45 0B 0F]
     MOV      WORD PTR 0000Ch[DI], 0002Ch  ; [F4829: C7 45 0C 2C 00]
     MOV      BYTE PTR 0000Eh[DI], 00000h  ; [F482E: C6 45 0E 00]
     ADD      DI, 0000Fh  ; [F4832: 83 C7 0F]
-        IF RC750_V60
-    MOV      SI, 05B98h  ; [F4971: BE 98 5B]
-        ELSE
-    MOV      SI, 04B75h  ; [F4835: BE 75 4B]
-        ENDIF
+    MOV      SI, 04B75h+V60_LAN_MC1_DELTA  ; [F4835: BE 75 4B]
     OR       BYTE PTR 00006h[SI], 00080h  ; [F4838: 80 4C 06 80]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Fh]  ; [F4978: A0 7F 5B]
-    CMP      BYTE PTR [05BBFh], 00000h  ; [F497B: 80 3E BF 5B 00]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ch]  ; [F483C: A0 5C 4B]
-    CMP      BYTE PTR [04B9Ch], 00000h  ; [F483F: 80 3E 9C 4B 00]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ch+V60_LAN_MC1_DELTA]  ; [F483C: A0 5C 4B]
+    CMP      BYTE PTR [04B9Ch+V60_LAN_MC1_DELTA], 00000h  ; [F483F: 80 3E 9C 4B 00]
     JZ       L4849  ; [F4844: 74 03]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05BBFh]  ; [F4982: A0 BF 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B9Ch]  ; [F4846: A0 9C 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B9Ch+V60_LAN_MC1_DELTA]  ; [F4846: A0 9C 4B]
 L4849:
     INC      AL  ; [F4849: FE C0]
     MOV      BYTE PTR [SI], AL  ; [F484B: 88 04]
@@ -7059,38 +6144,20 @@ L4849:
     POP      ES  ; [F484E: 07]
     MOV      CX, 00024h  ; [F484F: B9 24 00]
     REP MOVSB  ; [F4852: F3 A4]
-        IF RC750_V60
-    MOV      SI, 05BDDh  ; [F4990: BE DD 5B]
-        ELSE
-    MOV      SI, 04BB4h  ; [F4854: BE B4 4B]
-        ENDIF
+    MOV      SI, 04BB4h+V60_LAN_MC6_DELTA  ; [F4854: BE B4 4B]
     MOV      CX, 00008h  ; [F4857: B9 08 00]
     REP MOVSB  ; [F485A: F3 A4]
     MOV      CX, 0003Bh  ; [F485C: B9 3B 00]
     RETN  ; [F485F: C3]
 L4860:
-        IF RC750_V60
-    MOV      BYTE PTR [05BE8h], 00014h  ; [F499C: C6 06 E8 5B 14]
-    MOV      DI, 01140h  ; [F49A1: BF 40 11]
-        ELSE
-    MOV      BYTE PTR [04BBFh], 00014h  ; [F4860: C6 06 BF 4B 14]
-    MOV      DI, 0011Eh  ; [F4865: BF 1E 01]
-        ENDIF
+    MOV      BYTE PTR [04BBFh+V60_LAN_MC6_DELTA], 00014h  ; [F4860: C6 06 BF 4B 14]
+    MOV      DI, 0011Eh+V60_LAN_DELTA  ; [F4865: BF 1E 01]
     MOV      BYTE PTR 00006h[DI], 00006h  ; [F4868: C6 45 06 06]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F49A8: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F486C: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F486C: A0 5A 4B]
     XOR      AH, AH  ; [F486F: 32 E4]
     MOV      WORD PTR 00007h[DI], AX  ; [F4871: 89 45 07]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F49B0: A0 7E 5B]
-    MOV      AH, BYTE PTR [05BEAh]  ; [F49B3: 8A 26 EA 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F4874: A0 5B 4B]
-    MOV      AH, BYTE PTR [04BC1h]  ; [F4877: 8A 26 C1 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F4874: A0 5B 4B]
+    MOV      AH, BYTE PTR [04BC1h+V60_LAN_MC6_DELTA]  ; [F4877: 8A 26 C1 4B]
     MOV      WORD PTR 00009h[DI], AX  ; [F487B: 89 45 09]
     MOV      BYTE PTR 0000Bh[DI], 00014h  ; [F487E: C6 45 0B 14]
     MOV      WORD PTR 0000Ch[DI], 00024h  ; [F4882: C7 45 0C 24 00]
@@ -7098,47 +6165,25 @@ L4860:
     ADD      DI, 0000Fh  ; [F488B: 83 C7 0F]
     PUSH     DS  ; [F488E: 1E]
     POP      ES  ; [F488F: 07]
-        IF RC750_V60
-    MOV      SI, 05B98h  ; [F49CC: BE 98 5B]
-        ELSE
-    MOV      SI, 04B75h  ; [F4890: BE 75 4B]
-        ENDIF
+    MOV      SI, 04B75h+V60_LAN_MC1_DELTA  ; [F4890: BE 75 4B]
     MOV      CX, 00024h  ; [F4893: B9 24 00]
     REP MOVSB  ; [F4896: F3 A4]
     MOV      CX, 00033h  ; [F4898: B9 33 00]
     RETN  ; [F489B: C3]
 L489C:
-        IF RC750_V60
-    MOV      BYTE PTR [05BE8h], 00010h  ; [F49D8: C6 06 E8 5B 10]
-    MOV      DI, 01140h  ; [F49DD: BF 40 11]
-        ELSE
-    MOV      BYTE PTR [04BBFh], 00010h  ; [F489C: C6 06 BF 4B 10]
-    MOV      DI, 0011Eh  ; [F48A1: BF 1E 01]
-        ENDIF
+    MOV      BYTE PTR [04BBFh+V60_LAN_MC6_DELTA], 00010h  ; [F489C: C6 06 BF 4B 10]
+    MOV      DI, 0011Eh+V60_LAN_DELTA  ; [F48A1: BF 1E 01]
     MOV      BYTE PTR 00006h[DI], 00006h  ; [F48A4: C6 45 06 06]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F49E4: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F48A8: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F48A8: A0 5A 4B]
     XOR      AH, AH  ; [F48AB: 32 E4]
     MOV      WORD PTR 00007h[DI], AX  ; [F48AD: 89 45 07]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Eh]  ; [F49EC: A0 7E 5B]
-    MOV      AH, BYTE PTR [05BEAh]  ; [F49EF: 8A 26 EA 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Bh]  ; [F48B0: A0 5B 4B]
-    MOV      AH, BYTE PTR [04BC1h]  ; [F48B3: 8A 26 C1 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F48B0: A0 5B 4B]
+    MOV      AH, BYTE PTR [04BC1h+V60_LAN_MC6_DELTA]  ; [F48B3: 8A 26 C1 4B]
     MOV      WORD PTR 00009h[DI], AX  ; [F48B7: 89 45 09]
     MOV      BYTE PTR 0000Bh[DI], 00010h  ; [F48BA: C6 45 0B 10]
     MOV      WORD PTR 0000Ch[DI], 0002Ch  ; [F48BE: C7 45 0C 2C 00]
     ADD      DI, 0000Fh  ; [F48C3: 83 C7 0F]
-        IF RC750_V60
-    MOV      SI, 05B98h  ; [F4A02: BE 98 5B]
-        ELSE
-    MOV      SI, 04B75h  ; [F48C6: BE 75 4B]
-        ENDIF
+    MOV      SI, 04B75h+V60_LAN_MC1_DELTA  ; [F48C6: BE 75 4B]
     PUSH     DS  ; [F48C9: 1E]
     POP      ES  ; [F48CA: 07]
     MOV      CX, 00024h  ; [F48CB: B9 24 00]
@@ -7148,11 +6193,7 @@ L489C:
 L48D4:
     CMP      ES:BYTE PTR 0000Eh[DI], 00000h  ; [F48D4: 26 80 7D 0E 00]
     JNZ      L48E5  ; [F48D9: 75 0A]
-        IF RC750_V60
-    MOV      BX, WORD PTR [05B6Dh]  ; [F4A17: 8B 1E 6D 5B]
-        ELSE
-    MOV      BX, WORD PTR [04B4Bh]  ; [F48DB: 8B 1E 4B 4B]
-        ENDIF
+    MOV      BX, WORD PTR [04B4Bh+V60_LAN_DELTA]  ; [F48DB: 8B 1E 4B 4B]
     CALL     call_net_int29h  ; [F48DF: E8 93 F6]
     XOR      AL, AL  ; [F48E2: 32 C0]
     RETN  ; [F48E4: C3]
@@ -7173,11 +6214,7 @@ L48F7:
 L48F8:
     CMP      ES:BYTE PTR 0000Eh[DI], 00000h  ; [F48F8: 26 80 7D 0E 00]
     JNZ      L4909  ; [F48FD: 75 0A]
-        IF RC750_V60
-    MOV      BX, WORD PTR [05B6Dh]  ; [F4A3B: 8B 1E 6D 5B]
-        ELSE
-    MOV      BX, WORD PTR [04B4Bh]  ; [F48FF: 8B 1E 4B 4B]
-        ENDIF
+    MOV      BX, WORD PTR [04B4Bh+V60_LAN_DELTA]  ; [F48FF: 8B 1E 4B 4B]
     CALL     call_net_int29h  ; [F4903: E8 6F F6]
     XOR      AL, AL  ; [F4906: 32 C0]
     RETN  ; [F4908: C3]
@@ -7196,11 +6233,7 @@ L4909:
 L491B:
     CMP      ES:BYTE PTR 0000Eh[DI], 00000h  ; [F491B: 26 80 7D 0E 00]
     JNZ      L492C  ; [F4920: 75 0A]
-        IF RC750_V60
-    MOV      BX, WORD PTR [05B6Dh]  ; [F4A5E: 8B 1E 6D 5B]
-        ELSE
-    MOV      BX, WORD PTR [04B4Bh]  ; [F4922: 8B 1E 4B 4B]
-        ENDIF
+    MOV      BX, WORD PTR [04B4Bh+V60_LAN_DELTA]  ; [F4922: 8B 1E 4B 4B]
     CALL     call_net_int29h  ; [F4926: E8 4C F6]
     XOR      AL, AL  ; [F4929: 32 C0]
     RETN  ; [F492B: C3]
@@ -7225,31 +6258,19 @@ ndos_handle_open_file_reply:
     POP      DS  ; [F4948: 1F]
     MOV      SI, DI  ; [F4949: 8B F7]
     ADD      SI, 0000Fh  ; [F494B: 83 C6 0F]
-        IF RC750_V60
-    MOV      DI, 05B98h  ; [F4A8A: BF 98 5B]
-        ELSE
-    MOV      DI, 04B75h  ; [F494E: BF 75 4B]
-        ENDIF
+    MOV      DI, 04B75h+V60_LAN_MC1_DELTA  ; [F494E: BF 75 4B]
     MOV      CX, 00024h  ; [F4951: B9 24 00]
     REP MOVSB  ; [F4954: F3 A4]
     PUSH     ES  ; [F4956: 06]
     PUSH     DS  ; [F4957: 1E]
     POP      ES  ; [F4958: 07]
     POP      DS  ; [F4959: 1F]
-        IF RC750_V60
-    MOV      BX, WORD PTR [05B6Dh]  ; [F4A96: 8B 1E 6D 5B]
-        ELSE
-    MOV      BX, WORD PTR [04B4Bh]  ; [F495A: 8B 1E 4B 4B]
-        ENDIF
+    MOV      BX, WORD PTR [04B4Bh+V60_LAN_DELTA]  ; [F495A: 8B 1E 4B 4B]
     CALL     call_net_int29h  ; [F495E: E8 14 F6]
     XOR      AL, AL  ; [F4961: 32 C0]
     RETN  ; [F4963: C3]
 L4964:
-        IF RC750_V60
-    CMP      BYTE PTR [05BBFh], 00000h  ; [F4AA0: 80 3E BF 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B9Ch], 00000h  ; [F4964: 80 3E 9C 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B9Ch+V60_LAN_MC1_DELTA], 00000h  ; [F4964: 80 3E 9C 4B 00]
     JNZ      L497A  ; [F4969: 75 0F]
     MOV      AX, 03000h  ; [F496B: B8 00 30]
     CALL     set_cursor_pos  ; [F496E: E8 CD CE]
@@ -7270,24 +6291,12 @@ L497D:
 L4987:
     CMP      ES:BYTE PTR 0000Eh[DI], 00001h  ; [F4987: 26 80 7D 0E 01]
     JNZ      L4993  ; [F498C: 75 05]
-        IF RC750_V60
-    MOV      BYTE PTR [05B97h], 00001h  ; [F4ACA: C6 06 97 5B 01]
-        ELSE
-    MOV      BYTE PTR [04B74h], 00001h  ; [F498E: C6 06 74 4B 01]
-        ENDIF
+    MOV      BYTE PTR [04B74h+V60_LAN_MC1_DELTA], 00001h  ; [F498E: C6 06 74 4B 01]
 L4993:
-        IF RC750_V60
-    CMP      BYTE PTR [05BE7h], 000FFh  ; [F4ACF: 80 3E E7 5B FF]
-        ELSE
-    CMP      BYTE PTR [04BBEh], 000FFh  ; [F4993: 80 3E BE 4B FF]
-        ENDIF
+    CMP      BYTE PTR [04BBEh+V60_LAN_MC6_DELTA], 000FFh  ; [F4993: 80 3E BE 4B FF]
     JNZ      L49A7  ; [F4998: 75 0D]
     CALL     ndos_parse_os_load_header  ; [F499A: E8 FB FC]
-        IF RC750_V60
-    MOV      BYTE PTR [05BE7h], 00000h  ; [F4AD9: C6 06 E7 5B 00]
-        ELSE
-    MOV      BYTE PTR [04BBEh], 00000h  ; [F499D: C6 06 BE 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04BBEh+V60_LAN_MC6_DELTA], 00000h  ; [F499D: C6 06 BE 4B 00]
     JNC      L49A7  ; [F49A2: 73 03]
     JMP      NEAR PTR L49FC  ; [F49A4: E9 55 00]
 L49A7:
@@ -7299,52 +6308,26 @@ L49A7:
     MOV      AX, 03A00h  ; [F49B0: B8 00 3A]
     MOV      ES, AX  ; [F49B3: 8E C0]
     ADD      SI, 0000Fh  ; [F49B5: 83 C6 0F]
-        IF RC750_V60
-    MOV      DI, 05B98h  ; [F4AF4: BF 98 5B]
-        ELSE
-    MOV      DI, 04B75h  ; [F49B8: BF 75 4B]
-        ENDIF
+    MOV      DI, 04B75h+V60_LAN_MC1_DELTA  ; [F49B8: BF 75 4B]
     MOV      CX, 00012h  ; [F49BB: B9 12 00]
     REP MOVSW  ; [F49BE: F3 A5]
     PUSHA  ; [F49C0: 60]
-        IF RC750_V60
-    MOV      DI, ES:WORD PTR [05BC8h]  ; [F4AFD: 26 8B 3E C8 5B]
-    MOV      ES, ES:WORD PTR [05BC6h]  ; [F4B02: 26 8E 06 C6 5B]
-        ELSE
-    MOV      DI, ES:WORD PTR [04BA5h]  ; [F49C1: 26 8B 3E A5 4B]
-    MOV      ES, ES:WORD PTR [04BA3h]  ; [F49C6: 26 8E 06 A3 4B]
-        ENDIF
+    MOV      DI, ES:WORD PTR [04BA5h+V60_LAN_MC1_DELTA]  ; [F49C1: 26 8B 3E A5 4B]
+    MOV      ES, ES:WORD PTR [04BA3h+V60_LAN_MC1_DELTA]  ; [F49C6: 26 8E 06 A3 4B]
     MOV      CX, 00200h  ; [F49CB: B9 00 02]
     REP MOVSW  ; [F49CE: F3 A5]
     MOV      AX, 03A00h  ; [F49D0: B8 00 3A]
     MOV      DS, AX  ; [F49D3: 8E D8]
-        IF RC750_V60
-    CMP      WORD PTR [05BC8h], 0FC00h  ; [F4B11: 81 3E C8 5B 00 FC]
-        ELSE
-    CMP      WORD PTR [04BA5h], 0FC00h  ; [F49D5: 81 3E A5 4B 00 FC]
-        ENDIF
+    CMP      WORD PTR [04BA5h+V60_LAN_MC1_DELTA], 0FC00h  ; [F49D5: 81 3E A5 4B 00 FC]
     JZ       L49E5  ; [F49DB: 74 08]
-        IF RC750_V60
-    ADD      WORD PTR [05BC8h], 00400h  ; [F4B19: 81 06 C8 5B 00 04]
-        ELSE
-    ADD      WORD PTR [04BA5h], 00400h  ; [F49DD: 81 06 A5 4B 00 04]
-        ENDIF
+    ADD      WORD PTR [04BA5h+V60_LAN_MC1_DELTA], 00400h  ; [F49DD: 81 06 A5 4B 00 04]
     JMP SHORT     L49F1  ; [F49E3: EB 0C]
 L49E5:
-        IF RC750_V60
-    ADD      WORD PTR [05BC6h], 01000h  ; [F4B21: 81 06 C6 5B 00 10]
-    MOV      WORD PTR [05BC8h], 00000h  ; [F4B27: C7 06 C8 5B 00 00]
-        ELSE
-    ADD      WORD PTR [04BA3h], 01000h  ; [F49E5: 81 06 A3 4B 00 10]
-    MOV      WORD PTR [04BA5h], 00000h  ; [F49EB: C7 06 A5 4B 00 00]
-        ENDIF
+    ADD      WORD PTR [04BA3h+V60_LAN_MC1_DELTA], 01000h  ; [F49E5: 81 06 A3 4B 00 10]
+    MOV      WORD PTR [04BA5h+V60_LAN_MC1_DELTA], 00000h  ; [F49EB: C7 06 A5 4B 00 00]
 L49F1:
     POPA  ; [F49F1: 61]
-        IF RC750_V60
-    MOV      BX, WORD PTR [05B6Dh]  ; [F4B2E: 8B 1E 6D 5B]
-        ELSE
-    MOV      BX, WORD PTR [04B4Bh]  ; [F49F2: 8B 1E 4B 4B]
-        ENDIF
+    MOV      BX, WORD PTR [04B4Bh+V60_LAN_DELTA]  ; [F49F2: 8B 1E 4B 4B]
     CALL     call_net_int29h  ; [F49F6: E8 7C F5]
     XOR      AL, AL  ; [F49F9: 32 C0]
     RETN  ; [F49FB: C3]
@@ -7378,11 +6361,7 @@ L4A11:
 L4A23:
     CMP      ES:BYTE PTR 0000Eh[DI], 00000h  ; [F4A23: 26 80 7D 0E 00]
     JNZ      L4A34  ; [F4A28: 75 0A]
-        IF RC750_V60
-    MOV      BX, WORD PTR [05B6Dh]  ; [F4B66: 8B 1E 6D 5B]
-        ELSE
-    MOV      BX, WORD PTR [04B4Bh]  ; [F4A2A: 8B 1E 4B 4B]
-        ENDIF
+    MOV      BX, WORD PTR [04B4Bh+V60_LAN_DELTA]  ; [F4A2A: 8B 1E 4B 4B]
     CALL     call_net_int29h  ; [F4A2E: E8 44 F5]
     XOR      AL, AL  ; [F4A31: 32 C0]
     RETN  ; [F4A33: C3]
@@ -7462,11 +6441,7 @@ decimal_convert:
     PUSH     SI  ; [F4AB4: 56]
     XOR      SI, SI  ; [F4AB5: 33 F6]
     XOR      AX, AX  ; [F4AB7: 33 C0]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F4BF5: A0 7D 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F4AB9: A0 5A 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F4AB9: A0 5A 4B]
 L4ABC:
     XOR      DX, DX  ; [F4ABC: 33 D2]
         IF RC750_V60
@@ -7507,11 +6482,7 @@ L4AD7:
     POP      ES  ; [F4AF1: 07]
     MOV      AL, 00000h  ; [F4AF2: B0 00]
     CALL     ppi_set_dma_prio  ; [F4AF4: E8 A4 0A]
-        IF RC750_V60
-    MOV      BYTE PTR [05B8Ah], 00000h  ; [F4C33: C6 06 8A 5B 00]
-        ELSE
-    MOV      BYTE PTR [04B67h], 00000h  ; [F4AF7: C6 06 67 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04B67h+V60_LAN_MC1_DELTA], 00000h  ; [F4AF7: C6 06 67 4B 00]
     CALL     L4324  ; [F4AFC: E8 25 F8]
         IF RC750_V60
     CMP      BYTE PTR [05B7Ah], 00000h  ; [F4C3B: 80 3E 7A 5B 00]
@@ -7526,13 +6497,8 @@ L4AD7:
     POP      ES  ; [F4C52: 07]
 L4C53:
         ENDIF
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05B7Dh]  ; [F4C53: A0 7D 5B]
-    CMP      AL, BYTE PTR [05B7Eh]  ; [F4C56: 3A 06 7E 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04B5Ah]  ; [F4AFF: A0 5A 4B]
-    CMP      AL, BYTE PTR [04B5Bh]  ; [F4B02: 3A 06 5B 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04B5Ah+V60_LAN_MC1_DELTA]  ; [F4AFF: A0 5A 4B]
+    CMP      AL, BYTE PTR [04B5Bh+V60_LAN_MC1_DELTA]  ; [F4B02: 3A 06 5B 4B]
     JNZ      L4B1A  ; [F4B06: 75 12]
     MOV      AX, 03000h  ; [F4B08: B8 00 30]
     CALL     set_cursor_pos  ; [F4B0B: E8 30 CD]
@@ -7545,27 +6511,14 @@ L4C53:
     CALL     print_string_es_ax  ; [F4B14: E8 42 CE]
     JMP      NEAR PTR L4D82  ; [F4B17: E9 68 02]
 L4B1A:
-        IF RC750_V60
-    MOV      AX, 015A2h  ; [F4C6E: B8 A2 15]
-    MOV      WORD PTR [05B56h], AX  ; [F4C71: A3 56 5B]
-    MOV      WORD PTR [05B5Fh], AX  ; [F4C74: A3 5F 5B]
-    MOV      AX, 01702h  ; [F4C77: B8 02 17]
-    MOV      WORD PTR [05B65h], AX  ; [F4C7A: A3 65 5B]
-        ELSE
-    MOV      AX, 00580h  ; [F4B1A: B8 80 05]
-    MOV      WORD PTR [04B34h], AX  ; [F4B1D: A3 34 4B]
-    MOV      WORD PTR [04B3Dh], AX  ; [F4B20: A3 3D 4B]
-    MOV      AX, 006E0h  ; [F4B23: B8 E0 06]
-    MOV      WORD PTR [04B43h], AX  ; [F4B26: A3 43 4B]
-        ENDIF
+    MOV      AX, 00580h+V60_LAN_DELTA  ; [F4B1A: B8 80 05]
+    MOV      WORD PTR [04B34h+V60_LAN_DELTA], AX  ; [F4B1D: A3 34 4B]
+    MOV      WORD PTR [04B3Dh+V60_LAN_DELTA], AX  ; [F4B20: A3 3D 4B]
+    MOV      AX, 006E0h+V60_LAN_DELTA  ; [F4B23: B8 E0 06]
+    MOV      WORD PTR [04B43h+V60_LAN_DELTA], AX  ; [F4B26: A3 43 4B]
     CALL     L3DED  ; [F4B29: E8 C1 F2]
-        IF RC750_V60
-    MOV      BYTE PTR [05B58h], 00000h  ; [F4C80: C6 06 58 5B 00]
-    MOV      WORD PTR [05B59h], 00000h  ; [F4C85: C7 06 59 5B 00 00]
-        ELSE
-    MOV      BYTE PTR [04B36h], 00000h  ; [F4B2C: C6 06 36 4B 00]
-    MOV      WORD PTR [04B37h], 00000h  ; [F4B31: C7 06 37 4B 00 00]
-        ENDIF
+    MOV      BYTE PTR [04B36h+V60_LAN_DELTA], 00000h  ; [F4B2C: C6 06 36 4B 00]
+    MOV      WORD PTR [04B37h+V60_LAN_DELTA], 00000h  ; [F4B31: C7 06 37 4B 00 00]
     CALL     L3F7C  ; [F4B37: E8 42 F4]
     OR       AL, AL  ; [F4B3A: 0A C0]
     JZ       L4B41  ; [F4B3C: 74 03]
@@ -7573,45 +6526,23 @@ L4B1A:
 L4B41:
     PUSHF  ; [F4B41: 9C]
     CLI  ; [F4B42: FA]
-        IF RC750_V60
-    MOV      SI, WORD PTR [05B5Fh]  ; [F4C97: 8B 36 5F 5B]
-    MOV      DI, WORD PTR [05B65h]  ; [F4C9B: 8B 3E 65 5B]
-        ELSE
-    MOV      SI, WORD PTR [04B3Dh]  ; [F4B43: 8B 36 3D 4B]
-    MOV      DI, WORD PTR [04B43h]  ; [F4B47: 8B 3E 43 4B]
-        ENDIF
+    MOV      SI, WORD PTR [04B3Dh+V60_LAN_DELTA]  ; [F4B43: 8B 36 3D 4B]
+    MOV      DI, WORD PTR [04B43h+V60_LAN_DELTA]  ; [F4B47: 8B 3E 43 4B]
     MOV      WORD PTR 00006h[SI], DI  ; [F4B4B: 89 7C 06]
-        IF RC750_V60
-    MOV      WORD PTR [0111Eh], SI  ; [F4CA2: 89 36 1E 11]
-    MOV      BYTE PTR [05B64h], 00000h  ; [F4CA6: C6 06 64 5B 00]
-    MOV      WORD PTR [05B5Fh], 00000h  ; [F4CAB: C7 06 5F 5B 00 00]
-    MOV      WORD PTR [05B61h], 00000h  ; [F4CB1: C7 06 61 5B 00 00]
-    MOV      BYTE PTR [05B63h], 00000h  ; [F4CB7: C6 06 63 5B 00]
-    MOV      WORD PTR [05B65h], 00000h  ; [F4CBC: C7 06 65 5B 00 00]
-    MOV      WORD PTR [05B67h], 00000h  ; [F4CC2: C7 06 67 5B 00 00]
-    MOV      WORD PTR [05B59h], 00000h  ; [F4CC8: C7 06 59 5B 00 00]
-    MOV      WORD PTR [05B5Bh], 00000h  ; [F4CCE: C7 06 5B 5B 00 00]
-    MOV      WORD PTR [05B5Dh], 00000h  ; [F4CD4: C7 06 5D 5B 00 00]
-        ELSE
-    MOV      WORD PTR [000FCh], SI  ; [F4B4E: 89 36 FC 00]
-    MOV      BYTE PTR [04B42h], 00000h  ; [F4B52: C6 06 42 4B 00]
-    MOV      WORD PTR [04B3Dh], 00000h  ; [F4B57: C7 06 3D 4B 00 00]
-    MOV      WORD PTR [04B3Fh], 00000h  ; [F4B5D: C7 06 3F 4B 00 00]
-    MOV      BYTE PTR [04B41h], 00000h  ; [F4B63: C6 06 41 4B 00]
-    MOV      WORD PTR [04B43h], 00000h  ; [F4B68: C7 06 43 4B 00 00]
-    MOV      WORD PTR [04B45h], 00000h  ; [F4B6E: C7 06 45 4B 00 00]
-    MOV      WORD PTR [04B37h], 00000h  ; [F4B74: C7 06 37 4B 00 00]
-    MOV      WORD PTR [04B39h], 00000h  ; [F4B7A: C7 06 39 4B 00 00]
-    MOV      WORD PTR [04B3Bh], 00000h  ; [F4B80: C7 06 3B 4B 00 00]
-        ENDIF
+    MOV      WORD PTR [000FCh+V60_LAN_DELTA], SI  ; [F4B4E: 89 36 FC 00]
+    MOV      BYTE PTR [04B42h+V60_LAN_DELTA], 00000h  ; [F4B52: C6 06 42 4B 00]
+    MOV      WORD PTR [04B3Dh+V60_LAN_DELTA], 00000h  ; [F4B57: C7 06 3D 4B 00 00]
+    MOV      WORD PTR [04B3Fh+V60_LAN_DELTA], 00000h  ; [F4B5D: C7 06 3F 4B 00 00]
+    MOV      BYTE PTR [04B41h+V60_LAN_DELTA], 00000h  ; [F4B63: C6 06 41 4B 00]
+    MOV      WORD PTR [04B43h+V60_LAN_DELTA], 00000h  ; [F4B68: C7 06 43 4B 00 00]
+    MOV      WORD PTR [04B45h+V60_LAN_DELTA], 00000h  ; [F4B6E: C7 06 45 4B 00 00]
+    MOV      WORD PTR [04B37h+V60_LAN_DELTA], 00000h  ; [F4B74: C7 06 37 4B 00 00]
+    MOV      WORD PTR [04B39h+V60_LAN_DELTA], 00000h  ; [F4B7A: C7 06 39 4B 00 00]
+    MOV      WORD PTR [04B3Bh+V60_LAN_DELTA], 00000h  ; [F4B80: C7 06 3B 4B 00 00]
     POPF  ; [F4B86: 9D]
     MOV      AX, 00010h  ; [F4B87: B8 10 00]
     CALL     lan_82586_exec_scb_cmd  ; [F4B8A: E8 5C EF]
-        IF RC750_V60
-    MOV      BYTE PTR [05B8Dh], 00000h  ; [F4CE1: C6 06 8D 5B 00]
-        ELSE
-    MOV      BYTE PTR [04B6Ah], 00000h  ; [F4B8D: C6 06 6A 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04B6Ah+V60_LAN_MC1_DELTA], 00000h  ; [F4B8D: C6 06 6A 4B 00]
     PUSH     ES  ; [F4B92: 06]
     MOV      AX, CS:WORD PTR [00002h]  ; [F4B93: 2E A1 02 00]
     MOV      ES, AX  ; [F4B97: 8E C0]
@@ -7632,23 +6563,14 @@ L4BBB:
     CALL     set_cursor_pos  ; [F4BBF: E8 7C CC]
     CALL     L439A  ; [F4BC2: E8 D5 F7]
     MOV      AL, 00001h  ; [F4BC5: B0 01]
-        IF RC750_V60
-    MOV      BYTE PTR [05B7Ch], AL  ; [F4D1B: A2 7C 5B]
-        ELSE
-    MOV      BYTE PTR [04B59h], AL  ; [F4BC7: A2 59 4B]
-        ENDIF
+    MOV      BYTE PTR [04B59h+V60_LAN_MC1_DELTA], AL  ; [F4BC7: A2 59 4B]
     PUSH     ES  ; [F4BCA: 06]
     MOV      AX, CS:WORD PTR [00002h]  ; [F4BCB: 2E A1 02 00]
     MOV      ES, AX  ; [F4BCF: 8E C0]
     MOV      AX, ES:ram_timer_tick_count  ; [F4BD1: 26 A1 35 01]
     POP      ES  ; [F4BD5: 07]
-        IF RC750_V60
-    MOV      WORD PTR [05B71h], 0007Dh  ; [F4D2A: C7 06 71 5B 7D 00]
-    ADD      WORD PTR [05B71h], AX  ; [F4D30: 01 06 71 5B]
-        ELSE
-    MOV      WORD PTR [04B4Fh], 0007Dh  ; [F4BD6: C7 06 4F 4B 7D 00]
-    ADD      WORD PTR [04B4Fh], AX  ; [F4BDC: 01 06 4F 4B]
-        ENDIF
+    MOV      WORD PTR [04B4Fh+V60_LAN_DELTA], 0007Dh  ; [F4BD6: C7 06 4F 4B 7D 00]
+    ADD      WORD PTR [04B4Fh+V60_LAN_DELTA], AX  ; [F4BDC: 01 06 4F 4B]
     CALL     alloc_list_op  ; [F4BE0: E8 55 EF]
     OR       AL, AL  ; [F4BE3: 0A C0]
     POP      AX  ; [F4BE5: 58]
@@ -7667,11 +6589,7 @@ L4BBB:
     POP      AX  ; [F4BFB: 58]
     JMP SHORT     L4BBB  ; [F4BFC: EB BD]
 L4BFE:
-        IF RC750_V60
-    MOV      BYTE PTR [05BF1h], 000FFh  ; [F4D52: C6 06 F1 5B FF]
-        ELSE
-    MOV      BYTE PTR [04BC8h], 000FFh  ; [F4BFE: C6 06 C8 4B FF]
-        ENDIF
+    MOV      BYTE PTR [04BC8h+V60_LAN_MC6_DELTA], 000FFh  ; [F4BFE: C6 06 C8 4B FF]
     MOV      AX, 00202h  ; [F4C03: B8 02 02]
     CALL     set_cursor_pos  ; [F4C06: E8 35 CC]
     MOV      AX, 00E82h  ; [F4C09: B8 82 0E]
@@ -7700,13 +6618,8 @@ L4C3F:
     CALL     ndos_handle_open_file_reply  ; [F4C3F: E8 FC FC]
     OR       AL, AL  ; [F4C42: 0A C0]
     JZ       L4C55  ; [F4C44: 74 0F]
-        IF RC750_V60
-    CMP      BYTE PTR [05BBFh], 00000h  ; [F4D9A: 80 3E BF 5B 00]
-    MOV      BYTE PTR [05BBFh], 00000h  ; [F4D9F: C6 06 BF 5B 00]
-        ELSE
-    CMP      BYTE PTR [04B9Ch], 00000h  ; [F4C46: 80 3E 9C 4B 00]
-    MOV      BYTE PTR [04B9Ch], 00000h  ; [F4C4B: C6 06 9C 4B 00]
-        ENDIF
+    CMP      BYTE PTR [04B9Ch+V60_LAN_MC1_DELTA], 00000h  ; [F4C46: 80 3E 9C 4B 00]
+    MOV      BYTE PTR [04B9Ch+V60_LAN_MC1_DELTA], 00000h  ; [F4C4B: C6 06 9C 4B 00]
     JNZ      L4C32  ; [F4C50: 75 E0]
     JMP      NEAR PTR L4D82  ; [F4C52: E9 2D 01]
 L4C55:
@@ -7732,21 +6645,13 @@ L4C79:
     JZ       L4C83  ; [F4C7E: 74 03]
     JMP      NEAR PTR L4D82  ; [F4C80: E9 FF 00]
 L4C83:
-        IF RC750_V60
-    MOV      BYTE PTR [05B97h], 00000h  ; [F4DD7: C6 06 97 5B 00]
-        ELSE
-    MOV      BYTE PTR [04B74h], 00000h  ; [F4C83: C6 06 74 4B 00]
-        ENDIF
+    MOV      BYTE PTR [04B74h+V60_LAN_MC1_DELTA], 00000h  ; [F4C83: C6 06 74 4B 00]
     MOV      AX, 00300h  ; [F4C88: B8 00 03]
     CALL     set_cursor_pos  ; [F4C8B: E8 B0 CB]
 L4C8E:
     MOV      AL, 0002Ah  ; [F4C8E: B0 2A]
     CALL     conout_char  ; [F4C90: E8 CA CB]
-        IF RC750_V60
-    CMP      BYTE PTR [05B97h], 00001h  ; [F4DE7: 80 3E 97 5B 01]
-        ELSE
-    CMP      BYTE PTR [04B74h], 00001h  ; [F4C93: 80 3E 74 4B 01]
-        ENDIF
+    CMP      BYTE PTR [04B74h+V60_LAN_MC1_DELTA], 00001h  ; [F4C93: 80 3E 74 4B 01]
     JZ       L4CB1  ; [F4C98: 74 17]
     CALL     L4860  ; [F4C9A: E8 C3 FB]
     CALL     L449F  ; [F4C9D: E8 FF F7]
@@ -7786,11 +6691,7 @@ L4CE1:
 L4CE6:
     IN       AL, 00020h  ; [F4CE6: E4 20]
     LOOP     L4CE6  ; [F4CE8: E2 FC]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [05BD0h]  ; [F4E3E: A0 D0 5B]
-        ELSE
-    MOV      AL, BYTE PTR [04BADh]  ; [F4CEA: A0 AD 4B]
-        ENDIF
+    MOV      AL, BYTE PTR [04BADh+V60_LAN_MC1_DELTA]  ; [F4CEA: A0 AD 4B]
     CMP      AL, 000FFh  ; [F4CED: 3C FF]
     JNZ      L4D48  ; [F4CEF: 75 57]
         IF RC750_V60
@@ -7810,29 +6711,13 @@ L4CE6:
     POP      DS  ; [F4CFB: 1F]
     MOV      SS, AX  ; [F4CFC: 8E D0]
     MOV      SP, 0FFFEh  ; [F4CFE: BC FE FF]
-        IF RC750_V60
-    MOV      AX, WORD PTR [05BC2h]  ; [F4E64: A1 C2 5B]
-        ELSE
-    MOV      AX, WORD PTR [04B9Fh]  ; [F4D01: A1 9F 4B]
-        ENDIF
+    MOV      AX, WORD PTR [04B9Fh+V60_LAN_MC1_DELTA]  ; [F4D01: A1 9F 4B]
     PUSH     AX  ; [F4D04: 50]
-        IF RC750_V60
-    MOV      AX, WORD PTR [05BC0h]  ; [F4E68: A1 C0 5B]
-        ELSE
-    MOV      AX, WORD PTR [04B9Dh]  ; [F4D05: A1 9D 4B]
-        ENDIF
+    MOV      AX, WORD PTR [04B9Dh+V60_LAN_MC1_DELTA]  ; [F4D05: A1 9D 4B]
     PUSH     AX  ; [F4D08: 50]
-        IF RC750_V60
-    MOV      AX, WORD PTR [05BC4h]  ; [F4E6C: A1 C4 5B]
-        ELSE
-    MOV      AX, WORD PTR [04BA1h]  ; [F4D09: A1 A1 4B]
-        ENDIF
+    MOV      AX, WORD PTR [04BA1h+V60_LAN_MC1_DELTA]  ; [F4D09: A1 A1 4B]
     PUSH     AX  ; [F4D0C: 50]
-        IF RC750_V60
-    MOV      AX, WORD PTR [05BCEh]  ; [F4E70: A1 CE 5B]
-        ELSE
-    MOV      AX, WORD PTR [04BABh]  ; [F4D0D: A1 AB 4B]
-        ENDIF
+    MOV      AX, WORD PTR [04BABh+V60_LAN_MC1_DELTA]  ; [F4D0D: A1 AB 4B]
     PUSH     AX  ; [F4D10: 50]
     MOV      AX, 03A00h  ; [F4D11: B8 00 3A]
     MOV      ES, AX  ; [F4D14: 8E C0]
@@ -7870,13 +6755,8 @@ L4D43:
 L4D48:
     PUSH     DS  ; [F4D48: 1E]
     POP      ES  ; [F4D49: 07]
-        IF RC750_V60
-    MOV      DS, WORD PTR [05BC4h]  ; [F4EAD: 8E 1E C4 5B]
-    JMP     ES:DWORD PTR [05BC0h]  ; [F4EB1: 26 FF 2E C0 5B]
-        ELSE
-    MOV      DS, WORD PTR [04BA1h]  ; [F4D4A: 8E 1E A1 4B]
-    JMP     ES:DWORD PTR [04B9Dh]  ; [F4D4E: 26 FF 2E 9D 4B]
-        ENDIF
+    MOV      DS, WORD PTR [04BA1h+V60_LAN_MC1_DELTA]  ; [F4D4A: 8E 1E A1 4B]
+    JMP     ES:DWORD PTR [04B9Dh+V60_LAN_MC1_DELTA]  ; [F4D4E: 26 FF 2E 9D 4B]
     MOV      AX, 00040h  ; [F4D53: B8 40 00]
     MOV      DS, AX  ; [F4D56: 8E D8]
     MOV      AX, 04400h  ; [F4D58: B8 00 44]
@@ -7904,11 +6784,7 @@ L4D82:
     MOV      CX, 00064h  ; [F4D88: B9 64 00]
 L4D8B:
     LOOP     L4D8B  ; [F4D8B: E2 FE]
-        IF RC750_V60
-    MOV      BYTE PTR [0002Ch], 00000h  ; [F4EF0: C6 06 2C 00 00]
-        ELSE
-    MOV      BYTE PTR [0002Ah], 00000h  ; [F4D8D: C6 06 2A 00 00]
-        ENDIF
+    MOV      BYTE PTR [0002Ah+V60_DISK_DELTA], 00000h  ; [F4D8D: C6 06 2A 00 00]
     RETN  ; [F4D92: C3]
     XOR      AX, AX  ; [F4D93: 33 C0]
     MOV      ES, AX  ; [F4D95: 8E C0]
@@ -7960,35 +6836,19 @@ L4D8B:
     CALL     L4F36  ; [F4DD8: E8 5B 01]
     POP      ES  ; [F4DDB: 07]
     POP      DS  ; [F4DDC: 1F]
-        IF RC750_V60
-    MOV      WORD PTR [00039h], 00080h  ; [F4F40: C7 06 39 00 80 00]
-    MOV      WORD PTR [0003Bh], 00040h  ; [F4F46: C7 06 3B 00 40 00]
-    MOV      WORD PTR [0003Dh], 00040h  ; [F4F4C: C7 06 3D 00 40 00]
-    MOV      WORD PTR [0003Fh], 00000h  ; [F4F52: C7 06 3F 00 00 00]
-    MOV      BYTE PTR [00041h], 00000h  ; [F4F58: C6 06 41 00 00]
-    MOV      BYTE PTR [00042h], 00000h  ; [F4F5D: C6 06 42 00 00]
-    MOV      WORD PTR [00044h], 00000h  ; [F4F62: C7 06 44 00 00 00]
-    MOV      BX, 00046h  ; [F4F68: BB 46 00]
-        ELSE
-    MOV      WORD PTR [00037h], 00080h  ; [F4DDD: C7 06 37 00 80 00]
-    MOV      WORD PTR [00039h], 00040h  ; [F4DE3: C7 06 39 00 40 00]
-    MOV      WORD PTR [0003Bh], 00040h  ; [F4DE9: C7 06 3B 00 40 00]
-    MOV      WORD PTR [0003Dh], 00000h  ; [F4DEF: C7 06 3D 00 00 00]
-    MOV      BYTE PTR [0003Fh], 00000h  ; [F4DF5: C6 06 3F 00 00]
-    MOV      BYTE PTR [00040h], 00000h  ; [F4DFA: C6 06 40 00 00]
-    MOV      WORD PTR [00042h], 00000h  ; [F4DFF: C7 06 42 00 00 00]
-    MOV      BX, 00044h  ; [F4E05: BB 44 00]
-        ENDIF
+    MOV      WORD PTR [00037h+V60_DISK_DELTA], 00080h  ; [F4DDD: C7 06 37 00 80 00]
+    MOV      WORD PTR [00039h+V60_DISK_DELTA], 00040h  ; [F4DE3: C7 06 39 00 40 00]
+    MOV      WORD PTR [0003Bh+V60_DISK_DELTA], 00040h  ; [F4DE9: C7 06 3B 00 40 00]
+    MOV      WORD PTR [0003Dh+V60_DISK_DELTA], 00000h  ; [F4DEF: C7 06 3D 00 00 00]
+    MOV      BYTE PTR [0003Fh+V60_DISK_DELTA], 00000h  ; [F4DF5: C6 06 3F 00 00]
+    MOV      BYTE PTR [00040h+V60_DISK_DELTA], 00000h  ; [F4DFA: C6 06 40 00 00]
+    MOV      WORD PTR [00042h+V60_DISK_DELTA], 00000h  ; [F4DFF: C7 06 42 00 00 00]
+    MOV      BX, 00044h+V60_DISK_DELTA  ; [F4E05: BB 44 00]
     MOV      WORD PTR [BX], 00040h  ; [F4E08: C7 07 40 00]
     MOV      WORD PTR 00002h[BX], 00000h  ; [F4E0C: C7 47 02 00 00]
     MOV      BYTE PTR 00003h[BX], 00000h  ; [F4E11: C6 47 03 00]
-        IF RC750_V60
-    MOV      BYTE PTR [0004Bh], 00000h  ; [F4F78: C6 06 4B 00 00]
-    MOV      WORD PTR [0004Ch], 00040h  ; [F4F7D: C7 06 4C 00 40 00]
-        ELSE
-    MOV      BYTE PTR [00049h], 00000h  ; [F4E15: C6 06 49 00 00]
-    MOV      WORD PTR [0004Ah], 00040h  ; [F4E1A: C7 06 4A 00 40 00]
-        ENDIF
+    MOV      BYTE PTR [00049h+V60_DISK_DELTA], 00000h  ; [F4E15: C6 06 49 00 00]
+    MOV      WORD PTR [0004Ah+V60_DISK_DELTA], 00040h  ; [F4E1A: C7 06 4A 00 40 00]
     PUSH     DS  ; [F4E20: 1E]
     MOV      AX, CS  ; [F4E21: 8C C8]
     MOV      DS, AX  ; [F4E23: 8E D8]
@@ -8012,11 +6872,7 @@ L4D8B:
     CALL     print_string_es_ax  ; [F4E48: E8 0E CB]
     MOV      AX, 03A00h  ; [F4E4B: B8 00 3A]
     MOV      DS, AX  ; [F4E4E: 8E D8]
-        IF RC750_V60
-    MOV      BYTE PTR [0002Ch], 00000h  ; [F4FB3: C6 06 2C 00 00]
-        ELSE
-    MOV      BYTE PTR [0002Ah], 00000h  ; [F4E50: C6 06 2A 00 00]
-        ENDIF
+    MOV      BYTE PTR [0002Ah+V60_DISK_DELTA], 00000h  ; [F4E50: C6 06 2A 00 00]
     RETN  ; [F4E55: C3]
 L4E56:
     CALL     L50DA  ; [F4E56: E8 81 02]
@@ -8024,17 +6880,9 @@ L4E56:
     MOV      ES, AX  ; [F4E5B: 8E C0]
     MOV      AX, ES:WORD PTR [00300h]  ; [F4E5D: 26 A1 00 03]
     MOV      ES, AX  ; [F4E61: 8E C0]
-        IF RC750_V60
-    MOV      AX, ES:WORD PTR [00037h]  ; [F4FC6: 26 A1 37 00]
-        ELSE
-    MOV      AX, ES:WORD PTR [00035h]  ; [F4E63: 26 A1 35 00]
-        ENDIF
+    MOV      AX, ES:WORD PTR [00035h+V60_DISK_DELTA]  ; [F4E63: 26 A1 35 00]
     MOV      DS, AX  ; [F4E67: 8E D8]
-        IF RC750_V60
-    JMP     ES:DWORD PTR [00033h]  ; [F4FCC: 26 FF 2E 33 00]
-        ELSE
-    JMP     ES:DWORD PTR [00031h]  ; [F4E69: 26 FF 2E 31 00]
-        ENDIF
+    JMP     ES:DWORD PTR [00031h+V60_DISK_DELTA]  ; [F4E69: 26 FF 2E 31 00]
 L4E6E:
         IF RC750_V60
     MOV      DX, 03A21h  ; [F4FD1: BA 21 3A]
@@ -8328,11 +7176,7 @@ L50DA:
     CALL     v24_rx_byte  ; [F50DF: E8 A4 FE]
     XOR      AH, AH  ; [F50E2: 32 E4]
     RETN  ; [F50E4: C3]
-        IF RC750_V60
-    LDS      DI, ES:[00039h]  ; [F5248: 26 C5 3E 39 00]
-        ELSE
-    LDS      DI, ES:[00037h]  ; [F50E5: 26 C5 3E 37 00]
-        ENDIF
+    LDS      DI, ES:[00037h+V60_DISK_DELTA]  ; [F50E5: 26 C5 3E 37 00]
     MOV      AL, 00003h  ; [F50EA: B0 03]
     CALL     v24_tx_byte  ; [F50EC: E8 79 FE]
     CALL     v24_rx_byte  ; [F50EF: E8 94 FE]
@@ -8347,11 +7191,7 @@ L5100:
 L5101:
     XOR      AH, AH  ; [F5101: 32 E4]
     RETN  ; [F5103: C3]
-        IF RC750_V60
-    MOV      ES:WORD PTR [00039h], DX  ; [F5267: 26 89 16 39 00]
-        ELSE
-    MOV      ES:WORD PTR [00037h], DX  ; [F5104: 26 89 16 37 00]
-        ENDIF
+    MOV      ES:WORD PTR [00037h+V60_DISK_DELTA], DX  ; [F5104: 26 89 16 37 00]
     RETN  ; [F5109: C3]
     MOV      DI, DX  ; [F510A: 8B FA]
     MOV      AL, 00002h  ; [F510C: B0 02]
@@ -8364,19 +7204,11 @@ L5101:
     MOV      BYTE PTR 00023h[DI], AL  ; [F511F: 88 45 23]
     RETN  ; [F5122: C3]
     RETN  ; [F5123: C3]
-        IF RC750_V60
-    MOV      ES:WORD PTR [0003Bh], DX  ; [F5287: 26 89 16 3B 00]
-        ELSE
-    MOV      ES:WORD PTR [00039h], DX  ; [F5124: 26 89 16 39 00]
-        ENDIF
+    MOV      ES:WORD PTR [00039h+V60_DISK_DELTA], DX  ; [F5124: 26 89 16 39 00]
     RETN  ; [F5129: C3]
 L512A:
     MOV      SI, DX  ; [F512A: 8B F2]
-        IF RC750_V60
-    MOV      AX, ES:WORD PTR [0004Ch]  ; [F528F: 26 A1 4C 00]
-        ELSE
-    MOV      AX, ES:WORD PTR [0004Ah]  ; [F512C: 26 A1 4A 00]
-        ENDIF
+    MOV      AX, ES:WORD PTR [0004Ah+V60_DISK_DELTA]  ; [F512C: 26 A1 4A 00]
     MOV      WORD PTR [SI], AX  ; [F5130: 89 04]
     ADD      AX, WORD PTR 00002h[SI]  ; [F5132: 03 44 02]
     PUSH     ES  ; [F5135: 06]
@@ -8387,11 +7219,7 @@ L512A:
     CMP      AX, ES:WORD PTR [00300h]  ; [F513C: 26 3B 06 00 03]
     POP      ES  ; [F5141: 07]
     JNC      L514B  ; [F5142: 73 07]
-        IF RC750_V60
-    MOV      ES:WORD PTR [0004Ch], AX  ; [F52A7: 26 A3 4C 00]
-        ELSE
-    MOV      ES:WORD PTR [0004Ah], AX  ; [F5144: 26 A3 4A 00]
-        ENDIF
+    MOV      ES:WORD PTR [0004Ah+V60_DISK_DELTA], AX  ; [F5144: 26 A3 4A 00]
     XOR      AX, AX  ; [F5148: 33 C0]
     RETN  ; [F514A: C3]
 L514B:
@@ -8399,21 +7227,13 @@ L514B:
     XOR      AH, AH  ; [F514D: 32 E4]
     RETN  ; [F514F: C3]
     MOV      AX, 00040h  ; [F5150: B8 40 00]
-        IF RC750_V60
-    MOV      ES:WORD PTR [0004Ch], AX  ; [F52B6: 26 A3 4C 00]
-        ELSE
-    MOV      ES:WORD PTR [0004Ah], AX  ; [F5153: 26 A3 4A 00]
-        ENDIF
+    MOV      ES:WORD PTR [0004Ah+V60_DISK_DELTA], AX  ; [F5153: 26 A3 4A 00]
     XOR      AX, AX  ; [F5157: 33 C0]
     RETN  ; [F5159: C3]
 L515A:
     MOV      AX, ES  ; [F515A: 8C C0]
     MOV      DS, AX  ; [F515C: 8E D8]
-        IF RC750_V60
-    MOV      DI, 0004Eh  ; [F52C1: BF 4E 00]
-        ELSE
-    MOV      DI, 0004Ch  ; [F515E: BF 4C 00]
-        ENDIF
+    MOV      DI, 0004Ch+V60_DISK_DELTA  ; [F515E: BF 4C 00]
     MOV      AL, 00003h  ; [F5161: B0 03]
     CALL     v24_tx_byte  ; [F5163: E8 02 FE]
     CALL     v24_rx_byte  ; [F5166: E8 1D FE]
@@ -8428,32 +7248,16 @@ L5174:
     JZ       L517E  ; [F5179: 74 03]
     JMP      NEAR PTR L4E7B  ; [F517B: E9 FD FC]
 L517E:
-        IF RC750_V60
-    MOV      DI, 0004Eh  ; [F52E1: BF 4E 00]
-        ELSE
-    MOV      DI, 0004Ch  ; [F517E: BF 4C 00]
-        ENDIF
+    MOV      DI, 0004Ch+V60_DISK_DELTA  ; [F517E: BF 4C 00]
     XOR      AX, AX  ; [F5181: 33 C0]
-        IF RC750_V60
-    MOV      BYTE PTR [0004Bh], 00000h  ; [F52E6: C6 06 4B 00 00]
-        ELSE
-    MOV      BYTE PTR [00049h], 00000h  ; [F5183: C6 06 49 00 00]
-        ENDIF
+    MOV      BYTE PTR [00049h+V60_DISK_DELTA], 00000h  ; [F5183: C6 06 49 00 00]
 L5188:
     ADD      AX, WORD PTR 00001h[DI]  ; [F5188: 03 45 01]
-        IF RC750_V60
-    INC      BYTE PTR [0004Bh]  ; [F52EE: FE 06 4B 00]
-        ELSE
-    INC      BYTE PTR [00049h]  ; [F518B: FE 06 49 00]
-        ENDIF
+    INC      BYTE PTR [00049h+V60_DISK_DELTA]  ; [F518B: FE 06 49 00]
     ADD      DI, 00009h  ; [F518F: 83 C7 09]
     CMP      BYTE PTR [DI], 00000h  ; [F5192: 80 3D 00]
     JNZ      L5188  ; [F5195: 75 F1]
-        IF RC750_V60
-    MOV      DX, 00046h  ; [F52FA: BA 46 00]
-        ELSE
-    MOV      DX, 00044h  ; [F5197: BA 44 00]
-        ENDIF
+    MOV      DX, 00044h+V60_DISK_DELTA  ; [F5197: BA 44 00]
     MOV      BX, DX  ; [F519A: 8B DA]
     MOV      WORD PTR 00002h[BX], AX  ; [F519C: 89 47 02]
     CALL     L512A  ; [F519F: E8 88 FF]
@@ -8461,11 +7265,7 @@ L5188:
     JZ       L51A9  ; [F51A4: 74 03]
     JMP      NEAR PTR L5327  ; [F51A6: E9 7E 01]
 L51A9:
-        IF RC750_V60
-    LDS      DI, ES:[00044h]  ; [F530C: 26 C5 3E 44 00]
-        ELSE
-    LDS      DI, ES:[00042h]  ; [F51A9: 26 C5 3E 42 00]
-        ENDIF
+    LDS      DI, ES:[00042h+V60_DISK_DELTA]  ; [F51A9: 26 C5 3E 42 00]
 L51AE:
     MOV      AL, 00003h  ; [F51AE: B0 03]
     CALL     v24_tx_byte  ; [F51B0: E8 B5 FD]
@@ -8481,35 +7281,20 @@ L51BD:
     JZ       L51AE  ; [F51C6: 74 E6]
     JMP      NEAR PTR L4E7B  ; [F51C8: E9 B0 FC]
 L51CB:
-        IF RC750_V60
-    CMP      ES:BYTE PTR [0004Bh], 00001h  ; [F532E: 26 80 3E 4B 00 01]
-        ELSE
-    CMP      ES:BYTE PTR [00049h], 00001h  ; [F51CB: 26 80 3E 49 00 01]
-        ENDIF
+    CMP      ES:BYTE PTR [00049h+V60_DISK_DELTA], 00001h  ; [F51CB: 26 80 3E 49 00 01]
     JZ       L51D6  ; [F51D1: 74 03]
     JMP      NEAR PTR L5217  ; [F51D3: E9 41 00]
 L51D6:
-        IF RC750_V60
-    MOV      AX, ES:WORD PTR [00046h]  ; [F5339: 26 A1 46 00]
-    MOV      ES:WORD PTR [00035h], AX  ; [F533D: 26 A3 35 00]
-    MOV      ES:WORD PTR [00033h], 00100h  ; [F5341: 26 C7 06 33 00 00 01]
-    MOV      ES:WORD PTR [00037h], AX  ; [F5348: 26 A3 37 00]
-        ELSE
-    MOV      AX, ES:WORD PTR [00044h]  ; [F51D6: 26 A1 44 00]
-    MOV      ES:WORD PTR [00033h], AX  ; [F51DA: 26 A3 33 00]
-    MOV      ES:WORD PTR [00031h], 00100h  ; [F51DE: 26 C7 06 31 00 00 01]
-    MOV      ES:WORD PTR [00035h], AX  ; [F51E5: 26 A3 35 00]
-        ENDIF
+    MOV      AX, ES:WORD PTR [00044h+V60_DISK_DELTA]  ; [F51D6: 26 A1 44 00]
+    MOV      ES:WORD PTR [00033h+V60_DISK_DELTA], AX  ; [F51DA: 26 A3 33 00]
+    MOV      ES:WORD PTR [00031h+V60_DISK_DELTA], 00100h  ; [F51DE: 26 C7 06 31 00 00 01]
+    MOV      ES:WORD PTR [00035h+V60_DISK_DELTA], AX  ; [F51E5: 26 A3 35 00]
     MOV      DS, AX  ; [F51E9: 8E D8]
     CALL     L5337  ; [F51EB: E8 49 01]
     MOV      AX, ES:WORD PTR 00001h[SI]  ; [F51EE: 26 8B 44 01]
     MOV      WORD PTR [DI], AX  ; [F51F2: 89 05]
     MOV      WORD PTR 00006h[DI], AX  ; [F51F4: 89 45 06]
-        IF RC750_V60
-    MOV      AX, ES:WORD PTR [00046h]  ; [F535A: 26 A1 46 00]
-        ELSE
-    MOV      AX, ES:WORD PTR [00044h]  ; [F51F7: 26 A1 44 00]
-        ENDIF
+    MOV      AX, ES:WORD PTR [00044h+V60_DISK_DELTA]  ; [F51F7: 26 A1 44 00]
     MOV      WORD PTR 00003h[DI], AX  ; [F51FB: 89 45 03]
     MOV      WORD PTR 00009h[DI], AX  ; [F51FE: 89 45 09]
     MOV      BYTE PTR 00005h[DI], 00001h  ; [F5201: C6 45 05 01]
@@ -8517,41 +7302,22 @@ L51D6:
     CALL     L5317  ; [F5209: E8 0B 01]
     ADD      DI, 00006h  ; [F520C: 83 C7 06]
     CALL     L5317  ; [F520F: E8 05 01]
-        IF RC750_V60
-    MOV      AX, ES:WORD PTR [00046h]  ; [F5375: 26 A1 46 00]
-        ELSE
-    MOV      AX, ES:WORD PTR [00044h]  ; [F5212: 26 A1 44 00]
-        ENDIF
+    MOV      AX, ES:WORD PTR [00044h+V60_DISK_DELTA]  ; [F5212: 26 A1 44 00]
     RETN  ; [F5216: C3]
 L5217:
-        IF RC750_V60
-    MOV      SI, 0004Eh  ; [F537A: BE 4E 00]
-        ELSE
-    MOV      SI, 0004Ch  ; [F5217: BE 4C 00]
-        ENDIF
+    MOV      SI, 0004Ch+V60_DISK_DELTA  ; [F5217: BE 4C 00]
     MOV      AL, ES:BYTE PTR [SI]  ; [F521A: 26 8A 04]
     CMP      AL, 00001h  ; [F521D: 3C 01]
     JZ       L5227  ; [F521F: 74 06]
     ADD      SI, 00009h  ; [F5221: 83 C6 09]
     JMP      NEAR PTR L5217  ; [F5224: E9 F0 FF]
 L5227:
-        IF RC750_V60
-    MOV      AX, ES:WORD PTR [00046h]  ; [F538A: 26 A1 46 00]
-    MOV      ES:WORD PTR [00035h], AX  ; [F538E: 26 A3 35 00]
-    MOV      ES:WORD PTR [00033h], 00000h  ; [F5392: 26 C7 06 33 00 00 00]
-        ELSE
-    MOV      AX, ES:WORD PTR [00044h]  ; [F5227: 26 A1 44 00]
-    MOV      ES:WORD PTR [00033h], AX  ; [F522B: 26 A3 33 00]
-    MOV      ES:WORD PTR [00031h], 00000h  ; [F522F: 26 C7 06 31 00 00 00]
-        ENDIF
+    MOV      AX, ES:WORD PTR [00044h+V60_DISK_DELTA]  ; [F5227: 26 A1 44 00]
+    MOV      ES:WORD PTR [00033h+V60_DISK_DELTA], AX  ; [F522B: 26 A3 33 00]
+    MOV      ES:WORD PTR [00031h+V60_DISK_DELTA], 00000h  ; [F522F: 26 C7 06 31 00 00 00]
     MOV      AX, ES:WORD PTR 00001h[SI]  ; [F5236: 26 8B 44 01]
-        IF RC750_V60
-    ADD      AX, ES:WORD PTR [00046h]  ; [F539D: 26 03 06 46 00]
-    MOV      WORD PTR [00037h], AX  ; [F53A2: A3 37 00]
-        ELSE
-    ADD      AX, ES:WORD PTR [00044h]  ; [F523A: 26 03 06 44 00]
-    MOV      WORD PTR [00035h], AX  ; [F523F: A3 35 00]
-        ENDIF
+    ADD      AX, ES:WORD PTR [00044h+V60_DISK_DELTA]  ; [F523A: 26 03 06 44 00]
+    MOV      WORD PTR [00035h+V60_DISK_DELTA], AX  ; [F523F: A3 35 00]
     MOV      DS, AX  ; [F5242: 8E D8]
     CALL     L5337  ; [F5244: E8 F0 00]
     MOV      DL, 00001h  ; [F5247: B2 01]
@@ -8563,11 +7329,7 @@ L5253:
     MOV      AX, ES:WORD PTR 00001h[SI]  ; [F5253: 26 8B 44 01]
     MOV      WORD PTR [DI], AX  ; [F5257: 89 05]
     CALL     L5317  ; [F5259: E8 BB 00]
-        IF RC750_V60
-    MOV      AX, ES:WORD PTR [00046h]  ; [F53BF: 26 A1 46 00]
-        ELSE
-    MOV      AX, ES:WORD PTR [00044h]  ; [F525C: 26 A1 44 00]
-        ENDIF
+    MOV      AX, ES:WORD PTR [00044h+V60_DISK_DELTA]  ; [F525C: 26 A1 44 00]
     MOV      WORD PTR 00003h[DI], AX  ; [F5260: 89 45 03]
     MOV      DL, 00002h  ; [F5263: B2 02]
     CALL     L52E0  ; [F5265: E8 78 00]
@@ -8576,78 +7338,40 @@ L5253:
     JMP      NEAR PTR L4E6E  ; [F526C: E9 FF FB]
 L526F:
     MOV      AX, ES:WORD PTR 00001h[SI]  ; [F526F: 26 8B 44 01]
-        IF RC750_V60
-    MOV      ES:WORD PTR [0003Fh], AX  ; [F53D6: 26 A3 3F 00]
-        ELSE
-    MOV      ES:WORD PTR [0003Dh], AX  ; [F5273: 26 A3 3D 00]
-        ENDIF
+    MOV      ES:WORD PTR [0003Dh+V60_DISK_DELTA], AX  ; [F5273: 26 A3 3D 00]
     MOV      DI, 00006h  ; [F5277: BF 06 00]
     MOV      WORD PTR [DI], AX  ; [F527A: 89 05]
     CALL     L5317  ; [F527C: E8 98 00]
     MOV      AX, DS  ; [F527F: 8C D8]
     MOV      WORD PTR 00003h[DI], AX  ; [F5281: 89 45 03]
-        IF RC750_V60
-    CMP      ES:BYTE PTR [0004Bh], 00002h  ; [F53E7: 26 80 3E 4B 00 02]
-        ELSE
-    CMP      ES:BYTE PTR [00049h], 00002h  ; [F5284: 26 80 3E 49 00 02]
-        ENDIF
+    CMP      ES:BYTE PTR [00049h+V60_DISK_DELTA], 00002h  ; [F5284: 26 80 3E 49 00 02]
     JNZ      L528F  ; [F528A: 75 03]
     MOV      AX, DS  ; [F528C: 8C D8]
     RETN  ; [F528E: C3]
 L528F:
-        IF RC750_V60
-    DEC      ES:BYTE PTR [0004Bh]  ; [F53F2: 26 FE 0E 4B 00]
-    DEC      ES:BYTE PTR [0004Bh]  ; [F53F7: 26 FE 0E 4B 00]
-        ELSE
-    DEC      ES:BYTE PTR [00049h]  ; [F528F: 26 FE 0E 49 00]
-    DEC      ES:BYTE PTR [00049h]  ; [F5294: 26 FE 0E 49 00]
-        ENDIF
+    DEC      ES:BYTE PTR [00049h+V60_DISK_DELTA]  ; [F528F: 26 FE 0E 49 00]
+    DEC      ES:BYTE PTR [00049h+V60_DISK_DELTA]  ; [F5294: 26 FE 0E 49 00]
     MOV      AX, DS  ; [F5299: 8C D8]
-        IF RC750_V60
-    ADD      AX, ES:WORD PTR [0003Fh]  ; [F53FE: 26 03 06 3F 00]
-    MOV      ES:WORD PTR [0003Fh], AX  ; [F5403: 26 A3 3F 00]
-        ELSE
-    ADD      AX, ES:WORD PTR [0003Dh]  ; [F529B: 26 03 06 3D 00]
-    MOV      ES:WORD PTR [0003Dh], AX  ; [F52A0: 26 A3 3D 00]
-        ENDIF
+    ADD      AX, ES:WORD PTR [0003Dh+V60_DISK_DELTA]  ; [F529B: 26 03 06 3D 00]
+    MOV      ES:WORD PTR [0003Dh+V60_DISK_DELTA], AX  ; [F52A0: 26 A3 3D 00]
     MOV      DL, 00003h  ; [F52A4: B2 03]
-        IF RC750_V60
-    MOV      ES:BYTE PTR [00041h], DL  ; [F5409: 26 88 16 41 00]
-        ELSE
-    MOV      ES:BYTE PTR [0003Fh], DL  ; [F52A6: 26 88 16 3F 00]
-        ENDIF
+    MOV      ES:BYTE PTR [0003Fh+V60_DISK_DELTA], DL  ; [F52A6: 26 88 16 3F 00]
     MOV      DI, 00012h  ; [F52AB: BF 12 00]
-        IF RC750_V60
-    MOV      ES:BYTE PTR [00042h], 00006h  ; [F5411: 26 C6 06 42 00 06]
-        ELSE
-    MOV      ES:BYTE PTR [00040h], 00006h  ; [F52AE: 26 C6 06 40 00 06]
-        ENDIF
+    MOV      ES:BYTE PTR [00040h+V60_DISK_DELTA], 00006h  ; [F52AE: 26 C6 06 40 00 06]
 L52B4:
     CALL     L52E0  ; [F52B4: E8 29 00]
     OR       AL, AL  ; [F52B7: 0A C0]
     JNZ      L52C5  ; [F52B9: 75 0A]
     CALL     L52FF  ; [F52BB: E8 41 00]
-        IF RC750_V60
-    DEC      ES:BYTE PTR [0004Bh]  ; [F5421: 26 FE 0E 4B 00]
-        ELSE
-    DEC      ES:BYTE PTR [00049h]  ; [F52BE: 26 FE 0E 49 00]
-        ENDIF
+    DEC      ES:BYTE PTR [00049h+V60_DISK_DELTA]  ; [F52BE: 26 FE 0E 49 00]
     JZ       L52DD  ; [F52C3: 74 18]
 L52C5:
-        IF RC750_V60
-    DEC      ES:BYTE PTR [00042h]  ; [F5428: 26 FE 0E 42 00]
-        ELSE
-    DEC      ES:BYTE PTR [00040h]  ; [F52C5: 26 FE 0E 40 00]
-        ENDIF
+    DEC      ES:BYTE PTR [00040h+V60_DISK_DELTA]  ; [F52C5: 26 FE 0E 40 00]
     JZ       L52D2  ; [F52CA: 74 06]
     ADD      DI, 00006h  ; [F52CC: 83 C7 06]
     JMP      NEAR PTR L52B4  ; [F52CF: E9 E2 FF]
 L52D2:
-        IF RC750_V60
-    MOV      AL, ES:BYTE PTR [0004Bh]  ; [F5435: 26 A0 4B 00]
-        ELSE
-    MOV      AL, ES:BYTE PTR [00049h]  ; [F52D2: 26 A0 49 00]
-        ENDIF
+    MOV      AL, ES:BYTE PTR [00049h+V60_DISK_DELTA]  ; [F52D2: 26 A0 49 00]
     OR       AL, AL  ; [F52D6: 0A C0]
     JZ       L52DD  ; [F52D8: 74 03]
     JMP      NEAR PTR L4E6E  ; [F52DA: E9 91 FB]
@@ -8656,11 +7380,7 @@ L52DD:
     RETN  ; [F52DF: C3]
 L52E0:
     XOR      DH, DH  ; [F52E0: 32 F6]
-        IF RC750_V60
-    MOV      SI, 0004Eh  ; [F5445: BE 4E 00]
-        ELSE
-    MOV      SI, 0004Ch  ; [F52E2: BE 4C 00]
-        ENDIF
+    MOV      SI, 0004Ch+V60_DISK_DELTA  ; [F52E2: BE 4C 00]
 L52E5:
     MOV      AL, ES:BYTE PTR [SI]  ; [F52E5: 26 8A 04]
     CMP      AL, DL  ; [F52E8: 3A C2]
@@ -8680,18 +7400,10 @@ L52FF:
     MOV      AX, ES:WORD PTR 00001h[SI]  ; [F52FF: 26 8B 44 01]
     MOV      WORD PTR [DI], AX  ; [F5303: 89 05]
     CALL     L5317  ; [F5305: E8 0F 00]
-        IF RC750_V60
-    MOV      BX, ES:WORD PTR [0003Fh]  ; [F546B: 26 8B 1E 3F 00]
-        ELSE
-    MOV      BX, ES:WORD PTR [0003Dh]  ; [F5308: 26 8B 1E 3D 00]
-        ENDIF
+    MOV      BX, ES:WORD PTR [0003Dh+V60_DISK_DELTA]  ; [F5308: 26 8B 1E 3D 00]
     MOV      WORD PTR 00003h[DI], BX  ; [F530D: 89 5D 03]
     ADD      AX, BX  ; [F5310: 03 C3]
-        IF RC750_V60
-    MOV      ES:WORD PTR [0003Fh], AX  ; [F5475: 26 A3 3F 00]
-        ELSE
-    MOV      ES:WORD PTR [0003Dh], AX  ; [F5312: 26 A3 3D 00]
-        ENDIF
+    MOV      ES:WORD PTR [0003Dh+V60_DISK_DELTA], AX  ; [F5312: 26 A3 3D 00]
     RETN  ; [F5316: C3]
 L5317:
     PUSH     CX  ; [F5317: 51]
@@ -8728,11 +7440,7 @@ L5337:
     MOV      DI, 0006Dh  ; [F534D: BF 6D 00]
     CALL     L532E  ; [F5350: E8 DB FF]
     POP      ES  ; [F5353: 07]
-        IF RC750_V60
-    MOV      SI, 0004Eh  ; [F54B7: BE 4E 00]
-        ELSE
-    MOV      SI, 0004Ch  ; [F5354: BE 4C 00]
-        ENDIF
+    MOV      SI, 0004Ch+V60_DISK_DELTA  ; [F5354: BE 4C 00]
     MOV      DI, 00000h  ; [F5357: BF 00 00]
     RETN  ; [F535A: C3]
 L535B:
@@ -8748,13 +7456,8 @@ L54CE:
     JNC      L5368  ; [F5363: 73 03]
     JMP      NEAR PTR L53BE  ; [F5365: E9 56 00]
 L5368:
-        IF RC750_V60
-    MOV      AX, WORD PTR [000F2h]  ; [F54D6: A1 F2 00]
-    MOV      BX, WORD PTR [000F4h]  ; [F54D9: 8B 1E F4 00]
-        ELSE
-    MOV      AX, WORD PTR [000F0h]  ; [F5368: A1 F0 00]
-    MOV      BX, WORD PTR [000F2h]  ; [F536B: 8B 1E F2 00]
-        ENDIF
+    MOV      AX, WORD PTR [000F0h+V60_DISK_DELTA]  ; [F5368: A1 F0 00]
+    MOV      BX, WORD PTR [000F2h+V60_DISK_DELTA]  ; [F536B: 8B 1E F2 00]
     CALL     dma_seg_off_to_20bit  ; [F536F: E8 24 08]
     MOV      BX, ES:WORD PTR [0006Dh]  ; [F5372: 26 8B 1E 6D 00]
     SUB      BX, ES:WORD PTR [0006Bh]  ; [F5377: 26 2B 1E 6B 00]
@@ -8763,35 +7466,18 @@ L5368:
     CALL     fdc_read_sector_dma  ; [F537F: E8 63 03]
     POP      BX  ; [F5382: 5B]
     JC       L53AE  ; [F5383: 72 29]
-        IF RC750_V60
-    ADD      WORD PTR [0001Ch], BX  ; [F54F3: 01 1E 1C 00]
-        ELSE
-    ADD      WORD PTR [0001Ah], BX  ; [F5385: 01 1E 1A 00]
-        ENDIF
+    ADD      WORD PTR [0001Ah+V60_DISK_DELTA], BX  ; [F5385: 01 1E 1A 00]
     MOV      BYTE PTR [00002h], 00001h  ; [F5389: C6 06 02 00 01]
     MOV      BX, ES:WORD PTR [0006Dh]  ; [F538E: 26 8B 1E 6D 00]
     MOV      AL, 0009Eh  ; [F5393: B0 9E]
     CALL     fdc_read_sector_dma  ; [F5395: E8 4D 03]
     JC       L53AE  ; [F5398: 72 14]
-        IF RC750_V60
-    MOV      BX, 00033h  ; [F5508: BB 33 00]
-    MOV      AX, WORD PTR [000F6h]  ; [F550B: A1 F6 00]
-        ELSE
-    MOV      BX, 00031h  ; [F539A: BB 31 00]
-    MOV      AX, WORD PTR [000F4h]  ; [F539D: A1 F4 00]
-        ENDIF
+    MOV      BX, 00031h+V60_DISK_DELTA  ; [F539A: BB 31 00]
+    MOV      AX, WORD PTR [000F4h+V60_DISK_DELTA]  ; [F539D: A1 F4 00]
     MOV      WORD PTR [BX], AX  ; [F53A0: 89 07]
-        IF RC750_V60
-    MOV      AX, WORD PTR [000F2h]  ; [F5510: A1 F2 00]
-        ELSE
-    MOV      AX, WORD PTR [000F0h]  ; [F53A2: A1 F0 00]
-        ENDIF
+    MOV      AX, WORD PTR [000F0h+V60_DISK_DELTA]  ; [F53A2: A1 F0 00]
     MOV      WORD PTR 00002h[BX], AX  ; [F53A5: 89 47 02]
-        IF RC750_V60
-    MOV      BYTE PTR [0002Ch], 000FFh  ; [F5516: C6 06 2C 00 FF]
-        ELSE
-    MOV      BYTE PTR [0002Ah], 000FFh  ; [F53A8: C6 06 2A 00 FF]
-        ENDIF
+    MOV      BYTE PTR [0002Ah+V60_DISK_DELTA], 000FFh  ; [F53A8: C6 06 2A 00 FF]
     RETN  ; [F53AD: C3]
 L53AE:
     PUSH     DS  ; [F53AE: 1E]
@@ -8833,22 +7519,13 @@ L53FA:
     JC       L5446  ; [F53FE: 72 46]
     CALL     L5CB6  ; [F5400: E8 B3 08]
     JC       L5453  ; [F5403: 72 4E]
-        IF RC750_V60
-    MOV      BX, WORD PTR [000F4h]  ; [F5573: 8B 1E F4 00]
-    MOV      AX, WORD PTR [000F2h]  ; [F5577: A1 F2 00]
-        ELSE
-    MOV      BX, WORD PTR [000F2h]  ; [F5405: 8B 1E F2 00]
-    MOV      AX, WORD PTR [000F0h]  ; [F5409: A1 F0 00]
-        ENDIF
+    MOV      BX, WORD PTR [000F2h+V60_DISK_DELTA]  ; [F5405: 8B 1E F2 00]
+    MOV      AX, WORD PTR [000F0h+V60_DISK_DELTA]  ; [F5409: A1 F0 00]
     CALL     dma_seg_off_to_20bit  ; [F540C: E8 87 07]
     MOV      AX, 00010h  ; [F540F: B8 10 00]
     MOV      CX, 03C00h  ; [F5412: B9 00 3C]
     CALL     dma_start_transfer  ; [F5415: E8 0A 07]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F5586: BF 08 00]
-        ELSE
-    MOV      DI, 00006h  ; [F5418: BF 06 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F5418: BF 06 00]
     MOV      AL, 00000h  ; [F541B: B0 00]
     MOV      BYTE PTR 00001h[DI], AL  ; [F541D: 88 45 01]
     MOV      BYTE PTR 00002h[DI], AL  ; [F5420: 88 45 02]
@@ -8858,25 +7535,12 @@ L53FA:
     MOV      BYTE PTR 00004h[DI], AL  ; [F542A: 88 45 04]
     CALL     scsi_issue_cmd  ; [F542D: E8 66 05]
     JC       L5446  ; [F5430: 72 14]
-        IF RC750_V60
-    MOV      BX, 00033h  ; [F55A0: BB 33 00]
-    MOV      AX, WORD PTR [000F6h]  ; [F55A3: A1 F6 00]
-        ELSE
-    MOV      BX, 00031h  ; [F5432: BB 31 00]
-    MOV      AX, WORD PTR [000F4h]  ; [F5435: A1 F4 00]
-        ENDIF
+    MOV      BX, 00031h+V60_DISK_DELTA  ; [F5432: BB 31 00]
+    MOV      AX, WORD PTR [000F4h+V60_DISK_DELTA]  ; [F5435: A1 F4 00]
     MOV      WORD PTR [BX], AX  ; [F5438: 89 07]
-        IF RC750_V60
-    MOV      AX, WORD PTR [000F2h]  ; [F55A8: A1 F2 00]
-        ELSE
-    MOV      AX, WORD PTR [000F0h]  ; [F543A: A1 F0 00]
-        ENDIF
+    MOV      AX, WORD PTR [000F0h+V60_DISK_DELTA]  ; [F543A: A1 F0 00]
     MOV      WORD PTR 00002h[BX], AX  ; [F543D: 89 47 02]
-        IF RC750_V60
-    MOV      BYTE PTR [0002Ch], 000FFh  ; [F55AE: C6 06 2C 00 FF]
-        ELSE
-    MOV      BYTE PTR [0002Ah], 000FFh  ; [F5440: C6 06 2A 00 FF]
-        ENDIF
+    MOV      BYTE PTR [0002Ah+V60_DISK_DELTA], 000FFh  ; [F5440: C6 06 2A 00 FF]
     RETN  ; [F5445: C3]
 L5446:
     PUSH     DS  ; [F5446: 1E]
@@ -8935,11 +7599,7 @@ L5493:
     PUSH     CX  ; [F5495: 51]
     PUSH     BX  ; [F5496: 53]
     CLI  ; [F5497: FA]
-        IF RC750_V60
-    MOV      BYTE PTR [00007h], 00000h  ; [F5606: C6 06 07 00 00]
-        ELSE
-    MOV      BYTE PTR [00005h], 00000h  ; [F5498: C6 06 05 00 00]
-        ENDIF
+    MOV      BYTE PTR [00005h+V60_DISK_DELTA], 00000h  ; [F5498: C6 06 05 00 00]
     CLD  ; [F549D: FC]
     MOV      DI, 00088h  ; [F549E: BF 88 00]
         IF RC750_V60
@@ -8957,11 +7617,7 @@ L5493:
     MOV      AX, 08000h  ; [F54B1: B8 00 80]
     OUT      DX, AX  ; [F54B4: EF]
     STI  ; [F54B5: FB]
-        IF RC750_V60
-    MOV      SI, 0002Dh  ; [F5624: BE 2D 00]
-        ELSE
-    MOV      SI, 0002Bh  ; [F54B6: BE 2B 00]
-        ENDIF
+    MOV      SI, 0002Bh+V60_DISK_DELTA  ; [F54B6: BE 2B 00]
     PUSH     SI  ; [F54B9: 56]
     MOV      CX, 00005h  ; [F54BA: B9 05 00]
 L54BD:
@@ -8977,30 +7633,17 @@ L54BD:
     JZ       L54D7  ; [F54D1: 74 04]
     MOV      BYTE PTR 00001h[SI], 00001h  ; [F54D3: C6 44 01 01]
 L54D7:
-        IF RC750_V60
-    MOV      BYTE PTR [000F1h], 00000h  ; [F5645: C6 06 F1 00 00]
-        ELSE
-    MOV      BYTE PTR [000EFh], 00000h  ; [F54D7: C6 06 EF 00 00]
-        ENDIF
+    MOV      BYTE PTR [000EFh+V60_DISK_DELTA], 00000h  ; [F54D7: C6 06 EF 00 00]
     MOV      AL, ES:BYTE PTR [00064h]  ; [F54DC: 26 A0 64 00]
     OR       AL, AL  ; [F54E0: 0A C0]
     JNZ      L54E7  ; [F54E2: 75 03]
     JMP      NEAR PTR L5595  ; [F54E4: E9 AE 00]
 L54E7:
     MOV      DL, ES:BYTE PTR [00063h]  ; [F54E7: 26 8A 16 63 00]
-        IF RC750_V60
-    MOV      BYTE PTR [00032h], DL  ; [F565A: 88 16 32 00]
-        ELSE
-    MOV      BYTE PTR [00030h], DL  ; [F54EC: 88 16 30 00]
-        ENDIF
+    MOV      BYTE PTR [00030h+V60_DISK_DELTA], DL  ; [F54EC: 88 16 30 00]
     XOR      DH, DH  ; [F54F0: 32 F6]
-        IF RC750_V60
-    MOV      DI, 00013h  ; [F5660: BF 13 00]
-    MOV      BX, 0000Eh  ; [F5663: BB 0E 00]
-        ELSE
-    MOV      DI, 00011h  ; [F54F2: BF 11 00]
-    MOV      BX, 0000Ch  ; [F54F5: BB 0C 00]
-        ENDIF
+    MOV      DI, 00011h+V60_DISK_DELTA  ; [F54F2: BF 11 00]
+    MOV      BX, 0000Ch+V60_DISK_DELTA  ; [F54F5: BB 0C 00]
     ADD      SI, DX  ; [F54F8: 03 F2]
     ADD      DI, DX  ; [F54FA: 03 FA]
     ADD      BX, DX  ; [F54FC: 03 DA]
@@ -9019,11 +7662,7 @@ L550C:
     INC      SI  ; [F5514: 46]
     INC      BX  ; [F5515: 43]
     INC      DI  ; [F5516: 47]
-        IF RC750_V60
-    INC      BYTE PTR [00032h]  ; [F5685: FE 06 32 00]
-        ELSE
-    INC      BYTE PTR [00030h]  ; [F5517: FE 06 30 00]
-        ENDIF
+    INC      BYTE PTR [00030h+V60_DISK_DELTA]  ; [F5517: FE 06 30 00]
 L551B:
     TEST     AL, 00004h  ; [F551B: A8 04]
     JZ       L5523  ; [F551D: 74 04]
@@ -9044,11 +7683,7 @@ L5529:
 L5535:
     PUSH     CX  ; [F5535: 51]
     CALL     scsi_pulse_reset  ; [F5536: E8 FD 02]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F56A7: BF 08 00]
-        ELSE
-    MOV      DI, 00006h  ; [F5539: BF 06 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F5539: BF 06 00]
     CALL     L5950  ; [F553C: E8 11 04]
     POP      CX  ; [F553F: 59]
     JNC      L5544  ; [F5540: 73 02]
@@ -9063,11 +7698,7 @@ L5544:
     INC      SI  ; [F554D: 46]
     INC      DI  ; [F554E: 47]
     INC      BX  ; [F554F: 43]
-        IF RC750_V60
-    INC      BYTE PTR [00032h]  ; [F56BE: FE 06 32 00]
-        ELSE
-    INC      BYTE PTR [00030h]  ; [F5550: FE 06 30 00]
-        ENDIF
+    INC      BYTE PTR [00030h+V60_DISK_DELTA]  ; [F5550: FE 06 30 00]
 L5554:
     MOV      BYTE PTR [BX], 00001h  ; [F5554: C6 07 01]
     MOV      BYTE PTR [DI], AH  ; [F5557: 88 25]
@@ -9079,11 +7710,7 @@ L5554:
 L5560:
     PUSH     CX  ; [F5560: 51]
     CALL     scsi_pulse_reset  ; [F5561: E8 D2 02]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F56D2: BF 08 00]
-        ELSE
-    MOV      DI, 00006h  ; [F5564: BF 06 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F5564: BF 06 00]
     CALL     L5950  ; [F5567: E8 E6 03]
     POP      CX  ; [F556A: 59]
     JNC      L556F  ; [F556B: 73 02]
@@ -9098,11 +7725,7 @@ L556F:
     INC      SI  ; [F5578: 46]
     INC      DI  ; [F5579: 47]
     INC      BX  ; [F557A: 43]
-        IF RC750_V60
-    INC      BYTE PTR [00032h]  ; [F56E9: FE 06 32 00]
-        ELSE
-    INC      BYTE PTR [00030h]  ; [F557B: FE 06 30 00]
-        ENDIF
+    INC      BYTE PTR [00030h+V60_DISK_DELTA]  ; [F557B: FE 06 30 00]
 L557F:
     TEST     AL, 00010h  ; [F557F: A8 10]
     JZ       L5587  ; [F5581: 74 04]
@@ -9133,30 +7756,17 @@ L55A0:
     MOV      BYTE PTR [00000h], 00000h  ; [F55A5: C6 06 00 00 00]
     MOV      BYTE PTR [00002h], 00001h  ; [F55AA: C6 06 02 00 01]
     MOV      BYTE PTR [00001h], 00000h  ; [F55AF: C6 06 01 00 00]
-        IF RC750_V60
-    MOV      WORD PTR [0001Fh], 0FFC6h  ; [F5722: C7 06 1F 00 C6 FF]
-    MOV      WORD PTR [00021h], 0FFC4h  ; [F5728: C7 06 21 00 C4 FF]
-    MOV      WORD PTR [00023h], 0FFC2h  ; [F572E: C7 06 23 00 C2 FF]
-    MOV      WORD PTR [00025h], 0FFC0h  ; [F5734: C7 06 25 00 C0 FF]
-    MOV      WORD PTR [00027h], 0FFC8h  ; [F573A: C7 06 27 00 C8 FF]
-    MOV      WORD PTR [00029h], 0FFCAh  ; [F5740: C7 06 29 00 CA FF]
-        ELSE
-    MOV      WORD PTR [0001Dh], 0FFC6h  ; [F55B4: C7 06 1D 00 C6 FF]
-    MOV      WORD PTR [0001Fh], 0FFC4h  ; [F55BA: C7 06 1F 00 C4 FF]
-    MOV      WORD PTR [00021h], 0FFC2h  ; [F55C0: C7 06 21 00 C2 FF]
-    MOV      WORD PTR [00023h], 0FFC0h  ; [F55C6: C7 06 23 00 C0 FF]
-    MOV      WORD PTR [00025h], 0FFC8h  ; [F55CC: C7 06 25 00 C8 FF]
-    MOV      WORD PTR [00027h], 0FFCAh  ; [F55D2: C7 06 27 00 CA FF]
-        ENDIF
+    MOV      WORD PTR [0001Dh+V60_DISK_DELTA], 0FFC6h  ; [F55B4: C7 06 1D 00 C6 FF]
+    MOV      WORD PTR [0001Fh+V60_DISK_DELTA], 0FFC4h  ; [F55BA: C7 06 1F 00 C4 FF]
+    MOV      WORD PTR [00021h+V60_DISK_DELTA], 0FFC2h  ; [F55C0: C7 06 21 00 C2 FF]
+    MOV      WORD PTR [00023h+V60_DISK_DELTA], 0FFC0h  ; [F55C6: C7 06 23 00 C0 FF]
+    MOV      WORD PTR [00025h+V60_DISK_DELTA], 0FFC8h  ; [F55CC: C7 06 25 00 C8 FF]
+    MOV      WORD PTR [00027h+V60_DISK_DELTA], 0FFCAh  ; [F55D2: C7 06 27 00 CA FF]
     MOV      AH, 00005h  ; [F55D8: B4 05]
     CALL     L5B89  ; [F55DA: E8 AC 05]
     MOV      DX, 00210h  ; [F55DD: BA 10 02]
     MOV      AL, 00042h  ; [F55E0: B0 42]
-        IF RC750_V60
-    CMP      BYTE PTR [00032h], 00000h  ; [F5750: 80 3E 32 00 00]
-        ELSE
-    CMP      BYTE PTR [00030h], 00000h  ; [F55E2: 80 3E 30 00 00]
-        ENDIF
+    CMP      BYTE PTR [00030h+V60_DISK_DELTA], 00000h  ; [F55E2: 80 3E 30 00 00]
     JZ       L55EB  ; [F55E7: 74 02]
     MOV      AL, 00045h  ; [F55E9: B0 45]
 L55EB:
@@ -9192,11 +7802,7 @@ L561A:
     JZ       L57EE  ; [F5794: 74 58]
         ENDIF
     MOV      AX, DS  ; [F561B: 8C D8]
-        IF RC750_V60
-    MOV      BX, 000CEh  ; [F5798: BB CE 00]
-        ELSE
-    MOV      BX, 000CCh  ; [F561D: BB CC 00]
-        ENDIF
+    MOV      BX, 000CCh+V60_DISK_DELTA  ; [F561D: BB CC 00]
     CALL     dma_seg_off_to_20bit  ; [F5620: E8 73 05]
         IF RC750_V60
     MOV      BX, WORD PTR [00004h]  ; [F579E: 8B 1E 04 00]
@@ -9219,11 +7825,7 @@ L563B:
     JMP SHORT     L566C  ; [F563C: EB 2E]
 L563E:
     CALL     L5AB3  ; [F563E: E8 72 04]
-        IF RC750_V60
-    MOV      AX, WORD PTR [000EDh]  ; [F57BD: A1 ED 00]
-        ELSE
-    MOV      AX, WORD PTR [000EBh]  ; [F5641: A1 EB 00]
-        ENDIF
+    MOV      AX, WORD PTR [000EBh+V60_DISK_DELTA]  ; [F5641: A1 EB 00]
     SHR      AX, 00001h  ; [F5644: D1 E8]
     MOV      ES:WORD PTR [00075h], AX  ; [F5646: 26 A3 75 00]
     MOV      AX, ES:WORD PTR [0006Dh]  ; [F564A: 26 A1 6D 00]
@@ -9318,11 +7920,7 @@ L568F:
     RETN  ; [F56A1: C3]
 L56A2:
     PUSH     CX  ; [F56A2: 51]
-        IF RC750_V60
-    MOV      CX, 0000Bh  ; [F5860: B9 0B 00]
-        ELSE
-    MOV      CX, 00009h  ; [F56A3: B9 09 00]
-        ENDIF
+    MOV      CX, 00009h+V60_DISK_DELTA  ; [F56A3: B9 09 00]
 L56A6:
     LOOP     L56A6  ; [F56A6: E2 FE]
     POP      CX  ; [F56A8: 59]
@@ -9387,11 +7985,7 @@ L56EB:
     TEST     AL, 00010h  ; [F5708: A8 10]
     JZ       L5717  ; [F570A: 74 0B]
     PUSH     AX  ; [F570C: 50]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00027h]  ; [F58CA: 8B 16 27 00]
-        ELSE
-    MOV      DX, WORD PTR [00025h]  ; [F570D: 8B 16 25 00]
-        ENDIF
+    MOV      DX, WORD PTR [00025h+V60_DISK_DELTA]  ; [F570D: 8B 16 25 00]
     IN       AX, DX  ; [F5711: ED]
     OR       AX, AX  ; [F5712: 0B C0]
     POP      AX  ; [F5714: 58]
@@ -9451,11 +8045,7 @@ L575A:
     IN       AL, DX  ; [F575D: EC]
     TEST     AL, 00001h  ; [F575E: A8 01]
     JZ       L5781  ; [F5760: 74 1F]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00027h]  ; [F591F: 8B 16 27 00]
-        ELSE
-    MOV      DX, WORD PTR [00025h]  ; [F5762: 8B 16 25 00]
-        ENDIF
+    MOV      DX, WORD PTR [00025h+V60_DISK_DELTA]  ; [F5762: 8B 16 25 00]
     IN       AX, DX  ; [F5766: ED]
     CMP      AX, WORD PTR 00000h  ; [F5767: 3D 00 00]
     JNZ      L575A  ; [F576A: 75 EE]
@@ -9478,63 +8068,33 @@ L5781:
 L5784:
     MOV      AL, 00001h  ; [F5784: B0 01]
     CALL     ppi_set_dma_prio  ; [F5786: E8 12 FE]
-        IF RC750_V60
-    MOV      WORD PTR [0001Fh], 0FFD6h  ; [F5946: C7 06 1F 00 D6 FF]
-    MOV      WORD PTR [00021h], 0FFD4h  ; [F594C: C7 06 21 00 D4 FF]
-    MOV      WORD PTR [00023h], 0FFD2h  ; [F5952: C7 06 23 00 D2 FF]
-    MOV      WORD PTR [00025h], 0FFD0h  ; [F5958: C7 06 25 00 D0 FF]
-    MOV      WORD PTR [00027h], 0FFD8h  ; [F595E: C7 06 27 00 D8 FF]
-    MOV      WORD PTR [00029h], 0FFDAh  ; [F5964: C7 06 29 00 DA FF]
-        ELSE
-    MOV      WORD PTR [0001Dh], 0FFD6h  ; [F5789: C7 06 1D 00 D6 FF]
-    MOV      WORD PTR [0001Fh], 0FFD4h  ; [F578F: C7 06 1F 00 D4 FF]
-    MOV      WORD PTR [00021h], 0FFD2h  ; [F5795: C7 06 21 00 D2 FF]
-    MOV      WORD PTR [00023h], 0FFD0h  ; [F579B: C7 06 23 00 D0 FF]
-    MOV      WORD PTR [00025h], 0FFD8h  ; [F57A1: C7 06 25 00 D8 FF]
-    MOV      WORD PTR [00027h], 0FFDAh  ; [F57A7: C7 06 27 00 DA FF]
-        ENDIF
+    MOV      WORD PTR [0001Dh+V60_DISK_DELTA], 0FFD6h  ; [F5789: C7 06 1D 00 D6 FF]
+    MOV      WORD PTR [0001Fh+V60_DISK_DELTA], 0FFD4h  ; [F578F: C7 06 1F 00 D4 FF]
+    MOV      WORD PTR [00021h+V60_DISK_DELTA], 0FFD2h  ; [F5795: C7 06 21 00 D2 FF]
+    MOV      WORD PTR [00023h+V60_DISK_DELTA], 0FFD0h  ; [F579B: C7 06 23 00 D0 FF]
+    MOV      WORD PTR [00025h+V60_DISK_DELTA], 0FFD8h  ; [F57A1: C7 06 25 00 D8 FF]
+    MOV      WORD PTR [00027h+V60_DISK_DELTA], 0FFDAh  ; [F57A7: C7 06 27 00 DA FF]
     MOV      AH, 00000h  ; [F57AD: B4 00]
     CALL     L5B89  ; [F57AF: E8 D7 03]
     MOV      AX, DS  ; [F57B2: 8C D8]
-        IF RC750_V60
-    MOV      BX, 000CEh  ; [F5971: BB CE 00]
-        ELSE
-    MOV      BX, 000CCh  ; [F57B4: BB CC 00]
-        ENDIF
+    MOV      BX, 000CCh+V60_DISK_DELTA  ; [F57B4: BB CC 00]
     CALL     dma_seg_off_to_20bit  ; [F57B7: E8 DC 03]
-        IF RC750_V60
-    MOV      SI, 00013h  ; [F5977: BE 13 00]
-    MOV      BL, BYTE PTR [00032h]  ; [F597A: 8A 1E 32 00]
-        ELSE
-    MOV      SI, 00011h  ; [F57BA: BE 11 00]
-    MOV      BL, BYTE PTR [00030h]  ; [F57BD: 8A 1E 30 00]
-        ENDIF
+    MOV      SI, 00011h+V60_DISK_DELTA  ; [F57BA: BE 11 00]
+    MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F57BD: 8A 1E 30 00]
     XOR      BH, BH  ; [F57C1: 32 FF]
     MOV      AL, BYTE PTR [BX+SI]  ; [F57C3: 8A 00]
     TEST     AL, 00015h  ; [F57C5: A8 15]
     JNZ      L57D0  ; [F57C7: 75 07]
-        IF RC750_V60
-    MOV      BYTE PTR [000F1h], 00005h  ; [F5986: C6 06 F1 00 05]
-        ELSE
-    MOV      BYTE PTR [000EFh], 00005h  ; [F57C9: C6 06 EF 00 05]
-        ENDIF
+    MOV      BYTE PTR [000EFh+V60_DISK_DELTA], 00005h  ; [F57C9: C6 06 EF 00 05]
     JMP SHORT     L57D5  ; [F57CE: EB 05]
 L57D0:
-        IF RC750_V60
-    MOV      BYTE PTR [000F1h], 00000h  ; [F598D: C6 06 F1 00 00]
-        ELSE
-    MOV      BYTE PTR [000EFh], 00000h  ; [F57D0: C6 06 EF 00 00]
-        ENDIF
+    MOV      BYTE PTR [000EFh+V60_DISK_DELTA], 00000h  ; [F57D0: C6 06 EF 00 00]
 L57D5:
     MOV      CX, 0000Ah  ; [F57D5: B9 0A 00]
 L57D8:
     PUSH     CX  ; [F57D8: 51]
     CALL     scsi_pulse_reset  ; [F57D9: E8 5A 00]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F5999: BF 08 00]
-        ELSE
-    MOV      DI, 00006h  ; [F57DC: BF 06 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F57DC: BF 06 00]
     CALL     L5950  ; [F57DF: E8 6E 01]
     POP      CX  ; [F57E2: 59]
     JNC      L57E9  ; [F57E3: 73 04]
@@ -9544,11 +8104,7 @@ L57E9:
     MOV      AX, 00010h  ; [F57E9: B8 10 00]
     MOV      CX, 00400h  ; [F57EC: B9 00 04]
     CALL     dma_start_transfer  ; [F57EF: E8 30 03]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F59AF: BF 08 00]
-        ELSE
-    MOV      DI, 00006h  ; [F57F2: BF 06 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F57F2: BF 06 00]
     MOV      AL, 00000h  ; [F57F5: B0 00]
     MOV      BYTE PTR 00001h[DI], AL  ; [F57F7: 88 45 01]
     MOV      BYTE PTR 00002h[DI], AL  ; [F57FA: 88 45 02]
@@ -9557,27 +8113,14 @@ L57E9:
     MOV      BYTE PTR 00004h[DI], AL  ; [F5802: 88 45 04]
     CALL     scsi_issue_cmd  ; [F5805: E8 8E 01]
     JC       L5834  ; [F5808: 72 2A]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F59C7: BF 08 00]
-        ELSE
-    MOV      DI, 00006h  ; [F580A: BF 06 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F580A: BF 06 00]
     CALL     L59D9  ; [F580D: E8 C9 01]
     JC       L5834  ; [F5810: 72 22]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [000F1h]  ; [F59CF: A0 F1 00]
-        ELSE
-    MOV      AL, BYTE PTR [000EFh]  ; [F5812: A0 EF 00]
-        ENDIF
+    MOV      AL, BYTE PTR [000EFh+V60_DISK_DELTA]  ; [F5812: A0 EF 00]
     MOV      ES:BYTE PTR [00068h], AL  ; [F5815: 26 A2 68 00]
     CALL     L5AB3  ; [F5819: E8 97 02]
-        IF RC750_V60
-    MOV      AX, WORD PTR [000EDh]  ; [F59D9: A1 ED 00]
-    MUL      WORD PTR [000E0h]  ; [F59DC: F7 26 E0 00]
-        ELSE
-    MOV      AX, WORD PTR [000EBh]  ; [F581C: A1 EB 00]
-    MUL      WORD PTR [000DEh]  ; [F581F: F7 26 DE 00]
-        ENDIF
+    MOV      AX, WORD PTR [000EBh+V60_DISK_DELTA]  ; [F581C: A1 EB 00]
+    MUL      WORD PTR [000DEh+V60_DISK_DELTA]  ; [F581F: F7 26 DE 00]
     MOV      ES:WORD PTR [00075h], AX  ; [F5823: 26 A3 75 00]
     XOR      DX, DX  ; [F5827: 33 D2]
     DIV      ES:WORD PTR [0007Eh]  ; [F5829: 26 F7 36 7E 00]
@@ -9605,11 +8148,7 @@ L5842:
 scsi_exec_cmd:
     CLI  ; [F584B: FA]
     XOR      BH, BH  ; [F584C: 32 FF]
-        IF RC750_V60
-    MOV      BL, BYTE PTR [00032h]  ; [F5A0B: 8A 1E 32 00]
-        ELSE
-    MOV      BL, BYTE PTR [00030h]  ; [F584E: 8A 1E 30 00]
-        ENDIF
+    MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F584E: 8A 1E 30 00]
     MOV      CL, 000FFh  ; [F5852: B1 FF]
 L5854:
     DEC      CL  ; [F5854: FE C9]
@@ -9618,11 +8157,7 @@ L5854:
     IN       AL, 00072h  ; [F585B: E4 72]
     AND      AL, 0001Fh  ; [F585D: 24 1F]
     JNZ      L5854  ; [F585F: 75 F3]
-        IF RC750_V60
-    MOV      AL, BYTE PTR 00013h[BX]  ; [F5A1E: 8A 47 13]
-        ELSE
-    MOV      AL, BYTE PTR 00011h[BX]  ; [F5861: 8A 47 11]
-        ENDIF
+    MOV      AL, BYTE PTR (00011h+V60_DISK_DELTA)[BX]  ; [F5861: 8A 47 11]
     OUT      00010h, AL  ; [F5864: E6 10]
     MOV      AL, 00007h  ; [F5866: B0 07]
     OUT      00076h, AL  ; [F5868: E6 76]
@@ -9657,34 +8192,18 @@ L5881:
     AND      AL, 0001Fh  ; [F5897: 24 1F]
     CMP      AL, 00018h  ; [F5899: 3C 18]
     JNZ      L58B1  ; [F589B: 75 14]
-        IF RC750_V60
-    MOV      DI, WORD PTR [00019h]  ; [F5A5A: 8B 3E 19 00]
-        ELSE
-    MOV      DI, WORD PTR [00017h]  ; [F589D: 8B 3E 17 00]
-        ENDIF
+    MOV      DI, WORD PTR [00017h+V60_DISK_DELTA]  ; [F589D: 8B 3E 17 00]
     MOV      AL, BYTE PTR [DI]  ; [F58A1: 8A 05]
-        IF RC750_V60
-    INC      WORD PTR [00019h]  ; [F5A60: FF 06 19 00]
-        ELSE
-    INC      WORD PTR [00017h]  ; [F58A3: FF 06 17 00]
-        ENDIF
+    INC      WORD PTR [00017h+V60_DISK_DELTA]  ; [F58A3: FF 06 17 00]
     OUT      00010h, AL  ; [F58A7: E6 10]
-        IF RC750_V60
-    MOV      BYTE PTR [0001Bh], 00001h  ; [F5A66: C6 06 1B 00 01]
-        ELSE
-    MOV      BYTE PTR [00019h], 00001h  ; [F58A9: C6 06 19 00 01]
-        ENDIF
+    MOV      BYTE PTR [00019h+V60_DISK_DELTA], 00001h  ; [F58A9: C6 06 19 00 01]
     JMP      NEAR PTR L5909  ; [F58AE: E9 58 00]
 L58B1:
     IN       AL, 00072h  ; [F58B1: E4 72]
     AND      AL, 0001Bh  ; [F58B3: 24 1B]
     CMP      AL, 00008h  ; [F58B5: 3C 08]
     JNZ      L58D0  ; [F58B7: 75 17]
-        IF RC750_V60
-    MOV      BYTE PTR [0001Bh], 00002h  ; [F5A76: C6 06 1B 00 02]
-        ELSE
-    MOV      BYTE PTR [00019h], 00002h  ; [F58B9: C6 06 19 00 02]
-        ENDIF
+    MOV      BYTE PTR [00019h+V60_DISK_DELTA], 00002h  ; [F58B9: C6 06 19 00 02]
     IN       AL, 00074h  ; [F58BE: E4 74]
     AND      AL, 00004h  ; [F58C0: 24 04]
     JZ       L58C9  ; [F58C2: 74 05]
@@ -9700,13 +8219,8 @@ L58D0:
     CMP      AL, 0001Ch  ; [F58D4: 3C 1C]
     JNZ      L58E5  ; [F58D6: 75 0D]
     IN       AL, 00010h  ; [F58D8: E4 10]
-        IF RC750_V60
-    MOV      BYTE PTR [00018h], AL  ; [F5A97: A2 18 00]
-    MOV      BYTE PTR [0001Bh], 00003h  ; [F5A9A: C6 06 1B 00 03]
-        ELSE
-    MOV      BYTE PTR [00016h], AL  ; [F58DA: A2 16 00]
-    MOV      BYTE PTR [00019h], 00003h  ; [F58DD: C6 06 19 00 03]
-        ENDIF
+    MOV      BYTE PTR [00016h+V60_DISK_DELTA], AL  ; [F58DA: A2 16 00]
+    MOV      BYTE PTR [00019h+V60_DISK_DELTA], 00003h  ; [F58DD: C6 06 19 00 03]
     JMP      NEAR PTR L5909  ; [F58E2: E9 24 00]
 L58E5:
     IN       AL, 00072h  ; [F58E5: E4 72]
@@ -9714,24 +8228,14 @@ L58E5:
     CMP      AL, 0001Eh  ; [F58E9: 3C 1E]
     JNZ      L58FC  ; [F58EB: 75 0F]
     IN       AL, 00010h  ; [F58ED: E4 10]
-        IF RC750_V60
-    MOV      BYTE PTR [0001Bh], 00004h  ; [F5AAC: C6 06 1B 00 04]
-    MOV      BYTE PTR [00007h], 000FFh  ; [F5AB1: C6 06 07 00 FF]
-        ELSE
-    MOV      BYTE PTR [00019h], 00004h  ; [F58EF: C6 06 19 00 04]
-    MOV      BYTE PTR [00005h], 000FFh  ; [F58F4: C6 06 05 00 FF]
-        ENDIF
+    MOV      BYTE PTR [00019h+V60_DISK_DELTA], 00004h  ; [F58EF: C6 06 19 00 04]
+    MOV      BYTE PTR [00005h+V60_DISK_DELTA], 000FFh  ; [F58F4: C6 06 05 00 FF]
     POPA  ; [F58F9: 61]
     STI  ; [F58FA: FB]
     IRET  ; [F58FB: CF]
 L58FC:
-        IF RC750_V60
-    MOV      BYTE PTR [0001Bh], 00005h  ; [F5AB9: C6 06 1B 00 05]
-    MOV      BYTE PTR [00007h], 000FFh  ; [F5ABE: C6 06 07 00 FF]
-        ELSE
-    MOV      BYTE PTR [00019h], 00005h  ; [F58FC: C6 06 19 00 05]
-    MOV      BYTE PTR [00005h], 000FFh  ; [F5901: C6 06 05 00 FF]
-        ENDIF
+    MOV      BYTE PTR [00019h+V60_DISK_DELTA], 00005h  ; [F58FC: C6 06 19 00 05]
+    MOV      BYTE PTR [00005h+V60_DISK_DELTA], 000FFh  ; [F5901: C6 06 05 00 FF]
     POPA  ; [F5906: 61]
     STI  ; [F5907: FB]
     IRET  ; [F5908: CF]
@@ -9740,17 +8244,9 @@ L5909:
     STI  ; [F590A: FB]
     IRET  ; [F590B: CF]
     XOR      BH, BH  ; [F590C: 32 FF]
-        IF RC750_V60
-    MOV      BL, BYTE PTR [00032h]  ; [F5ACB: 8A 1E 32 00]
-        ELSE
-    MOV      BL, BYTE PTR [00030h]  ; [F590E: 8A 1E 30 00]
-        ENDIF
+    MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F590E: 8A 1E 30 00]
     MOV      BYTE PTR [DI], 00000h  ; [F5912: C6 05 00]
-        IF RC750_V60
-    MOV      AL, BYTE PTR 0000Eh[BX]  ; [F5AD2: 8A 47 0E]
-        ELSE
-    MOV      AL, BYTE PTR 0000Ch[BX]  ; [F5915: 8A 47 0C]
-        ENDIF
+    MOV      AL, BYTE PTR (0000Ch+V60_DISK_DELTA)[BX]  ; [F5915: 8A 47 0C]
     MOV      CL, 00005h  ; [F5918: B1 05]
     SHL      AL, CL  ; [F591A: D2 E0]
     MOV      BYTE PTR 00001h[DI], AL  ; [F591C: 88 45 01]
@@ -9758,27 +8254,14 @@ L5909:
     MOV      BYTE PTR 00003h[DI], 00000h  ; [F5923: C6 45 03 00]
     MOV      BYTE PTR 00004h[DI], 00000h  ; [F5927: C6 45 04 00]
     MOV      BYTE PTR 00005h[DI], 00000h  ; [F592B: C6 45 05 00]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F5AEC: BF 08 00]
-    MOV      WORD PTR [00019h], DI  ; [F5AEF: 89 3E 19 00]
-        ELSE
-    MOV      DI, 00006h  ; [F592F: BF 06 00]
-    MOV      WORD PTR [00017h], DI  ; [F5932: 89 3E 17 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F592F: BF 06 00]
+    MOV      WORD PTR [00017h+V60_DISK_DELTA], DI  ; [F5932: 89 3E 17 00]
     CALL     scsi_exec_cmd  ; [F5936: E8 12 FF]
     JC       L594E  ; [F5939: 72 13]
     CALL     scsi_wait_cmd_done  ; [F593B: E8 68 01]
-        IF RC750_V60
-    CMP      BYTE PTR [0001Bh], 00004h  ; [F5AFB: 80 3E 1B 00 04]
-        ELSE
-    CMP      BYTE PTR [00019h], 00004h  ; [F593E: 80 3E 19 00 04]
-        ENDIF
+    CMP      BYTE PTR [00019h+V60_DISK_DELTA], 00004h  ; [F593E: 80 3E 19 00 04]
     JNZ      L594E  ; [F5943: 75 09]
-        IF RC750_V60
-    TEST     BYTE PTR [00018h], 00003h  ; [F5B02: F6 06 18 00 03]
-        ELSE
-    TEST     BYTE PTR [00016h], 00003h  ; [F5945: F6 06 16 00 03]
-        ENDIF
+    TEST     BYTE PTR [00016h+V60_DISK_DELTA], 00003h  ; [F5945: F6 06 16 00 03]
     JNZ      L594E  ; [F594A: 75 02]
     CLC  ; [F594C: F8]
     RETN  ; [F594D: C3]
@@ -9787,50 +8270,25 @@ L594E:
     RETN  ; [F594F: C3]
 L5950:
     XOR      BH, BH  ; [F5950: 32 FF]
-        IF RC750_V60
-    MOV      BL, BYTE PTR [00032h]  ; [F5B0F: 8A 1E 32 00]
-        ELSE
-    MOV      BL, BYTE PTR [00030h]  ; [F5952: 8A 1E 30 00]
-        ENDIF
+    MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F5952: 8A 1E 30 00]
     MOV      BYTE PTR [DI], 00001h  ; [F5956: C6 05 01]
-        IF RC750_V60
-    MOV      AL, BYTE PTR 0000Eh[BX]  ; [F5B16: 8A 47 0E]
-        ELSE
-    MOV      AL, BYTE PTR 0000Ch[BX]  ; [F5959: 8A 47 0C]
-        ENDIF
+    MOV      AL, BYTE PTR (0000Ch+V60_DISK_DELTA)[BX]  ; [F5959: 8A 47 0C]
     MOV      CL, 00005h  ; [F595C: B1 05]
     SHL      AL, CL  ; [F595E: D2 E0]
     MOV      BYTE PTR 00001h[DI], AL  ; [F5960: 88 45 01]
     MOV      BYTE PTR 00002h[DI], 00000h  ; [F5963: C6 45 02 00]
     MOV      BYTE PTR 00003h[DI], 00000h  ; [F5967: C6 45 03 00]
     MOV      BYTE PTR 00004h[DI], 00000h  ; [F596B: C6 45 04 00]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [000F1h]  ; [F5B2C: A0 F1 00]
-        ELSE
-    MOV      AL, BYTE PTR [000EFh]  ; [F596F: A0 EF 00]
-        ENDIF
+    MOV      AL, BYTE PTR [000EFh+V60_DISK_DELTA]  ; [F596F: A0 EF 00]
     MOV      BYTE PTR 00005h[DI], AL  ; [F5972: 88 45 05]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F5B32: BF 08 00]
-    MOV      WORD PTR [00019h], DI  ; [F5B35: 89 3E 19 00]
-        ELSE
-    MOV      DI, 00006h  ; [F5975: BF 06 00]
-    MOV      WORD PTR [00017h], DI  ; [F5978: 89 3E 17 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F5975: BF 06 00]
+    MOV      WORD PTR [00017h+V60_DISK_DELTA], DI  ; [F5978: 89 3E 17 00]
     CALL     scsi_exec_cmd  ; [F597C: E8 CC FE]
     JC       L5994  ; [F597F: 72 13]
     CALL     scsi_wait_cmd_done  ; [F5981: E8 22 01]
-        IF RC750_V60
-    CMP      BYTE PTR [0001Bh], 00004h  ; [F5B41: 80 3E 1B 00 04]
-        ELSE
-    CMP      BYTE PTR [00019h], 00004h  ; [F5984: 80 3E 19 00 04]
-        ENDIF
+    CMP      BYTE PTR [00019h+V60_DISK_DELTA], 00004h  ; [F5984: 80 3E 19 00 04]
     JNZ      L5994  ; [F5989: 75 09]
-        IF RC750_V60
-    TEST     BYTE PTR [00018h], 00003h  ; [F5B48: F6 06 18 00 03]
-        ELSE
-    TEST     BYTE PTR [00016h], 00003h  ; [F598B: F6 06 16 00 03]
-        ENDIF
+    TEST     BYTE PTR [00016h+V60_DISK_DELTA], 00003h  ; [F598B: F6 06 16 00 03]
     JNZ      L5994  ; [F5990: 75 02]
     CLC  ; [F5992: F8]
     RETN  ; [F5993: C3]
@@ -9839,51 +8297,25 @@ L5994:
     RETN  ; [F5995: C3]
 scsi_issue_cmd:
     XOR      BH, BH  ; [F5996: 32 FF]
-        IF RC750_V60
-    MOV      BL, BYTE PTR [00032h]  ; [F5B55: 8A 1E 32 00]
-    MOV      BYTE PTR [0001Bh], 00000h  ; [F5B59: C6 06 1B 00 00]
-        ELSE
-    MOV      BL, BYTE PTR [00030h]  ; [F5998: 8A 1E 30 00]
-    MOV      BYTE PTR [00019h], 00000h  ; [F599C: C6 06 19 00 00]
-        ENDIF
+    MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F5998: 8A 1E 30 00]
+    MOV      BYTE PTR [00019h+V60_DISK_DELTA], 00000h  ; [F599C: C6 06 19 00 00]
     MOV      BYTE PTR [DI], 00008h  ; [F59A1: C6 05 08]
-        IF RC750_V60
-    MOV      AL, BYTE PTR 0000Eh[BX]  ; [F5B61: 8A 47 0E]
-        ELSE
-    MOV      AL, BYTE PTR 0000Ch[BX]  ; [F59A4: 8A 47 0C]
-        ENDIF
+    MOV      AL, BYTE PTR (0000Ch+V60_DISK_DELTA)[BX]  ; [F59A4: 8A 47 0C]
     MOV      CL, 00005h  ; [F59A7: B1 05]
     SHL      AL, CL  ; [F59A9: D2 E0]
     OR       BYTE PTR 00001h[DI], AL  ; [F59AB: 08 45 01]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [000F1h]  ; [F5B6B: A0 F1 00]
-        ELSE
-    MOV      AL, BYTE PTR [000EFh]  ; [F59AE: A0 EF 00]
-        ENDIF
+    MOV      AL, BYTE PTR [000EFh+V60_DISK_DELTA]  ; [F59AE: A0 EF 00]
     MOV      BYTE PTR 00005h[DI], AL  ; [F59B1: 88 45 05]
     MOV      AL, 00005h  ; [F59B4: B0 05]
     OUT      00076h, AL  ; [F59B6: E6 76]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F5B75: BF 08 00]
-    MOV      WORD PTR [00019h], DI  ; [F5B78: 89 3E 19 00]
-        ELSE
-    MOV      DI, 00006h  ; [F59B8: BF 06 00]
-    MOV      WORD PTR [00017h], DI  ; [F59BB: 89 3E 17 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F59B8: BF 06 00]
+    MOV      WORD PTR [00017h+V60_DISK_DELTA], DI  ; [F59BB: 89 3E 17 00]
     CALL     scsi_exec_cmd  ; [F59BF: E8 89 FE]
     JC       L59D7  ; [F59C2: 72 13]
     CALL     scsi_wait_cmd_done  ; [F59C4: E8 DF 00]
-        IF RC750_V60
-    CMP      BYTE PTR [0001Bh], 00004h  ; [F5B84: 80 3E 1B 00 04]
-        ELSE
-    CMP      BYTE PTR [00019h], 00004h  ; [F59C7: 80 3E 19 00 04]
-        ENDIF
+    CMP      BYTE PTR [00019h+V60_DISK_DELTA], 00004h  ; [F59C7: 80 3E 19 00 04]
     JNZ      L59D7  ; [F59CC: 75 09]
-        IF RC750_V60
-    TEST     BYTE PTR [00018h], 00003h  ; [F5B8B: F6 06 18 00 03]
-        ELSE
-    TEST     BYTE PTR [00016h], 00003h  ; [F59CE: F6 06 16 00 03]
-        ENDIF
+    TEST     BYTE PTR [00016h+V60_DISK_DELTA], 00003h  ; [F59CE: F6 06 16 00 03]
     JNZ      L59D7  ; [F59D3: 75 02]
     CLC  ; [F59D5: F8]
     RETN  ; [F59D6: C3]
@@ -9892,15 +8324,9 @@ L59D7:
     RETN  ; [F59D8: C3]
 L59D9:
     XOR      BH, BH  ; [F59D9: 32 FF]
-        IF RC750_V60
-    MOV      BL, BYTE PTR [00032h]  ; [F5B98: 8A 1E 32 00]
-    MOV      DI, 00008h  ; [F5B9C: BF 08 00]
-    MOV      AL, BYTE PTR 00013h[BX]  ; [F5B9F: 8A 47 13]
-        ELSE
-    MOV      BL, BYTE PTR [00030h]  ; [F59DB: 8A 1E 30 00]
-    MOV      DI, 00006h  ; [F59DF: BF 06 00]
-    MOV      AL, BYTE PTR 00011h[BX]  ; [F59E2: 8A 47 11]
-        ENDIF
+    MOV      BL, BYTE PTR [00030h+V60_DISK_DELTA]  ; [F59DB: 8A 1E 30 00]
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F59DF: BF 06 00]
+    MOV      AL, BYTE PTR (00011h+V60_DISK_DELTA)[BX]  ; [F59E2: 8A 47 11]
     AND      AL, 0002Ah  ; [F59E5: 24 2A]
     JZ       L59EE  ; [F59E7: 74 05]
     MOV      BYTE PTR [DI], 0000Ch  ; [F59E9: C6 05 0C]
@@ -9908,11 +8334,7 @@ L59D9:
 L59EE:
     MOV      BYTE PTR [DI], 000C2h  ; [F59EE: C6 05 C2]
 L59F1:
-        IF RC750_V60
-    MOV      AL, BYTE PTR 0000Eh[BX]  ; [F5BAE: 8A 47 0E]
-        ELSE
-    MOV      AL, BYTE PTR 0000Ch[BX]  ; [F59F1: 8A 47 0C]
-        ENDIF
+    MOV      AL, BYTE PTR (0000Ch+V60_DISK_DELTA)[BX]  ; [F59F1: 8A 47 0C]
     MOV      CL, 00005h  ; [F59F4: B1 05]
     SHL      AL, CL  ; [F59F6: D2 E0]
     MOV      BYTE PTR 00001h[DI], AL  ; [F59F8: 88 45 01]
@@ -9920,19 +8342,11 @@ L59F1:
     MOV      BYTE PTR 00002h[DI], AH  ; [F59FD: 88 65 02]
     MOV      BYTE PTR 00003h[DI], AH  ; [F5A00: 88 65 03]
     MOV      BYTE PTR 00004h[DI], AH  ; [F5A03: 88 65 04]
-        IF RC750_V60
-    MOV      AH, BYTE PTR [000F1h]  ; [F5BC3: 8A 26 F1 00]
-        ELSE
-    MOV      AH, BYTE PTR [000EFh]  ; [F5A06: 8A 26 EF 00]
-        ENDIF
+    MOV      AH, BYTE PTR [000EFh+V60_DISK_DELTA]  ; [F5A06: 8A 26 EF 00]
     MOV      BYTE PTR 00005h[DI], AH  ; [F5A0A: 88 65 05]
     PUSH     BX  ; [F5A0D: 53]
     MOV      AX, DS  ; [F5A0E: 8C D8]
-        IF RC750_V60
-    MOV      BX, 000D4h  ; [F5BCD: BB D4 00]
-        ELSE
-    MOV      BX, 000D2h  ; [F5A10: BB D2 00]
-        ENDIF
+    MOV      BX, 000D2h+V60_DISK_DELTA  ; [F5A10: BB D2 00]
     CALL     dma_seg_off_to_20bit  ; [F5A13: E8 80 01]
     CMP      BYTE PTR [DI], 0000Ch  ; [F5A16: 80 3D 0C]
     JZ       L5A20  ; [F5A19: 74 05]
@@ -9945,27 +8359,14 @@ L5A23:
     MOV      AL, 00004h  ; [F5A26: B0 04]
     OUT      00076h, AL  ; [F5A28: E6 76]
     POP      BX  ; [F5A2A: 5B]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F5BE8: BF 08 00]
-    MOV      WORD PTR [00019h], DI  ; [F5BEB: 89 3E 19 00]
-        ELSE
-    MOV      DI, 00006h  ; [F5A2B: BF 06 00]
-    MOV      WORD PTR [00017h], DI  ; [F5A2E: 89 3E 17 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F5A2B: BF 06 00]
+    MOV      WORD PTR [00017h+V60_DISK_DELTA], DI  ; [F5A2E: 89 3E 17 00]
     CALL     scsi_exec_cmd  ; [F5A32: E8 16 FE]
     JC       L5A4A  ; [F5A35: 72 13]
     CALL     scsi_wait_cmd_done  ; [F5A37: E8 6C 00]
-        IF RC750_V60
-    CMP      BYTE PTR [0001Bh], 00004h  ; [F5BF7: 80 3E 1B 00 04]
-        ELSE
-    CMP      BYTE PTR [00019h], 00004h  ; [F5A3A: 80 3E 19 00 04]
-        ENDIF
+    CMP      BYTE PTR [00019h+V60_DISK_DELTA], 00004h  ; [F5A3A: 80 3E 19 00 04]
     JNZ      L5A4A  ; [F5A3F: 75 09]
-        IF RC750_V60
-    TEST     BYTE PTR [00018h], 00003h  ; [F5BFE: F6 06 18 00 03]
-        ELSE
-    TEST     BYTE PTR [00016h], 00003h  ; [F5A41: F6 06 16 00 03]
-        ENDIF
+    TEST     BYTE PTR [00016h+V60_DISK_DELTA], 00003h  ; [F5A41: F6 06 16 00 03]
     JNZ      L5A4A  ; [F5A46: 75 02]
     CLC  ; [F5A48: F8]
     RETN  ; [F5A49: C3]
@@ -9974,22 +8375,14 @@ L5A4A:
     RETN  ; [F5A4B: C3]
 L5A4C:
     MOV      BYTE PTR [DI], 00003h  ; [F5A4C: C6 05 03]
-        IF RC750_V60
-    MOV      AL, BYTE PTR 0000Eh[BX]  ; [F5C0C: 8A 47 0E]
-        ELSE
-    MOV      AL, BYTE PTR 0000Ch[BX]  ; [F5A4F: 8A 47 0C]
-        ENDIF
+    MOV      AL, BYTE PTR (0000Ch+V60_DISK_DELTA)[BX]  ; [F5A4F: 8A 47 0C]
     MOV      CL, 00005h  ; [F5A52: B1 05]
     SHR      AL, CL  ; [F5A54: D2 E8]
     MOV      BYTE PTR 00001h[DI], AL  ; [F5A56: 88 45 01]
     MOV      BYTE PTR 00002h[DI], 00000h  ; [F5A59: C6 45 02 00]
     MOV      BYTE PTR 00003h[DI], 00000h  ; [F5A5D: C6 45 03 00]
     MOV      BYTE PTR 00004h[DI], 00004h  ; [F5A61: C6 45 04 04]
-        IF RC750_V60
-    MOV      AH, BYTE PTR [000F1h]  ; [F5C22: 8A 26 F1 00]
-        ELSE
-    MOV      AH, BYTE PTR [000EFh]  ; [F5A65: 8A 26 EF 00]
-        ENDIF
+    MOV      AH, BYTE PTR [000EFh+V60_DISK_DELTA]  ; [F5A65: 8A 26 EF 00]
     MOV      BYTE PTR 00005h[DI], AH  ; [F5A69: 88 65 05]
     PUSH     BX  ; [F5A6C: 53]
     MOV      AX, CS:WORD PTR [00002h]  ; [F5A6D: 2E A1 02 00]
@@ -10001,27 +8394,14 @@ L5A4C:
     MOV      AL, 00005h  ; [F5A80: B0 05]
     OUT      00076h, AL  ; [F5A82: E6 76]
     POP      BX  ; [F5A84: 5B]
-        IF RC750_V60
-    MOV      DI, 00008h  ; [F5C42: BF 08 00]
-    MOV      WORD PTR [00019h], DI  ; [F5C45: 89 3E 19 00]
-        ELSE
-    MOV      DI, 00006h  ; [F5A85: BF 06 00]
-    MOV      WORD PTR [00017h], DI  ; [F5A88: 89 3E 17 00]
-        ENDIF
+    MOV      DI, 00006h+V60_DISK_DELTA  ; [F5A85: BF 06 00]
+    MOV      WORD PTR [00017h+V60_DISK_DELTA], DI  ; [F5A88: 89 3E 17 00]
     CALL     scsi_exec_cmd  ; [F5A8C: E8 BC FD]
     JC       L5AA4  ; [F5A8F: 72 13]
     CALL     scsi_wait_cmd_done  ; [F5A91: E8 12 00]
-        IF RC750_V60
-    CMP      BYTE PTR [0001Bh], 00004h  ; [F5C51: 80 3E 1B 00 04]
-        ELSE
-    CMP      BYTE PTR [00019h], 00004h  ; [F5A94: 80 3E 19 00 04]
-        ENDIF
+    CMP      BYTE PTR [00019h+V60_DISK_DELTA], 00004h  ; [F5A94: 80 3E 19 00 04]
     JNZ      L5AA4  ; [F5A99: 75 09]
-        IF RC750_V60
-    TEST     BYTE PTR [00018h], 00003h  ; [F5C58: F6 06 18 00 03]
-        ELSE
-    TEST     BYTE PTR [00016h], 00003h  ; [F5A9B: F6 06 16 00 03]
-        ENDIF
+    TEST     BYTE PTR [00016h+V60_DISK_DELTA], 00003h  ; [F5A9B: F6 06 16 00 03]
     JNZ      L5AA4  ; [F5AA0: 75 02]
     CLC  ; [F5AA2: F8]
     RETN  ; [F5AA3: C3]
@@ -10029,52 +8409,28 @@ L5AA4:
     STC  ; [F5AA4: F9]
     RETN  ; [F5AA5: C3]
 scsi_wait_cmd_done:
-        IF RC750_V60
-    CMP      BYTE PTR [00007h], 000FFh  ; [F5C63: 80 3E 07 00 FF]
-        ELSE
-    CMP      BYTE PTR [00005h], 000FFh  ; [F5AA6: 80 3E 05 00 FF]
-        ENDIF
+    CMP      BYTE PTR [00005h+V60_DISK_DELTA], 000FFh  ; [F5AA6: 80 3E 05 00 FF]
     JNZ      scsi_wait_cmd_done  ; [F5AAB: 75 F9]
-        IF RC750_V60
-    MOV      BYTE PTR [00007h], 00000h  ; [F5C6A: C6 06 07 00 00]
-        ELSE
-    MOV      BYTE PTR [00005h], 00000h  ; [F5AAD: C6 06 05 00 00]
-        ENDIF
+    MOV      BYTE PTR [00005h+V60_DISK_DELTA], 00000h  ; [F5AAD: C6 06 05 00 00]
     RETN  ; [F5AB2: C3]
 L5AB3:
     MOV      AX, 00001h  ; [F5AB3: B8 01 00]
-        IF RC750_V60
-    MOV      CL, BYTE PTR [000EFh]  ; [F5C73: 8A 0E EF 00]
-        ELSE
-    MOV      CL, BYTE PTR [000EDh]  ; [F5AB6: 8A 0E ED 00]
-        ENDIF
+    MOV      CL, BYTE PTR [000EDh+V60_DISK_DELTA]  ; [F5AB6: 8A 0E ED 00]
     SHL      AX, CL  ; [F5ABA: D3 E0]
     MOV      CX, 00080h  ; [F5ABC: B9 80 00]
     MUL      CX  ; [F5ABF: F7 E1]
     MOV      ES:WORD PTR [0006Bh], AX  ; [F5AC1: 26 A3 6B 00]
-        IF RC750_V60
-    MOV      CX, WORD PTR [000E0h]  ; [F5C82: 8B 0E E0 00]
-        ELSE
-    MOV      CX, WORD PTR [000DEh]  ; [F5AC5: 8B 0E DE 00]
-        ENDIF
+    MOV      CX, WORD PTR [000DEh+V60_DISK_DELTA]  ; [F5AC5: 8B 0E DE 00]
     MOV      ES:BYTE PTR [0006Ah], CL  ; [F5AC9: 26 88 0E 6A 00]
     MUL      CX  ; [F5ACE: F7 E1]
     MOV      ES:WORD PTR [0006Dh], AX  ; [F5AD0: 26 A3 6D 00]
     MOV      AX, 00001h  ; [F5AD4: B8 01 00]
-        IF RC750_V60
-    MOV      CL, BYTE PTR [000E2h]  ; [F5C94: 8A 0E E2 00]
-        ELSE
-    MOV      CL, BYTE PTR [000E0h]  ; [F5AD7: 8A 0E E0 00]
-        ENDIF
+    MOV      CL, BYTE PTR [000E0h+V60_DISK_DELTA]  ; [F5AD7: 8A 0E E0 00]
     SHL      AX, CL  ; [F5ADB: D3 E0]
     MOV      CX, 00080h  ; [F5ADD: B9 80 00]
     MUL      CX  ; [F5AE0: F7 E1]
     MOV      ES:WORD PTR [0007Ah], AX  ; [F5AE2: 26 A3 7A 00]
-        IF RC750_V60
-    MOV      AX, WORD PTR [000E7h]  ; [F5CA3: A1 E7 00]
-        ELSE
-    MOV      AX, WORD PTR [000E5h]  ; [F5AE6: A1 E5 00]
-        ENDIF
+    MOV      AX, WORD PTR [000E5h+V60_DISK_DELTA]  ; [F5AE6: A1 E5 00]
     INC      AX  ; [F5AE9: 40]
     MOV      ES:WORD PTR [0006Fh], AX  ; [F5AEA: 26 A3 6F 00]
     MOV      CX, 00020h  ; [F5AEE: B9 20 00]
@@ -10088,11 +8444,7 @@ L5AB3:
     INC      AX  ; [F5B06: 40]
 L5B07:
     MOV      ES:WORD PTR [00071h], AX  ; [F5B07: 26 A3 71 00]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [000E4h]  ; [F5CC8: A0 E4 00]
-        ELSE
-    MOV      AL, BYTE PTR [000E2h]  ; [F5B0B: A0 E2 00]
-        ENDIF
+    MOV      AL, BYTE PTR [000E2h+V60_DISK_DELTA]  ; [F5B0B: A0 E2 00]
     MOV      ES:BYTE PTR [00079h], AL  ; [F5B0E: 26 A2 79 00]
     MOV      AX, ES:WORD PTR [0007Ah]  ; [F5B12: 26 A1 7A 00]
     XOR      DX, DX  ; [F5B16: 33 D2]
@@ -10103,52 +8455,23 @@ dma_start_transfer:
     PUSH     DX  ; [F5B22: 52]
     PUSH     CX  ; [F5B23: 51]
     PUSH     AX  ; [F5B24: 50]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00021h]  ; [F5CE2: 8B 16 21 00]
-    MOV      AX, WORD PTR [0001Ch]  ; [F5CE6: A1 1C 00]
-        ELSE
-    MOV      DX, WORD PTR [0001Fh]  ; [F5B25: 8B 16 1F 00]
-    MOV      AX, WORD PTR [0001Ah]  ; [F5B29: A1 1A 00]
-        ENDIF
+    MOV      DX, WORD PTR [0001Fh+V60_DISK_DELTA]  ; [F5B25: 8B 16 1F 00]
+    MOV      AX, WORD PTR [0001Ah+V60_DISK_DELTA]  ; [F5B29: A1 1A 00]
     OUT      DX, AX  ; [F5B2C: EF]
-        IF RC750_V60
-    MOV      DX, WORD PTR [0001Fh]  ; [F5CEA: 8B 16 1F 00]
-        ELSE
-    MOV      DX, WORD PTR [0001Dh]  ; [F5B2D: 8B 16 1D 00]
-        ENDIF
+    MOV      DX, WORD PTR [0001Dh+V60_DISK_DELTA]  ; [F5B2D: 8B 16 1D 00]
     XOR      AH, AH  ; [F5B31: 32 E4]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [0001Eh]  ; [F5CF0: A0 1E 00]
-        ELSE
-    MOV      AL, BYTE PTR [0001Ch]  ; [F5B33: A0 1C 00]
-        ENDIF
+    MOV      AL, BYTE PTR [0001Ch+V60_DISK_DELTA]  ; [F5B33: A0 1C 00]
     OUT      DX, AX  ; [F5B36: EF]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00025h]  ; [F5CF4: 8B 16 25 00]
-        ELSE
-    MOV      DX, WORD PTR [00023h]  ; [F5B37: 8B 16 23 00]
-        ENDIF
+    MOV      DX, WORD PTR [00023h+V60_DISK_DELTA]  ; [F5B37: 8B 16 23 00]
     POP      AX  ; [F5B3B: 58]
     OUT      DX, AX  ; [F5B3C: EF]
     XOR      AX, AX  ; [F5B3D: 33 C0]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00023h]  ; [F5CFC: 8B 16 23 00]
-        ELSE
-    MOV      DX, WORD PTR [00021h]  ; [F5B3F: 8B 16 21 00]
-        ENDIF
+    MOV      DX, WORD PTR [00021h+V60_DISK_DELTA]  ; [F5B3F: 8B 16 21 00]
     OUT      DX, AX  ; [F5B43: EF]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00027h]  ; [F5D01: 8B 16 27 00]
-        ELSE
-    MOV      DX, WORD PTR [00025h]  ; [F5B44: 8B 16 25 00]
-        ENDIF
+    MOV      DX, WORD PTR [00025h+V60_DISK_DELTA]  ; [F5B44: 8B 16 25 00]
     POP      AX  ; [F5B48: 58]
     OUT      DX, AX  ; [F5B49: EF]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00029h]  ; [F5D07: 8B 16 29 00]
-        ELSE
-    MOV      DX, WORD PTR [00027h]  ; [F5B4A: 8B 16 27 00]
-        ENDIF
+    MOV      DX, WORD PTR [00027h+V60_DISK_DELTA]  ; [F5B4A: 8B 16 27 00]
     MOV      AX, 0AE66h  ; [F5B4E: B8 66 AE]
     OUT      DX, AX  ; [F5B51: EF]
     POP      DX  ; [F5B52: 5A]
@@ -10156,52 +8479,23 @@ dma_start_transfer:
 L5B54:
     PUSH     DX  ; [F5B54: 52]
     PUSH     AX  ; [F5B55: 50]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00025h]  ; [F5D13: 8B 16 25 00]
-    MOV      AX, WORD PTR [0001Ch]  ; [F5D17: A1 1C 00]
-        ELSE
-    MOV      DX, WORD PTR [00023h]  ; [F5B56: 8B 16 23 00]
-    MOV      AX, WORD PTR [0001Ah]  ; [F5B5A: A1 1A 00]
-        ENDIF
+    MOV      DX, WORD PTR [00023h+V60_DISK_DELTA]  ; [F5B56: 8B 16 23 00]
+    MOV      AX, WORD PTR [0001Ah+V60_DISK_DELTA]  ; [F5B5A: A1 1A 00]
     OUT      DX, AX  ; [F5B5D: EF]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00023h]  ; [F5D1B: 8B 16 23 00]
-        ELSE
-    MOV      DX, WORD PTR [00021h]  ; [F5B5E: 8B 16 21 00]
-        ENDIF
+    MOV      DX, WORD PTR [00021h+V60_DISK_DELTA]  ; [F5B5E: 8B 16 21 00]
     XOR      AH, AH  ; [F5B62: 32 E4]
-        IF RC750_V60
-    MOV      AL, BYTE PTR [0001Eh]  ; [F5D21: A0 1E 00]
-        ELSE
-    MOV      AL, BYTE PTR [0001Ch]  ; [F5B64: A0 1C 00]
-        ENDIF
+    MOV      AL, BYTE PTR [0001Ch+V60_DISK_DELTA]  ; [F5B64: A0 1C 00]
     OUT      DX, AX  ; [F5B67: EF]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00021h]  ; [F5D25: 8B 16 21 00]
-        ELSE
-    MOV      DX, WORD PTR [0001Fh]  ; [F5B68: 8B 16 1F 00]
-        ENDIF
+    MOV      DX, WORD PTR [0001Fh+V60_DISK_DELTA]  ; [F5B68: 8B 16 1F 00]
     MOV      AX, 00010h  ; [F5B6C: B8 10 00]
     OUT      DX, AX  ; [F5B6F: EF]
     XOR      AX, AX  ; [F5B70: 33 C0]
-        IF RC750_V60
-    MOV      DX, WORD PTR [0001Fh]  ; [F5D2F: 8B 16 1F 00]
-        ELSE
-    MOV      DX, WORD PTR [0001Dh]  ; [F5B72: 8B 16 1D 00]
-        ENDIF
+    MOV      DX, WORD PTR [0001Dh+V60_DISK_DELTA]  ; [F5B72: 8B 16 1D 00]
     OUT      DX, AX  ; [F5B76: EF]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00027h]  ; [F5D34: 8B 16 27 00]
-        ELSE
-    MOV      DX, WORD PTR [00025h]  ; [F5B77: 8B 16 25 00]
-        ENDIF
+    MOV      DX, WORD PTR [00025h+V60_DISK_DELTA]  ; [F5B77: 8B 16 25 00]
     MOV      AX, CX  ; [F5B7B: 8B C1]
     OUT      DX, AX  ; [F5B7D: EF]
-        IF RC750_V60
-    MOV      DX, WORD PTR [00029h]  ; [F5D3B: 8B 16 29 00]
-        ELSE
-    MOV      DX, WORD PTR [00027h]  ; [F5B7E: 8B 16 27 00]
-        ENDIF
+    MOV      DX, WORD PTR [00027h+V60_DISK_DELTA]  ; [F5B7E: 8B 16 27 00]
     MOV      AX, 076A6h  ; [F5B82: B8 A6 76]
     OUT      DX, AX  ; [F5B85: EF]
     POP      AX  ; [F5B86: 58]
@@ -10224,13 +8518,8 @@ dma_seg_off_to_20bit:
     ADD      AX, BX  ; [F5B9E: 03 C3]
     ADC      CH, 00000h  ; [F5BA0: 80 D5 00]
     AND      CH, 0000Fh  ; [F5BA3: 80 E5 0F]
-        IF RC750_V60
-    MOV      WORD PTR [0001Ch], AX  ; [F5D63: A3 1C 00]
-    MOV      BYTE PTR [0001Eh], CH  ; [F5D66: 88 2E 1E 00]
-        ELSE
-    MOV      WORD PTR [0001Ah], AX  ; [F5BA6: A3 1A 00]
-    MOV      BYTE PTR [0001Ch], CH  ; [F5BA9: 88 2E 1C 00]
-        ENDIF
+    MOV      WORD PTR [0001Ah+V60_DISK_DELTA], AX  ; [F5BA6: A3 1A 00]
+    MOV      BYTE PTR [0001Ch+V60_DISK_DELTA], CH  ; [F5BA9: 88 2E 1C 00]
     RETN  ; [F5BAD: C3]
 nvram_read_byte_al:
     PUSH     DX  ; [F5BAE: 52]
@@ -10284,11 +8573,7 @@ L5BFA:
     MOV      AX, 00EE5h  ; [F5C08: B8 E5 0E]
     CALL     print_string_es_ax  ; [F5C0B: E8 4B BD]
     CALL     L5C8E  ; [F5C0E: E8 7D 00]
-        IF RC750_V60
-    MOV      BX, 0002Dh  ; [F5DCE: BB 2D 00]
-        ELSE
-    MOV      BX, 0002Bh  ; [F5C11: BB 2B 00]
-        ENDIF
+    MOV      BX, 0002Bh+V60_DISK_DELTA  ; [F5C11: BB 2B 00]
     XOR      SI, SI  ; [F5C14: 33 F6]
     MOV      CX, 00005h  ; [F5C16: B9 05 00]
 L5C19:
@@ -10331,11 +8616,7 @@ L5C4F:
     JG       L5C4F  ; [F5C64: 7F E9]
     CMP      AL, 00000h  ; [F5C66: 3C 00]
     JC       L5C4F  ; [F5C68: 72 E5]
-        IF RC750_V60
-    MOV      BX, 0002Dh  ; [F5E27: BB 2D 00]
-        ELSE
-    MOV      BX, 0002Bh  ; [F5C6A: BB 2B 00]
-        ENDIF
+    MOV      BX, 0002Bh+V60_DISK_DELTA  ; [F5C6A: BB 2B 00]
     XLAT  ; [F5C6D: D7]
     CMP      AL, 00000h  ; [F5C6E: 3C 00]
     JZ       L5C4F  ; [F5C70: 74 DD]
@@ -10379,11 +8660,7 @@ boot_print_media_option_si:
 L5CB6:
     PUSH     AX  ; [F5CB6: 50]
     PUSH     SI  ; [F5CB7: 56]
-        IF RC750_V60
-    MOV      SI, 000CEh  ; [F5E75: BE CE 00]
-        ELSE
-    MOV      SI, 000CCh  ; [F5CB8: BE CC 00]
-        ENDIF
+    MOV      SI, 000CCh+V60_DISK_DELTA  ; [F5CB8: BE CC 00]
     CLD  ; [F5CBB: FC]
     LODSB  ; [F5CBC: AC]
     CMP      AL, 00052h  ; [F5CBD: 3C 52]
@@ -11640,11 +9917,7 @@ L619D:
     MOV      AX, 03A00h  ; [F61AB: B8 00 3A]
     MOV      DS, AX  ; [F61AE: 8E D8]
     POP      AX  ; [F61B0: 58]
-        IF RC750_V60
-    MOV      BX, 0002Dh  ; [F67DB: BB 2D 00]
-        ELSE
-    MOV      BX, 0002Bh  ; [F61B1: BB 2B 00]
-        ENDIF
+    MOV      BX, 0002Bh+V60_DISK_DELTA  ; [F61B1: BB 2B 00]
     XLAT  ; [F61B4: D7]
     POP      DS  ; [F61B5: 1F]
     CMP      AL, 00000h  ; [F61B6: 3C 00]
@@ -11691,11 +9964,7 @@ L61D3:
     PUSH     DS  ; [F61F4: 1E]
     MOV      AX, 03A00h  ; [F61F5: B8 00 3A]
     MOV      DS, AX  ; [F61F8: 8E D8]
-        IF RC750_V60
-    MOV      BX, 0002Dh  ; [F6824: BB 2D 00]
-        ELSE
-    MOV      BX, 0002Bh  ; [F61FA: BB 2B 00]
-        ENDIF
+    MOV      BX, 0002Bh+V60_DISK_DELTA  ; [F61FA: BB 2B 00]
     XOR      AL, AL  ; [F61FD: 32 C0]
     MOV      CX, 00005h  ; [F61FF: B9 05 00]
 L6202:
