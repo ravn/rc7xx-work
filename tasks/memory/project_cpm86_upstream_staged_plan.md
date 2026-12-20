@@ -1,103 +1,116 @@
 ---
 name: project_cpm86_upstream_staged_plan
-description: Foreslået 4-5 PR staged plan for at bringe CP/M-86 platform-support upstream til open-watcom/open-watcom-v2.
+description: Opdateret 5-PR staged plan for CP/M-86 upstream til open-watcom/open-watcom-v2 — aux-lib-arkitektur, forankret i upstream-issue #1699.
 metadata:
   type: project
 ---
 
-Omfanget af vores fork vs. `open-watcom/open-watcom-v2` upstream pr.
-2026-12-06: 3309 linjer tilføjet / 18 slettet fordelt på 44 bld-filer
-(ekskl. `contrib/ravn/` og `.github/workflows/docker-cpm86.yml`, som pr.
-`feedback_cpm86_upstream_minimal_core` IKKE skal upstreames).
+Status pr. 2026-12-20 (genverificeret mod træet, ikke fra hukommelse):
 
-**Why:** Når vi aktiverer en upstream-indsats skal den være
-prælagt så hvert PR kan reviewes selvstændigt af `jmalak` (eneste
-maintainer). Mønster følger OW2-konventioner dokumenteret i
-`reference_ow2_contribution_process`.
+- **Upstream-issue åben:** open-watcom/open-watcom-v2#1699 "CP/M-86
+  support" (ravn, OPEN). jmalak kommenterede 2026-12-06: (1) anbefaler
+  **auxiliary library**-mønsteret (pc98/doslfn/win10) linket FØR OW CRTL;
+  (2) 16-bit er OK, BDOS via `INT 0E0h` kan pakkes som C-API med
+  `#pragma aux`. TRÅDEN ER upstream-venue — alle PRer skal binde til den.
+- **Forken følger jmalaks anbefaling:** branch `cpm86-aux-lib`
+  (HEAD `7ba1b839a3`) erstattede `_cpm`-seamen med rent aux-lib i
+  `f0a633f4d8`; gammel `_cpm/`-wiring fjernet på `cpm86-clean-cut`.
+- **Kerndiff mod upstream/master:** 48 filer i `bld/` (+3615/−66) +
+  `docs/doc/lg/ldformat.gml` (+13). `contrib/ravn/` (~68k linjer) og
+  `.github/workflows/docker-cpm86.yml` er UNDTAGEN — jf.
+  `feedback_cpm86_upstream_minimal_core` og #1596-præcedensen.
+- **De tre gamle præ-PR-uvisheder er LØST (verificeret denne session):**
+  (a) `ARCH i86 -bt=cpm86` matcher upstream-konventionen (alle upstream-
+  blokke bruger `ARCH i86 -bt=<name>`); (b) "cpm86" forekommer 0 gange i
+  upstream `bld/` — ingen formatnavn-kollision; (c) `option osname='CP/M-86'`
+  er valgt; CCP/M-86 far-heap-kravet nævnes i PR-body.
 
-**How to apply:** Når brugeren siger "nu er det tid til upstream",
-aktiveres denne plan; ikke før. Per-filing forklaring + eksplicit
-go-ahead kræves fortsat per `feedback_explain_before_filing`.
+**Why:** Hvert PR skal kunne reviewes selvstændigt af `jmalak` (eneste
+merger). Mønster følger `reference_ow2_contribution_process`.
 
-## Foreslået PR-sekvens
+**How to apply:** Aktiveres når brugeren siger "nu er det tid til
+upstream" — ikke før. Per-filing forklaring + eksplicit go-ahead per
+`feedback_explain_before_filing`; ingen upstream-handling uden eksplicit
+"ja post" denne tur per `feedback_ravn_open_upstream_never`.
 
-### PR 1: `wl: add CP/M-86 .CMD output format` (~700 linjer)
-- Nye filer: `bld/wl/c/loadcpm86.c` (516), `bld/wl/h/loadcpm86.h` (44),
+## PR-sekvens (aux-lib, 2026-12-20)
+
+### PR 0 (valgfri, selvstændig bugfix): `wl/dwarfw: fix DWARF-2 output for 16-bit targets`
+- Filer: `bld/wl/c/dbgdwarf.c` (+168/−~), `bld/dwarf/dw/c/dwmakeab.c` (+4).
+- Indhold: 16-bit `addr_size`, abbrev-terminator, base_types-form
+  (`7ba1b839a3`). CP/M-86-agnostisk — kan reviewes og merges uafhængigt.
+- Formål: renser bakgrunden så PR 1 bliver ren format-tilføjelse;
+  jmalak ser en ægte bugfix uden platform-scope-creep.
+- Beslut: selvstændig PR eller bundle i PR 1 — spørg jmalak i #1699.
+
+### PR 1: `wl: add CP/M-86 .CMD output format` (~850 linjer)
+- Nye: `bld/wl/c/loadcpm86.c` (516), `bld/wl/h/loadcpm86.h` (44),
   `bld/wl/c/cmdcpm86.c` (125), `bld/wl/h/cmdcpm86.h` (48).
-- Edits i eksisterende: `bld/wl/h/_formats.h` (+3), `bld/wl/h/formats.h`
-  (+2), `bld/wl/h/ldefext.h` (+1), `bld/wl/c/cmdall.c` (+13-ish),
-  `bld/wl/c/cmdline.c` (+4), `bld/wl/c/loadfile.c` (+44),
-  `bld/wl/c/obj2supp.c` (+35), `bld/wl/c/msg.c` (+2).
-- Testbart: wlink kan nu bygge `.CMD`-output fra OMF; ingen clib-dep.
-- Risiko: medium. `loadcpm86.c` er en komplet .CMD writer; `jmalak` skal
-  kunne forstå group-descriptor-logikken. Vedlæg CP/M-86 System Guide
-  reference i PR-body.
+- Edits: `_formats.h` (MK_CPM86 = 0x00200000, idx 21), `formats.h`,
+  `ldefext.h`, `loadfile.h`, `wlinkcfg.h`, `cmdall.c` (+13),
+  `cmdline.c` (+4), `loadfile.c` (+44), `obj2supp.c` (+33), `msg.c` (+2),
+  `wlobjs.mif` (+2).
+- Dokument: `docs/doc/lg/ldformat.gml` (+13) MED — linker-guiden
+  dækker alle formater; en ny format uden guide-tekst vil jmalak vende.
+- PR-body: CP/M-86 System Guide-reference + small-model-begrænsningen
+  (type-1 kode-/type-2 datagruppe ≤ 64k, paragraph-granularitet, ingen
+  relookationstabeller).
+- Risiko: medium — group-descriptor-logikken i `loadcpm86.c` er den
+  svære del for en reviewer.
 
-### PR 2: `wl: add cpm86 system definition` (~15 linjer)
-- Edit: `bld/wl/lnk/specs.sp` (+ cpm86 block mellem com og qnx).
-- Trivialt oven på PR 1. Følger eksakt existing netware/dos/pharlap
-  mønster.
-- Kunne evt. fusioneres ind i PR 1, men holdes separat for clean review.
+### PR 2: `wl: add cpm86 system definition` (~12 linjer)
+- Edit: `bld/wl/lnk/specs.sp` — block verificeret mod konventionen
+  (`osname='CP/M-86'`, libpath `%WATCOM%/lib286` + `/cpm86` + `/dos`,
+  `option dosseg`, `format cpm86`).
+- Kan fusioneres med PR 1; holdes separat for clean review.
 
-### PR 3: `clib: add CP/M-86 target OS seam` (~2300 linjer)
-- Nye filer: hele `bld/clib/_cpm/`:
-  - `cstartcpm.asm` (120) — crt0, non-issue: 3.-mindste af 10 target-
-    crt0'er i træet (os2_32=63, wnt=66, vores=120, os2_16=173, qnx=191,
-    win16=338, win32=426, dos386=433, dos086=542, rdos=611). Sidder i
-    konventionel `_<os>/a/` sti med konventionelt navn.
-  - `abortcpm.c` (21), `cominit.c` (75), `dirent.c` (259),
-    `diskio.c` (1303), `errnoptr.c` (23), `farheap.c` (171),
-    `gtctmcpm.c` (88), `lowlevel.c` (87), `portmisc.c` (50),
-    `stubs.c` (82).
-  - `bld/clib/_cpm/objects.mif` (+20).
-- Edits: `bld/clib/master.mif` (+1), `bld/clib/builder.ctl` (+7),
-  `bld/clib/flags.mif` (+4), `bld/clib/include.mif` (+4), 1-liners i
-  `bld/clib/heap/c/fmalloc.c`, `grownear.c`, `nheapmin.c`,
-  `bld/clib/streamio/c/iob.c`.
-- Header hooks: `bld/hdr/stdfilno.sp`, `bld/hdr/watcom/dos.mh`,
-  `bld/hdr/watcom/stdio.mh` (2-4 linjer hver).
-- Risiko: medium-høj. Største PR. `diskio.c` er 1303 linjer BDOS-wrap;
-  bredt review-overflade. Overvej at splitte `diskio.c` til en PR 3b
-  hvis jmalak vil have mindre bidder.
+### PR 3: `clib: add cpm86 auxiliary library` (~2400 linjer)
+- Nye under `bld/clib/cpm86/`: `a/` (cstrtcpm.asm 230, fhend.asm 37,
+  fpsoft086.asm 53), `c/` (abortcpm, clockcpm, direntcpm, envcpm,
+  farheap 279, fcbio 766, fesoft, filecpm, gtctmcpm, sbrkcpm, setenvcpm),
+  `h/tinycpm.h` (112), `objects.mif` (34), `library/msdos.086/{mc,mh,ml,mm,ms}/makefile`.
+- Nye rod-filer: `bld/clib/cpm86.mif` (5); edit `bld/clib/builder.ctl` (+5,
+  installation af cpm86{s,m,c,l,h}.lib til `lib286/cpm86/`).
+- ARGUMENTATION i PR-body: det er NETOP pc98/doslfn aux-lib-mønsteret
+  jmalak selv anbefalede i #1699 — linket før CRTL, ingen ændring af
+  eksisterende DOS CRTL. De gamle døde `__CPM86__`-hooks i fmalloc/
+  grownear/nheapmin/iob findes IKKE længere (clean-cut).
+- Risiko: medium — `fcbio.c` (766) + `diskio`-arv er bredest; overvej
+  split på anmodning.
 
-### PR 4: `clib: add CP/M-86 library configuration` (~90 linjer)
-- Nye filer: `bld/clib/library/cpm86.086/libs.mif` (67),
-  `bld/clib/library/cpm86.086/ms/makefile` (7),
-  `bld/clib/_cpm/library/cpm86.086/ms/makefile` (17).
-- Formaliserer `lib286/cpm86/` som installeret target.
-
-### PR 5: `wcl+cc: add -bcpm86 target to owcc and command line` (~60 linjer)
-- Edits: `bld/wcl/c/owcc.c` (+4), `bld/cc/c/cmdlnx86.c` (+49).
-- Byggerregel på PR 3+4 så drivers kan kalde det.
-- Simpel coupling-PR — kunne komme sidst for at demonstrere end-to-end
-  `owcc -bcpm86 hello.c` virker på installeret OW2.
+### PR 4: `cc/wcl: wire -bt=cpm86 and aux-lib default linking` (~80 linjer)
+- Edits: `bld/cc/c/cmdlnx86.c` (+71), `bld/cc/c/cfeinfo.c` (+3,
+  AUXLIB_Name linkes før CLIB_Name), `bld/cc/h/cvars.h` (+1),
+  `bld/wcl/c/owcc.c` (+4, -mm/-ms/-mc/-ml/-mt single-letter fix).
+- Demonstrerer end-to-end `owcc -bcpm86 hello.c` mod installeret OW2.
+- ÅBEN DISKUSSION: er `AUXLIB_Name` en generisk mekanisme OW2 vil have,
+  eller skal det være cpm86-specifikt? Rejs i #1699 før PR.
 
 ## Hvad der IKKE kommer med upstream
-Alt dette bliver i fork'en indtil (hvis nogensinde) separat vurderet:
-- `contrib/ravn/` — hele undertræet (runnere, orakler, DR C-eksperimenter,
-  Aztec, benchmarks, Siemens-manualer, samples)
-- `.github/workflows/docker-cpm86.yml` — jf. #1596 præcedens
-- Alle tests under `bld/clibtest/cpm86_*` (findes ikke endnu, men IKKE
-  tilføj — kræver runner i upstream, som skal afgøres separat)
+- Hele `contrib/ravn/` (runnere, orakler, DR C-, Aztec-, Siemens-stof,
+  benchmarks, samples, tests under `watcom-cpm86-libc/test/`).
+- `.github/workflows/docker-cpm86.yml` (#1596-præcedens: CI er touchy).
+- `cpm86run_unicorn.py` og alle Unicorn/emu2-orakler.
 
-## Udestående uvished at validere før PR 1
-- **ARCH-flag konvention**: `-bt=cpm86` ser rigtig ud (matcher `ARCH i86
-  -bt=<name>` i eksisterende specs.sp blocks). Verificér at ingen anden
-  `-b*` convention bruges andetsteds.
-- **Formatnavn-konflikter**: tjek at "cpm86" ikke er reserveret andetsteds.
-- **`option osname='CP/M-86'`** vs. `'Concurrent CP/M-86'` — platform-
-  navnediskussion kan rejses af `jmalak`. Beslut inden PR om vi siger
-  "CP/M-86" (bred) eller "Concurrent CP/M-86" (specifik til c/l
-  far-heap). Anbefaling: "CP/M-86" i system, nævn CCP/M-86 krav i PR-body.
+## Åbne fork-issues før upstream-debut (ravn/open-watcom-v2-ccpm86)
+- **#23** medium stdin FILE*-hæng — sidste SKIP-blokker; burde lukkes
+  FØR PR 3 annonceres i #1699.
+- #36 NEARHEAP-option, #37 pipe-operator, #39 argv[0], #50 cgsupp-
+  dækning (sard/shld/shrd/ldiv086/i4m/i4d i objects.mif) — kan
+  dokumenteres som kendte begrænsninger i PR-body hvis de er åbne da.
 
-## Ikke-uvisheder (tjekket)
-- **cstartcpm.asm størrelse**: non-issue. 120 linjer = 3.-mindste af 10
-  target-crt0'er i træet. Inde i konventionel `_<os>/a/` sti, konventionelt
-  navn. Intet at forsvare.
+## Resterende uvished (rejs i #1699 før PR 0/1)
+1. PR 0 som selvstændig eller bundle i PR 1?
+2. Ønsker jmalak tests for .CMD-writeren? (upstream har ingen CP/M-86-
+   runner; #1596-showed CI-tilføjelser lukkes — afvent hans holdning.)
+3. `AUXLIB_Name`-generik i cfeinfo/cvars (se PR 4).
+4. Må `__CPM86__`-prædefineret makro hedde sådan?
 
 ## Relaterede memories
-- `reference_ow2_contribution_process` — processen generelt
+- `reference_ow2_cpm86_aux_lib_analysis` — jmalaks #1699-kommentarer,
+  clean-cut, aux-lib-audit, native wmake-bygning
+- `reference_ow2_contribution_process` — proces/præcedenser
 - `feedback_cpm86_upstream_minimal_core` — kun kerne
-- `feedback_explain_before_filing` — per-filing forklaring + go-ahead
-- `project_cpm86_release_notes_staging` — RELEASE_NOTES_STAGING.md
-- `project_owcc_cpm86_open_issues` — åbne issues på forken
+- `project_owcc_cpm86_open_issues` — fork-issue-status
+- `project_cpm86_release_notes_staging` — release-noter
+- `feedback_explain_before_filing`, `feedback_ravn_open_upstream_never`

@@ -30,6 +30,7 @@
 - **[Show thinking — TIERED](feedback_show_thinking.md) — HARD: full narration at decisions/forks/surprises; one-liners in mechanical loops**
 - **[State certainty](feedback_state_certainty.md) — HARD: fact only if verified this session; surface ALL doubt**
 - **[Langsommere og grundigere](feedback_langsommere_grundigere.md) — HARD 2026-12-16: kilde-definitioner FØR adfærds-inferens; chip-ID'er fra dokumentation/kildecitat aldrig fra lighed; [G]/[uafklaret]-markér hvad der ikke kan verificeres nu; stop og spørg ved mystiske mønstre (FF50=SCSI-fejlen var udløseren)**
+- **[RC750 boot-PROM er en anden AI's](feedback_rc750_bootprom_not_ours.md) — HARD 2026-12-20: rør ikke tasks/rc759-bootprom/ RC750-del; stop og spørg ved kryds**
 - [Style](feedback_style.md) — fakta (klar og koncis), ingen ros/komplimenter, ingen undskyldninger, tænk højt
 - [Suggest model switch](feedback_suggest_model_switch.md) — flag Opus/Sonnet fit before and mid-task
 
