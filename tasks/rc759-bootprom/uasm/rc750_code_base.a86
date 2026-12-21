@@ -76,6 +76,20 @@ WAIT_TICKS MACRO n
     CALL     timer_tick_wait_ax
 ENDM
 
+; ram_selftest_state bit-flag (bruges med PROMPT_FLAG)
+ST_FLAG_HALT_ON_ERR     EQU 08000h
+ST_FLAG_LOOP_IN_TEST    EQU 04000h
+ST_FLAG_BOOT_AFTER      EQU 01000h
+ST_FLAG_NO_STATUS       EQU 00800h
+ST_FLAG_NO_DATA         EQU 00400h
+
+PROMPT_FLAG MACRO str, flag
+    MOV      AX, str
+    MOV      CX, 21
+    MOV      BX, flag
+    CALL     prompt_yes_no_flag
+ENDM
+
     ORG  00000h
 
 ; --- Segmenttabel (CS:0000h = 0F800h PROM-data, CS:0002h = 0000h RAM) ---
@@ -2292,31 +2306,16 @@ menu_selftest_options PROC NEAR
     PUSH     BX
     PUSH     CX
     PUTS     str_parameters_hdr
-    MOV      AX, 006FAh
-    MOV      CX, 00015h
-    MOV      BX, 08000h
-    CALL     prompt_yes_no_flag
-    MOV      AX, 0070Fh
-    MOV      CX, 00015h
-    MOV      BX, 04000h
-    CALL     prompt_yes_no_flag
-    MOV      AX, 00724h
-    MOV      CX, 00015h
-    MOV      BX, 01000h
-    CALL     prompt_yes_no_flag
-    MOV      AX, 00739h
-    MOV      CX, 00015h
-    MOV      BX, 00800h
-    CALL     prompt_yes_no_flag
-    MOV      AX, 0074Eh
-    MOV      CX, 00015h
-    MOV      BX, 00400h
-    CALL     prompt_yes_no_flag
+    PROMPT_FLAG str_param_halt_on_err,  ST_FLAG_HALT_ON_ERR
+    PROMPT_FLAG str_param_loop_in_test, ST_FLAG_LOOP_IN_TEST
+    PROMPT_FLAG str_param_boot_after,   ST_FLAG_BOOT_AFTER
+    PROMPT_FLAG str_param_no_status,    ST_FLAG_NO_STATUS
+    PROMPT_FLAG str_param_no_data,      ST_FLAG_NO_DATA
 L2752:
     MOV      BX, ram_selftest_state
     PUSH     BX
     AND      BX, 000FFh
-    MOV      AX, 00764h
+    MOV      AX, err_test_no_too_big + 1
     MOV      CX, 0000Ah
     CALL     prompt_decimal_input
     POP      BX

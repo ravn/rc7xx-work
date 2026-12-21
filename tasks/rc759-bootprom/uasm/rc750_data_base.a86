@@ -12,6 +12,16 @@
 ; ../archive/gen_rc750_base.py). Redigeres direkte herefter.
 ;=============================================================================
 
+; Pascal-fejlbesked til tbl_selftest_errors: [længde][tekst][detail_idx]
+ERR_STR MACRO txt, detail
+    LOCAL s, e
+    DB  e - s
+s:
+    DB  txt
+e:
+    DB  detail
+ENDM
+
     ORG  00000h
 ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0000
     ORG 00000h
@@ -57,18 +67,18 @@ prom_checksum_even_odd:
     DB  053h, 014h, 054h, 016h, 055h, 02Fh, 056h, 011h
     DB  057h, 02Dh, 058h, 015h, 059h, 02Ch, 059h, 000h
 err_prom_checksum:
-    DB  015h, ' Prom checksum error ', 003h
+    ERR_STR ' Prom checksum error ', 003h
 err_ram_memory:
-    DB  011h, 'RAM memory error ', 006h
+    ERR_STR 'RAM memory error ', 006h
     DB  ':'
 str_memory_test:
     DB  'Memory test :'
 err_illegal_int:
-    DB  011h, 'illegal interrupt', 004h
+    ERR_STR 'illegal interrupt', 004h
 err_instr_exc:
-    DB  018h, '>> instruction exception', 0FFh
+    ERR_STR '>> instruction exception', 0FFh
 err_crt_status:
-    DB  010h, 'crt status error', 003h
+    ERR_STR 'crt status error', 003h
 ; Standard-IVT kopieret af setup_interrupt_vectors: INT 00h..13h -> 0000:0000h, INT 20h..27h -> 0000:0080h, INT 40h..47h -> 0000:0100h
     DD  isr_exc_instr                       ; INT 00h (divide error)
     DD  isr_exc_instr                       ; INT 01h (single step)
@@ -146,10 +156,18 @@ str_prompt_yn:
     DB  ' ? <Y/N>, '
 str_parameters_hdr:
     DB  '> Parameters <', 00Dh, 00Ah
-    DB  'halt on error        loop in test         boot after test      s'
-    DB  'uppress status checksuppress data check  '
+str_param_halt_on_err:
+    DB  'halt on error        '
+str_param_loop_in_test:
+    DB  'loop in test         '
+str_param_boot_after:
+    DB  'boot after test      '
+str_param_no_status:
+    DB  'suppress status check'
+str_param_no_data:
+    DB  'suppress data check  '
 err_test_no_too_big:
-    DB  012h, 'test no.: too big!', 0FFh
+    ERR_STR 'test no.: too big!', 0FFh
 str_halted_crlf:
     DB  '--HALTED--', 00Dh, 00Ah
 str_pass_hdr:
@@ -267,17 +285,18 @@ tbl_selftest_errors:
 str_test_ram_refresh:
     DB  'RAM refresh test :'
 err_not_refreshed:
-    DB  00Dh, 'not refreshed', 001h
+    ERR_STR 'not refreshed', 001h
 str_test_timer_186:
     DB  'iAPX186 Timer test :'
 err_timer_counting:
-    DB  00Eh, 'counting error', 005h
+    ERR_STR 'counting error', 005h
 str_test_dma_186:
     DB  'iAPX186 DMA test :'
 err_dma_data:
-    DB  00Ah, 'data error', 001h
+    ERR_STR 'data error', 001h
 err_dma_xfer_count:
-    DB  014h, 'transfer count error', 005h, 009h
+    ERR_STR 'transfer count error', 005h
+    DB  009h
     DB  019h
     DW  CODESEG
 str_test_pic_8259:
@@ -285,48 +304,50 @@ str_test_pic_8259:
 str_test_irq_186:
     DB  'iAPX186 interrupt test :'
 err_int_timeout:
-    DB  011h, 'interrupt timeout', 0FFh
+    ERR_STR 'interrupt timeout', 0FFh
 err_illegal_int_srv:
-    DB  01Ah, 'illegal interrupt serviced', 004h
+    ERR_STR 'illegal interrupt serviced', 004h
 err_pic_timeout:
-    DB  007h, 'timeout', 0FFh
+    ERR_STR 'timeout', 0FFh
 err_illegal_lvl_srv:
-    DB  016h, 'illegal level serviced', 004h
+    ERR_STR 'illegal level serviced', 004h
 str_test_keyboard:
     DB  'Keyboard :'
 err_kbd_result:
-    DB  00Bh, 'Test result', 003h
+    ERR_STR 'Test result', 003h
 str_no_result_rx:
     DB  'no result received, '
 str_test_ppi_8255:
     DB  'PPI 8255 :'
 err_ppi_port_bit:
-    DB  00Fh, 'port, bit error', 002h
+    ERR_STR 'port, bit error', 002h
 str_test_nvram:
     DB  'Non volatile memory :'
 err_nvram_checksum:
-    DB  012h, 'Incorrect checksum', 003h
+    ERR_STR 'Incorrect checksum', 003h
 str_test_centronic:
     DB  'Centronic Interface :'
 err_centronic_ctrl:
-    DB  00Fh, 'control signals', 002h
+    ERR_STR 'control signals', 002h
 err_centronic_data:
-    DB  00Ch, 'data signals', 002h, 000h
+    ERR_STR 'data signals', 002h
+    DB  000h
     DB  000h, 001h, 020h, 005h, 060h, 000h, 000h
 str_test_lan_82586:
     DB  'LAN 82586 :'
 str_no_net_ctrl:
     DB  'No Network Controller', 00Dh, 00Ah
 err_lan_self_diag:
-    DB  015h, 'Self Diagnostic error', 007h
+    ERR_STR 'Self Diagnostic error', 007h
 err_lan_tx_status:
-    DB  015h, 'Transmit Status error', 007h
+    ERR_STR 'Transmit Status error', 007h
 err_lan_loopback:
-    DB  014h, 'Loop Back Data error', 002h
+    ERR_STR 'Loop Back Data error', 002h
 err_lan_missing_int:
-    DB  011h, 'Missing interrupt', 0FFh
+    ERR_STR 'Missing interrupt', 0FFh
 err_lan_rx_status:
-    DB  014h, 'Receive Status error', 007h, 000h
+    ERR_STR 'Receive Status error', 007h
+    DB  000h
     DB  000h, 000h, 000h, 01Ah, 064h, 04Ch, 064h, 000h
     DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
     DB  000h, 002h, 0E0h, 000h, 000h, 00Ch, 008h, 000h
@@ -344,17 +365,17 @@ str_test_sio_8274:
 str_use_kbl580:
     DB  'Use testcable KBL 580', 00Dh, 00Ah
 err_sio_parity:
-    DB  011h, '8274 parity error', 004h
+    ERR_STR '8274 parity error', 004h
 err_sio_overrun:
-    DB  012h, '8274 overrun error', 004h
+    ERR_STR '8274 overrun error', 004h
 err_sio_rx_data:
-    DB  016h, 'Error in received data', 001h
+    ERR_STR 'Error in received data', 001h
 err_sio_x21_status:
-    DB  010h, 'X21 status error', 005h
+    ERR_STR 'X21 status error', 005h
 err_sio_v24_status:
-    DB  010h, 'V24 status error', 005h
+    ERR_STR 'V24 status error', 005h
 err_sio_timeout:
-    DB  007h, 'timeout', 004h
+    ERR_STR 'timeout', 004h
     DB  068h, 000h, 0E8h, 008h, 0EAh, 028h, 000h
     DB  004h, 00Ch
 ; SIO 8274 selftest-IVT (kopieres til 0000:0100h = INT 40h..47h)
@@ -377,13 +398,13 @@ str_type_1_freeze:
 str_test_flexible_disk:
     DB  'Flexible disk :'
 err_fdc_data_lost:
-    DB  00Ah, 'Data lost ', 007h
+    ERR_STR 'Data lost ', 007h
 err_fdc_crc:
-    DB  00Ah, 'CRC error ', 007h
+    ERR_STR 'CRC error ', 007h
 err_fdc_rec_not_found:
-    DB  011h, 'Record not found ', 007h
+    ERR_STR 'Record not found ', 007h
 err_fdc_seek:
-    DB  00Bh, 'Seek error ', 007h
+    ERR_STR 'Seek error ', 007h
 err_fdc_not_ready:
     DB  00Ah
 str_not_ready:
@@ -395,15 +416,16 @@ str_not_ready:
 str_test_winchester_disk:
     DB  'Winchester disk :'
 err_wdc_drive_status:
-    DB  012h, 'drive status error', 007h
+    ERR_STR 'drive status error', 007h
 err_wdc_ctrl_data:
-    DB  015h, 'Controller/data error', 007h
+    ERR_STR 'Controller/data error', 007h
 err_wdc_command:
-    DB  00Dh, 'Command error', 007h
+    ERR_STR 'Command error', 007h
 err_wdc_misc:
-    DB  00Ah, 'MISC error', 007h
+    ERR_STR 'MISC error', 007h
 err_wdc_scsi_state:
-    DB  014h, 'Incorrect SCSI state', 0FFh, 010h
+    ERR_STR 'Incorrect SCSI state', 0FFh
+    DB  010h
     DB  '''', 0C4h, 009h, 'L', 01Dh, 088h, 013h
 str_bootloader_banner:
     DB  080h
