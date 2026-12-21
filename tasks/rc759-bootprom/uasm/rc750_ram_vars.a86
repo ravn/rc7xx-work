@@ -253,3 +253,94 @@ lan_b_4BC2h             DB ?    ; WORKSEG 4BC2h
 lan_b_4BC8h             DB ?    ; WORKSEG 4BC8h
 
 WORKSEG ENDS
+
+; RC-LLC + NDOS netværksramme-header (14 B + payload ved +0Eh; TX-buffer ved lan_b_011Eh)
+RCLLC_NDOS_HDR STRUCT
+    dsap        DB ?    ; +00h: 08h (RC-LLC DSAP)
+    ssap        DB ?    ; +01h: 08h (RC-LLC SSAP)
+    ctrl        DB ?    ; +02h: 03h (UI control)
+    frame_type  DB ?    ; +03h: 01h=CONN, 02h=RACK, 03h=DATA, 04h=ACK
+    seq         DB ?    ; +04h: RC-LLC sekvensnummer / lokal conn_idx
+    conn_idx    DB ?    ; +05h: remote connection index
+    ndos_fmt    DB ?    ; +06h: 06h=request, 07h=reply
+    dst_node    DW ?    ; +07h: server_id (lo), 00h (hi)
+    src_node    DW ?    ; +09h: node_id (lo), flag/0FFh (hi)
+    func_code   DB ?    ; +0Bh: NDOS BDOS-funktion (4Dh/40h/41h/2Ch/4Bh/0Fh/14h/10h)
+    data_len    DW ?    ; +0Ch: payload-længde
+    payload     DB ?    ; +0Eh: første payload-byte (status/data)
+RCLLC_NDOS_HDR ENDS
+
+; Intel 82586 LAN-coprocessor hardware-strukturer
+I82586_SCP STRUCT               ; System Configuration Pointer (10 B, FFFF6h)
+    sysbus      DW ?            ; +00h: 0000h = 16-bit bus
+    res1        DW ?            ; +02h
+    res2        DW ?            ; +04h
+    iscp_ofs    DW ?            ; +06h: ISCP 24-bit addr lo
+    iscp_hi     DW ?            ; +08h: ISCP 24-bit addr hi
+I82586_SCP ENDS
+
+I82586_ISCP STRUCT              ; Intermediate System Configuration Pointer (8 B)
+    busy        DW ?            ; +00h: 0001h -> ryddes til 0 af 82586
+    scb_ofs     DW ?            ; +02h: SCB offset i base-segment
+    scb_base_lo DW ?            ; +04h: 24-bit base lo
+    scb_base_hi DW ?            ; +06h: 24-bit base hi
+I82586_ISCP ENDS
+
+I82586_SCB STRUCT               ; System Control Block (16 B)
+    status      DW ?            ; +00h: STAT/CUS/RUS
+    cmd         DW ?            ; +02h: ACK/CUC/RUC/RESET
+    cbl_ofs     DW ?            ; +04h: Command Block List offset
+    rfa_ofs     DW ?            ; +06h: Receive Frame Area offset
+    crc_errs    DW ?            ; +08h
+    aln_errs    DW ?            ; +0Ah
+    rsc_errs    DW ?            ; +0Ch
+    ovrn_errs   DW ?            ; +0Eh
+I82586_SCB ENDS
+
+I82586_CB STRUCT                ; Command Block header (6 B)
+    status      DW ?            ; +00h: C/B/OK/A
+    cmd         DW ?            ; +02h: EL/S/I + opcode (2=CFG, 7=DIAG, ...)
+    link        DW ?            ; +04h: næste CB offset
+I82586_CB ENDS
+
+I82586_RFD STRUCT               ; Receive Frame Descriptor (22 B = 16h)
+    status      DW ?            ; +00h
+    cmd         DW ?            ; +02h: 8000h = EL
+    link        DW ?            ; +04h: næste RFD offset
+    rbd_ofs     DW ?            ; +06h: første RBD offset (eller FFFFh)
+    dst_addr    DB 6 DUP (?)    ; +08h: destination MAC
+    src_addr    DB 6 DUP (?)    ; +0Eh: source MAC
+    frame_len   DW ?            ; +14h: længde/type
+I82586_RFD ENDS
+
+I82586_RBD STRUCT               ; Receive Buffer Descriptor (10 B = 0Ah)
+    act_count   DW ?            ; +00h: faktisk antal modtagne bytes + EOF/F
+    next_rbd    DW ?            ; +02h: næste RBD offset
+    buf_lo      DW ?            ; +04h: 24-bit buffer-adresse lo
+    buf_hi      DW ?            ; +06h: 24-bit buffer-adresse hi
+    buf_size    DW ?            ; +08h: bufferstørrelse (+8000h = EL)
+I82586_RBD ENDS
+
+; Intel 82730 Text Coprocessor (CRT) hardware-strukturer
+I82730_SCP STRUCT               ; System Configuration Pointer (4 B, 0FFFFEh)
+    iscp_lo     DW ?            ; +00h: ISCP 24-bit addr lo (6000h)
+    iscp_hi     DW ?            ; +02h: ISCP 24-bit addr hi (000Fh)
+I82730_SCP ENDS
+
+I82730_CB STRUCT                ; Command Block (ved F000:2000h / ram_vram_base_seg:2000h)
+    busy        DB ?            ; +00h: semafor (1=optaget, ryddes til 0 af 82730)
+    cmd         DB ?            ; +01h: 01h=START, 03h=STOP, 05h=LDCBP, 06h=MODESET
+    res_02      DW ?            ; +02h
+    status      DW ?            ; +04h
+    sptr_lo     DW ?            ; +06h: String Pointer Table addr lo
+    sptr_hi     DW ?            ; +08h: String Pointer Table addr hi
+    listbase_lo DW ?            ; +0Ah: List Base / Status Row addr lo
+    listbase_hi DW ?            ; +0Ch: List Base / Status Row addr hi
+    cbp_lo      DW ?            ; +0Eh: næste CB-pointer lo
+    cbp_hi      DW ?            ; +10h: næste CB-pointer hi
+    res_12      DB 0Ch DUP (?)  ; +12h..+1Dh
+    mbp_lo      DW ?            ; +1Eh: Mode Block pointer lo
+    mbp_hi      DW ?            ; +20h: Mode Block pointer hi
+    font_lo     DW ?            ; +22h: Font/Row Table pointer lo
+    font_hi     DW ?            ; +24h: Font/Row Table pointer hi
+I82730_CB ENDS
