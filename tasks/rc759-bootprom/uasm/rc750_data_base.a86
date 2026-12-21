@@ -16,558 +16,569 @@
 ZERO_DISP LABEL WORD  ; R13: anker værdi 0 -- CS:[reg+ZERO_DISP] giver disp16=0000
     ORG 00000h
 
+; 8-bit tjeksummer for EPROM-parret (lige/ulige bytes: sum(b[0::2])==0, sum(b[1::2])==0)
+prom_checksum_even_odd:
+
         IF RC750_V60
-    DB  02Dh, 06Ch, 018h, 014h, 047h, 005h, 028h, 002h  ; [0000h]
+    DB  02Dh, 06Ch                          ; ROE114 (lige) / ROE115 (ulige)
         ELSE
-    DB  0C5h, 036h, 018h, 014h, 047h, 005h, 028h, 002h  ; [0000h]
+    DB  0C5h, 036h                          ; ROD398 (lige) / ROD399 (ulige)
         ENDIF
-    DB  040h, 001h, 017h, 003h, 041h, 010h, 0FFh, 018h  ; [0008h]
-    DB  014h, 04Ch, 005h, 068h, 002h, 030h, 001h, 013h  ; [0010h]
-    DB  003h, 0C1h, 010h, 0FFh, 001h, 000h, 000h, 020h  ; [0018h]
-    DB  00Fh, 000h, 061h, 001h, 004h, 040h, 000h, 050h  ; [0020h]
-    DB  000h, 054h, 020h, 00Fh, 000h, 058h, 020h, 00Fh  ; [0028h]
-    DB  000h, 000h, 020h, 00Fh, 000h, 000h, 000h, 000h  ; [0030h]
-    DB  000h, 002h, 000h, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh  ; [0038h]
-    DB  0FFh, 026h, 020h, 00Fh, 000h, 000h, 050h, 00Fh  ; [0040h]
-    DB  000h, 002h, 008h, 005h, 038h, 033h, 006h, 033h  ; [0048h]
-    DB  006h, 001h, 000h, 00Dh, 000h, 00Dh, 000h, 006h  ; [0050h]
-    DB  000h, 00Dh, 007h, 00Dh, 00Ch, 00Dh, 000h, 00Dh  ; [0058h]
-    DB  00Dh, 000h, 000h, 079h, 001h, 004h, 000h, 016h  ; [0060h]
-    DB  000h, 05Dh, 001h, 000h, 000h, 000h, 000h, 001h  ; [0068h]
-    DB  047h, 003h, 047h, 000h, 0FEh, 0FDh, 0FFh, 000h  ; [0070h]
-    DB  030h, 00Fh, 000h, 000h, 040h, 00Fh, 000h  ; [0078h]
+
+; 8274 SIO init-sekvenser (0FFh-termineret, sendes til port 36h)
+    DB  018h, 014h, 047h, 005h, 028h, 002h
+
+    DB  040h, 001h, 017h, 003h, 041h, 010h, 0FFh, 018h
+    DB  014h, 04Ch, 005h, 068h, 002h, 030h, 001h, 013h
+    DB  003h, 0C1h, 010h, 0FFh, 001h, 000h, 000h, 020h
+    DB  00Fh, 000h, 061h, 001h, 004h, 040h, 000h, 050h
+    DB  000h, 054h, 020h, 00Fh, 000h, 058h, 020h, 00Fh
+    DB  000h, 000h, 020h, 00Fh, 000h, 000h, 000h, 000h
+    DB  000h, 002h, 000h, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh
+    DB  0FFh, 026h, 020h, 00Fh, 000h, 000h, 050h, 00Fh
+    DB  000h, 002h, 008h, 005h, 038h, 033h, 006h, 033h
+    DB  006h, 001h, 000h, 00Dh, 000h, 00Dh, 000h, 006h
+    DB  000h, 00Dh, 007h, 00Dh, 00Ch, 00Dh, 000h, 00Dh
+    DB  00Dh, 000h, 000h, 079h, 001h, 004h, 000h, 016h
+    DB  000h, 05Dh, 001h, 000h, 000h, 000h, 000h, 001h
+    DB  047h, 003h, 047h, 000h, 0FEh, 0FDh, 0FFh, 000h
+    DB  030h, 00Fh, 000h, 000h, 040h, 00Fh, 000h
         ; Fælles tegntabel (ROM 007Fh-0426h) -- se rc750_font_table.a86
         INCLUDE rc750_font_table.a86
-    DB  039h, 020h, 01Ch, 00Dh, 060h, 00Dh, 00Eh, 058h  ; [0427h]
-    DB  033h, 02Ch, 00Bh, 030h, 002h, 031h, 003h, 032h  ; [042Fh]
-    DB  004h, 033h, 005h, 034h, 006h, 035h, 007h, 036h  ; [0437h]
-    DB  008h, 037h, 009h, 038h, 00Ah  ; [043Fh]
-    DB  '9a0]1^2_3X4Y5Z6S7T8U9', 01Eh  ; [0444h]
-    DB  'A0B.C D', 012h  ; [045Ah]
-    DB  'E!F"G#H$J', 017h  ; [0462h]
-    DB  'I%K&L2M1N', 018h  ; [046Ch]
-    DB  04Fh, 019h, 050h, 010h, 051h, 013h, 052h, 01Fh  ; [0476h]
-    DB  053h, 014h, 054h, 016h, 055h, 02Fh, 056h, 011h  ; [047Eh]
-    DB  057h, 02Dh, 058h, 015h, 059h, 02Ch, 059h, 000h  ; [0486h]
-    DB  015h  ; [048Eh]
-    DB  ' Prom checksum error ', 003h, 011h  ; [048Fh]
-    DB  'RAM memory error ', 006h  ; [04A6h]
-    DB  ':'  ; [04B8h]
+    DB  039h, 020h, 01Ch, 00Dh, 060h, 00Dh, 00Eh, 058h
+    DB  033h, 02Ch, 00Bh, 030h, 002h, 031h, 003h, 032h
+    DB  004h, 033h, 005h, 034h, 006h, 035h, 007h, 036h
+    DB  008h, 037h, 009h, 038h, 00Ah
+    DB  '9a0]1^2_3X4Y5Z6S7T8U9', 01Eh
+    DB  'A0B.C D', 012h
+    DB  'E!F"G#H$J', 017h
+    DB  'I%K&L2M1N', 018h
+    DB  04Fh, 019h, 050h, 010h, 051h, 013h, 052h, 01Fh
+    DB  053h, 014h, 054h, 016h, 055h, 02Fh, 056h, 011h
+    DB  057h, 02Dh, 058h, 015h, 059h, 02Ch, 059h, 000h
+err_prom_checksum:
+    DB  015h, ' Prom checksum error ', 003h
+err_ram_memory:
+    DB  011h, 'RAM memory error ', 006h
+    DB  ':'
 str_memory_test:
-    DB  'Memory test :', 011h  ; [04B9h]
-    DB  'illegal interrupt', 004h, 018h  ; [04C7h]
-    DB  '>> instruction exception', 0FFh, 010h  ; [04DAh]
-    DB  'crt status e'  ; [04F4h]
-    DB  'rror', 003h  ; [0500h]
-    DD  isr_exc_instr                       ; [0505h]
-    DD  isr_exc_instr                       ; [0509h]
-    DD  isr_beep_2x                         ; [050Dh]
-    DD  isr_exc_instr                       ; [0511h]
-    DD  isr_exc_instr                       ; [0515h]
-    DD  isr_exc_instr                       ; [0519h]
-    DD  isr_exc_instr                       ; [051Dh]
-    DD  isr_exc_instr                       ; [0521h]
-    DD  isr_exc_default                     ; [0525h]
-    DD  isr_pic_eoi                         ; [0529h]
-    DD  isr_exc_default                     ; [052Dh]
-    DD  isr_exc_default                     ; [0531h]
-    DD  isr_exc_default                     ; [0535h]
-    DD  isr_exc_default                     ; [0539h]
-    DD  isr_exc_default                     ; [053Dh]
-    DD  isr_exc_default                     ; [0541h]
-    DD  isr_pic_eoi                         ; [0545h]
-    DD  isr_pic_eoi                         ; [0549h]
-    DD  isr_exc_default                     ; [054Dh]
-    DD  isr_exc_default                     ; [0551h]
-    DD  isr_exc_default                     ; [0555h]
-    DD  isr_kbd                             ; [0559h]
-    DD  isr_exc_default                     ; [055Dh]
-    DD  isr_exc_default                     ; [0561h]
-    DD  isr_dma_timer_tick                  ; [0565h]
-    DD  isr_exc_default                     ; [0569h]
-    DD  isr_exc_default                     ; [056Dh]
-    DD  isr_exc_default                     ; [0571h]
-    DD  isr_sio_chb_tx                      ; [0575h]
-    DD  isr_sio_chb_ext                     ; [0579h]
-    DD  isr_serial_diag_rx                  ; [057Dh]
-    DD  isr_sio_chb_rx                      ; [0581h]
-    DD  isr_sio_cha_tx                      ; [0585h]
-    DD  isr_sio_cha_ext                     ; [0589h]
-    DD  isr_sio_cha_rx                      ; [058Dh]
-    DD  isr_sio_chb_spec                    ; [0591h]
+    DB  'Memory test :'
+err_illegal_int:
+    DB  011h, 'illegal interrupt', 004h
+err_instr_exc:
+    DB  018h, '>> instruction exception', 0FFh
+err_crt_status:
+    DB  010h, 'crt status error', 003h
+; Standard-IVT kopieret af setup_interrupt_vectors: INT 00h..13h -> 0000:0000h, INT 20h..27h -> 0000:0080h, INT 40h..47h -> 0000:0100h
+    DD  isr_exc_instr                       ; INT 00h (divide error)
+    DD  isr_exc_instr                       ; INT 01h (single step)
+    DD  isr_beep_2x                         ; INT 02h (NMI -> 2x bip)
+    DD  isr_exc_instr                       ; INT 03h (breakpoint)
+    DD  isr_exc_instr                       ; INT 04h (overflow)
+    DD  isr_exc_instr                       ; INT 05h (bounds)
+    DD  isr_exc_instr                       ; INT 06h (invalid opcode)
+    DD  isr_exc_instr                       ; INT 07h (ESC)
+    DD  isr_exc_default                     ; INT 08h (80186 Timer 0)
+    DD  isr_pic_eoi                         ; INT 09h (reserveret -> PIC EOI)
+    DD  isr_exc_default                     ; INT 0Ah (80186 DMA 0)
+    DD  isr_exc_default                     ; INT 0Bh (80186 DMA 1)
+    DD  isr_exc_default                     ; INT 0Ch (80186 INT0)
+    DD  isr_exc_default                     ; INT 0Dh (80186 INT1)
+    DD  isr_exc_default                     ; INT 0Eh (80186 INT2)
+    DD  isr_exc_default                     ; INT 0Fh (80186 INT3)
+    DD  isr_pic_eoi                         ; INT 10h (reserveret -> PIC EOI)
+    DD  isr_pic_eoi                         ; INT 11h (reserveret -> PIC EOI)
+    DD  isr_exc_default                     ; INT 12h (80186 Timer 1)
+    DD  isr_exc_default                     ; INT 13h (80186 Timer 2)
+    DD  isr_exc_default                     ; INT 20h (PIC IR0)
+    DD  isr_kbd                             ; INT 21h (PIC IR1: tastatur)
+    DD  isr_exc_default                     ; INT 22h (PIC IR2)
+    DD  isr_exc_default                     ; INT 23h (PIC IR3)
+    DD  isr_dma_timer_tick                  ; INT 24h (PIC IR4: timer/DMA tick)
+    DD  isr_exc_default                     ; INT 25h (PIC IR5)
+    DD  isr_exc_default                     ; INT 26h (PIC IR6)
+    DD  isr_exc_default                     ; INT 27h (PIC IR7)
+    DD  isr_sio_chb_tx                      ; INT 40h (SIO Ch B Tx empty)
+    DD  isr_sio_chb_ext                     ; INT 41h (SIO Ch B Ext/Status)
+    DD  isr_serial_diag_rx                  ; INT 42h (SIO Ch B Rx / diag)
+    DD  isr_sio_chb_rx                      ; INT 43h (SIO Ch B Special Rx)
+    DD  isr_sio_cha_tx                      ; INT 44h (SIO Ch A Tx empty)
+    DD  isr_sio_cha_ext                     ; INT 45h (SIO Ch A Ext/Status)
+    DD  isr_sio_cha_rx                      ; INT 46h (SIO Ch A Rx avail)
+    DD  isr_sio_chb_spec                    ; INT 47h (SIO Ch A Special Rx)
 str_snooper_hdr:
-    DB  '>> Snooper', 00Dh, 00Ah  ; [0595h]
+    DB  '>> Snooper', 00Dh, 00Ah
 str_snooper_end:
-    DB  '>> End of snooper', 00Dh, 00Ah  ; [05A1h]
-    DB  00Dh, 00Ah  ; [05B4h]
-    DB  '<O> : output to port', 00Dh, 00Ah  ; [05B6h]
-    DB  '<I> : input from port', 00Dh, 00Ah  ; [05CCh]
-    DB  '<N> : substitute word', 00Dh, 00Ah  ; [05E3h]
-    DB  '<M> : display memory', 00Dh, 00Ah  ; [05FAh]
-    DB  '<,> : continue selected', 00Dh, 00Ah  ; [0610h]
-    DB  '<X> : exit from snooper', 00Dh, 00Ah  ; [0629h]
-    DB  0FFh  ; [0642h]
+    DB  '>> End of snooper', 00Dh, 00Ah
+    DB  00Dh, 00Ah
+    DB  '<O> : output to port', 00Dh, 00Ah
+    DB  '<I> : input from port', 00Dh, 00Ah
+    DB  '<N> : substitute word', 00Dh, 00Ah
+    DB  '<M> : display memory', 00Dh, 00Ah
+    DB  '<,> : continue selected', 00Dh, 00Ah
+    DB  '<X> : exit from snooper', 00Dh, 00Ah
+    DB  0FFh
 str_prompt_port:
-    DB  'port :'  ; [0643h]
+    DB  'port :'
 str_prompt_data:
-    DB  ' data :'  ; [0649h]
+    DB  ' data :'
 str_prompt_segm:
-    DB  'segm.:RC750 *** ', 080h  ; [0650h]
-    DB  ' TEST, '  ; [0661h]
-        IF RC750_V60
-    DB  'V.6.0 **'  ; [0668h]
-        ELSE
-    DB  'V.4.3 **'  ; [0668h]
-        ENDIF
-    DB  '*'  ; [0670h]
+    DB  'segm.:RC750 *** ', 080h
+    DB  ' TEST, '
+    DB  'V.', VER_MAJOR, '.', VER_MINOR, ' **'
+    DB  '*'
 str_selftest_banner:
-    DB  00Dh  ; [0671h]
-    DB  '*** ', 080h  ; [0672h]
-    DB  ', PC, Selftest, V'  ; [0677h]
-        IF RC750_V60
-    DB  '.6.0 ***'  ; [0688h]
-        ELSE
-    DB  '.4.3 ***'  ; [0688h]
-        ENDIF
-str_crlf:
-    DB  00Dh, 00Ah  ; [0690h]
-str_error_sp:
-    DB  ' error ', 00Dh, 00Ah  ; [0692h]
-str_end_crlf:
-    DB  'END', 00Dh, 00Ah  ; [069Bh]
-str_err_addr:
-    DB  ', addr.: , exp.: , rec.: , lev.: , reg.:, segm.:, stat :'  ; [06A0h]
-str_prompt_drive:
-    DB  '  drive:'  ; [06D8h]
-str_prompt_yn:
-    DB  ' ? <Y/N>, '  ; [06E0h]
-str_parameters_hdr:
-    DB  '> Parameters <', 00Dh, 00Ah  ; [06EAh]
-    DB  'halt on error        loop in test         boot after test      s'  ; [06FAh]
-    DB  'uppress status checksuppress data check  ', 012h  ; [073Ah]
-    DB  'test no.: too big!', 0FFh  ; [0764h]
-str_halted_crlf:
-    DB  '--HALTED--', 00Dh, 00Ah  ; [0777h]
-str_pass_hdr:
-    DB  '**** pass :', 00Dh, 00Ah  ; [0783h]
-    DB  '---- MENU ----', 00Dh, 00Ah  ; [0790h]
-    DB  '<0>: proceed test', 00Dh, 00Ah  ; [07A0h]
-    DB  '<1>: '  ; [07B3h]
-str_list_of_tests:
-    DB  'list of tests', 00Dh, 00Ah  ; [07B8h]
-    DB  '<2>: enter snooper', 00Dh, 00Ah  ; [07C7h]
-    DB  '<3>: change parameters', 00Dh, 00Ah  ; [07DBh]
-    DB  '<4>: show hardware configuration', 00Dh, 00Ah  ; [07F3h]
-    DB  00Dh, 00Ah  ; [0815h]
-str_select_sp:
-    DB  'SELECT FROM MENU :', 0FFh  ; [0817h]
-str_hw_cfg_hdr:
-    DB  'RAM size, NET, Diskettes, SCSI controller', 00Dh, 00Ah  ; [082Ah]
-    DB  ' KB  YES     KB  NO     '  ; [0855h]
-tbl_error_detail:
-    DW  006A0h, 00000h
-    DB  002h                               ; [086Dh] ', addr.:'
-    DW  006A8h, 00002h
-    DB  003h                               ; [0872h] ' , exp.:'
-    DW  006B0h, 00004h
-    DB  0FFh                               ; [0877h] ' , rec.:'
-    DW  006B8h, 00000h
-    DB  0FFh                               ; [087Ch] ' , lev.:'
-    DW  006C0h, 00000h
-    DB  002h                               ; [0881h] ' , reg.:'
-    DW  006C8h, 00006h
-    DB  001h                               ; [0886h] ', segm.:'
-    DW  006D0h, 00004h
-    DB  0FFh                               ; [088Bh] ', stat :'
-tbl_selftest_dispatch:
-    DW  OFFSET selftest_00_ram_memory       ; [0890h] test 0
-    DW  OFFSET selftest_01_ram_refresh      ; [0892h] test 1
-    DW  OFFSET selftest_02_ppi_8255         ; [0894h] test 2
-    DW  OFFSET selftest_03_centronic        ; [0896h] test 3
-    DW  OFFSET selftest_04_nvram            ; [0898h] test 4
-    DW  OFFSET selftest_05_timer_186        ; [089Ah] test 5
-    DW  OFFSET selftest_06_dma_186          ; [089Ch] test 6
-    DW  OFFSET selftest_07_irq_186          ; [089Eh] test 7
-    DW  OFFSET selftest_08_pic_8259         ; [08A0h] test 8
-    DW  OFFSET selftest_09_keyboard         ; [08A2h] test 9
-    DW  OFFSET selftest_10_lan_82586        ; [08A4h] test 10
-    DW  OFFSET selftest_11_sio_8274         ; [08A6h] test 11
-    DW  OFFSET selftest_12_display          ; [08A8h] test 12
-    DW  OFFSET selftest_13_flexible_disk    ; [08AAh] test 13
-    DW  OFFSET selftest_14_winchester_disk  ; [08ACh] test 14
-tbl_selftest_names:
-    DW  OFFSET str_test_ram_refresh, 18     ; [08AEh] test 1: 'RAM refresh test :'
-    DW  OFFSET str_test_ppi_8255, 10        ; [08B2h] test 2: 'PPI 8255 :'
-    DW  OFFSET str_test_centronic, 21       ; [08B6h] test 3: 'Centronic Interface :'
-    DW  OFFSET str_test_nvram, 21           ; [08BAh] test 4: 'Non volatile memory :'
-    DW  OFFSET str_test_timer_186, 20       ; [08BEh] test 5: 'iAPX186 Timer test :'
-    DW  OFFSET str_test_dma_186, 18         ; [08C2h] test 6: 'iAPX186 DMA test :'
-    DW  OFFSET str_test_irq_186, 24         ; [08C6h] test 7: 'iAPX186 interrupt test :'
-    DW  OFFSET str_test_pic_8259, 21        ; [08CAh] test 8: '8259 interrupt test :'
-    DW  OFFSET str_test_keyboard, 10        ; [08CEh] test 9: 'Keyboard :'
-    DW  OFFSET str_test_lan_82586, 11       ; [08D2h] test 10: 'LAN 82586 :'
-    DW  OFFSET str_test_sio_8274, 10        ; [08D6h] test 11: 'SIO 8274 :'
-    DW  OFFSET str_test_display, 14         ; [08DAh] test 12: 'Display test :'
-    DW  OFFSET str_test_flexible_disk, 15   ; [08DEh] test 13: 'Flexible disk :'
-    DW  OFFSET str_test_winchester_disk, 17 ; [08E2h] test 14: 'Winchester disk :'
-tbl_selftest_errors:
-    DB  007h
-    DW  00763h                              ; [08E6h] err 07h -> '.test no.: too big!.--HA'
-    DB  001h
-    DW  0048Eh                              ; [08E9h] err 01h -> '. Prom checksum error ..'
-    DB  002h
-    DW  004A5h                              ; [08ECh] err 02h -> '.RAM memory error .:Memo'
-    DB  003h
-    DW  009B5h                              ; [08EFh] err 03h -> '.data error..transfer co'
-    DB  004h
-    DW  009C1h                              ; [08F2h] err 04h -> '.transfer count error...'
-    DB  005h
-    DW  004C6h                              ; [08F5h] err 05h -> '.illegal interrupt..>> i'
-    DB  006h
-    DW  00A08h                              ; [08F8h] err 06h -> '.interrupt timeout..ille'
-    DB  008h
-    DW  004D9h                              ; [08FBh] err 08h -> '.>> instruction exceptio'
-    DB  009h
-    DW  00970h                              ; [08FEh] err 09h -> '.not refreshed.iAPX186 T'
-    DB  00Ah
-    DW  00993h                              ; [0901h] err 0Ah -> '.counting error.iAPX186 '
-    DB  00Bh
-    DW  00A1Bh                              ; [0904h] err 0Bh -> '.illegal interrupt servi'
-    DB  00Ch
-    DW  00A37h                              ; [0907h] err 0Ch -> '.timeout..illegal level '
     DB  00Dh
-    DW  00A40h                              ; [090Ah] err 0Dh -> '.illegal level serviced.'
-    DB  00Eh
-    DW  00C0Dh                              ; [090Dh] err 0Eh -> '.8274 parity error..8274'
-    DB  00Fh
-    DW  00C20h                              ; [0910h] err 0Fh -> '.8274 overrun error..Err'
-    DB  010h
-    DW  004F3h                              ; [0913h] err 10h -> '.crt status error.<.Q.<.'
-    DB  011h
-    DW  00A62h                              ; [0916h] err 11h -> '.Test result.no result r'
-    DB  012h
-    DW  00A8Dh                              ; [0919h] err 12h -> '.port, bit error.Non vol'
-    DB  013h
-    DW  00AB3h                              ; [091Ch] err 13h -> '.Incorrect checksum.Cent'
-    DB  014h
-    DW  00C34h                              ; [091Fh] err 14h -> '.Error in received data.'
-    DB  015h
-    DW  00C4Ch                              ; [0922h] err 15h -> '.X21 status error..V24 s'
-    DB  016h
-    DW  00C5Eh                              ; [0925h] err 16h -> '.V24 status error..timeo'
-    DB  017h
-    DW  00C70h                              ; [0928h] err 17h -> '.timeout.h....(...x.Q.(.'
-    DB  018h
-    DW  00ADCh                              ; [092Bh] err 18h -> '.control signals..data s'
-    DB  019h
-    DW  00AEDh                              ; [092Eh] err 19h -> '.data signals.... .`..LA'
-    DB  01Ah
-    DW  00CF5h                              ; [0931h] err 1Ah -> '.Data lost ..CRC error .'
-    DB  01Bh
-    DW  00D01h                              ; [0934h] err 1Bh -> '.CRC error ..Record not '
-    DB  01Ch
-    DW  00D0Dh                              ; [0937h] err 1Ch -> '.Record not found ..Seek'
-    DB  01Dh
-    DW  00D20h                              ; [093Ah] err 1Dh -> '.Seek error ..NOT READY '
-    DB  01Eh
-    DW  00D2Dh                              ; [093Dh] err 1Eh -> '.NOT READY ....F.."..K..'
-    DB  01Fh
-    DW  00D65h                              ; [0940h] err 1Fh -> '.drive status error..Con'
-    DB  020h
-    DW  00D79h                              ; [0943h] err 20h -> '.Controller/data error..'
-    DB  021h
-    DW  00D90h                              ; [0946h] err 21h -> '.Command error..MISC err'
-    DB  022h
-    DW  00D9Fh                              ; [0949h] err 22h -> '.MISC error..Incorrect S'
-    DB  023h
-    DW  00DABh                              ; [094Ch] err 23h -> ".Incorrect SCSI state..'"
-    DB  024h
-    DW  00B25h                              ; [094Fh] err 24h -> '.Self Diagnostic error..'
-    DB  025h
-    DW  00B3Ch                              ; [0952h] err 25h -> '.Transmit Status error..'
-    DB  026h
-    DW  00B53h                              ; [0955h] err 26h -> '.Loop Back Data error..M'
-    DB  027h
-    DW  00B69h                              ; [0958h] err 27h -> '.Missing interrupt..Rece'
-    DB  028h
-    DW  00B7Ch                              ; [095Bh] err 28h -> '.Receive Status error...'
+    DB  '*** ', 080h
+    DB  ', PC, Selftest, V'
+    DB  '.', VER_MAJOR, '.', VER_MINOR, ' ***'
+str_crlf:
+    DB  00Dh, 00Ah
+str_error_sp:
+    DB  ' error ', 00Dh, 00Ah
+str_end_crlf:
+    DB  'END', 00Dh, 00Ah
+str_err_addr:
+    DB  ', addr.: , exp.: , rec.: , lev.: , reg.:, segm.:, stat :'
+str_prompt_drive:
+    DB  '  drive:'
+str_prompt_yn:
+    DB  ' ? <Y/N>, '
+str_parameters_hdr:
+    DB  '> Parameters <', 00Dh, 00Ah
+    DB  'halt on error        loop in test         boot after test      s'
+    DB  'uppress status checksuppress data check  '
+err_test_no_too_big:
+    DB  012h, 'test no.: too big!', 0FFh
+str_halted_crlf:
+    DB  '--HALTED--', 00Dh, 00Ah
+str_pass_hdr:
+    DB  '**** pass :', 00Dh, 00Ah
+    DB  '---- MENU ----', 00Dh, 00Ah
+    DB  '<0>: proceed test', 00Dh, 00Ah
+    DB  '<1>: '
+str_list_of_tests:
+    DB  'list of tests', 00Dh, 00Ah
+    DB  '<2>: enter snooper', 00Dh, 00Ah
+    DB  '<3>: change parameters', 00Dh, 00Ah
+    DB  '<4>: show hardware configuration', 00Dh, 00Ah
+    DB  00Dh, 00Ah
+str_select_sp:
+    DB  'SELECT FROM MENU :', 0FFh
+str_hw_cfg_hdr:
+    DB  'RAM size, NET, Diskettes, SCSI controller', 00Dh, 00Ah
+    DB  ' KB  YES     KB  NO     '
+ERR_DETAIL STRUCT
+    str_ptr  DW ?
+    val_off  DW ?
+    next_idx DB ?
+ERR_DETAIL ENDS
+
+SELFTEST_NAME STRUCT
+    str_ptr  DW ?
+    str_len  DW ?
+SELFTEST_NAME ENDS
+
+SELFTEST_ERR STRUCT
+    err_code DB ?
+    msg_ptr  DW ?
+SELFTEST_ERR ENDS
+
+tbl_error_detail:
+    ERR_DETAIL <str_err_addr,      0, 002h> ; ', addr.:'
+    ERR_DETAIL <str_err_addr + 8,  2, 003h> ; ' , exp.:'
+    ERR_DETAIL <str_err_addr + 16, 4, 0FFh> ; ' , rec.:'
+    ERR_DETAIL <str_err_addr + 24, 0, 0FFh> ; ' , lev.:'
+    ERR_DETAIL <str_err_addr + 32, 0, 002h> ; ' , reg.:'
+    ERR_DETAIL <str_err_addr + 40, 6, 001h> ; ', segm.:'
+    ERR_DETAIL <str_err_addr + 48, 4, 0FFh> ; ', stat :'
+tbl_selftest_dispatch:
+    DW  selftest_00_ram_memory              ; test 0
+    DW  selftest_01_ram_refresh             ; test 1
+    DW  selftest_02_ppi_8255                ; test 2
+    DW  selftest_03_centronic               ; test 3
+    DW  selftest_04_nvram                   ; test 4
+    DW  selftest_05_timer_186               ; test 5
+    DW  selftest_06_dma_186                 ; test 6
+    DW  selftest_07_irq_186                 ; test 7
+    DW  selftest_08_pic_8259                ; test 8
+    DW  selftest_09_keyboard                ; test 9
+    DW  selftest_10_lan_82586               ; test 10
+    DW  selftest_11_sio_8274                ; test 11
+    DW  selftest_12_display                 ; test 12
+    DW  selftest_13_flexible_disk           ; test 13
+    DW  selftest_14_winchester_disk         ; test 14
+tbl_selftest_names:
+    SELFTEST_NAME <str_test_ram_refresh, 18>  ; test 1: 'RAM refresh test :'
+    SELFTEST_NAME <str_test_ppi_8255, 10>   ; test 2: 'PPI 8255 :'
+    SELFTEST_NAME <str_test_centronic, 21>  ; test 3: 'Centronic Interface :'
+    SELFTEST_NAME <str_test_nvram, 21>      ; test 4: 'Non volatile memory :'
+    SELFTEST_NAME <str_test_timer_186, 20>  ; test 5: 'iAPX186 Timer test :'
+    SELFTEST_NAME <str_test_dma_186, 18>    ; test 6: 'iAPX186 DMA test :'
+    SELFTEST_NAME <str_test_irq_186, 24>    ; test 7: 'iAPX186 interrupt test :'
+    SELFTEST_NAME <str_test_pic_8259, 21>   ; test 8: '8259 interrupt test :'
+    SELFTEST_NAME <str_test_keyboard, 10>   ; test 9: 'Keyboard :'
+    SELFTEST_NAME <str_test_lan_82586, 11>  ; test 10: 'LAN 82586 :'
+    SELFTEST_NAME <str_test_sio_8274, 10>   ; test 11: 'SIO 8274 :'
+    SELFTEST_NAME <str_test_display, 14>    ; test 12: 'Display test :'
+    SELFTEST_NAME <str_test_flexible_disk, 15>  ; test 13: 'Flexible disk :'
+    SELFTEST_NAME <str_test_winchester_disk, 17>  ; test 14: 'Winchester disk :'
+tbl_selftest_errors:
+    SELFTEST_ERR <007h, err_test_no_too_big> ; err 07h
+    SELFTEST_ERR <001h, err_prom_checksum>  ; err 01h
+    SELFTEST_ERR <002h, err_ram_memory>     ; err 02h
+    SELFTEST_ERR <003h, err_dma_data>       ; err 03h
+    SELFTEST_ERR <004h, err_dma_xfer_count> ; err 04h
+    SELFTEST_ERR <005h, err_illegal_int>    ; err 05h
+    SELFTEST_ERR <006h, err_int_timeout>    ; err 06h
+    SELFTEST_ERR <008h, err_instr_exc>      ; err 08h
+    SELFTEST_ERR <009h, err_not_refreshed>  ; err 09h
+    SELFTEST_ERR <00Ah, err_timer_counting> ; err 0Ah
+    SELFTEST_ERR <00Bh, err_illegal_int_srv> ; err 0Bh
+    SELFTEST_ERR <00Ch, err_pic_timeout>    ; err 0Ch
+    SELFTEST_ERR <00Dh, err_illegal_lvl_srv> ; err 0Dh
+    SELFTEST_ERR <00Eh, err_sio_parity>     ; err 0Eh
+    SELFTEST_ERR <00Fh, err_sio_overrun>    ; err 0Fh
+    SELFTEST_ERR <010h, err_crt_status>     ; err 10h
+    SELFTEST_ERR <011h, err_kbd_result>     ; err 11h
+    SELFTEST_ERR <012h, err_ppi_port_bit>   ; err 12h
+    SELFTEST_ERR <013h, err_nvram_checksum> ; err 13h
+    SELFTEST_ERR <014h, err_sio_rx_data>    ; err 14h
+    SELFTEST_ERR <015h, err_sio_x21_status> ; err 15h
+    SELFTEST_ERR <016h, err_sio_v24_status> ; err 16h
+    SELFTEST_ERR <017h, err_sio_timeout>    ; err 17h
+    SELFTEST_ERR <018h, err_centronic_ctrl> ; err 18h
+    SELFTEST_ERR <019h, err_centronic_data> ; err 19h
+    SELFTEST_ERR <01Ah, err_fdc_data_lost>  ; err 1Ah
+    SELFTEST_ERR <01Bh, err_fdc_crc>        ; err 1Bh
+    SELFTEST_ERR <01Ch, err_fdc_rec_not_found> ; err 1Ch
+    SELFTEST_ERR <01Dh, err_fdc_seek>       ; err 1Dh
+    SELFTEST_ERR <01Eh, err_fdc_not_ready>  ; err 1Eh
+    SELFTEST_ERR <01Fh, err_wdc_drive_status> ; err 1Fh
+    SELFTEST_ERR <020h, err_wdc_ctrl_data>  ; err 20h
+    SELFTEST_ERR <021h, err_wdc_command>    ; err 21h
+    SELFTEST_ERR <022h, err_wdc_misc>       ; err 22h
+    SELFTEST_ERR <023h, err_wdc_scsi_state> ; err 23h
+    SELFTEST_ERR <024h, err_lan_self_diag>  ; err 24h
+    SELFTEST_ERR <025h, err_lan_tx_status>  ; err 25h
+    SELFTEST_ERR <026h, err_lan_loopback>   ; err 26h
+    SELFTEST_ERR <027h, err_lan_missing_int> ; err 27h
+    SELFTEST_ERR <028h, err_lan_rx_status>  ; err 28h
 str_test_ram_refresh:
-    DB  'RAM refresh test :', 00Dh  ; [095Eh]
-    DB  'not refreshed', 001h  ; [0971h]
+    DB  'RAM refresh test :'
+err_not_refreshed:
+    DB  00Dh, 'not refreshed', 001h
 str_test_timer_186:
-    DB  'iAPX186 Timer test :', 00Eh  ; [097Fh]
-    DB  'counting error', 005h  ; [0994h]
+    DB  'iAPX186 Timer test :'
+err_timer_counting:
+    DB  00Eh, 'counting error', 005h
 str_test_dma_186:
-    DB  'iAPX186 DMA test :', 00Ah  ; [09A3h]
-    DB  'data error', 001h, 014h  ; [09B6h]
-    DB  'transfer count error', 005h, 009h  ; [09C2h]
-    DB  019h  ; [09D8h]
+    DB  'iAPX186 DMA test :'
+err_dma_data:
+    DB  00Ah, 'data error', 001h
+err_dma_xfer_count:
+    DB  014h, 'transfer count error', 005h, 009h
+    DB  019h
     DW  CODESEG
 str_test_pic_8259:
-    DB  '8259 interrupt test :'  ; [09DBh]
+    DB  '8259 interrupt test :'
 str_test_irq_186:
-    DB  'iAPX186 interrupt test :', 011h  ; [09F0h]
-    DB  'interrupt timeout', 0FFh, 01Ah  ; [0A09h]
-    DB  'illegal interrupt serviced', 004h, 007h  ; [0A1Ch]
-    DB  'timeout', 0FFh, 016h  ; [0A38h]
-    DB  'illegal level serviced', 004h  ; [0A41h]
+    DB  'iAPX186 interrupt test :'
+err_int_timeout:
+    DB  011h, 'interrupt timeout', 0FFh
+err_illegal_int_srv:
+    DB  01Ah, 'illegal interrupt serviced', 004h
+err_pic_timeout:
+    DB  007h, 'timeout', 0FFh
+err_illegal_lvl_srv:
+    DB  016h, 'illegal level serviced', 004h
 str_test_keyboard:
-    DB  'Keyboard :', 00Bh  ; [0A58h]
-    DB  'Test result', 003h  ; [0A63h]
+    DB  'Keyboard :'
+err_kbd_result:
+    DB  00Bh, 'Test result', 003h
 str_no_result_rx:
-    DB  'no result received, '  ; [0A6Fh]
+    DB  'no result received, '
 str_test_ppi_8255:
-    DB  'PPI 8255 :', 00Fh  ; [0A83h]
-    DB  'port, bit error', 002h  ; [0A8Eh]
+    DB  'PPI 8255 :'
+err_ppi_port_bit:
+    DB  00Fh, 'port, bit error', 002h
 str_test_nvram:
-    DB  'Non volatile memory :', 012h  ; [0A9Eh]
-    DB  'Incorrect checksum', 003h  ; [0AB4h]
+    DB  'Non volatile memory :'
+err_nvram_checksum:
+    DB  012h, 'Incorrect checksum', 003h
 str_test_centronic:
-    DB  'Centronic Interface :', 00Fh  ; [0AC7h]
-    DB  'control signals', 002h, 00Ch  ; [0ADDh]
-    DB  'data signals', 002h, 000h  ; [0AEEh]
-    DB  000h, 001h, 020h, 005h, 060h, 000h, 000h  ; [0AFCh]
+    DB  'Centronic Interface :'
+err_centronic_ctrl:
+    DB  00Fh, 'control signals', 002h
+err_centronic_data:
+    DB  00Ch, 'data signals', 002h, 000h
+    DB  000h, 001h, 020h, 005h, 060h, 000h, 000h
 str_test_lan_82586:
-    DB  'LAN 82586 :'  ; [0B03h]
+    DB  'LAN 82586 :'
 str_no_net_ctrl:
-    DB  'No Network Controller', 00Dh, 00Ah  ; [0B0Eh]
-    DB  015h  ; [0B25h]
-    DB  'Self Diagnostic error', 007h, 015h  ; [0B26h]
-    DB  'Transmit Status error', 007h, 014h  ; [0B3Dh]
-    DB  'Loop Back Data error', 002h, 011h  ; [0B54h]
-    DB  'Missing interrupt', 0FFh, 014h  ; [0B6Ah]
-    DB  'Receive Status error', 007h, 000h  ; [0B7Dh]
-    DB  000h, 000h, 000h, 01Ah, 064h, 04Ch, 064h, 000h  ; [0B93h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [0B9Bh]
-    DB  000h, 002h, 0E0h, 000h, 000h, 00Ch, 008h, 000h  ; [0BA3h]
-    DB  066h, 000h, 060h, 000h, 0F2h, 001h, 000h, 010h  ; [0BABh]
-    DB  000h, 000h, 000h, 004h, 0E0h, 000h, 000h, 038h  ; [0BB3h]
-    DB  064h, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 000h  ; [0BBBh]
-    DB  000h, 010h, 080h, 038h, 064h, 000h, 004h, 000h  ; [0BC3h]
-    DB  000h, 000h, 000h, 000h, 0C0h, 000h, 000h, 062h  ; [0BCBh]
-    DB  064h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [0BD3h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [0BDBh]
-    DB  000h, 062h, 064h, 000h, 024h, 000h, 000h, 010h  ; [0BE3h]
-    DB  080h  ; [0BEBh]
+    DB  'No Network Controller', 00Dh, 00Ah
+err_lan_self_diag:
+    DB  015h, 'Self Diagnostic error', 007h
+err_lan_tx_status:
+    DB  015h, 'Transmit Status error', 007h
+err_lan_loopback:
+    DB  014h, 'Loop Back Data error', 002h
+err_lan_missing_int:
+    DB  011h, 'Missing interrupt', 0FFh
+err_lan_rx_status:
+    DB  014h, 'Receive Status error', 007h, 000h
+    DB  000h, 000h, 000h, 01Ah, 064h, 04Ch, 064h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 002h, 0E0h, 000h, 000h, 00Ch, 008h, 000h
+    DB  066h, 000h, 060h, 000h, 0F2h, 001h, 000h, 010h
+    DB  000h, 000h, 000h, 004h, 0E0h, 000h, 000h, 038h
+    DB  064h, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 0FFh, 000h
+    DB  000h, 010h, 080h, 038h, 064h, 000h, 004h, 000h
+    DB  000h, 000h, 000h, 000h, 0C0h, 000h, 000h, 062h
+    DB  064h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 062h, 064h, 000h, 024h, 000h, 000h, 010h
+    DB  080h
 str_test_sio_8274:
-    DB  'SIO 8274 :'  ; [0BECh]
+    DB  'SIO 8274 :'
 str_use_kbl580:
-    DB  'Use testcable KBL 580', 00Dh, 00Ah  ; [0BF6h]
-    DB  011h  ; [0C0Dh]
-    DB  '8274 parity error', 004h, 012h  ; [0C0Eh]
-    DB  '8274 overrun error', 004h, 016h  ; [0C21h]
-    DB  'Error in received data', 001h, 010h  ; [0C35h]
-    DB  'X21 status error', 005h, 010h  ; [0C4Dh]
-    DB  'V24 status error', 005h, 007h  ; [0C5Fh]
-    DB  'timeout', 004h  ; [0C71h]
-    DB  068h, 000h, 0E8h, 008h, 0EAh, 028h, 000h  ; [0C79h]
-    DB  004h, 00Ch  ; [0C80h]
-    DD  isr_sio_chb_tx                      ; [0C82h]
-    DD  isr_sio_test_chb_ext                ; [0C86h]
-    DD  isr_serial_diag_rx                  ; [0C8Ah]
-    DD  isr_sio_test_chb_spec               ; [0C8Eh]
-    DD  isr_sio_test_cha_tx                 ; [0C92h]
-    DD  isr_sio_test_cha_ext                ; [0C96h]
-    DD  isr_sio_test_cha_rx                 ; [0C9Ah]
-    DD  isr_sio_test_cha_spec               ; [0C9Eh]
-    DB  018h, 014h, 04Ch, 005h, 0EAh, 002h  ; [0CA2h]
-    DB  040h, 001h, 017h, 003h, 0C1h, 010h, 0FFh, 018h  ; [0CA8h]
-    DB  014h, 04Ch, 005h, 0EAh, 002h, 030h, 001h, 013h  ; [0CB0h]
-    DB  003h, 0C1h, 010h, 0FFh  ; [0CB8h]
+    DB  'Use testcable KBL 580', 00Dh, 00Ah
+err_sio_parity:
+    DB  011h, '8274 parity error', 004h
+err_sio_overrun:
+    DB  012h, '8274 overrun error', 004h
+err_sio_rx_data:
+    DB  016h, 'Error in received data', 001h
+err_sio_x21_status:
+    DB  010h, 'X21 status error', 005h
+err_sio_v24_status:
+    DB  010h, 'V24 status error', 005h
+err_sio_timeout:
+    DB  007h, 'timeout', 004h
+    DB  068h, 000h, 0E8h, 008h, 0EAh, 028h, 000h
+    DB  004h, 00Ch
+; SIO 8274 selftest-IVT (kopieres til 0000:0100h = INT 40h..47h)
+    DD  isr_sio_chb_tx                      ; INT 40h (selftest SIO Ch B Tx)
+    DD  isr_sio_test_chb_ext                ; INT 41h (selftest SIO Ch B Ext)
+    DD  isr_serial_diag_rx                  ; INT 42h (selftest SIO Ch B Rx)
+    DD  isr_sio_test_chb_spec               ; INT 43h (selftest SIO Ch B Spec Rx)
+    DD  isr_sio_test_cha_tx                 ; INT 44h (selftest SIO Ch A Tx)
+    DD  isr_sio_test_cha_ext                ; INT 45h (selftest SIO Ch A Ext)
+    DD  isr_sio_test_cha_rx                 ; INT 46h (selftest SIO Ch A Rx)
+    DD  isr_sio_test_cha_spec               ; INT 47h (selftest SIO Ch A Spec Rx)
+    DB  018h, 014h, 04Ch, 005h, 0EAh, 002h
+    DB  040h, 001h, 017h, 003h, 0C1h, 010h, 0FFh, 018h
+    DB  014h, 04Ch, 005h, 0EAh, 002h, 030h, 001h, 013h
+    DB  003h, 0C1h, 010h, 0FFh
 str_test_display:
-    DB  'Display test :'  ; [0CBCh]
+    DB  'Display test :'
 str_type_1_freeze:
-    DB  'type <1> : to freeze picture'  ; [0CCAh]
+    DB  'type <1> : to freeze picture'
 str_test_flexible_disk:
-    DB  'Flexible disk :', 00Ah  ; [0CE6h]
-    DB  'Data lost ', 007h, 00Ah  ; [0CF6h]
-    DB  'CRC error ', 007h, 011h  ; [0D02h]
-    DB  'Record not found ', 007h, 00Bh  ; [0D0Eh]
-    DB  'Seek error ', 007h, 00Ah  ; [0D21h]
+    DB  'Flexible disk :'
+err_fdc_data_lost:
+    DB  00Ah, 'Data lost ', 007h
+err_fdc_crc:
+    DB  00Ah, 'CRC error ', 007h
+err_fdc_rec_not_found:
+    DB  011h, 'Record not found ', 007h
+err_fdc_seek:
+    DB  00Bh, 'Seek error ', 007h
+err_fdc_not_ready:
+    DB  00Ah
 str_not_ready:
-    DB  'NOT READY ', 007h, 000h  ; [0D2Eh]
-    DB  001h, 000h, 046h, 007h, 001h, 022h, 003h, 000h  ; [0D3Ah]
-    DB  04Bh, 006h, 001h, 04Ch, 005h, 000h, 014h, 002h  ; [0D42h]
-    DB  001h, 023h, 004h, 000h, 000h, 002h, 001h, 04Ch  ; [0D4Ah]
-    DB  001h, 001h  ; [0D52h]
+    DB  'NOT READY ', 007h, 000h
+    DB  001h, 000h, 046h, 007h, 001h, 022h, 003h, 000h
+    DB  04Bh, 006h, 001h, 04Ch, 005h, 000h, 014h, 002h
+    DB  001h, 023h, 004h, 000h, 000h, 002h, 001h, 04Ch
+    DB  001h, 001h
 str_test_winchester_disk:
-    DB  'Winchester disk :', 012h  ; [0D54h]
-    DB  'drive status error', 007h, 015h  ; [0D66h]
-    DB  'Controller/data error', 007h, 00Dh  ; [0D7Ah]
-    DB  'Command error', 007h, 00Ah  ; [0D91h]
-    DB  'MISC error', 007h, 014h  ; [0DA0h]
-    DB  'Incorrect SCSI state', 0FFh, 010h  ; [0DACh]
-    DB  '''', 0C4h, 009h, 'L', 01Dh, 088h, 013h  ; [0DC2h]
+    DB  'Winchester disk :'
+err_wdc_drive_status:
+    DB  012h, 'drive status error', 007h
+err_wdc_ctrl_data:
+    DB  015h, 'Controller/data error', 007h
+err_wdc_command:
+    DB  00Dh, 'Command error', 007h
+err_wdc_misc:
+    DB  00Ah, 'MISC error', 007h
+err_wdc_scsi_state:
+    DB  014h, 'Incorrect SCSI state', 0FFh, 010h
+    DB  '''', 0C4h, 009h, 'L', 01Dh, 088h, 013h
 str_bootloader_banner:
-    DB  080h  ; [0DC9h]
-    DB  ' BOOTLOADER  v'  ; [0DCAh]
-        IF RC750_V60
-    DB  'ersion 6.0      '  ; [0DD8h]
-        ELSE
-    DB  'ersion 4.3      '  ; [0DD8h]
-        ENDIF
-    DB  '      ', 00Dh, 00Ah  ; [0DE8h]
+    DB  080h
+    DB  ' BOOTLOADER  v'
+    DB  'ersion ', VER_MAJOR, '.', VER_MINOR, '      '
+    DB  '      ', 00Dh, 00Ah
 str_non_existing_medium:
-    DB  'NON EXISTING MEDIUM'  ; [0DF0h]
+    DB  'NON EXISTING MEDIUM'
 str_insert_diskette:
-    DB  'INSERT DISKETTE'  ; [0E03h]
+    DB  'INSERT DISKETTE'
 str_diskette_not_fmt:
-    DB  'DISKETTE NOT FORMATTED'  ; [0E12h]
+    DB  'DISKETTE NOT FORMATTED'
 str_disk_not_fmt:
-    DB  'DISK NOT'  ; [0E28h]
-    DB  ' FORMATTED'  ; [0E30h]
+    DB  'DISK NOT'
+    DB  ' FORMATTED'
 str_press_reset:
-    DB  'PRESS RESET'  ; [0E3Ah]
+    DB  'PRESS RESET'
 str_loader_error:
-    DB  'LOADER ERROR'  ; [0E45h]
+    DB  'LOADER ERROR'
 str_connecting_server:
-    DB  'CONNECTING TO SERVER NODE      '  ; [0E51h]
-    DB  '-  RETRIES : 00000'  ; [0E70h]
+    DB  'CONNECTING TO SERVER NODE      '
+    DB  '-  RETRIES : 00000'
 str_loading_server:
-    DB  'LOADING FROM SERVER NODE                      '  ; [0E82h]
-    DB  '   COMMUNICATION ERROR'  ; [0EB0h]
+    DB  'LOADING FROM SERVER NODE                      '
+    DB  '   COMMUNICATION ERROR'
 str_not_enough_mem:
-    DB  'NOT ENOUGH MEMORY'  ; [0EC6h]
+    DB  'NOT ENOUGH MEMORY'
 str_loadmedium_prefix:
-    DB  '  LOADMEDIUM: '  ; [0ED7h]
+    DB  '  LOADMEDIUM: '
 str_select_loadmedium:
-    DB  'SELECT LOAD'  ; [0EE5h]
-    DB  'MEDIUM: '  ; [0EF0h]
+    DB  'SELECT LOAD'
+    DB  'MEDIUM: '
 str_boot_crlf:
-    DB  00Dh, 00Ah  ; [0EF8h]
+    DB  00Dh, 00Ah
 tbl_loadmedium:
-    DW  OFFSET str_medium_a         ; [0EFAh]
-    DW  OFFSET str_medium_b         ; [0EFCh]
-    DW  OFFSET str_medium_c         ; [0EFEh]
-    DW  OFFSET str_medium_d         ; [0F00h]
-    DW  OFFSET str_medium_e         ; [0F02h]
-    DW  OFFSET str_medium_p         ; [0F04h]
-    DW  OFFSET str_medium_n         ; [0F06h]
-    DW  OFFSET str_medium_k         ; [0F08h]
+    DW  str_medium_a                        ; 'A' -> drive A
+    DW  str_medium_b                        ; 'B' -> drive B
+    DW  str_medium_c                        ; 'C' -> drive C
+    DW  str_medium_d                        ; 'D' -> drive D
+    DW  str_medium_e                        ; 'E' -> drive E
+    DW  str_medium_p                        ; 'P' -> SIO Ch A
+    DW  str_medium_n                        ; 'N' -> downline load
+    DW  str_medium_k                        ; 'K' -> net-konfig
 str_medium_a:
-    DB  'A: DRIVE A               ', 00Dh, 00Ah  ; [0F0Ah]
+    DB  'A: DRIVE A               ', 00Dh, 00Ah
 str_medium_b:
-    DB  'B: DRIVE B               ', 00Dh, 00Ah  ; [0F25h]
+    DB  'B: DRIVE B               ', 00Dh, 00Ah
 str_medium_c:
-    DB  'C: DRIVE C               ', 00Dh, 00Ah  ; [0F40h]
+    DB  'C: DRIVE C               ', 00Dh, 00Ah
 str_medium_d:
-    DB  'D: DRIVE D               ', 00Dh, 00Ah  ; [0F5Bh]
+    DB  'D: DRIVE D               ', 00Dh, 00Ah
 str_medium_e:
-    DB  'E: DRIVE E               ', 00Dh, 00Ah  ; [0F76h]
+    DB  'E: DRIVE E               ', 00Dh, 00Ah
 str_medium_n:
-    DB  'N: DOWNLINE LOAD         ', 00Dh, 00Ah  ; [0F91h]
+    DB  'N: DOWNLINE LOAD         ', 00Dh, 00Ah
 str_medium_p:
-    DB  'P: SIO CHANNEL A         ', 00Dh, 00Ah  ; [0FACh]
+    DB  'P: SIO CHANNEL A         ', 00Dh, 00Ah
 str_medium_k:
-    DB  'K: CONFIGURATION OF NET PARAMETERS', 00Dh, 00Ah  ; [0FC7h]
+    DB  'K: CONFIGURATION OF NET PARAMETERS', 00Dh, 00Ah
 str_select_colon:
-    DB  'SELECT: ', 003h, 000h  ; [0FEBh]
-    DB  000h, 000h, 000h  ; [0FF5h]
+    DB  'SELECT: ', 003h, 000h
+    DB  000h, 000h, 000h
+
         IF RC750_V60
-    DB  000h, 001h, 000h, 09Ah, 001h, 000h  ; [0FF8h]
+    DB  000h, 001h, 000h, 09Ah, 001h, 000h
         ENDIF
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [0FF8h]
-    DB  000h, 002h, 000h, 0FFh, 0FFh, 000h, 000h, 000h  ; [1000h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 01Eh, 000h  ; [1008h]
-    DB  'CCPM    SYS', 000h, 000h  ; [1010h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [101Dh]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1025h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h  ; [102Dh]
+
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 002h, 000h, 0FFh, 0FFh, 000h, 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 01Eh, 000h
+    DB  'CCPM    SYS', 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h
 str_err_42_logon:
-    DB  'error: 42    logon error                     ', 00Dh, 00Ah  ; [1033h]
+    DB  'error: 42    logon error                     ', 00Dh, 00Ah
 str_err_42_ndos_multisec:
-    DB  'error: 42    NDOS error (multisector)        ', 00Dh, 00Ah  ; [1062h]
+    DB  'error: 42    NDOS error (multisector)        ', 00Dh, 00Ah
 str_err_42_openfile:
-    DB  'error: 42    openfile error                  ', 00Dh, 00Ah  ; [1091h]
+    DB  'error: 42    openfile error                  ', 00Dh, 00Ah
 str_err_42_readfile:
-    DB  'error: 42    readfile error                  ', 00Dh, 00Ah  ; [10C0h]
+    DB  'error: 42    readfile error                  ', 00Dh, 00Ah
 str_err_42_closefile:
-    DB  'error: 42    closefile error                 ', 00Dh, 00Ah  ; [10EFh]
+    DB  'error: 42    closefile error                 ', 00Dh, 00Ah
 str_err_41_tx:
-    DB  'error: 41    transmission error              ', 00Dh, 00Ah  ; [111Eh]
+    DB  'error: 41    transmission error              ', 00Dh, 00Ah
 str_err_43_node_conflict:
-    DB  'error: 43    node  conflict error            ', 00Dh, 00Ah  ; [114Dh]
+    DB  'error: 43    node  conflict error            ', 00Dh, 00Ah
 str_err_44_no_conn:
-    DB  'error: 44    no connection to server         ', 00Dh, 00Ah  ; [117Ch]
+    DB  'error: 44    no connection to server         ', 00Dh, 00Ah
 str_err_45_no_ndos_answer:
-    DB  'error: 45    no NDOS-answer from server      ', 00Dh, 00Ah  ; [11ABh]
+    DB  'error: 45    no NDOS-answer from server      ', 00Dh, 00Ah
 str_err_42_ndos_bufsize:
-    DB  'error: 42    NDOS error (bufsize)            ', 00Dh, 00Ah  ; [11DAh]
+    DB  'error: 42    NDOS error (bufsize)            ', 00Dh, 00Ah
 str_err_46_eth_init:
-    DB  'error: 46    Ethernet controller initialization error', 00Dh, 00Ah  ; [1209h]
+    DB  'error: 46    Ethernet controller initialization error', 00Dh, 00Ah
 str_err_47_os_too_big:
-    DB  'error: 47    Operating System too big        ', 00Dh, 00Ah  ; [1240h]
+    DB  'error: 47    Operating System too big        ', 00Dh, 00Ah
+
         IF RC750_V60
 str_v60_loadmedium_drive:
-    DB  '  LOADMEDIUM: DRIVE '  ; [1275h]
+    DB  '  LOADMEDIUM: DRIVE '
 str_v60_bad_file_hdr:
-    DB  'BAD FILE HEADER IN FILE: CCPM.SYS', 00Dh, 00Ah  ; [1289h]
-    DB  'FLOPPY CONTROLLER ERROR', 00Dh, 00Ah  ; [12ACh]
+    DB  'BAD FILE HEADER IN FILE: CCPM.SYS', 00Dh, 00Ah
+    DB  'FLOPPY CONTROLLER ERROR', 00Dh, 00Ah
 str_v60_not_enough_mem:
-    DB  'NOT ENOUGH MEMORY', 00Dh, 00Ah  ; [12C5h]
+    DB  'NOT ENOUGH MEMORY', 00Dh, 00Ah
 str_v60_no_file_ccpm:
-    DB  'NO FILE = CCPM.SYS', 00Dh, 00Ah  ; [12D8h]
+    DB  'NO FILE = CCPM.SYS', 00Dh, 00Ah
 str_v60_oem_bad_disk:
-    DB  'OEM ERROR, BAD DISK FORMAT', 00Dh, 00Ah  ; [12ECh]
-    DB  'CCPM    SYSRc Dos X', 0FFh  ; [1308h]
+    DB  'OEM ERROR, BAD DISK FORMAT', 00Dh, 00Ah
+    DB  'CCPM    SYSRc Dos X', 0FFh
         ELSE
-    DB  0FFh  ; [126Fh]
+    DB  0FFh
         ENDIF
+
+; NVRAM fabriksstandard (inkl. 'PASSWORD' og 'CCPM    ')
 tbl_nvram_factory_default:
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 066h, 000h  ; [1270h]
-    DB  047h, 0AAh, 017h, 061h, 060h, 047h, 0AAh, 017h  ; [1278h]
-    DB  061h, 010h, 0A1h, 00Ah, 000h, 000h, 000h, 000h  ; [1280h]
-    DB  041h, 002h, 000h, 000h, 000h, 000h, 000h, 002h  ; [1288h]
-    DB  002h  ; [1290h]
-    DB  'PASSWORD', 002h  ; [1291h]
-    DB  'CCPM    '  ; [129Ah]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 066h, 000h
+    DB  047h, 0AAh, 017h, 061h, 060h, 047h, 0AAh, 017h
+    DB  061h, 010h, 0A1h, 00Ah, 000h, 000h, 000h, 000h
+    DB  041h, 002h, 000h, 000h, 000h, 000h, 000h, 002h
+    DB  002h
+    DB  'PASSWORD', 002h
+    DB  'CCPM    '
+
         IF RC750_V60
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [134Eh]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1356h]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [135Eh]
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [1366h]
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
         ENDIF
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h  ; [12A2h]
-    DB  000h, 000h, 000h, 000h, 000h  ; [12AAh]
+
+    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    DB  000h, 000h, 000h, 000h, 000h
+NET_MENU_ITEM STRUCT
+    nvram_ofs DB ?
+    flags     DB ?
+    label_txt DB 54 DUP (?)
+    crlf      DB 0Dh, 0Ah
+    handler   DB ?
+    hotkey    DB ?
+NET_MENU_ITEM ENDS
+
 tbl_net_param_menu:
-    DB  01Dh, 0FFh  ; [12AFh]
-    DB  '<1> Local node id.                                    ', 00Dh, 00Ah  ; [12B1h]
-    DB  000h, 031h, 01Eh, 0FFh  ; [12E9h]
-    DB  '<2> Server node id.                                   ', 00Dh, 00Ah  ; [12EDh]
-    DB  000h, 032h, 019h, 0FFh  ; [1325h]
-    DB  '<3> Load medium  <see below>                          ', 00Dh, 00Ah  ; [1329h]
-    DB  006h, 033h, 00Bh, 0FFh  ; [1361h]
-    DB  '<4> Downline-load filename <type is: .SYS>            ', 00Dh, 00Ah  ; [1365h]
-    DB  002h, 034h, 001h, 0FFh  ; [139Dh]
-    DB  '<5> Machine identification                       KBN: ', 00Dh, 00Ah  ; [13A1h]
-    DB  003h, 035h, 005h, 0FFh  ; [13D9h]
-    DB  '<6> machine Serial Number                             ', 00Dh, 00Ah  ; [13DDh]
-    DB  004h, 036h  ; [1415h]
+    NET_MENU_ITEM <01Dh, 0FFh, '<1> Local node id.                                    ', , 0, '1'>
+    NET_MENU_ITEM <01Eh, 0FFh, '<2> Server node id.                                   ', , 0, '2'>
+    NET_MENU_ITEM <019h, 0FFh, '<3> Load medium  <see below>                          ', , 6, '3'>
+    NET_MENU_ITEM <00Bh, 0FFh, '<4> Downline-load filename <type is: .SYS>            ', , 2, '4'>
+    NET_MENU_ITEM <001h, 0FFh, '<5> Machine identification                       KBN: ', , 3, '5'>
+    NET_MENU_ITEM <005h, 0FFh, '<6> machine Serial Number                             ', , 4, '6'>
+
         IF RC750_V60
-    DB  04Eh, 0FFh  ; [14E3h]
-    DB  '<7> new multicast address value                       ', 00Dh, 00Ah  ; [14E5h]
-    DB  001h, 037h  ; [151Dh]
+    NET_MENU_ITEM <04Eh, 0FFh, '<7> new multicast address value                       ', , 1, '7'>
         ENDIF
-    DB  00Fh, 00Fh  ; [1417h]
-    DB  '<E> Exit and Update                                   ', 00Dh, 00Ah  ; [1419h]
-    DB  005h, 045h, 0FFh  ; [1451h]
+
+    NET_MENU_ITEM <00Fh, 00Fh, '<E> Exit and Update                                   ', , 5, 'E'>
+    DB  0FFh
 str_cfg_net_params_hdr:
-    DB  'Configuration of Net Parameters:', 00Dh, 00Ah  ; [1454h]
+    DB  'Configuration of Net Parameters:', 00Dh, 00Ah
 str_cfg_yes_crlf:
-    DB  'Y', 00Dh, 00Ah  ; [1476h]
+    DB  'Y', 00Dh, 00Ah
 str_cfg_no_crlf:
-    DB  'N', 00Dh, 00Ah  ; [1479h]
+    DB  'N', 00Dh, 00Ah
 str_cfg_sp_ccpm_crlf:
-    DB  ' '  ; [147Ch]
+    DB  ' '
 str_cfg_ccpm_crlf:
-    DB  'CCPM', 00Dh, 00Ah  ; [147Dh]
+    DB  'CCPM', 00Dh, 00Ah
 str_cfg_select_crlf:
-    DB  'Select:  ', 00Dh, 00Ah  ; [1483h]
+    DB  'Select:  ', 00Dh, 00Ah
 str_cfg_type_new_val:
-    DB  'Type new value and press <RETURN>', 00Dh, 00Ah  ; [148Eh]
+    DB  'Type new value and press <RETURN>', 00Dh, 00Ah
 str_avail_loadmedia:
-    DB  '   Available loadmedia:             ', 00Dh, 00Ah  ; [14B1h]
+    DB  '   Available loadmedia:             ', 00Dh, 00Ah
 str_downline_load_n:
-    DB  '   Downline-load: N         ', 00Dh, 00Ah  ; [14D7h]
+    DB  '   Downline-load: N         ', 00Dh, 00Ah
 str_disks_hdr:
-    DB  '   Disks:         ', 0FFh  ; [14F5h]
+    DB  '   Disks:         ', 0FFh

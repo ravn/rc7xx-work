@@ -26,6 +26,8 @@
 ; Variant-flag for de fælles basismoduler: 0 = v4.3-tekst, 1 = v6.0-tekst.
 ; Skal defineres i hovedfilen (ikke i wrapperne -- de er INCLUDEt i samme unit).
 RC750_V60 EQU 1
+VER_MAJOR EQU '6'
+VER_MINOR EQU '0'
 
         INCLUDE rc750_ram_vars.a86
 
@@ -46,20 +48,6 @@ RC750_V60 EQU 1
 ;       er ellers byte-identisk, enkeltbyte-forskel @7FE8), og fjernpegertabel
 ;       @0507H har seg=61F9 [V]. Segment-navnet CODE_F961 spejler den maalte basis.
 ; ============================================================================
-ROM_SIZE_BYTES EQU 08000h
-ROM_BASE_PHYSICAL EQU 08000h
-ROM_DATA_SEGMENT EQU 0F800h
-ROM_DATA_SIZE_BYTES EQU 01610h
-ROM_CODE_OFFSET EQU 01610h
-ROM_CODE_PHYSICAL EQU 09610h
-CODE_SEGMENT_BASE EQU 0F961h
-RESET_ENTRY_ROM_OFFSET EQU 07F80h
-RESET_STUB_PHYSICAL EQU 0FF80h
-RESET_STUB_IP EQU 00000h
-RESET_STUB_SEGMENT EQU 0FFF8h
-CPU_RESET_PHYSICAL EQU 0FFF0h
-RESET_VECTOR_ROM_OFFSET EQU 07FF0h
-RESET_VECTOR_SEGMENT EQU 0FFFFh
 
 DATASEG SEGMENT USE16 PARA PUBLIC 'DATA'
         INCLUDE rc750_data_base.a86

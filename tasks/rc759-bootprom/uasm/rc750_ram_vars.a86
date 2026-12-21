@@ -1,29 +1,12 @@
 ;=============================================================================
 ; RC750_RAM_VARS.A86 -- Typede RAM-segmenter (AT) for RC750 v4.3/v6.0.
-; SEGMENT AT udgiver 0 byte til -bin-billedet og giver typede symboler
-; (DW/DB ?) uden EQU eller eksplicit BYTE/WORD PTR [...].
+; SEGMENT AT udgiver 0 byte til -bin/-omf-billedet og giver typede symboler
+; (DW/DB ?) uden EQU eller ORG.
 ;=============================================================================
-
-; Arbejds-RAM-forskydninger i v6.0 ift. v4.3 (se §12.12):
-;   V60_DISK_DELTA    : +2 B i disk/SCSI-arbejdssegmentet (000xxh)
-;   V60_LAN_DELTA     : +1022h B i 82586 LAN-arbejdssegmentet (3A00h: 00xx-06xx, 4B36h-4B56h)
-;   V60_LAN_MC1_DELTA : +1023h B efter 1-byte multicast-flaget @05B7Ah (4B57h-4BBBh)
-;   V60_LAN_MC6_DELTA : +1029h B efter 6-byte multicast-adressen (4BBCh+)
-        IF RC750_V60
-V60_DISK_DELTA     EQU 00002h
-V60_LAN_DELTA      EQU 01022h
-V60_LAN_MC1_DELTA  EQU 01023h
-V60_LAN_MC6_DELTA  EQU 01029h
-        ELSE
-V60_DISK_DELTA     EQU 00000h
-V60_LAN_DELTA      EQU 00000h
-V60_LAN_MC1_DELTA  EQU 00000h
-V60_LAN_MC6_DELTA  EQU 00000h
-        ENDIF
 
 RAMSEG SEGMENT AT 0000h
 
-        ORG     00050h
+        DB      00050h DUP(?)
 ram_sys_ram_base        DW ?    ; RAM-bund (0000h)
 ram_sys_ram_banks       DW ?    ; Antal 64 KB RAM-banker (0052h)
 ram_sys_ram_low_ofs     DW ?    ; Lav offset 08000h til KB-beregning (0054h)
@@ -39,99 +22,234 @@ ram_hw_scsi_mask        DB ?    ; 8-bit bitmaske over detekterede SCSI-enheder (
 ram_kbd_id_byte1        DB ?    ; Tastatur-ID/handshake byte 1 (init 0AAh -> ~AL fra port 0x20, 0065h)
 ram_kbd_id_byte2        DB ?    ; Tastatur-ID/handshake byte 2 (init 0FFh -> AL fra port 0x20, 0066h)
 ram_boot_drive_char     DB ?    ; Valgt boot-drevbogstav ('A'-'E', 'Q'/51h ved genstart, 0067h)
-
-        ORG     00120h
+        DB      (00120h - 00068h) DUP(?)
 ram_selftest_error_code DB ?    ; POST/selftest fejlkode (01h, 13h, 18h-19h, 1Dh, 23h, 27h...)
 ram_selftest_error_addr DW ?    ; Fejlende adresse/offset i selvtest
 ram_selftest_expected_word DW ? ; Forventet ord ved hukommelses-/selvtestfejl (00123h)
 ram_selftest_actual_word   DW ? ; Faktisk læst ord ved hukommelses-/selvtestfejl (00125h)
 ram_selftest_error_cx   DW ?    ; Gemt CX ved RAM-selvtestfejl kode 02h (00127h)
-
-        ORG     0012Dh
+        DB      (0012Dh - 00129h) DUP(?)
 ; Selvtest-tilstandsord:
 ;   lav byte (AL) = aktuelt testnummer (0..10 ved POST, 0..14 i menu-loop)
 ;   høj byte (AH) = mode-/statusflag (1000h=POST, 2000h=SPACE, 4000h=gentag, 0800h=subtest-gate)
 ram_selftest_state      DW ?
 ram_kbd_ctrl_alt_count  DB ?    ; CTRL+ALT-tæller (>= 2 aktiverer CTRL+ALT+SLET)
 ram_selftest_pass_count DW ?    ; Antal gennemløb i selvtest / gemt SP-værdi (00130h)
-
-        ORG     00132h
 ram_kbd_key_ready       DB ?    ; 0FFh når tast er klar i buffer
 ram_kbd_ascii_char      DB ?    ; Modtaget ASCII-tastaturtegn
 ram_kbd_last_raw_byte   DB ?    ; Rå byte læst fra tastaturport 0x20 (00134h)
-
-        ORG     00135h
 ram_timer_tick_count    DW ?    ; Frame-/timer-tick-tæller (brugt af timer_tick_wait_ax m.fl.)
 ram_cursor_pos          DW ?    ; Aktuel markørposition (AH=række, AL=kolonne, 00137h)
 ram_pic_last_isr_level  DW ?    ; Seneste returværdi fra pic_8259_get_isr_level (0FFFFh=ingen, 00139h)
-
-        ORG     0013Bh
 ram_selftest_active     DB ?    ; 0FFh mens selvtest kører (gater CTRL+ALT+SLET)
 ram_vram_base_seg       DW ?    ; VRAM-basesegment (0013Ch)
-
-        ORG     00300h
+        DB      (00300h - 0013Eh) DUP(?)
 ram_v24_loader_seg      DW ?    ; Øverste RAM-segment / allokeringsloft for V24 Downline Loader
-
-        ORG     06476h
+        DB      (06476h - 00302h) DUP(?)
 ram_lan_test_scb_status DW ?    ; 82586 LAN-selftest SCB-statusord
 ram_lan_test_irq_flag   DB ?    ; 0FFh sat af LAN-ISR, pollet af lan_82586_ca_wait_irq
-
-        ORG     0647Ah
+        DB      ?               ; 06479h padding
 ram_sio_test_tx_ptr     DW ?    ; TX-bufferpeger i 8274 SIO loopback-selvtest (0400h..2400h)
 ram_sio_test_rx_ptr     DW ?    ; RX-bufferpeger i 8274 SIO loopback-selvtest (2400h..4400h)
 ram_sio_test_rx_count   DW ?    ; Antal modtagne bytes i 8274 SIO-selvtest
-
-        ORG     06486h
+        DB      (06486h - 06480h) DUP(?)
 ram_boot_drive_idx      DB ?    ; Valgt boot-drevindeks (0='A', ...)
-
-        ORG     0648Fh
+        DB      (0648Fh - 06487h) DUP(?)
 ram_cfg_menu_cursor     DW ?    ; Aktuel markørposition ved optegning af tbl_net_param_menu
 ram_cfg_menu_running    DB ?    ; 1 mens konfigurationsmenuen kører, 0 ved <E> Exit
 
 RAMSEG ENDS
 
-LANWORK SEGMENT AT 3A00h
+WORKSEG SEGMENT AT 3A00h
 
-        ORG     000F8h+V60_LAN_DELTA
-lan_scb_cmd             DW ?    ; 82586 SCB kommandoord
+work_base               LABEL BYTE
+        DB      4 DUP(?)
 
-        ORG     000FCh+V60_LAN_DELTA
-lan_scb_rfa_ofs         DW ?    ; 82586 SCB RFA-offset
+        IF RC750_V60
+disk_v60_sector_size    DW ?    ; v6.0 ekstra sektorstørrelse (+2 B -> V60_DISK_DELTA)
+        ENDIF
 
-        ORG     04B36h+V60_LAN_DELTA
-lan_net_active          DB ?    ; LAN/netboot aktiv-flag
-
-        ORG     04B5Ah+V60_LAN_MC1_DELTA
-lan_drnet_server_id     DB ?    ; NVRAM byte 30: DR Net default server id (0-254)
-lan_drnet_node_id       DB ?    ; NVRAM byte 29: DR Net node id (0-254)
-
-        ORG     04B66h+V60_LAN_MC1_DELTA
-rcllc_remote_conn_idx   DB ?    ; RCLLC Param 1 i DATA/ACK: modpartens forbindelsesindeks
-rcllc_local_conn_idx    DB ?    ; RCLLC Param 0 i RESET/RACK: lokalt forbindelsesindeks
-rcllc_tx_seq            DB ?    ; RCLLC Param 0 i DATA: sekvensnummer (0/1)
-
-        ORG     04B6Ah+V60_LAN_MC1_DELTA
-rcllc_active_sap_seq    DB ?    ; RCLLC Param 1 i ACTIVE_SAP: 0..254 (loft 0FEh)
-
-LANWORK ENDS
-
-DISKWORK SEGMENT AT 3A00h
-
-        ORG     00005h+V60_DISK_DELTA
+        DB      00001h DUP(?)
 scsi_cmd_done_flag      DB ?    ; 0FFh sat af SCSI-ISR, pollet af scsi_wait_cmd_done
-
-        ORG     00016h+V60_DISK_DELTA
+disk_b_0006h            DB ?    ; WORKSEG 0006h
+        DB      00002h DUP(?)
+disk_b_0009h            DB ?    ; WORKSEG 0009h
+        DB      00002h DUP(?)
+disk_b_000Ch            DB ?    ; WORKSEG 000Ch
+        DB      00004h DUP(?)
+disk_b_0011h            DB ?    ; WORKSEG 0011h
+        DB      00004h DUP(?)
 scsi_cmd_status         DB ?    ; SCSI kommandostatus
 scsi_buf_ptr            DW ?    ; SCSI datapeger
 scsi_cmd_phase          DB ?    ; SCSI fase: 0 idle..4 ok/5 fejl
-
-        ORG     00027h+V60_DISK_DELTA
+disk_w_001Ah            DW ?    ; WORKSEG 001Ah
+disk_b_001Ch            DB ?    ; WORKSEG 001Ch
+disk_w_001Dh            DW ?    ; WORKSEG 001Dh
+disk_w_001Fh            DW ?    ; WORKSEG 001Fh
+disk_w_0021h            DW ?    ; WORKSEG 0021h
+disk_w_0023h            DW ?    ; WORKSEG 0023h
+disk_w_0025h            DW ?    ; WORKSEG 0025h
 dma_ctrl_port           DW ?    ; DMA kontrolport (0FFCAh=DMA0, 0FFDAh=DMA1)
-
-        ORG     0002Ah+V60_DISK_DELTA
+        DB      00001h DUP(?)
 disk_boot_ok_flag       DB ?    ; 0FFh ved succesfuld disk-boot
-
-        ORG     00030h+V60_DISK_DELTA
+disk_b_002Bh            DB ?    ; WORKSEG 002Bh
+        DB      00004h DUP(?)
 scsi_unit_idx           DB ?    ; Aktuel SCSI-enhedsindeks
+disk_w_0031h            DW ?    ; WORKSEG 0031h
+disk_w_0033h            DW ?    ; WORKSEG 0033h
+disk_w_0035h            DW ?    ; WORKSEG 0035h
+disk_w_0037h            DW ?    ; WORKSEG 0037h
+disk_w_0039h            DW ?    ; WORKSEG 0039h
+disk_w_003Bh            DW ?    ; WORKSEG 003Bh
+disk_w_003Dh            DW ?    ; WORKSEG 003Dh
+disk_b_003Fh            DB ?    ; WORKSEG 003Fh
+disk_b_0040h            DB ?    ; WORKSEG 0040h
+        DB      00001h DUP(?)
+disk_w_0042h            DW ?    ; WORKSEG 0042h
+disk_w_0044h            DW ?    ; WORKSEG 0044h
+        DB      00003h DUP(?)
+disk_b_0049h            DB ?    ; WORKSEG 0049h
+disk_w_004Ah            DW ?    ; WORKSEG 004Ah
+disk_b_004Ch            DB ?    ; WORKSEG 004Ch
+        DB      0007Fh DUP(?)
+disk_b_00CCh            DB ?    ; WORKSEG 00CCh
+        DB      00005h DUP(?)
+disk_b_00D2h            DB ?    ; WORKSEG 00D2h
+        DB      0000Bh DUP(?)
+disk_w_00DEh            DW ?    ; WORKSEG 00DEh
+disk_b_00E0h            DB ?    ; WORKSEG 00E0h
+        DB      00001h DUP(?)
+disk_b_00E2h            DB ?    ; WORKSEG 00E2h
+        DB      00002h DUP(?)
+disk_w_00E5h            DW ?    ; WORKSEG 00E5h
+        DB      00004h DUP(?)
+disk_w_00EBh            DW ?    ; WORKSEG 00EBh
+disk_b_00EDh            DB ?    ; WORKSEG 00EDh
+        DB      00001h DUP(?)
+disk_b_00EFh            DB ?    ; WORKSEG 00EFh
+disk_w_00F0h            DW ?    ; WORKSEG 00F0h
+disk_w_00F2h            DW ?    ; WORKSEG 00F2h
+disk_w_00F4h            DW ?    ; WORKSEG 00F4h
 
-DISKWORK ENDS
+        IF RC750_V60
+        DB      01020h DUP(?)   ; v6.0 udvidet 82586 LAN-buffer (+1022h total)
+        ENDIF
+
+lan_w_00F6h             DW ?    ; WORKSEG 00F6h
+lan_scb_cmd             DW ?    ; 82586 SCB kommandoord
+lan_w_00FAh             DW ?    ; WORKSEG 00FAh
+lan_scb_rfa_ofs         DW ?    ; 82586 SCB RFA-offset
+lan_w_00FEh             DW ?    ; WORKSEG 00FEh
+lan_w_0100h             DW ?    ; WORKSEG 0100h
+lan_w_0102h             DW ?    ; WORKSEG 0102h
+lan_w_0104h             DW ?    ; WORKSEG 0104h
+lan_w_0106h             DW ?    ; WORKSEG 0106h
+lan_w_0108h             DW ?    ; WORKSEG 0108h
+lan_w_010Ah             DW ?    ; WORKSEG 010Ah
+lan_w_010Ch             DW ?    ; WORKSEG 010Ch
+lan_b_010Eh             DB ?    ; WORKSEG 010Eh
+        DB      00005h DUP(?)
+lan_w_0114h             DW ?    ; WORKSEG 0114h
+lan_w_0116h             DW ?    ; WORKSEG 0116h
+lan_w_0118h             DW ?    ; WORKSEG 0118h
+        DB      00004h DUP(?)
+lan_b_011Eh             DB ?    ; WORKSEG 011Eh
+        DB      0000Dh DUP(?)
+lan_b_012Ch             DB ?    ; WORKSEG 012Ch
+        DB      00425h DUP(?)
+lan_b_0552h             DB ?    ; WORKSEG 0552h
+        DB      0002Dh DUP(?)
+lan_b_0580h             DB ?    ; WORKSEG 0580h
+        DB      0015Fh DUP(?)
+lan_b_06E0h             DB ?    ; WORKSEG 06E0h
+        DB      0009Fh DUP(?)
+lan_b_0780h             DB ?    ; WORKSEG 0780h
+        DB      0437Fh DUP(?)
+lan_b_4B00h             DB ?    ; WORKSEG 4B00h
+        DB      00009h DUP(?)
+lan_b_4B0Ah             DB ?    ; WORKSEG 4B0Ah
+        DB      00005h DUP(?)
+lan_b_4B10h             DB ?    ; WORKSEG 4B10h
+        DB      00005h DUP(?)
+lan_b_4B16h             DB ?    ; WORKSEG 4B16h
+        DB      0000Dh DUP(?)
+lan_b_4B24h             DB ?    ; WORKSEG 4B24h
+        DB      00009h DUP(?)
+lan_b_4B2Eh             DB ?    ; WORKSEG 4B2Eh
+        DB      00005h DUP(?)
+lan_w_4B34h             DW ?    ; WORKSEG 4B34h
+lan_net_active          DB ?    ; LAN/netboot aktiv-flag
+lan_w_4B37h             DW ?    ; WORKSEG 4B37h
+lan_w_4B39h             DW ?    ; WORKSEG 4B39h
+lan_w_4B3Bh             DW ?    ; WORKSEG 4B3Bh
+lan_w_4B3Dh             DW ?    ; WORKSEG 4B3Dh
+lan_w_4B3Fh             DW ?    ; WORKSEG 4B3Fh
+lan_b_4B41h             DB ?    ; WORKSEG 4B41h
+lan_b_4B42h             DB ?    ; WORKSEG 4B42h
+lan_w_4B43h             DW ?    ; WORKSEG 4B43h
+lan_w_4B45h             DW ?    ; WORKSEG 4B45h
+lan_w_4B47h             DW ?    ; WORKSEG 4B47h
+lan_w_4B49h             DW ?    ; WORKSEG 4B49h
+lan_w_4B4Bh             DW ?    ; WORKSEG 4B4Bh
+lan_w_4B4Dh             DW ?    ; WORKSEG 4B4Dh
+lan_w_4B4Fh             DW ?    ; WORKSEG 4B4Fh
+lan_b_4B51h             DB ?    ; WORKSEG 4B51h
+lan_b_4B52h             DB ?    ; WORKSEG 4B52h
+        DB      00005h DUP(?)
+
+        IF RC750_V60
+lan_v60_multicast_flag  DB ?    ; v6.0 multicast-flag @5B7Ah (+1023h)
+        ENDIF
+
+        DB      00001h DUP(?)
+lan_b_4B59h             DB ?    ; WORKSEG 4B59h
+lan_drnet_server_id     DB ?    ; NVRAM byte 30: DR Net default server id (0-254)
+lan_drnet_node_id       DB ?    ; NVRAM byte 29: DR Net node id (0-254)
+lan_b_4B5Ch             DB ?    ; WORKSEG 4B5Ch
+lan_b_4B5Dh             DB ?    ; WORKSEG 4B5Dh
+        DB      00007h DUP(?)
+lan_b_4B65h             DB ?    ; WORKSEG 4B65h
+rcllc_remote_conn_idx   DB ?    ; RCLLC Param 1 i DATA/ACK: modpartens forbindelsesindeks
+rcllc_local_conn_idx    DB ?    ; RCLLC Param 0 i RESET/RACK: lokalt forbindelsesindeks
+rcllc_tx_seq            DB ?    ; RCLLC Param 0 i DATA: sekvensnummer (0/1)
+lan_b_4B69h             DB ?    ; WORKSEG 4B69h
+rcllc_active_sap_seq    DB ?    ; RCLLC Param 1 i ACTIVE_SAP: 0..254 (loft 0FEh)
+        DB      00002h DUP(?)
+lan_b_4B6Dh             DB ?    ; WORKSEG 4B6Dh
+lan_b_4B6Eh             DB ?    ; WORKSEG 4B6Eh
+        DB      00005h DUP(?)
+lan_b_4B74h             DB ?    ; WORKSEG 4B74h
+lan_b_4B75h             DB ?    ; WORKSEG 4B75h
+lan_b_4B76h             DB ?    ; WORKSEG 4B76h
+        DB      00024h DUP(?)
+lan_b_4B9Bh             DB ?    ; WORKSEG 4B9Bh
+lan_b_4B9Ch             DB ?    ; WORKSEG 4B9Ch
+lan_w_4B9Dh             DW ?    ; WORKSEG 4B9Dh
+lan_w_4B9Fh             DW ?    ; WORKSEG 4B9Fh
+lan_w_4BA1h             DW ?    ; WORKSEG 4BA1h
+lan_w_4BA3h             DW ?    ; WORKSEG 4BA3h
+lan_w_4BA5h             DW ?    ; WORKSEG 4BA5h
+lan_w_4BA7h             DW ?    ; WORKSEG 4BA7h
+lan_w_4BA9h             DW ?    ; WORKSEG 4BA9h
+lan_w_4BABh             DW ?    ; WORKSEG 4BABh
+lan_b_4BADh             DB ?    ; WORKSEG 4BADh
+lan_b_4BAEh             DB ?    ; WORKSEG 4BAEh
+        DB      00005h DUP(?)
+
+        IF RC750_V60
+lan_v60_multicast_addr  DB 6 DUP(?) ; v6.0 multicast-adresse @5BD7h (+1029h)
+        ENDIF
+
+lan_b_4BB4h             DB ?    ; WORKSEG 4BB4h
+        DB      00007h DUP(?)
+lan_b_4BBCh             DB ?    ; WORKSEG 4BBCh
+lan_b_4BBDh             DB ?    ; WORKSEG 4BBDh
+lan_b_4BBEh             DB ?    ; WORKSEG 4BBEh
+lan_b_4BBFh             DB ?    ; WORKSEG 4BBFh
+lan_b_4BC0h             DB ?    ; WORKSEG 4BC0h
+lan_b_4BC1h             DB ?    ; WORKSEG 4BC1h
+lan_b_4BC2h             DB ?    ; WORKSEG 4BC2h
+        DB      00005h DUP(?)
+lan_b_4BC8h             DB ?    ; WORKSEG 4BC8h
+
+WORKSEG ENDS

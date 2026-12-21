@@ -10,8 +10,8 @@
 
     ORG  00000h
 
-    CLI
-    JMP      FAR PTR reset_stub
-    DB  001h, 0FFh  ; [0006h]
-    DB  000h, 000h, 000h, 000h, 000h, 060h, 00Fh, 000h  ; [0008h]
+    CLI                                     ; disable interrupts
+    JMP      FAR PTR reset_stub             ; jump to reset_stub (FFF8:0000h)
+    DB  001h, 0FFh
+    DB  000h, 000h, 000h, 000h, 000h, 060h, 00Fh, 000h ; ROM-hale efter reset-vektor
 

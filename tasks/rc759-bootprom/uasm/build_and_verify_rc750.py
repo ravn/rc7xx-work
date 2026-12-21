@@ -41,7 +41,7 @@ VERSIONS = {
 }
 
 
-def verify(tag: str) -> bool:
+def verify(tag: str, patch_checksum: bool = False) -> bool:
     src_name, prom, expected_crc = VERSIONS[tag]
     src = HERE / src_name
     if not src.exists():
@@ -95,12 +95,23 @@ def verify(tag: str) -> bool:
         print(f"[{tag}] VERDICT: outputfil ikke fundet")
         return False
     got = out.read_bytes()
+    if patch_checksum and len(got) >= 2:
+        c_even = (-sum(got[2::2])) & 0xFF
+        c_odd = (-sum(got[3::2])) & 0xFF
+        buf = bytearray(got)
+        buf[0], buf[1] = c_even, c_odd
+        got = bytes(buf)
+        out.write_bytes(got)
+        print(f"[{tag}] Patched EPROM checksum @0000h: even=0x{c_even:02X}, odd=0x{c_odd:02X}")
+    even_sum = sum(got[0::2]) & 0xFF
+    odd_sum = sum(got[1::2]) & 0xFF
     want = prom.read_bytes()
     crc_got = zlib.crc32(got) & 0xFFFFFFFF
     crc_want = zlib.crc32(want) & 0xFFFFFFFF
     print(f"[{tag}] PROM  : {len(want):6d} bytes  CRC32 {crc_want:08x}  "
           f"(forventet {expected_crc:08x})")
-    print(f"[{tag}] uasm  : {len(got):6d} bytes  CRC32 {crc_got:08x}")
+    print(f"[{tag}] uasm  : {len(got):6d} bytes  CRC32 {crc_got:08x}  "
+          f"EPROM sum even={even_sum:02x}h odd={odd_sum:02x}h")
     if crc_want != expected_crc:
         print(f"[{tag}] ADVARSEL: PROM-CRC afviger fra forventet "
               f"{expected_crc:08x} -- forkert PROM-fil?")
@@ -128,14 +139,17 @@ def verify(tag: str) -> bool:
 
 def main() -> int:
     args = sys.argv[1:]
-    tags = args if args else list(VERSIONS.keys())
+    patch_checksum = "--patch-checksum" in args
+    tags = [a for a in args if a != "--patch-checksum"]
+    if not tags:
+        tags = list(VERSIONS.keys())
     for tag in tags:
         if tag not in VERSIONS:
             print(f"Ukendt version: {tag} (forventet v43 eller v60)")
             return 2
     ok = True
     for tag in tags:
-        ok = verify(tag) and ok
+        ok = verify(tag, patch_checksum=patch_checksum) and ok
         print()
     return 0 if ok else 1
 
