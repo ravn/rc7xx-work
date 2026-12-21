@@ -12,6 +12,9 @@
 ; ../archive/gen_rc750_base.py). Redigeres direkte herefter.
 ;=============================================================================
 
+CR EQU 0Dh
+LF EQU 0Ah
+
 ; Pascal-fejlbesked til tbl_selftest_errors: [længde][tekst][detail_idx]
 ERR_STR MACRO txt, detail
     LOCAL s, e
@@ -117,16 +120,16 @@ err_crt_status:
     DD  isr_sio_cha_rx                      ; INT 46h (SIO Ch A Rx avail)
     DD  isr_sio_chb_spec                    ; INT 47h (SIO Ch A Special Rx)
 str_snooper_hdr:
-    DB  '>> Snooper', 00Dh, 00Ah
+    DB  '>> Snooper', CR, LF
 str_snooper_end:
-    DB  '>> End of snooper', 00Dh, 00Ah
-    DB  00Dh, 00Ah
-    DB  '<O> : output to port', 00Dh, 00Ah
-    DB  '<I> : input from port', 00Dh, 00Ah
-    DB  '<N> : substitute word', 00Dh, 00Ah
-    DB  '<M> : display memory', 00Dh, 00Ah
-    DB  '<,> : continue selected', 00Dh, 00Ah
-    DB  '<X> : exit from snooper', 00Dh, 00Ah
+    DB  '>> End of snooper', CR, LF
+    DB  CR, LF
+    DB  '<O> : output to port', CR, LF
+    DB  '<I> : input from port', CR, LF
+    DB  '<N> : substitute word', CR, LF
+    DB  '<M> : display memory', CR, LF
+    DB  '<,> : continue selected', CR, LF
+    DB  '<X> : exit from snooper', CR, LF
     DB  0FFh
 str_prompt_port:
     DB  'port :'
@@ -143,19 +146,31 @@ str_selftest_banner:
     DB  ', PC, Selftest, V'
     DB  '.', VER_MAJOR, '.', VER_MINOR, ' ***'
 str_crlf:
-    DB  00Dh, 00Ah
+    DB  CR, LF
 str_error_sp:
-    DB  ' error ', 00Dh, 00Ah
+    DB  ' error ', CR, LF
 str_end_crlf:
-    DB  'END', 00Dh, 00Ah
+    DB  'END', CR, LF
 str_err_addr:
-    DB  ', addr.: , exp.: , rec.: , lev.: , reg.:, segm.:, stat :'
+    DB  ', addr.:'
+str_err_exp:
+    DB  ' , exp.:'
+str_err_rec:
+    DB  ' , rec.:'
+str_err_lev:
+    DB  ' , lev.:'
+str_err_reg:
+    DB  ' , reg.:'
+str_err_segm:
+    DB  ', segm.:'
+str_err_stat:
+    DB  ', stat :'
 str_prompt_drive:
     DB  '  drive:'
 str_prompt_yn:
     DB  ' ? <Y/N>, '
 str_parameters_hdr:
-    DB  '> Parameters <', 00Dh, 00Ah
+    DB  '> Parameters <', CR, LF
 str_param_halt_on_err:
     DB  'halt on error        '
 str_param_loop_in_test:
@@ -169,22 +184,22 @@ str_param_no_data:
 err_test_no_too_big:
     ERR_STR 'test no.: too big!', 0FFh
 str_halted_crlf:
-    DB  '--HALTED--', 00Dh, 00Ah
+    DB  '--HALTED--', CR, LF
 str_pass_hdr:
-    DB  '**** pass :', 00Dh, 00Ah
-    DB  '---- MENU ----', 00Dh, 00Ah
-    DB  '<0>: proceed test', 00Dh, 00Ah
+    DB  '**** pass :', CR, LF
+    DB  '---- MENU ----', CR, LF
+    DB  '<0>: proceed test', CR, LF
     DB  '<1>: '
 str_list_of_tests:
-    DB  'list of tests', 00Dh, 00Ah
-    DB  '<2>: enter snooper', 00Dh, 00Ah
-    DB  '<3>: change parameters', 00Dh, 00Ah
-    DB  '<4>: show hardware configuration', 00Dh, 00Ah
-    DB  00Dh, 00Ah
+    DB  'list of tests', CR, LF
+    DB  '<2>: enter snooper', CR, LF
+    DB  '<3>: change parameters', CR, LF
+    DB  '<4>: show hardware configuration', CR, LF
+    DB  CR, LF
 str_select_sp:
     DB  'SELECT FROM MENU :', 0FFh
 str_hw_cfg_hdr:
-    DB  'RAM size, NET, Diskettes, SCSI controller', 00Dh, 00Ah
+    DB  'RAM size, NET, Diskettes, SCSI controller', CR, LF
     DB  ' KB  YES     KB  NO     '
 ERR_DETAIL STRUCT
     str_ptr  DW ?
@@ -203,13 +218,13 @@ SELFTEST_ERR STRUCT
 SELFTEST_ERR ENDS
 
 tbl_error_detail:
-    ERR_DETAIL <str_err_addr,      0, 002h> ; ', addr.:'
-    ERR_DETAIL <str_err_addr + 8,  2, 003h> ; ' , exp.:'
-    ERR_DETAIL <str_err_addr + 16, 4, 0FFh> ; ' , rec.:'
-    ERR_DETAIL <str_err_addr + 24, 0, 0FFh> ; ' , lev.:'
-    ERR_DETAIL <str_err_addr + 32, 0, 002h> ; ' , reg.:'
-    ERR_DETAIL <str_err_addr + 40, 6, 001h> ; ', segm.:'
-    ERR_DETAIL <str_err_addr + 48, 4, 0FFh> ; ', stat :'
+    ERR_DETAIL <str_err_addr, 0, 2>
+    ERR_DETAIL <str_err_exp,  2, 3>
+    ERR_DETAIL <str_err_rec,  4, 0FFh>
+    ERR_DETAIL <str_err_lev,  0, 0FFh>
+    ERR_DETAIL <str_err_reg,  0, 2>
+    ERR_DETAIL <str_err_segm, 6, 1>
+    ERR_DETAIL <str_err_stat, 4, 0FFh>
 tbl_selftest_dispatch:
     DW  selftest_00_ram_memory              ; test 0
     DW  selftest_01_ram_refresh             ; test 1
@@ -336,7 +351,7 @@ err_centronic_data:
 str_test_lan_82586:
     DB  'LAN 82586 :'
 str_no_net_ctrl:
-    DB  'No Network Controller', 00Dh, 00Ah
+    DB  'No Network Controller', CR, LF
 err_lan_self_diag:
     ERR_STR 'Self Diagnostic error', 007h
 err_lan_tx_status:
@@ -363,7 +378,7 @@ err_lan_rx_status:
 str_test_sio_8274:
     DB  'SIO 8274 :'
 str_use_kbl580:
-    DB  'Use testcable KBL 580', 00Dh, 00Ah
+    DB  'Use testcable KBL 580', CR, LF
 err_sio_parity:
     ERR_STR '8274 parity error', 004h
 err_sio_overrun:
@@ -406,9 +421,8 @@ err_fdc_rec_not_found:
 err_fdc_seek:
     ERR_STR 'Seek error ', 007h
 err_fdc_not_ready:
-    DB  00Ah
-str_not_ready:
-    DB  'NOT READY ', 007h, 000h
+    ERR_STR 'NOT READY ', 007h
+    DB  000h
     DB  001h, 000h, 046h, 007h, 001h, 022h, 003h, 000h
     DB  04Bh, 006h, 001h, 04Ch, 005h, 000h, 014h, 002h
     DB  001h, 023h, 004h, 000h, 000h, 002h, 001h, 04Ch
@@ -431,7 +445,7 @@ str_bootloader_banner:
     DB  080h
     DB  ' BOOTLOADER  v'
     DB  'ersion ', VER_MAJOR, '.', VER_MINOR, '      '
-    DB  '      ', 00Dh, 00Ah
+    DB  '      ', CR, LF
 str_non_existing_medium:
     DB  'NON EXISTING MEDIUM'
 str_insert_diskette:
@@ -459,7 +473,7 @@ str_select_loadmedium:
     DB  'SELECT LOAD'
     DB  'MEDIUM: '
 str_boot_crlf:
-    DB  00Dh, 00Ah
+    DB  CR, LF
 tbl_loadmedium:
     DW  str_medium_a                        ; 'A' -> drive A
     DW  str_medium_b                        ; 'B' -> drive B
@@ -470,21 +484,21 @@ tbl_loadmedium:
     DW  str_medium_n                        ; 'N' -> downline load
     DW  str_medium_k                        ; 'K' -> net-konfig
 str_medium_a:
-    DB  'A: DRIVE A               ', 00Dh, 00Ah
+    DB  'A: DRIVE A               ', CR, LF
 str_medium_b:
-    DB  'B: DRIVE B               ', 00Dh, 00Ah
+    DB  'B: DRIVE B               ', CR, LF
 str_medium_c:
-    DB  'C: DRIVE C               ', 00Dh, 00Ah
+    DB  'C: DRIVE C               ', CR, LF
 str_medium_d:
-    DB  'D: DRIVE D               ', 00Dh, 00Ah
+    DB  'D: DRIVE D               ', CR, LF
 str_medium_e:
-    DB  'E: DRIVE E               ', 00Dh, 00Ah
+    DB  'E: DRIVE E               ', CR, LF
 str_medium_n:
-    DB  'N: DOWNLINE LOAD         ', 00Dh, 00Ah
+    DB  'N: DOWNLINE LOAD         ', CR, LF
 str_medium_p:
-    DB  'P: SIO CHANNEL A         ', 00Dh, 00Ah
+    DB  'P: SIO CHANNEL A         ', CR, LF
 str_medium_k:
-    DB  'K: CONFIGURATION OF NET PARAMETERS', 00Dh, 00Ah
+    DB  'K: CONFIGURATION OF NET PARAMETERS', CR, LF
 str_select_colon:
     DB  'SELECT: ', 003h, 000h
     DB  000h, 000h, 000h
@@ -501,42 +515,42 @@ str_select_colon:
     DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
     DB  000h, 000h, 000h, 000h, 000h, 000h
 str_err_42_logon:
-    DB  'error: 42    logon error                     ', 00Dh, 00Ah
+    DB  'error: 42    logon error                     ', CR, LF
 str_err_42_ndos_multisec:
-    DB  'error: 42    NDOS error (multisector)        ', 00Dh, 00Ah
+    DB  'error: 42    NDOS error (multisector)        ', CR, LF
 str_err_42_openfile:
-    DB  'error: 42    openfile error                  ', 00Dh, 00Ah
+    DB  'error: 42    openfile error                  ', CR, LF
 str_err_42_readfile:
-    DB  'error: 42    readfile error                  ', 00Dh, 00Ah
+    DB  'error: 42    readfile error                  ', CR, LF
 str_err_42_closefile:
-    DB  'error: 42    closefile error                 ', 00Dh, 00Ah
+    DB  'error: 42    closefile error                 ', CR, LF
 str_err_41_tx:
-    DB  'error: 41    transmission error              ', 00Dh, 00Ah
+    DB  'error: 41    transmission error              ', CR, LF
 str_err_43_node_conflict:
-    DB  'error: 43    node  conflict error            ', 00Dh, 00Ah
+    DB  'error: 43    node  conflict error            ', CR, LF
 str_err_44_no_conn:
-    DB  'error: 44    no connection to server         ', 00Dh, 00Ah
+    DB  'error: 44    no connection to server         ', CR, LF
 str_err_45_no_ndos_answer:
-    DB  'error: 45    no NDOS-answer from server      ', 00Dh, 00Ah
+    DB  'error: 45    no NDOS-answer from server      ', CR, LF
 str_err_42_ndos_bufsize:
-    DB  'error: 42    NDOS error (bufsize)            ', 00Dh, 00Ah
+    DB  'error: 42    NDOS error (bufsize)            ', CR, LF
 str_err_46_eth_init:
-    DB  'error: 46    Ethernet controller initialization error', 00Dh, 00Ah
+    DB  'error: 46    Ethernet controller initialization error', CR, LF
 str_err_47_os_too_big:
-    DB  'error: 47    Operating System too big        ', 00Dh, 00Ah
+    DB  'error: 47    Operating System too big        ', CR, LF
 
         IF RC750_V60
 str_v60_loadmedium_drive:
     DB  '  LOADMEDIUM: DRIVE '
 str_v60_bad_file_hdr:
-    DB  'BAD FILE HEADER IN FILE: CCPM.SYS', 00Dh, 00Ah
-    DB  'FLOPPY CONTROLLER ERROR', 00Dh, 00Ah
+    DB  'BAD FILE HEADER IN FILE: CCPM.SYS', CR, LF
+    DB  'FLOPPY CONTROLLER ERROR', CR, LF
 str_v60_not_enough_mem:
-    DB  'NOT ENOUGH MEMORY', 00Dh, 00Ah
+    DB  'NOT ENOUGH MEMORY', CR, LF
 str_v60_no_file_ccpm:
-    DB  'NO FILE = CCPM.SYS', 00Dh, 00Ah
+    DB  'NO FILE = CCPM.SYS', CR, LF
 str_v60_oem_bad_disk:
-    DB  'OEM ERROR, BAD DISK FORMAT', 00Dh, 00Ah
+    DB  'OEM ERROR, BAD DISK FORMAT', CR, LF
     DB  'CCPM    SYSRc Dos X', 0FFh
         ELSE
     DB  0FFh
@@ -565,7 +579,7 @@ NET_MENU_ITEM STRUCT
     nvram_ofs DB ?
     flags     DB ?
     label_txt DB 54 DUP (?)
-    crlf      DB 0Dh, 0Ah
+    crlf      DB CR, LF
     handler   DB ?
     hotkey    DB ?
 NET_MENU_ITEM ENDS
@@ -585,22 +599,22 @@ tbl_net_param_menu:
     NET_MENU_ITEM <00Fh, 00Fh, '<E> Exit and Update                                   ', , 5, 'E'>
     DB  0FFh
 str_cfg_net_params_hdr:
-    DB  'Configuration of Net Parameters:', 00Dh, 00Ah
+    DB  'Configuration of Net Parameters:', CR, LF
 str_cfg_yes_crlf:
-    DB  'Y', 00Dh, 00Ah
+    DB  'Y', CR, LF
 str_cfg_no_crlf:
-    DB  'N', 00Dh, 00Ah
+    DB  'N', CR, LF
 str_cfg_sp_ccpm_crlf:
     DB  ' '
 str_cfg_ccpm_crlf:
-    DB  'CCPM', 00Dh, 00Ah
+    DB  'CCPM', CR, LF
 str_cfg_select_crlf:
-    DB  'Select:  ', 00Dh, 00Ah
+    DB  'Select:  ', CR, LF
 str_cfg_type_new_val:
-    DB  'Type new value and press <RETURN>', 00Dh, 00Ah
+    DB  'Type new value and press <RETURN>', CR, LF
 str_avail_loadmedia:
-    DB  '   Available loadmedia:             ', 00Dh, 00Ah
+    DB  '   Available loadmedia:             ', CR, LF
 str_downline_load_n:
-    DB  '   Downline-load: N         ', 00Dh, 00Ah
+    DB  '   Downline-load: N         ', CR, LF
 str_disks_hdr:
     DB  '   Disks:         ', 0FFh

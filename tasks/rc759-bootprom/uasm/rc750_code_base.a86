@@ -4213,7 +4213,7 @@ L373A:
     RETN
 
 L373F:
-    PUTS     str_not_ready, 10
+    PUTS     err_fdc_not_ready + 1, 10
     RETN
 
 selftest_13_flexible_disk::
@@ -6789,15 +6789,15 @@ decimal_convert ENDP
 
 ; --- V24 Downline Loader strenge ($-terminerede) og 8274-init-tabeller (4EA2h - 4F35h) ---
 str_v24_banner::
-    DB  00Ch, 'RC750 V24 DOWNLINE LOADER  VER. 83.10.06', 00Dh, 00Ah, '$'
+    DB  00Ch, 'RC750 V24 DOWNLINE LOADER  VER. 83.10.06', CR, LF, '$'
 str_v24_bad_hdr::
-    DB  'BAD FILE HEADER', 00Ah, 00Dh, '$'
+    DB  'BAD FILE HEADER', LF, CR, '$'
 str_v24_aborted::
-    DB  'V24 DOWNLINE LOAD ABORTED', 00Dh, 00Ah, '$'
+    DB  'V24 DOWNLINE LOAD ABORTED', CR, LF, '$'
 str_v24_read_err::
-    DB  'READ ERRORS', 00Dh, 00Ah, '$'
+    DB  'READ ERRORS', CR, LF, '$'
 str_v24_comm_err::
-    DB  'COMMUNICATION ERROR', 00Dh, 00Ah, '$'
+    DB  'COMMUNICATION ERROR', CR, LF, '$'
     ; 8274 ch B / ch A init-sekvenser ([3A10h]/[3A1Ah] i v4.3, [3A73h]/[3A7Dh] i v6.0)
 tbl_v24_sio_init_b::
     DB  018h, 014h, 04Ch, 005h, 0EAh, 001h, 000h, 003h, 0C1h, 0FFh  ; SIO 8274 init-sekvens (V24 downline, 0FFh-term.)
