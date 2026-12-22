@@ -433,7 +433,7 @@ crt_82730_mailbox_cmd PROC NEAR
     PUSH     ES
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
-    MOV      BX, 02000h
+    MOV      BX, VRAM_CRT_CB
 L1790:
     MOV      AL, 00001h
     LOCK XCHG     ES:[BX], AL
@@ -573,17 +573,17 @@ conout_char PROC NEAR
     MOV      BX, ram_vram_base_seg
     MOV      ES, BX
     MOV      BP, OFFSET ram_cursor_pos
-    MOV      BX, 03000h
+    MOV      BX, VRAM_PAGE0
     MOV      DX, DS:[BP]
     CMP      DH, 00030h
     JNZ      L1886
-    MOV      BX, 05000h
+    MOV      BX, VRAM_STATUS_LINE
     MOV      DH, 00000h
     JMP SHORT     L1891
 L1886:
     CMP      DH, 00018h
     JC       L1891
-    MOV      BX, 04000h
+    MOV      BX, VRAM_PAGE1
     SUB      DH, 00018h
 L1891:
     TEST     ram_selftest_state, 00100h
@@ -978,7 +978,7 @@ selftest_00_ram_memory::
     CLI
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
-    MOV      BX, 02000h
+    MOV      BX, VRAM_CRT_CB
 L1B44:
     MOV      AL, 00001h
     LOCK XCHG     ES:[BX].I82730_CB.busy, AL
@@ -1155,20 +1155,20 @@ L1CDB:
     INC      BX
     CMP      BYTE PTR [BX], 00000h
     JNZ      L1CCE
-    MOV      DI, 03000h
+    MOV      DI, VRAM_PAGE0
     MOV      AX, 08E00h
     STOSW
     XOR      AX, AX
     MOV      CX, 007D0h
     REP STOSW
-    MOV      DI, 04000h
+    MOV      DI, VRAM_PAGE1
     MOV      AX, 08E00h
     STOSW
     XOR      AX, AX
     MOV      CX, 007D0h
     REP STOSW
     XOR      AX, AX
-    MOV      DI, 05000h
+    MOV      DI, VRAM_STATUS_LINE
     MOV      CX, 00050h
     REP STOSW
     MOV      BX, 00FFFh
@@ -1179,7 +1179,7 @@ L1CDB:
     MOV      AX, 0F000h
     MOV      ES, AX
     LOAD_DS_PROM
-    MOV      DI, 06000h
+    MOV      DI, VRAM_ISCP_SHARED
     MOV      SI, tbl_crt_iscp_init
     MOV      CX, 00007h
     CLD
@@ -1188,7 +1188,7 @@ L1D3D:
     REP MOVSB
     MOV      AX, 0F000h
     MOV      ES, AX
-    MOV      DI, 02000h
+    MOV      DI, VRAM_CRT_CB
     MOV      SI, tbl_crt_cb_init
     MOV      CX, 0005Ch
     CLD
@@ -1242,13 +1242,13 @@ L1DC5:
     LOAD_DS_RAM
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
-    MOV      BX, 02000h
+    MOV      BX, VRAM_CRT_CB
     LOOP     L1DB4
     MOV      AX, 0F000h
     MOV      ES, AX
     MOV      DX, PORT_CRT_CA
     OUT      DX, AX
-    MOV      BX, 02000h
+    MOV      BX, VRAM_CRT_CB
 L1DE1:
     MOV      AL, 00001h
     LOCK XCHG     ES:[BX], AL
@@ -1652,7 +1652,7 @@ isr_dma_timer_tick::
     LOAD_DS_RAM
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
-    MOV      BX, 02000h
+    MOV      BX, VRAM_CRT_CB
 L210B:
     MOV      AL, 00001h
     LOCK XCHG     ES:[BX], AL
@@ -1940,7 +1940,7 @@ L22CA:
     REP MOVSW
     MOV      AX, 0F000h
     MOV      ES, AX
-    MOV      BX, 02000h
+    MOV      BX, VRAM_CRT_CB
 L22D4:
     MOV      AL, 00001h
     LOCK XCHG     ES:[BX].I82730_CB.busy, AL
@@ -1965,7 +1965,7 @@ L22F2:
     DEC      AX
     MOV      BX, ram_vram_base_seg
     MOV      DS, BX
-    MOV      BX, 02000h
+    MOV      BX, VRAM_CRT_CB
     MOV      [BX].I82730_CB.sptr_hi, AX
     MOV      [BX].I82730_CB.listbase_hi, AX
     MOV      [BX].I82730_CB.cbp_hi, AX
@@ -1974,7 +1974,7 @@ L22F2:
     ADD      BX, 00054h
     MOV      [BX+2], AX
     MOV      [BX+6], AX
-    MOV      BX, 02000h
+    MOV      BX, VRAM_CRT_CB
     MOV      ES:[BX].I82730_CB.cbp_hi, AX
 L2330:
     MOV      AL, 00001h
@@ -2851,7 +2851,7 @@ L2A65:
     PUSH     BX
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
-    MOV      BX, 05000h
+    MOV      BX, VRAM_STATUS_LINE
     MOV      ES:WORD PTR [BX], 08E00h
     MOV      ES:WORD PTR [BX+2], 00400h
     POP      BX
@@ -2945,7 +2945,7 @@ clear_status_line_vram PROC NEAR
     CLD
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
-    MOV      DI, 05000h
+    MOV      DI, VRAM_STATUS_LINE
     MOV      CX, 00050h
     XOR      AX, AX
     REP STOSW
@@ -3635,7 +3635,7 @@ L30DC:
     MOV      [BX].I82586_ISCP.busy, 00001h
     CMP      BX, 0FFE0h
     JNZ      L3108
-    MOV      BX, 06000h
+    MOV      BX, VRAM_ISCP_SHARED
     MOV      AX, 0F000h
     MOV      DS, AX
     JMP SHORT     L30DC
@@ -3650,7 +3650,7 @@ L3108:
     REP MOVSB
     XOR      AX, AX
     MOV      ES, AX
-    MOV      DI, 00094h
+    MOV      DI, IVT_INT25_LAN
     MOV      AX, 01B0Eh
     STOSW
     MOV      AX, CS
@@ -4236,7 +4236,7 @@ L3618:
     PUSH     ES
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
-    MOV      BX, 04000h
+    MOV      BX, VRAM_PAGE1
     ADD      BX, 00280h
     XOR      AH, AH
     MOV      CX, 00020h
@@ -4263,7 +4263,7 @@ L3641:
     PUSH     ES
     MOV      AX, ram_vram_base_seg
     MOV      ES, AX
-    MOV      DI, 04000h
+    MOV      DI, VRAM_PAGE1
     ADD      DI, 000A0h
     MOV      CX, 00730h
     XOR      AX, AX
@@ -4587,7 +4587,7 @@ L38AD:
     MOV      AX, 00000h
     MOV      ES, AX
     CLD
-    MOV      DI, 00088h
+    MOV      DI, IVT_INT22_SCSI
     MOV      AX, isr_scsi_irq
     STOSW
     MOV      AX, CS
@@ -5357,12 +5357,12 @@ L3F8E:
     MOV      AX, 03A00h
     MOV      ES, AX
     MOV      DI, OFFSET lan_iscp_buf
-    MOV      SI, 06000h
+    MOV      SI, VRAM_ISCP_SHARED
     MOV      CX, 00004h
     MOV      AX, DS
     POP      DS
     MOV      ES, AX
-    MOV      DI, 06000h
+    MOV      DI, VRAM_ISCP_SHARED
     MOV      ES:WORD PTR [DI], 00001h
     MOV      AX, OFFSET lan_scb_status
     MOV      ES:[DI+2], AX
@@ -5392,12 +5392,12 @@ L3F8E:
     XOR      AX, AX
     MOV      ES, AX
     MOV      AX, isr_lan_82586_a
-    MOV      DI, 00094h
+    MOV      DI, IVT_INT25_LAN
     STOSW
     MOV      AX, CS
     STOSW
     MOV      AX, isr_lan_82586_c
-    MOV      DI, 000A4h
+    MOV      DI, IVT_INT29_NET
     STOSW
     MOV      AX, CS
     STOSW
@@ -5430,7 +5430,7 @@ L408B:
     XOR      AX, AX
     MOV      ES, AX
     MOV      AX, isr_lan_82586_b
-    MOV      DI, 00094h
+    MOV      DI, IVT_INT25_LAN
     STOSW
     MOV      AX, CS
     STOSW
@@ -7004,7 +7004,7 @@ boot_medium_v24::
     CLD
     XOR      AX, AX
     MOV      ES, AX
-    MOV      DI, 00380h
+    MOV      DI, IVT_INT_E0_BDOS
     MOV      AX, v24_bdos_entry
     STOSW
     MOV      AX, CS
@@ -7854,7 +7854,7 @@ scsi_install_irq_vector PROC NEAR
     CLI
     MOV      scsi_cmd_done_flag, 00000h
     CLD
-    MOV      DI, 00088h
+    MOV      DI, IVT_INT22_SCSI
     MOV      AX, isr_scsi_irq
     STOSW
     MOV      AX, CS

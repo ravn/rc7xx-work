@@ -94,6 +94,19 @@ I186_D1_DSTH        EQU 0FFD6h  ; DMA 1 Destination Pointer High
 I186_D1_TC          EQU 0FFD8h  ; DMA 1 Transfer Count
 I186_D1_CON         EQU 0FFDAh  ; DMA 1 Control register
 
+; IVT-vektoroffsets i segment 0000h (4 byte pr. vektor = INT * 4)
+IVT_INT22_SCSI      EQU 0088h   ; INT 22h (PIC IR2): SCSI IRQ
+IVT_INT25_LAN       EQU 0094h   ; INT 25h (PIC IR5): 82586 LAN IRQ
+IVT_INT29_NET       EQU 00A4h   ; INT 29h: RC-LLC/NDOS netværks-IRQ
+IVT_INT_E0_BDOS     EQU 0380h   ; INT E0h: CP/M-86 / V.24 BDOS-kald
+
+; 82730 CRT VRAM- og delt F000h ISCP-offsets (segment ram_vram_base_seg / F000h)
+VRAM_CRT_CB         EQU 2000h   ; 82730 CRT Command Block / mailbox (F000:2000h)
+VRAM_PAGE0          EQU 3000h   ; 82730 CRT tekstside 0
+VRAM_PAGE1          EQU 4000h   ; 82730 CRT tekstside 1
+VRAM_STATUS_LINE    EQU 5000h   ; 82730 CRT statuslinje (række 48)
+VRAM_ISCP_SHARED    EQU 6000h   ; Delt ISCP-adresse i F000:6000h (82730 CRT / 82586 LAN)
+
 RAMSEG SEGMENT AT 0000h
 
         DB      00050h DUP(?)
