@@ -4778,16 +4778,16 @@ L3B63:
 L3B78:
     CALL     lan_rx_check_frame
     PUSH     CX
-    MOV      SI, [BX+4]
+    MOV      SI, [BX].I82586_RFD.link
     PUSH     SI
-    MOV      SI, [BX+6]
-    TEST     WORD PTR [SI], 08000h
+    MOV      SI, [BX].I82586_RFD.rbd_ofs
+    TEST     [SI].I82586_RBD.act_count, 08000h
     JNZ      L3B8E
     CALL     call_net_int29h
     JMP SHORT     L3BED
 L3B8E:
-    MOV      DI, [SI+4]
-    MOV      AX, [SI+6]
+    MOV      DI, [SI].I82586_RBD.buf_lo
+    MOV      AX, [SI].I82586_RBD.buf_hi
     PUSH     DI
     MOV      CX, 00004h
 L3B98:
@@ -4798,16 +4798,16 @@ L3B98:
     MOV      ES, DI
     POP      DI
     AND      DI, WORD PTR 0000Fh
-    CMP      ES:BYTE PTR [DI], 00008h
+    CMP      ES:[DI].RCLLC_NDOS_HDR.dsap, 00008h
     JNZ      L3BEA
-    CMP      ES:BYTE PTR [DI+1], 00008h
+    CMP      ES:[DI].RCLLC_NDOS_HDR.ssap, 00008h
     JNZ      L3BEA
-    CMP      ES:BYTE PTR [DI+2], 00003h
+    CMP      ES:[DI].RCLLC_NDOS_HDR.ctrl, 00003h
     JNZ      L3BEA
     CMP      lan_rx_waiting, 00000h
     JZ       L3BDA
     MOV      AL, rcllc_expect_type
-    CMP      ES:[DI+3], AL
+    CMP      ES:[DI].RCLLC_NDOS_HDR.frame_type, AL
     JNZ      L3BDA
 L3BCA:
     PUSH     BX
@@ -4818,9 +4818,9 @@ L3BCA:
     POP      BX
     JMP      NEAR PTR L3BED
 L3BDA:
-    CMP      ES:BYTE PTR [DI+3], 00001h
+    CMP      ES:[DI].RCLLC_NDOS_HDR.frame_type, 00001h
     JZ       L3BFE
-    CMP      ES:BYTE PTR [DI+3], 00003h
+    CMP      ES:[DI].RCLLC_NDOS_HDR.frame_type, 00003h
     MOV      AL, 00003h
     JZ       L3BCA
 L3BEA:
@@ -4963,7 +4963,7 @@ rcllc_rx_conn_ack PROC NEAR
     MOV      AX, 03A00h
     MOV      DS, AX
     POP      DI
-    MOV      AL, ES:[DI+4]
+    MOV      AL, ES:[DI].RCLLC_NDOS_HDR.seq
     MOV      rcllc_remote_conn_idx, AL
     MOV      BP, SP
     MOV      BX, [BP+2]
@@ -5005,7 +5005,7 @@ rcllc_rx_ack PROC NEAR
     OR       AL, AL
     JNZ      L3D4E
     MOV      AL, rcllc_tx_seq
-    CMP      AL, ES:[DI+4]
+    CMP      AL, ES:[DI].RCLLC_NDOS_HDR.seq
     JNZ      L3D4E
     XOR      AL, AL
     JMP      NEAR PTR L3D59
@@ -5464,9 +5464,9 @@ L4170:
     CMP      BX, 00000h
     JZ       L41E3
 L4179:
-    TEST     WORD PTR [BX], 04000h
+    TEST     [BX].I82586_RFD.status, 04000h
     JNZ      L41D5
-    CMP      WORD PTR [BX], 0A000h
+    CMP      [BX].I82586_RFD.status, 0A000h
     JNZ      L41B6
     INC      lan_rx_pending_cnt
     CMP      lan_rx_queue_head, 00000h
@@ -5476,22 +5476,22 @@ L4179:
     JMP SHORT     L41A5
 L419A:
     MOV      SI, lan_rx_queue_tail
-    MOV      [SI+4], BX
+    MOV      [SI].I82586_RFD.link, BX
     MOV      lan_rx_queue_tail, BX
 L41A5:
-    TEST     WORD PTR [BX+2], 08000h
+    TEST     [BX].I82586_RFD.cmd, 08000h
     JZ       L41B1
     MOV      BX, 00000h
     JMP SHORT     L41D5
 L41B1:
-    MOV      BX, [BX+4]
+    MOV      BX, [BX].I82586_RFD.link
     JMP SHORT     L4179
 L41B6:
-    MOV      SI, [BX+4]
-    MOV      AX, [BX+2]
+    MOV      SI, [BX].I82586_RFD.link
+    MOV      AX, [BX].I82586_RFD.cmd
     PUSH     DS
     PUSH     BX
-    MOV      WORD PTR [BX], 000FFh
+    MOV      [BX].I82586_RFD.status, 000FFh
     INT      00029h
     ADD      SP, 00004h
     TEST     AX, 08000h
@@ -5546,7 +5546,7 @@ isr_lan_82586_c::
     MOV      BP, SP
     PUSH     DS
     LDS      BX, [BP+16h]
-    MOV      DI, [BX+6]
+    MOV      DI, [BX].I82586_RFD.rbd_ofs
     CMP      DI, 0FFFFh
     JZ       L42AD
     CMP      lan_free_rbd_cnt, 00000h
@@ -5555,28 +5555,28 @@ isr_lan_82586_c::
     JMP SHORT     L4282
 L4276:
     MOV      SI, lan_free_rbd_tail
-    AND      WORD PTR [SI+8], 07FFFh
-    MOV      [SI+2], DI
+    AND      [SI].I82586_RBD.buf_size, 07FFFh
+    MOV      [SI].I82586_RBD.next_rbd, DI
 L4282:
     INC      lan_free_rbd_cnt
 L4286:
-    TEST     WORD PTR [DI+8], 08000h
+    TEST     [DI].I82586_RBD.buf_size, 08000h
     JNZ      L42A0
-    TEST     WORD PTR [DI], 08000h
+    TEST     [DI].I82586_RBD.act_count, 08000h
     JNZ      L42A0
     INC      lan_free_rbd_cnt
-    MOV      WORD PTR [DI], 00000h
-    MOV      DI, [DI+2]
+    MOV      [DI].I82586_RBD.act_count, 00000h
+    MOV      DI, [DI].I82586_RBD.next_rbd
     JMP SHORT     L4286
 L42A0:
-    MOV      WORD PTR [DI], 00000h
-    OR       WORD PTR [DI+8], 08000h
+    MOV      [DI].I82586_RBD.act_count, 00000h
+    OR       [DI].I82586_RBD.buf_size, 08000h
     MOV      lan_free_rbd_tail, DI
 L42AD:
     INC      lan_free_rfd_cnt
-    MOV      WORD PTR [BX], 00000h
-    MOV      WORD PTR [BX+2], 08000h
-    MOV      WORD PTR [BX+6], 0FFFFh
+    MOV      [BX].I82586_RFD.status, 00000h
+    MOV      [BX].I82586_RFD.cmd, 08000h
+    MOV      [BX].I82586_RFD.rbd_ofs, 0FFFFh
     CMP      lan_free_rfd_cnt, 00001h
     JNZ      L42D0
     MOV      lan_free_rfd_head, BX
@@ -5584,8 +5584,8 @@ L42AD:
     JMP SHORT     L42E0
 L42D0:
     MOV      SI, lan_free_rfd_tail
-    MOV      WORD PTR [SI+2], 00000h
-    MOV      [SI+4], BX
+    MOV      [SI].I82586_RFD.cmd, 00000h
+    MOV      [SI].I82586_RFD.link, BX
     MOV      lan_free_rfd_tail, BX
 L42E0:
     POP      DS
@@ -5728,13 +5728,13 @@ rcllc_build_active_sap PROC NEAR
     INC      rcllc_active_sap_seq
 L43A8:
     MOV      SI, OFFSET lan_active_sap_buf
-    MOV      BYTE PTR [SI], 00008h
-    MOV      BYTE PTR [SI+1], 00008h
-    MOV      BYTE PTR [SI+2], 00003h
+    MOV      [SI].RCLLC_NDOS_HDR.dsap, 00008h
+    MOV      [SI].RCLLC_NDOS_HDR.ssap, 00008h
+    MOV      [SI].RCLLC_NDOS_HDR.ctrl, 00003h
     MOV      AH, 00000h
-    MOV      [SI+3], AH
-    MOV      BYTE PTR [SI+4], 00000h
-    MOV      [SI+5], AL
+    MOV      [SI].RCLLC_NDOS_HDR.frame_type, AH
+    MOV      [SI].RCLLC_NDOS_HDR.seq, 00000h
+    MOV      [SI].RCLLC_NDOS_HDR.conn_idx, AL
     MOV      WORD PTR [SI+6], 0FFFFh
     MOV      AL, lan_drnet_node_id
     MOV      [SI+8], AL
