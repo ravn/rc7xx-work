@@ -285,6 +285,9 @@ init_palette_loop:
     JNZ      L16B4
     MOV      AX, 00000h
     MOV      BX, AX
+; ----------------------------------------------------------------------------
+; clear_bank_headers_loop -- Nulstil 8 ord i hver 64 KB RAM-bank fra AX op til 0000h
+; ----------------------------------------------------------------------------
 clear_bank_headers_loop PROC NEAR
     MOV      CX, 00008h
     MOV      ES, AX
@@ -325,6 +328,9 @@ L16EA:
     OUTB     PORT_SIO_B_DATA, 00028h
     JMP      DI
 clear_bank_headers_loop ENDP
+; ----------------------------------------------------------------------------
+; serial_tx_hex_word -- Send 16-bit hex-tal i CX over serielport B/A hvis loopback/diag aktiv
+; ----------------------------------------------------------------------------
 serial_tx_hex_word PROC NEAR
     IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
@@ -368,6 +374,9 @@ L173B:
     OUTB     PORT_SIO_B_DATA, 00028h
     JMP      DI
 serial_tx_hex_word ENDP
+; ----------------------------------------------------------------------------
+; serial_diag_tx_char -- Send ASCII-tegn AL over 8274 SIO kanal A efter TX-ready poll paa kanal B
+; ----------------------------------------------------------------------------
 serial_diag_tx_char PROC NEAR
     PUSH     AX
     PUSH     DX
@@ -393,6 +402,9 @@ L1764:
     RETN
 serial_diag_tx_char ENDP
 
+; ----------------------------------------------------------------------------
+; serial_diag_rx_char -- Modtag 7-bit ASCII-tegn (upper-case a-z -> A-Z) fra 8274 SIO kanal A
+; ----------------------------------------------------------------------------
 serial_diag_rx_char PROC NEAR
     PUSH     DX
     MOV      DX, PORT_SIO_B_DATA
@@ -411,6 +423,9 @@ L1782:
     RETN
 serial_diag_rx_char ENDP
 
+; ----------------------------------------------------------------------------
+; crt_82730_mailbox_cmd -- Send kommando til 82730 CRT via mailbox-semafor ved ram_vram_base_seg:2000h
+; ----------------------------------------------------------------------------
 crt_82730_mailbox_cmd PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -442,6 +457,9 @@ L17AC:
     RETN
 crt_82730_mailbox_cmd ENDP
 
+; ----------------------------------------------------------------------------
+; console_scroll_up_one_row -- Rul konsol-tekstvinduet een linje op og opdater markoerposition
+; ----------------------------------------------------------------------------
 console_scroll_up_one_row PROC NEAR
     PUSH     AX
     PUSH     CX
@@ -502,6 +520,9 @@ L1824:
     RETN
 console_scroll_up_one_row ENDP
 
+; ----------------------------------------------------------------------------
+; get_cursor_pos -- Hent aktuel markoerposition (AH=raekke, AL=kolonne) fra RAMSEG:0137h
+; ----------------------------------------------------------------------------
 get_cursor_pos PROC NEAR
     PUSH     DS                             ; save DS
     PUSH     BP                             ; save BP
@@ -513,6 +534,9 @@ get_cursor_pos PROC NEAR
     RETN                                    ; return AX
 get_cursor_pos ENDP
 
+; ----------------------------------------------------------------------------
+; set_cursor_pos -- Saet markoerposition (AH=raekke, AL=kolonne) med linjeombrydning ved kolonne 80
+; ----------------------------------------------------------------------------
 set_cursor_pos PROC NEAR
     PUSH     BX                             ; save BX
     PUSH     DS                             ; save DS
@@ -534,6 +558,9 @@ L184B:
     RETN                                    ; return
 set_cursor_pos ENDP
 
+; ----------------------------------------------------------------------------
+; conout_char -- Skriv tegn AL til 82730 CRT tekstbuffer (eller statuslinje ved raekke 48)
+; ----------------------------------------------------------------------------
 conout_char PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -606,6 +633,9 @@ L18EB:
     RETN
 conout_char ENDP
 
+; ----------------------------------------------------------------------------
+; conout_hex_word -- Udskriv 16-bit ord AX som 4 hex-cifre paa konsollen
+; ----------------------------------------------------------------------------
 conout_hex_word PROC NEAR
     PUSH     AX                             ; save AX
     PUSH     BX                             ; save BX
@@ -647,6 +677,9 @@ conout_hex_word ENDP
 ; --- Dataomraade: dataomraade (192Ch - 1938h) ---
 tbl_dec_divisors_16:
     DW  10000, 1000, 100, 10, 1, 0          ; divisortabel til conout_dec_word
+; ----------------------------------------------------------------------------
+; conout_dec_word -- Udskriv 16-bit ord AX som 5-cifret decimaltal paa konsollen
+; ----------------------------------------------------------------------------
 conout_dec_word PROC NEAR
     PUSH     BX                             ; save BX
     PUSH     DX                             ; save DX
@@ -669,6 +702,9 @@ L193E:
     RETN                                    ; return
 conout_dec_word ENDP
 
+; ----------------------------------------------------------------------------
+; print_string_es_ax -- Udskriv streng fra PROM-offset AX (op til CX tegn eller '\n') via conout_char
+; ----------------------------------------------------------------------------
 print_string_es_ax PROC NEAR
     PUSH     AX                             ; save AX
     PUSH     BX                             ; save BX
@@ -691,6 +727,9 @@ L1971:
     RETN                                    ; return
 print_string_es_ax ENDP
 
+; ----------------------------------------------------------------------------
+; read_key_poll -- Vent med HLT til tastatur-flag er sat og returner ASCII-tegn i AL
+; ----------------------------------------------------------------------------
 read_key_poll PROC NEAR
     PUSH     DS                             ; save DS
     PUSH     ES                             ; save ES
@@ -711,6 +750,9 @@ L198E:
     RETN                                    ; return AL
 read_key_poll ENDP
 
+; ----------------------------------------------------------------------------
+; check_hotkey_ctrl_alt_del -- Tjek CTRL+ALT+DEL-sekvens og genstart hvis begge skiftetaster er holdt nede
+; ----------------------------------------------------------------------------
 check_hotkey_ctrl_alt_del PROC NEAR
     CMP      AL, 0000Eh
     JNZ      L19AA
@@ -799,6 +841,9 @@ L1A42:
     POP      DS
     IRET
 check_hotkey_ctrl_alt_del ENDP
+; ----------------------------------------------------------------------------
+; beep_if_error_key -- Giv kort fejl-bip hvis tastekode AL er uden for gyldigt tastaturomraade
+; ----------------------------------------------------------------------------
 beep_if_error_key PROC NEAR
     CMP      AL, 00080h
     JC       L1A54
@@ -826,6 +871,9 @@ L1A6F:
     POP      AX
     IRET
 beep_if_error_key ENDP
+; ----------------------------------------------------------------------------
+; beep_speaker_tone_ax -- Afspil hoejttalertone med periode AX via 80186 Timer 1 og kort pause
+; ----------------------------------------------------------------------------
 beep_speaker_tone_ax PROC NEAR
     PUSH     AX
     PUSH     DX
@@ -852,6 +900,9 @@ beep_speaker_tone_ax ENDP
     DB  000h, 0E0h, 000h, 0D0h, 000h, 0B0h, 001h, 000h
     DB  0B0h, 000h, 090h, 000h, 070h, 000h, 000h, 070h
     DB  000h, 050h, 000h, 030h
+; ----------------------------------------------------------------------------
+; clear_segment_dx_64k -- Fyld og nulstil 64 KB segment DX baglaens fra 0FFFFh
+; ----------------------------------------------------------------------------
 clear_segment_dx_64k PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -960,6 +1011,9 @@ L1B6F:
     JNC      test_crt_vram_verify
     JMP SHORT     L1B6F
 clear_segment_dx_64k ENDP
+; ----------------------------------------------------------------------------
+; test_crt_vram_verify -- Verificer 055AAh/0AA55h-moenster i 82730 CRT VRAM-segment DX
+; ----------------------------------------------------------------------------
 test_crt_vram_verify PROC NEAR
     MOV      DS, DX
     MOV      SI, 07FFEh
@@ -1355,6 +1409,9 @@ L1F19:
     NOT      AX
 L1F2C:
     MOV      DX, AX
+; ----------------------------------------------------------------------------
+; ram_verify_loop -- Sammenlign udrullet RAM-blok mod forventet ord DX; hop til fejl ved afvigelse
+; ----------------------------------------------------------------------------
 ram_verify_loop PROC NEAR
     LODSW
     CMP      AX, DX
@@ -1417,6 +1474,9 @@ L1F8F:
     NOT      AX
     JMP      NEAR PTR L1E9E
 ram_verify_loop ENDP
+; ----------------------------------------------------------------------------
+; error_ram_memory -- Juster SI ved RAM-verifikationsfejl og hop til felles RAM-fejlhaandtering
+; ----------------------------------------------------------------------------
 error_ram_memory PROC NEAR
     INC      SI
     INC      SI
@@ -1493,6 +1553,9 @@ L2050:
     INC      BX
     LOOP     L2050
     MOV      AL, 00002h
+; ----------------------------------------------------------------------------
+; post_ram_test_return -- Gem POST-fejlkode AL og gendan RAMSEG-tilstand efter RAM-selvtest
+; ----------------------------------------------------------------------------
 post_ram_test_return PROC NEAR
     PUSH     AX
     LOAD_DS_RAM
@@ -1651,6 +1714,9 @@ isr_exc_default::
     POP      AX
     IRET
 post_ram_test_return ENDP
+; ----------------------------------------------------------------------------
+; sio_8274_get_int_vector -- Laes 8274 SIO kanal B interrupt-vektor (040h + RR2[2:0]) og send EOI
+; ----------------------------------------------------------------------------
 sio_8274_get_int_vector PROC NEAR
     PUSH     DX
     OUTB     PORT_SIO_B_DATA, 00002h
@@ -1667,6 +1733,9 @@ sio_8274_get_int_vector PROC NEAR
     RETN
 sio_8274_get_int_vector ENDP
 
+; ----------------------------------------------------------------------------
+; pic_8259_get_isr_level -- Laes 8259 PIC In-Service register, beregn IRQ-niveau (20h+n) og send EOI
+; ----------------------------------------------------------------------------
 pic_8259_get_isr_level PROC NEAR
     PUSH     CX
     PUSH     DX
@@ -1707,6 +1776,9 @@ L21D3:
     RETN
 pic_8259_get_isr_level ENDP
 
+; ----------------------------------------------------------------------------
+; setup_interrupt_vectors -- Kopier ROM interrupt-vektortabel (IVT) ned til RAM 0000:0000h
+; ----------------------------------------------------------------------------
 setup_interrupt_vectors PROC NEAR
     PUSH     AX
     PUSH     CX
@@ -1744,6 +1816,9 @@ L2213:
     RETN
 setup_interrupt_vectors ENDP
 
+; ----------------------------------------------------------------------------
+; clear_memory_words -- Fyld CX ord fra RAMSEG:AX med stigende vaerdier (0, 1, 2, ...)
+; ----------------------------------------------------------------------------
 clear_memory_words PROC NEAR
     PUSH     ES                             ; save ES
     PUSH     DI                             ; save DI
@@ -1761,6 +1836,9 @@ L2229:
     RETN                                    ; return
 clear_memory_words ENDP
 
+; ----------------------------------------------------------------------------
+; zero_memory_words -- Nulstil CX ord i RAMSEG fra offset AX med REP STOSW
+; ----------------------------------------------------------------------------
 zero_memory_words PROC NEAR
     PUSH     ES                             ; save ES
     PUSH     DI                             ; save DI
@@ -1775,6 +1853,9 @@ zero_memory_words PROC NEAR
     RETN                                    ; return
 zero_memory_words ENDP
 
+; ----------------------------------------------------------------------------
+; compare_memory_words -- Sammenlign CX ord mellem DS:AX og RAMSEG:BX (medmindre verify-skip er sat)
+; ----------------------------------------------------------------------------
 compare_memory_words PROC NEAR
     PUSH     DI                             ; save DI
     PUSH     SI                             ; save SI
@@ -1807,6 +1888,9 @@ L227B:
     RETN                                    ; return AL (0=OK, 0xFF=err)
 compare_memory_words ENDP
 
+; ----------------------------------------------------------------------------
+; busy_loop_delay_ax -- Aktiv venteloekke styret af taeller AX
+; ----------------------------------------------------------------------------
 busy_loop_delay_ax PROC NEAR
     PUSH     CX                             ; save CX
 L2280:
@@ -1818,6 +1902,9 @@ L2280:
     RETN                                    ; return
 busy_loop_delay_ax ENDP
 
+; ----------------------------------------------------------------------------
+; timer_tick_wait_ax -- Vent paa at timer-tick-taeller ram_timer_tick_count naar AX via STI/HLT
+; ----------------------------------------------------------------------------
 timer_tick_wait_ax PROC NEAR
     MOV      ram_timer_tick_count, 00000h   ; tick_count = 0
     STI                                     ; enable timer IRQ
@@ -1936,6 +2023,9 @@ L234E:
     CALL     selftest_print_pass_count
     WAIT_TICKS 00006h
     MOV      ram_selftest_error_code, 00000h
+; ----------------------------------------------------------------------------
+; selftest_main_loop -- Hovedloekke for POST/selvtest: vaelg naeste test og styr gentagelse
+; ----------------------------------------------------------------------------
 selftest_main_loop PROC NEAR
     STI
     NOP
@@ -1972,6 +2062,9 @@ selftest_main_loop ENDP
 ; --- Dataomraade: dataomraade (241Bh - 242Bh) ---
     DB  030h, 031h, 032h, 033h, 034h, 035h, 036h, 037h  ; ASCII hex-tabel '0'..'7'
     DB  038h, 039h, 041h, 042h, 043h, 044h, 045h, 046h  ; ASCII hex-tabel '8'..'F'
+; ----------------------------------------------------------------------------
+; snooper_read_hex_input -- Laes 4-cifret hex-adresse/vaerdi fra tastatur i snooper-debugtilstand
+; ----------------------------------------------------------------------------
 snooper_read_hex_input PROC NEAR
     PUSH     BX
     PUSH     CX
@@ -6195,6 +6288,9 @@ ndos_req_logoff PROC NEAR
     RETN
 ndos_req_logoff ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_req_set_multisec -- Byg NDOS-forespørgsel 2Ch (Set Multisector Count = 8) i TX-buffer
+; ----------------------------------------------------------------------------
 ndos_req_set_multisec PROC NEAR
     MOV      ndos_expect_func, 0002Ch
     MOV      DI, OFFSET lan_tx_frame_buf
@@ -6214,6 +6310,9 @@ ndos_req_set_multisec PROC NEAR
     RETN
 ndos_req_set_multisec ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_req_set_bufsize -- Byg NDOS-forespørgsel 4Bh (Set Buffer Size = 042Eh) i TX-buffer
+; ----------------------------------------------------------------------------
 ndos_req_set_bufsize PROC NEAR
     MOV      ndos_expect_func, 0004Bh
     MOV      DI, OFFSET lan_tx_frame_buf
@@ -6231,6 +6330,9 @@ ndos_req_set_bufsize PROC NEAR
     RETN
 ndos_req_set_bufsize ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_req_open_file -- Byg NDOS-forespørgsel 0Fh (Open File) med FCB og serverdrev i TX-buffer
+; ----------------------------------------------------------------------------
 ndos_req_open_file PROC NEAR
     MOV      ndos_expect_func, 0000Fh
     MOV      DI, OFFSET lan_tx_frame_buf
@@ -6265,6 +6367,9 @@ L4849:
     RETN
 ndos_req_open_file ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_req_read_seq -- Byg NDOS-forespørgsel 14h (Read Sequential) med FCB i TX-buffer
+; ----------------------------------------------------------------------------
 ndos_req_read_seq PROC NEAR
     MOV      ndos_expect_func, 00014h
     MOV      DI, OFFSET lan_tx_frame_buf
@@ -6288,6 +6393,9 @@ ndos_req_read_seq PROC NEAR
     RETN
 ndos_req_read_seq ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_req_close_file -- Byg NDOS-forespørgsel 10h (Close File) med FCB i TX-buffer
+; ----------------------------------------------------------------------------
 ndos_req_close_file PROC NEAR
     MOV      ndos_expect_func, 00010h
     MOV      DI, OFFSET lan_tx_frame_buf
@@ -6310,6 +6418,9 @@ ndos_req_close_file PROC NEAR
     RETN
 ndos_req_close_file ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_handle_logon_reply -- Haandter NDOS logon-svar (00h=OK, ellers fejltekst str_err_42_logon)
+; ----------------------------------------------------------------------------
 ndos_handle_logon_reply PROC NEAR
     CMP      ES:[DI].RCLLC_NDOS_HDR.payload, 00000h
     JNZ      L48E5
@@ -6325,10 +6436,16 @@ L48E5:
     RETN
 ndos_handle_logon_reply ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_ret_stub -- Tom NDOS-svarhaandtering (returnerer direkte)
+; ----------------------------------------------------------------------------
 ndos_ret_stub PROC NEAR
     RETN
 ndos_ret_stub ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_handle_multisec_reply -- Haandter NDOS multisector-svar (00h=OK, ellers fejltekst)
+; ----------------------------------------------------------------------------
 ndos_handle_multisec_reply PROC NEAR
     CMP      ES:BYTE PTR [DI+0Eh], 00000h
     JNZ      L4909
@@ -6344,6 +6461,9 @@ L4909:
     RETN
 ndos_handle_multisec_reply ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_handle_bufsize_reply -- Haandter NDOS bufsize-svar (00h=OK, ellers fejltekst)
+; ----------------------------------------------------------------------------
 ndos_handle_bufsize_reply PROC NEAR
     CMP      ES:BYTE PTR [DI+0Eh], 00000h
     JNZ      L492C
@@ -6359,6 +6479,9 @@ L492C:
     RETN
 ndos_handle_bufsize_reply ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_handle_open_file_reply -- Haandter NDOS Open File-svar og kopier returneret 36-B FCB til ndos_fcb_buf
+; ----------------------------------------------------------------------------
 ndos_handle_open_file_reply PROC NEAR
     CMP      ES:BYTE PTR [DI+0Eh], 00000h
     JNZ      L4964
@@ -6390,6 +6513,9 @@ L497A:
     RETN
 ndos_handle_open_file_reply ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_handle_read_reply -- Haandter NDOS Read Sequential-svar, EOF-flag og header/graensetjek
+; ----------------------------------------------------------------------------
 ndos_handle_read_reply PROC NEAR
     CMP      ES:BYTE PTR [DI+0Eh], 00002h
     JL       L4987
@@ -6455,6 +6581,9 @@ L4A11:
     RETN
 ndos_handle_read_reply ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_handle_close_reply -- Haandter NDOS Close File-svar (00h=OK, ellers fejltekst)
+; ----------------------------------------------------------------------------
 ndos_handle_close_reply PROC NEAR
     CMP      ES:BYTE PTR [DI+0Eh], 00000h
     JNZ      L4A34
@@ -6980,6 +7109,9 @@ tbl_v24_sio_init_b::
     DB  018h, 014h, 04Ch, 005h, 0EAh, 001h, 000h, 003h, 0C1h, 0FFh  ; SIO 8274 init-sekvens (V24 downline, 0FFh-term.)
 tbl_v24_sio_init_a::
     DB  018h, 014h, 04Ch, 005h, 0EAh, 002h, 030h, 001h, 000h, 003h, 0C1h, 0FFh  ; SIO 8274 init-sekvens (V24 downline, 0FFh-term.)
+; ----------------------------------------------------------------------------
+; v24_init_8254_baud -- Initialiser 8254 PIT-baudrate (001Ah) og 8274 SIO kanal B/A til V.24-boot
+; ----------------------------------------------------------------------------
 v24_init_8254_baud PROC NEAR
     MOV      DX, PORT_PIT_CH0
     MOV      AX, 0001Ah
@@ -7008,6 +7140,9 @@ L4F5F:
     RETN
 v24_init_8254_baud ENDP
 
+; ----------------------------------------------------------------------------
+; v24_tx_byte -- Send een byte AL over V.24 (poller TX-ready paa SIO kanal B)
+; ----------------------------------------------------------------------------
 v24_tx_byte PROC NEAR
     PUSH     AX
     PUSH     DX
@@ -7026,6 +7161,9 @@ L4F6C:
     RETN
 v24_tx_byte ENDP
 
+; ----------------------------------------------------------------------------
+; v24_rx_byte -- Modtag een byte i AL fra V.24 (poller RX-ready paa SIO kanal B)
+; ----------------------------------------------------------------------------
 v24_rx_byte PROC NEAR
     PUSH     DX
     MOV      DX, PORT_SIO_B_CMD
@@ -7100,6 +7238,9 @@ v24_bdos_conin::
     CALL     v24_tx_byte
     CALL     v24_rx_byte                    ; return char in AL
     RETN
+; ----------------------------------------------------------------------------
+; v24_tx_rx_echo_dl -- Send tegn DL over V.24 og vent paa vaertens ekko/kvittering i AL
+; ----------------------------------------------------------------------------
 v24_tx_rx_echo_dl PROC NEAR
     MOV      AL, DL                         ; AL = char in DL
     CALL     v24_tx_byte                    ; send char over V24
@@ -7107,6 +7248,9 @@ v24_tx_rx_echo_dl PROC NEAR
     RETN                                    ; return
 v24_tx_rx_echo_dl ENDP
 
+; ----------------------------------------------------------------------------
+; print_dollar_str_dx -- Send '$'-termineret streng ved DS:DX over V.24 med ekko-haandtryk
+; ----------------------------------------------------------------------------
 print_dollar_str_dx PROC NEAR
     MOV      SI, DX                         ; SI = '$'-terminated string
 L5057:
@@ -7142,6 +7286,9 @@ L5088:
     RETN                                    ; return
 print_dollar_str_dx ENDP
 
+; ----------------------------------------------------------------------------
+; v24_rx_128b_block -- Modtag 128-byte datablok til DS:DI over V.24 og verificer 8-bit checksum
+; ----------------------------------------------------------------------------
 v24_rx_128b_block PROC NEAR
     MOV      CX, 00080h                     ; CX = 128 bytes
     XOR      BL, BL                         ; BL = checksum accumulator (0)
@@ -7198,6 +7345,9 @@ L50D5:
     RETN
 v24_rx_128b_block ENDP
 
+; ----------------------------------------------------------------------------
+; v24_send_enq_get_reply -- Send V.24-kommando 05h (Close File / ENQ) og laes svarbyte i AX
+; ----------------------------------------------------------------------------
 v24_send_enq_get_reply PROC NEAR
     MOV      AL, 00005h                     ; cmd 05h = Close File
     CALL     v24_tx_byte                    ; send cmd 05h
@@ -7247,6 +7397,9 @@ v24_bdos_set_dma_seg::
     RETN
 v24_send_enq_get_reply ENDP
 
+; ----------------------------------------------------------------------------
+; v24_update_load_addr -- Alloker naeste load-segment til MCB og tjek mod ram_v24_loader_seg
+; ----------------------------------------------------------------------------
 v24_update_load_addr PROC NEAR
     MOV      SI, DX                         ; SI = MCB (base/len)
     MOV      AX, ES:v24_next_load_seg            ; AX = current next_seg
@@ -7278,6 +7431,9 @@ v24_bdos_reset_load_addr::
     RETN
 v24_update_load_addr ENDP
 
+; ----------------------------------------------------------------------------
+; v24_rx_cmd_header -- Modtag 128-byte .CMD-header fra V.24 til WORKSEG:cmd_hdr_buf
+; ----------------------------------------------------------------------------
 v24_rx_cmd_header PROC NEAR
     MOV      AX, ES
     MOV      DS, AX
@@ -7430,6 +7586,9 @@ L52DD:
     RETN
 v24_rx_cmd_header ENDP
 
+; ----------------------------------------------------------------------------
+; cmd_find_group_dl -- Find .CMD-gruppe med type DL i cmd_hdr_buf (op til 9 grupper a 9 byte)
+; ----------------------------------------------------------------------------
 cmd_find_group_dl PROC NEAR
     XOR      DH, DH
     MOV      SI, OFFSET cmd_hdr_buf
@@ -7451,6 +7610,9 @@ L52FC:
     RETN
 cmd_find_group_dl ENDP
 
+; ----------------------------------------------------------------------------
+; cmd_calc_group_end -- Beregn 20-bit slutadresse for .CMD-gruppe og opdater cmd_group_base_seg
+; ----------------------------------------------------------------------------
 cmd_calc_group_end PROC NEAR
     MOV      AX, ES:[SI+1]
     MOV      [DI], AX
@@ -7462,6 +7624,9 @@ cmd_calc_group_end PROC NEAR
     RETN
 cmd_calc_group_end ENDP
 
+; ----------------------------------------------------------------------------
+; shl_24bit_di_4_dec -- Skift 24-bit vaerdi ved [DI] 4 bit til venstre (paragraffer->bytes) og traek 1 fra
+; ----------------------------------------------------------------------------
 shl_24bit_di_4_dec PROC NEAR
     PUSH     CX
     CLC
@@ -7480,6 +7645,9 @@ L5327::
     RETN
 shl_24bit_di_4_dec ENDP
 
+; ----------------------------------------------------------------------------
+; fill_11_spaces_es_di -- Udfyld 11 mellemrum (' ') ved ES:DI (standard blankt CP/M-filnavn)
+; ----------------------------------------------------------------------------
 fill_11_spaces_es_di PROC NEAR
     MOV      CX, 0000Bh
     MOV      AL, 00020h
@@ -7488,6 +7656,9 @@ fill_11_spaces_es_di PROC NEAR
     RETN
 fill_11_spaces_es_di ENDP
 
+; ----------------------------------------------------------------------------
+; cpm_init_zero_page -- Nulstil 256-byte CP/M zero-page ved DS:0000h og blank FCB-navne ved 5Dh/6Dh
+; ----------------------------------------------------------------------------
 cpm_init_zero_page PROC NEAR
     PUSH     ES
     MOV      AX, DS
@@ -7547,6 +7718,9 @@ L5368:
     RETN
 cpm_init_zero_page ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_report_boot_error -- Afkod FDC-fejlstatus, udskriv fejlkode og sluk diskettemotor
+; ----------------------------------------------------------------------------
 fdc_report_boot_error PROC NEAR
     PUSH     DS
     XOR      DX, DX
@@ -7564,6 +7738,9 @@ L53BE::
     RETN
 fdc_report_boot_error ENDP
 
+; ----------------------------------------------------------------------------
+; boot_print_err_code -- Udskriv 'ERROR ' og decimal POST/boot-fejlkode paa statuslinjen
+; ----------------------------------------------------------------------------
 boot_print_err_code PROC NEAR
     GOTOXY   48, 0
     PUTS     str_error_sp, 7
@@ -7622,6 +7799,9 @@ L5453:
     RETN
 boot_print_err_code ENDP
 
+; ----------------------------------------------------------------------------
+; parse_drive_letter_a_e -- Konverter drevbogstav 'A'-'E' (eller 'P') i AL til drevindeks 0..4 (eller 5)
+; ----------------------------------------------------------------------------
 parse_drive_letter_a_e PROC NEAR
     AND      AL, 000DFh
     CMP      AL, 00041h
@@ -7665,6 +7845,9 @@ L5491:
     RETN
 parse_drive_letter_a_e ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_install_irq_vector -- Installer isr_scsi_irq paa INT 22h (0088h) og unmask IRQ i 8259 PIC
+; ----------------------------------------------------------------------------
 scsi_install_irq_vector PROC NEAR
     PUSH     AX
     PUSH     SI
@@ -7812,12 +7995,18 @@ L5595:
     RETN
 scsi_install_irq_vector ENDP
 
+; ----------------------------------------------------------------------------
+; ppi_set_dma_prio -- Saet DMA-prioritet i 8255 PPI kontrolport (AL | 0Ah)
+; ----------------------------------------------------------------------------
 ppi_set_dma_prio PROC NEAR
     OR       AL, 0000Ah
     OUT      PORT_PPI_CTRL, AL
     RETN
 ppi_set_dma_prio ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_init_dma0_recal -- Konfigurer DMA kanal 0 til FDC, vaelg drev og rekalibrer spor 0
+; ----------------------------------------------------------------------------
 fdc_init_dma0_recal PROC NEAR
     MOV      AL, 00000h
     CALL     ppi_set_dma_prio
@@ -7938,6 +8127,9 @@ L567A:
         IF RC750_V60
     RETN
 
+; ----------------------------------------------------------------------------
+; scsi_dma_read_6b -- Laes 6-byte SCSI-identifikations-/konfigurationsblok via DMA til disk_bootsec_buf
+; ----------------------------------------------------------------------------
 scsi_dma_read_6b PROC NEAR
     PUSHA
     MOV      AX, DS
@@ -7975,11 +8167,17 @@ scsi_dma_read_6b ENDP
 
     RETN
 
+; ----------------------------------------------------------------------------
+; fdc_latch_enable_motor -- Skriv 40h til PORT_FDC_CTRL for at slukke motor/enable latch
+; ----------------------------------------------------------------------------
 fdc_latch_enable_motor PROC NEAR
     OUTB     PORT_FDC_CTRL, 00040h
     RETN
 fdc_latch_enable_motor ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_restore -- Udfoer WD1797 Restore (spor 0) med op til 5 forsoeg
+; ----------------------------------------------------------------------------
 fdc_restore PROC NEAR
     MOV      CX, 00005h
 L568F:
@@ -8007,6 +8205,9 @@ L56A6:
     RETN
 fdc_restore ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_seek_verify -- Soeg til fdc_cur_track og verificer sporregister paa WD1797 FDC
+; ----------------------------------------------------------------------------
 fdc_seek_verify PROC NEAR
     MOV      CX, 00005h
     PUSH     DX
@@ -8048,6 +8249,9 @@ L56E3:
     RETN
 fdc_seek_verify ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_read_sector_dma -- Laes een sektor fra fdc_cur_sector med WD1797-kommando AL via DMA
+; ----------------------------------------------------------------------------
 fdc_read_sector_dma PROC NEAR
     MOV      CX, 0000Ah
     MOV      fdc_cur_cmd, AL
@@ -8087,6 +8291,9 @@ L571F:
     RETN
 fdc_read_sector_dma ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_wait_not_busy -- Vent paa at WD1797 FDC ikke laengere er busy (med timeout og Force Interrupt)
+; ----------------------------------------------------------------------------
 fdc_wait_not_busy PROC NEAR
     PUSH     CX
     PUSH     DX
@@ -8121,6 +8328,9 @@ L5750:
     RETN
 fdc_wait_not_busy ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_wait_dma_done -- Vent paa at baade WD1797 FDC og 80186 DMA-taeller bliver faerdige
+; ----------------------------------------------------------------------------
 fdc_wait_dma_done PROC NEAR
     PUSH     CX
     PUSH     DX
@@ -8152,6 +8362,9 @@ L5781:
     RETN
 fdc_wait_dma_done ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_init_dma1 -- Konfigurer DMA kanal 1 til SCSI-overfoersel til WORKSEG:disk_bootsec_buf
+; ----------------------------------------------------------------------------
 scsi_init_dma1 PROC NEAR
     MOV      AL, 00001h
     CALL     ppi_set_dma_prio
