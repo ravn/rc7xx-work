@@ -2031,6 +2031,9 @@ L248B:
     RETN
 snooper_read_hex_input ENDP
 
+; ----------------------------------------------------------------------------
+; snooper_main_loop -- Interaktiv hardware-snooper: I/O-port (<O>/<I>), memory (<N>/<M>) og continue (<,>/<X>)
+; ----------------------------------------------------------------------------
 snooper_main_loop PROC NEAR
     PUSH     DS
     PUSH     AX
@@ -2229,6 +2232,9 @@ L2643:
 snooper_main_loop ENDP
 
 const_dec_base_10        DW 0000Ah         ; Base-10 konstant (brugt af MUL/DIV i prompt_decimal_input)
+; ----------------------------------------------------------------------------
+; prompt_decimal_input -- Udskriv prompt (ES:AX, CX) + aktuel vaerdi (BX) og laes decimaltal -> AX (0FFFFh ved fejl)
+; ----------------------------------------------------------------------------
 prompt_decimal_input PROC NEAR
     PUSH     DX
     PUSH     BX
@@ -2277,6 +2283,9 @@ L26B5:
     RETN
 prompt_decimal_input ENDP
 
+; ----------------------------------------------------------------------------
+; prompt_yes_no_flag -- Udskriv flag-prompt (ES:AX, CX) og opdater bit BH i ram_selftest_state ved Y/N
+; ----------------------------------------------------------------------------
 prompt_yes_no_flag PROC NEAR
     CALL     print_string_es_ax
     PUTS     str_prompt_yn, 10
@@ -2307,6 +2316,9 @@ L2700:
     RETN
 prompt_yes_no_flag ENDP
 
+; ----------------------------------------------------------------------------
+; menu_selftest_options -- Konfigurationsmenu <3>: rediger selvtest-flag og start-testnummer i ram_selftest_state
+; ----------------------------------------------------------------------------
 menu_selftest_options PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -2340,6 +2352,9 @@ L2771:
     RETN
 menu_selftest_options ENDP
 
+; ----------------------------------------------------------------------------
+; selftest_print_error_msg -- Slaa fejlkode AL op i tbl_selftest_errors og udskriv fejltekst + evt. detailfelter
+; ----------------------------------------------------------------------------
 selftest_print_error_msg PROC NEAR
     PUSH     BX
     PUSH     CX
@@ -2374,6 +2389,9 @@ L27B0:
     RETN
 selftest_print_error_msg ENDP
 
+; ----------------------------------------------------------------------------
+; print_error_detail_field -- Udskriv kaede af 16-bit fejldetaljer fra tbl_error_detail (AL = start-indeks)
+; ----------------------------------------------------------------------------
 print_error_detail_field PROC NEAR
     PUSH     BP
     PUSH     BX
@@ -2407,6 +2425,9 @@ L27CC:
     RETN
 print_error_detail_field ENDP
 
+; ----------------------------------------------------------------------------
+; selftest_check_keyboard -- Tjek for tastetryk under selvtest (PAUSE/menu) og opdater statuslinje
+; ----------------------------------------------------------------------------
 selftest_check_keyboard PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -2461,6 +2482,9 @@ L285C:
     RETN
 selftest_check_keyboard ENDP
 
+; ----------------------------------------------------------------------------
+; menu_list_of_tests -- Udskriv nummereret oversigt over de 15 selvtests (<1> list of tests)
+; ----------------------------------------------------------------------------
 menu_list_of_tests PROC NEAR
     PUSH     AX
     PUSH     CX
@@ -2512,6 +2536,9 @@ L28BC:
     RETN
 menu_list_of_tests ENDP
 
+; ----------------------------------------------------------------------------
+; clear_hw_detect_table -- Nulstil hardware-detektionstabellen i RAM (0054h..0075h)
+; ----------------------------------------------------------------------------
 clear_hw_detect_table PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -2654,6 +2681,9 @@ L29C9:
     RETN
 clear_hw_detect_table ENDP
 
+; ----------------------------------------------------------------------------
+; print_hw_config_summary -- Udskriv detekteret hardwarekonfiguration (<4>: RAM-stoerrelse, NET, disketter, SCSI)
+; ----------------------------------------------------------------------------
 print_hw_config_summary PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -2707,6 +2737,9 @@ L2A3D:
     RETN
 print_hw_config_summary ENDP
 
+; ----------------------------------------------------------------------------
+; selftest_report_status -- Rapporter selvtest-status paa linje 48 (bip ved fejl, stop eller fortsaet)
+; ----------------------------------------------------------------------------
 selftest_report_status PROC NEAR
     PUSH     AX
     PUSH     CX
@@ -2776,6 +2809,9 @@ L2AF4:
     RETN
 selftest_report_status ENDP
 
+; ----------------------------------------------------------------------------
+; beep_error_code_pattern -- Afspil fejl-bipmoenster for ram_selftest_error_code paa hoettaler
+; ----------------------------------------------------------------------------
 beep_error_code_pattern PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -2805,6 +2841,9 @@ L2B2A:
     RETN
 beep_error_code_pattern ENDP
 
+; ----------------------------------------------------------------------------
+; clear_status_line_vram -- Ryd statuslinje 48 i 82730 text-VRAM (80 tegn med blank)
+; ----------------------------------------------------------------------------
 clear_status_line_vram PROC NEAR
     PUSH     ES
     PUSH     AX
@@ -2824,6 +2863,9 @@ clear_status_line_vram PROC NEAR
     RETN
 clear_status_line_vram ENDP
 
+; ----------------------------------------------------------------------------
+; selftest_print_pass_count -- Udskriv '**** pass :' med ram_selftest_pass_count paa skaermen
+; ----------------------------------------------------------------------------
 selftest_print_pass_count PROC NEAR
     MOV      AX, ram_selftest_state
     PUSH     AX
@@ -2838,6 +2880,9 @@ selftest_print_pass_count PROC NEAR
     RETN
 selftest_print_pass_count ENDP
 
+; ----------------------------------------------------------------------------
+; selftest_run_test_step -- Koer aktuelt selvtest-trin via tbl_selftest_names og tbl_selftest_dispatch
+; ----------------------------------------------------------------------------
 selftest_run_test_step PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -3010,6 +3055,9 @@ L2CD9:
     RETN
 selftest_run_test_step ENDP
 
+; ----------------------------------------------------------------------------
+; dma0_test_transfer_setup -- Opsaet 80186 DMA kanal 0 til selvtest-overfoersel (kilde/maal/antal)
+; ----------------------------------------------------------------------------
 dma0_test_transfer_setup PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -3158,6 +3206,9 @@ L2E4D:
     RETN
 dma0_test_transfer_setup ENDP
 
+; ----------------------------------------------------------------------------
+; trigger_i186_timer2_irq -- Start 80186 Timer 2 for at udloese test-IRQ (og haandter LAN-selftest IRQ)
+; ----------------------------------------------------------------------------
 trigger_i186_timer2_irq PROC NEAR
     PUSH     DX
     PUSH     AX
@@ -3423,6 +3474,9 @@ lan_82586_ca_wait_irq:
     MOV      DX, PORT_LAN_CA
     IN       AL, DX
     MOV      CX, 0FFFFh
+; ----------------------------------------------------------------------------
+; lan_82586_wait_irq_loop -- Vent i loekke paa ram_lan_test_irq_flag == 0FFh; timeout -> fejl 27h
+; ----------------------------------------------------------------------------
 lan_82586_wait_irq_loop PROC NEAR
     STI
     CMP      ram_lan_test_irq_flag, 000FFh
@@ -3438,6 +3492,9 @@ L3088:
     RETN
 lan_82586_wait_irq_loop ENDP
 
+; ----------------------------------------------------------------------------
+; lan_82586_send_ca_nop -- Nulstil 82586 SCB-kommando, send CA-puls (PORT_LAN_CA) og vent paa IRQ
+; ----------------------------------------------------------------------------
 lan_82586_send_ca_nop PROC NEAR
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00080h
@@ -3672,6 +3729,9 @@ L32A8:
     MOV      ram_selftest_actual_word, AX
     JMP      NEAR PTR L3259
 lan_82586_send_ca_nop ENDP
+; ----------------------------------------------------------------------------
+; crt_test_fill_pattern -- Installer 8274 SIO selftest-IVT (0C82h -> 0000:0100h, INT 40h..47h)
+; ----------------------------------------------------------------------------
 crt_test_fill_pattern PROC NEAR
     PUSH     AX
     PUSH     CX
@@ -3787,6 +3847,9 @@ L3377:
     POP      AX
     IRET
 crt_test_fill_pattern ENDP
+; ----------------------------------------------------------------------------
+; centronics_strobe_pulse -- Send strobe-puls og laes/verificer Centronics printer-status/datalinjer
+; ----------------------------------------------------------------------------
 centronics_strobe_pulse PROC NEAR
     PUSH     AX
     PUSH     CX
@@ -4011,6 +4074,9 @@ L358B:
     RETN
 centronics_strobe_pulse ENDP
 
+; ----------------------------------------------------------------------------
+; crt_test_wait_or_freeze -- Vent i CRT-selvtest; frys billedet saa laenge tast '1' holdes nede
+; ----------------------------------------------------------------------------
 crt_test_wait_or_freeze PROC NEAR
     MOV      CX, 0000Ah
 L359F:
@@ -4148,6 +4214,9 @@ L36AE:
     RETN
 crt_test_wait_or_freeze ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_selftest_motor_probe -- Probe diskettedrev A/B via FDC-motor og spor-soegning under selvtest
+; ----------------------------------------------------------------------------
 fdc_selftest_motor_probe PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -4177,6 +4246,9 @@ L36E1:
     RETN
 fdc_selftest_motor_probe ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_selftest_read_track -- Laes sektor via WD1797 FDC + DMA ch 0 for CHS i WORKSEG:[0..2]
+; ----------------------------------------------------------------------------
 fdc_selftest_read_track PROC NEAR
     PUSH     BX
     PUSH     CX
@@ -4310,6 +4382,9 @@ L37F0::
 L37F1:
     JMP      NEAR PTR L3762
 fdc_selftest_read_track ENDP
+; ----------------------------------------------------------------------------
+; fdc_decode_status_error -- Afkod WD1797 FDC-statusbits (Data lost/CRC/RNF/Seek/Not ready) til fejlkode
+; ----------------------------------------------------------------------------
 fdc_decode_status_error PROC NEAR
     XOR      AH, AH
     MOV      ram_selftest_actual_word, AX
@@ -4457,6 +4532,9 @@ L3958::
     RETN
 fdc_decode_status_error ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_selftest_run -- Koer Winchester/SCSI-selvtest og kald boot-medium-dispatch ved boot efter test
+; ----------------------------------------------------------------------------
 scsi_selftest_run PROC NEAR
     TEST     ram_selftest_state, 00800h
     JNZ      L3958
@@ -4602,6 +4680,9 @@ boot_medium_lan::
 L3AD6:
     JMP      NEAR PTR L4AD7
 scsi_selftest_run ENDP
+; ----------------------------------------------------------------------------
+; lan_copy_mac_to_tx -- Kopier 6-byte MAC-adresse fra DS:SI til lan_tx_cb_dst_mac
+; ----------------------------------------------------------------------------
 lan_copy_mac_to_tx PROC NEAR
     PUSHA
     MOV      AX, 03A00h
@@ -4613,31 +4694,37 @@ lan_copy_mac_to_tx PROC NEAR
     RETN
 lan_copy_mac_to_tx ENDP
 
+; ----------------------------------------------------------------------------
+; lan_82586_exec_scb_cmd -- Vent paa tom lan_scb_cmd, skriv AX til SCB.cmd og puls PORT_LAN_CA
+; ----------------------------------------------------------------------------
 lan_82586_exec_scb_cmd PROC NEAR
     PUSHF
     CLI
 L3AEB:
-    CMP      lan_scb_cmd, 00000h
+    CMP      lan_scb_cmd, 00000h            ; wait for 82586 to clear SCB.cmd
     JNZ      L3AEB
-    MOV      lan_scb_cmd, AX
+    MOV      lan_scb_cmd, AX                ; issue SCB command
     MOV      DX, PORT_LAN_CA
-    IN       AL, DX
+    IN       AL, DX                         ; pulse 82586 Channel Attention
     POPF
     RETN
 lan_82586_exec_scb_cmd ENDP
 
+; ----------------------------------------------------------------------------
+; lan_82586_set_tx_len -- Saet 82586 TX-laengde CX (min. 2Eh = 46 B), start CU og vent paa svar
+; ----------------------------------------------------------------------------
 lan_82586_set_tx_len PROC NEAR
-    XCHG     CL, CH
+    XCHG     CL, CH                         ; big-endian length in TX CB
     MOV      lan_tx_cb_len, CX
     XCHG     CL, CH
-    CMP      CX, 0002Eh
+    CMP      CX, 0002Eh                     ; enforce min Ethernet/LLC payload (46 B)
     JNC      L3B0B
     MOV      CX, 0002Eh
 L3B0B:
-    OR       CX, 08000h
+    OR       CX, 08000h                     ; set EOF bit in TBD count
     MOV      lan_tx_tbd_count, CX
-    MOV      lan_tx_cb_cmd, 08004h
-    MOV      AX, 00100h
+    MOV      lan_tx_cb_cmd, 08004h          ; EL | TRANSMIT (4)
+    MOV      AX, 00100h                     ; CUC = START (1)
     CALL     lan_82586_exec_scb_cmd
     CALL     lan_wait_rx_flag
     OR       AL, AL
@@ -4761,6 +4848,9 @@ L3BFE:
     POPA
     JMP      NEAR PTR L3BEA
 alloc_list_op ENDP
+; ----------------------------------------------------------------------------
+; lan_rx_check_frame -- Tjek for modtaget LAN-frame i RX-koeen og aflever til RC-LLC-handler
+; ----------------------------------------------------------------------------
 lan_rx_check_frame PROC NEAR
     PUSHA
     CMP      lan_net_active, 00000h
@@ -4790,6 +4880,9 @@ L3C6B:
     RETN
 lan_rx_check_frame ENDP
 
+; ----------------------------------------------------------------------------
+; lan_save_mac_addr -- Gem 6-byte kilde-MAC fra modtaget RFD (BX+0Eh) til lan_server_mac
+; ----------------------------------------------------------------------------
 lan_save_mac_addr PROC NEAR
     PUSH     ES
     PUSHA
@@ -4805,6 +4898,9 @@ lan_save_mac_addr PROC NEAR
     RETN
 lan_save_mac_addr ENDP
 
+; ----------------------------------------------------------------------------
+; lan_compare_mac_addr -- Sammenlign kilde-MAC i RFD (BX+0Eh) med lan_server_mac -> AL=0 ved match
+; ----------------------------------------------------------------------------
 lan_compare_mac_addr PROC NEAR
     PUSH     DI
     PUSH     SI
@@ -4831,6 +4927,9 @@ L3CA0:
     RETN
 lan_compare_mac_addr ENDP
 
+; ----------------------------------------------------------------------------
+; rcllc_rx_drop -- RC-LLC RX-handler: frigiv modtaget RFD via call_net_int29h (INT 29h)
+; ----------------------------------------------------------------------------
 rcllc_rx_drop PROC NEAR
     MOV      BP, SP
     MOV      BX, [BP+2]
@@ -4838,6 +4937,9 @@ rcllc_rx_drop PROC NEAR
     RETN
 rcllc_rx_drop ENDP
 
+; ----------------------------------------------------------------------------
+; rcllc_rx_conn_ack -- RC-LLC RX-handler: behandl CONN/RACK fra server (tjek node-ID/konflikt, byg RACK)
+; ----------------------------------------------------------------------------
 rcllc_rx_conn_ack PROC NEAR
     MOV      AL, lan_drnet_server_id
     CMP      ES:[DI+8], AL
@@ -4893,6 +4995,9 @@ L3D22:
     RETN
 rcllc_rx_conn_ack ENDP
 
+; ----------------------------------------------------------------------------
+; rcllc_rx_ack -- RC-LLC RX-handler: verificer MAC og tx_seq paa indgaaende ACK
+; ----------------------------------------------------------------------------
 rcllc_rx_ack PROC NEAR
     MOV      BP, SP
     MOV      BX, [BP+2]
@@ -4920,6 +5025,9 @@ L3D59:
     RETN
 rcllc_rx_ack ENDP
 
+; ----------------------------------------------------------------------------
+; rcllc_rx_data -- RC-LLC RX-handler: valider SAP/ctrl/sekvens og funktion på DATA-frame, byg ACK
+; ----------------------------------------------------------------------------
 rcllc_rx_data PROC NEAR
     MOV      BP, SP
     MOV      BX, [BP+2]
@@ -4975,6 +5083,9 @@ L3DE2:
     RETN
 rcllc_rx_data ENDP
 
+; ----------------------------------------------------------------------------
+; lan_82586_clear_scb_hdr -- Initialiser 82586 SCB, TX-CB/TBD, 16 RFD'er og 16 RBD'er i WORKSEG
+; ----------------------------------------------------------------------------
 lan_82586_clear_scb_hdr PROC NEAR
     MOV      lan_tx_cb_status, 00000h
     MOV      lan_tx_cb_cmd, 00000h
@@ -5065,6 +5176,9 @@ L3EF7:
     RETN
 lan_82586_clear_scb_hdr ENDP
 
+; ----------------------------------------------------------------------------
+; lan_tx_send_pending -- Returner evt. frie RFD/RBD til 82586 RU og vent paa TX-faerdigflag
+; ----------------------------------------------------------------------------
 lan_tx_send_pending PROC NEAR
     CMP      lan_net_active, 00000h
     JZ       L3F71
@@ -5093,6 +5207,9 @@ L3F71:
     RETN
 lan_tx_send_pending ENDP
 
+; ----------------------------------------------------------------------------
+; call_net_int29h -- Frigiv RFD-buffer via INT 29h (bevarer DS/BX)
+; ----------------------------------------------------------------------------
 call_net_int29h PROC NEAR
     PUSH     DS
     PUSH     BX
@@ -5102,6 +5219,9 @@ call_net_int29h PROC NEAR
     RETN
 call_net_int29h ENDP
 
+; ----------------------------------------------------------------------------
+; lan_setup_tx_buf_ptr -- Beregn 24-bit fysiske adresser for TX/RX-buffere og opsaet 82586 SCP/ISCP
+; ----------------------------------------------------------------------------
 lan_setup_tx_buf_ptr PROC NEAR
     MOV      BX, OFFSET lan_tx_frame_buf
     MOV      DI, OFFSET lan_tx_tbd_count
@@ -5230,6 +5350,9 @@ L40A8:
     RETN
 lan_setup_tx_buf_ptr ENDP
 
+; ----------------------------------------------------------------------------
+; lan_seg_off_to_24bit -- Omregn DS:BX til 24-bit fysisk adresse og skriv til [DI+4..6]
+; ----------------------------------------------------------------------------
 lan_seg_off_to_24bit PROC NEAR
     MOV      AX, DS
     MOV      CL, 00004h
@@ -5246,6 +5369,9 @@ lan_seg_off_to_24bit PROC NEAR
     RETN
 lan_seg_off_to_24bit ENDP
 
+; ----------------------------------------------------------------------------
+; lan_82586_init_config -- Konfigurer og start 82586 LAN-coprocessor (IA, CONFIGURE, MC-setup, RU)
+; ----------------------------------------------------------------------------
 lan_82586_init_config PROC NEAR
     MOV      SI, OFFSET lan_nvram_mac_seed
 
@@ -5466,6 +5592,9 @@ L42E0:
     POPA
     IRET
 lan_82586_init_config ENDP
+; ----------------------------------------------------------------------------
+; lan_wait_rx_flag -- Vent paa lan_scb_irq_done == 1 med timeout (lan_poll_timeout)
+; ----------------------------------------------------------------------------
 lan_wait_rx_flag PROC NEAR
     MOV      lan_poll_timeout, 00FFFh
 L42E9:
@@ -5487,6 +5616,9 @@ L4303:
     RETN
 lan_wait_rx_flag ENDP
 
+; ----------------------------------------------------------------------------
+; lan_wait_tx_flag -- Vent paa lan_tx_irq_done >= 1 med timeout (lan_poll_timeout)
+; ----------------------------------------------------------------------------
 lan_wait_tx_flag PROC NEAR
     MOV      lan_poll_timeout, 00FFFh
 L430C:
@@ -5507,6 +5639,9 @@ L4321:
     RETN
 lan_wait_tx_flag ENDP
 
+; ----------------------------------------------------------------------------
+; lan_load_nvram_config -- Indlaes node-ID, server-ID, MAC-seed, autologon og boot-filnavn fra NVRAM
+; ----------------------------------------------------------------------------
 lan_load_nvram_config PROC NEAR
     XOR      AH, AH
     MOV      AL, 0001Dh
@@ -5582,6 +5717,9 @@ L4399:
     RETN
 lan_load_nvram_config ENDP
 
+; ----------------------------------------------------------------------------
+; rcllc_build_active_sap -- Byg og send RC-LLC ACTIVE_SAP-ramme (SAP 2 = DR Net, multicast)
+; ----------------------------------------------------------------------------
 rcllc_build_active_sap PROC NEAR
     MOV      SI, OFFSET lan_active_sap_buf
     MOV      AL, rcllc_active_sap_seq
@@ -5621,6 +5759,9 @@ L43E5:
     RETN
 rcllc_build_active_sap ENDP
 
+; ----------------------------------------------------------------------------
+; rcllc_build_rack -- Byg og send RC-LLC RACK-ramme (frame_type=2) til server
+; ----------------------------------------------------------------------------
 rcllc_build_rack PROC NEAR
     MOV      SI, OFFSET lan_tx_frame_buf
     MOV      [SI].RCLLC_NDOS_HDR.dsap, 00008h
@@ -5642,6 +5783,9 @@ rcllc_build_rack PROC NEAR
     RETN
 rcllc_build_rack ENDP
 
+; ----------------------------------------------------------------------------
+; rcllc_build_ack -- Byg og send RC-LLC ACK-ramme (frame_type=4) for modtaget DATA-frame
+; ----------------------------------------------------------------------------
 rcllc_build_ack PROC NEAR
     MOV      SI, OFFSET lan_tx_frame_buf
     MOV      [SI].RCLLC_NDOS_HDR.dsap, 00008h
@@ -5665,6 +5809,9 @@ rcllc_build_ack PROC NEAR
     RETN
 rcllc_build_ack ENDP
 
+; ----------------------------------------------------------------------------
+; rcllc_build_data -- Byg og send RC-LLC DATA-ramme (frame_type=3, laengde CX) til server
+; ----------------------------------------------------------------------------
 rcllc_build_data PROC NEAR
     PUSH     CX
     MOV      BX, OFFSET lan_tx_frame_buf
@@ -5688,6 +5835,9 @@ rcllc_build_data PROC NEAR
     RETN
 rcllc_build_data ENDP
 
+; ----------------------------------------------------------------------------
+; lan_start_rx_unit -- Genstart 82586 RU med frie RFD/RBD og send/modtag med retry ved timeout
+; ----------------------------------------------------------------------------
 lan_start_rx_unit PROC NEAR
     CMP      lan_net_active, 00000h
     JZ       L44F3
@@ -5775,6 +5925,9 @@ L4590:
     RETN
 lan_start_rx_unit ENDP
 
+; ----------------------------------------------------------------------------
+; lan_check_tick_timeout -- Tjek 18.2 Hz timer-tick mod lan_tick_deadline (timeout -> gentag)
+; ----------------------------------------------------------------------------
 lan_check_tick_timeout PROC NEAR
     PUSH     ES
     MOV      AX, CS:cs_ram_seg
@@ -5819,6 +5972,9 @@ L45F3:
     RETN
 lan_check_tick_timeout ENDP
 
+; ----------------------------------------------------------------------------
+; lan_check_mem_size -- Beregn tilgaengelig RAM-stoerrelse til NDOS downline-load og tjek plads
+; ----------------------------------------------------------------------------
 lan_check_mem_size PROC NEAR
     PUSHA
     PUSH     ES
@@ -5867,6 +6023,9 @@ L4646:
     RETN
 lan_check_mem_size ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_check_load_bounds -- Kontroller at naeste NDOS-blok passer inden for allokeret RAM (ndos_load_max_blks)
+; ----------------------------------------------------------------------------
 ndos_check_load_bounds PROC NEAR
     PUSHA
     MOV      AX, ndos_load_max_blks
@@ -5906,6 +6065,9 @@ L4695:
     RETN
 ndos_check_load_bounds ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_parse_os_load_header -- Afkod CP/M-86 .CMD-header i foerste NDOS-laeseblok (entry/DS/segmentlaengde)
+; ----------------------------------------------------------------------------
 ndos_parse_os_load_header PROC NEAR
     PUSH     SI
     PUSH     BX
@@ -5939,6 +6101,9 @@ L46DC:
     RETN
 ndos_parse_os_load_header ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_send_req_server -- Byg NDOS server-forespørgsel (func 4Dh = find/connect server) -> CX=16
+; ----------------------------------------------------------------------------
 ndos_send_req_server PROC NEAR
     MOV      BX, OFFSET lan_tx_frame_buf
     MOV      [BX].RCLLC_NDOS_HDR.ndos_fmt, 00006h
@@ -5955,6 +6120,9 @@ ndos_send_req_server PROC NEAR
     RETN
 ndos_send_req_server ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_req_logon -- Byg NDOS logon-forespørgsel (func 40h med servernavn + password) -> CX=35
+; ----------------------------------------------------------------------------
 ndos_req_logon PROC NEAR
     MOV      ndos_expect_func, 00040h
     MOV      BX, OFFSET lan_tx_frame_buf
@@ -5993,6 +6161,9 @@ ndos_req_logon PROC NEAR
     RETN
 ndos_req_logon ENDP
 
+; ----------------------------------------------------------------------------
+; ndos_req_logoff -- Byg NDOS logoff-forespørgsel (func 41h) -> CX=24
+; ----------------------------------------------------------------------------
 ndos_req_logoff PROC NEAR
     MOV      ndos_expect_func, 00041h
     MOV      BX, OFFSET lan_tx_frame_buf
@@ -8044,12 +8215,15 @@ L5834:
     RETN
 scsi_init_dma1 ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_pulse_reset -- Send kort SCSI RST-puls via PORT_PPI_CTRL (BSR PC0=1 -> 0)
+; ----------------------------------------------------------------------------
 scsi_pulse_reset PROC NEAR
     PUSH     AX
     PUSH     BX
-    MOV      AL, 00001h
+    MOV      AL, 00001h                     ; SCSI_BSR_RST_SET (PC0 = 1)
     OUT      PORT_PPI_CTRL, AL
-    XOR      AL, AL
+    XOR      AL, AL                         ; SCSI_BSR_RST_CLR (PC0 = 0)
     OUT      PORT_PPI_CTRL, AL
     MOV      BL, 000FFh
 L5842:
@@ -8061,6 +8235,9 @@ L5842:
     RETN
 scsi_pulse_reset ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_exec_cmd -- Udfoer 6-byte SCSI CDB-kommando (SEL/BSY/C-D/MSG handshake og data/status)
+; ----------------------------------------------------------------------------
 scsi_exec_cmd PROC NEAR
     CLI
     XOR      BH, BH
@@ -8186,6 +8363,9 @@ L594E:
     RETN
 scsi_exec_cmd ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_build_rezero_cmd -- Byg 6-byte SCSI REZERO UNIT (01h) CDB i scsi_cdb_buf
+; ----------------------------------------------------------------------------
 scsi_build_rezero_cmd PROC NEAR
     XOR      BH, BH
     MOV      BL, scsi_unit_idx
@@ -8216,6 +8396,9 @@ L5994:
     RETN
 scsi_build_rezero_cmd ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_issue_cmd -- Byg 6-byte SCSI READ (08h) CDB og udfoer kommando via scsi_exec_cmd
+; ----------------------------------------------------------------------------
 scsi_issue_cmd PROC NEAR
     XOR      BH, BH
     MOV      BL, scsi_unit_idx
@@ -8246,6 +8429,9 @@ L59D7:
     RETN
 scsi_issue_cmd ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_build_cmd_generic -- Byg generisk 6-byte SCSI-kommando med LBA/antal i scsi_cdb_buf
+; ----------------------------------------------------------------------------
 scsi_build_cmd_generic PROC NEAR
     XOR      BH, BH
     MOV      BL, scsi_unit_idx
@@ -8300,6 +8486,9 @@ L5A4A:
     RETN
 scsi_build_cmd_generic ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_build_req_sense_cmd -- Byg 6-byte SCSI REQUEST SENSE (03h) CDB i scsi_cdb_buf
+; ----------------------------------------------------------------------------
 scsi_build_req_sense_cmd PROC NEAR
     MOV      BYTE PTR [DI], 00003h
     MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
@@ -8338,6 +8527,9 @@ L5AA4:
     RETN
 scsi_build_req_sense_cmd ENDP
 
+; ----------------------------------------------------------------------------
+; scsi_wait_cmd_done -- Vent aktivt paa scsi_cmd_done_flag == 0FFh og nulstil flaget
+; ----------------------------------------------------------------------------
 scsi_wait_cmd_done PROC NEAR
     CMP      scsi_cmd_done_flag, 000FFh
     JNZ      scsi_wait_cmd_done
@@ -8345,6 +8537,9 @@ scsi_wait_cmd_done PROC NEAR
     RETN
 scsi_wait_cmd_done ENDP
 
+; ----------------------------------------------------------------------------
+; disk_compute_geometry -- Beregn sektorstoerrelse og track/cylinder-geometri ud fra DPB (disk_dpb_*)
+; ----------------------------------------------------------------------------
 disk_compute_geometry PROC NEAR
     MOV      AX, 00001h
     MOV      CL, disk_dpb_psh
@@ -8385,6 +8580,9 @@ L5B07:
     RETN
 disk_compute_geometry ENDP
 
+; ----------------------------------------------------------------------------
+; dma_start_transfer -- Start 80186 DMA-overfoersel ved at skrive maal/antal og control-ord
+; ----------------------------------------------------------------------------
 dma_start_transfer PROC NEAR
     PUSH     DX
     PUSH     CX
@@ -8412,6 +8610,9 @@ dma_start_transfer PROC NEAR
     RETN
 dma_start_transfer ENDP
 
+; ----------------------------------------------------------------------------
+; dma_set_dst_addr -- Skriv 20-bit kilde/maal-adresse til 80186 DMA-registre (dma_port_*)
+; ----------------------------------------------------------------------------
 dma_set_dst_addr PROC NEAR
     PUSH     DX
     PUSH     AX
@@ -8439,6 +8640,9 @@ dma_set_dst_addr PROC NEAR
     RETN
 dma_set_dst_addr ENDP
 
+; ----------------------------------------------------------------------------
+; ppi_porta_set_low_bits -- Opdater de nederste 6 bit (DMA-kildevalg) paa PORT_PPI_PORTA, bevar bit 6-7
+; ----------------------------------------------------------------------------
 ppi_porta_set_low_bits PROC NEAR
     PUSH     CX
     MOV      CH, 000C0h
@@ -8450,6 +8654,9 @@ ppi_porta_set_low_bits PROC NEAR
     RETN
 ppi_porta_set_low_bits ENDP
 
+; ----------------------------------------------------------------------------
+; dma_seg_off_to_20bit -- Omregn AX:BX segment:offset til 20-bit fysisk adresse -> AX (lo), CH (hi4)
+; ----------------------------------------------------------------------------
 dma_seg_off_to_20bit PROC NEAR
     MOV      CL, 00004h
     ROL      AX, CL
@@ -8463,36 +8670,42 @@ dma_seg_off_to_20bit PROC NEAR
     RETN
 dma_seg_off_to_20bit ENDP
 
+; ----------------------------------------------------------------------------
+; nvram_read_byte_al -- Laes 1 byte fra NVRAM: AH=bank (0..3), AL=offset (0..31) -> AL (to nibbles)
+; ----------------------------------------------------------------------------
 nvram_read_byte_al PROC NEAR
     PUSH     DX
     PUSH     CX
     PUSH     AX
     CALL     nvram_select_bank
-    MOV      DX, 00080h
+    MOV      DX, 00080h                     ; NVRAM nibble window base (80h..FEh)
     POP      AX
     SHL      AL, 00001h
-    SHL      AL, 00001h
+    SHL      AL, 00001h                     ; port = 80h + byte_ofs * 4
     XOR      AH, AH
     ADD      DX, AX
-    IN       AL, DX
+    IN       AL, DX                         ; high nibble (even port)
     ADD      DX, 00002h
     XCHG     AH, AL
-    IN       AL, DX
+    IN       AL, DX                         ; low nibble (next even port)
     MOV      CL, 00004h
     SHL      AH, CL
     AND      AL, 0000Fh
-    OR       AL, AH
+    OR       AL, AH                         ; AL = (hi << 4) | lo
     POP      CX
     POP      DX
     RETN
 nvram_read_byte_al ENDP
 
+; ----------------------------------------------------------------------------
+; nvram_select_bank -- Vaelg NVRAM-bank AH (0..3) i bit 6-7 af PORT_PPI_PORTA, bevar bit 0-5
+; ----------------------------------------------------------------------------
 nvram_select_bank PROC NEAR
     MOV      DX, PORT_PPI_PORTA
     IN       AL, DX
-    AND      AL, 0003Fh
+    AND      AL, 0003Fh                     ; preserve DMA source bits 0-5
     MOV      CL, 00006h
-    SHL      AH, CL
+    SHL      AH, CL                         ; bank (0..3) -> bits 6-7
     OR       AL, AH
     OUT      DX, AL
     RETN
@@ -8573,6 +8786,9 @@ L5C85:
     RETN
 nvram_select_bank ENDP
 
+; ----------------------------------------------------------------------------
+; conout_crlf -- Udskriv CR+LF (str_boot_crlf) til konsollen
+; ----------------------------------------------------------------------------
 conout_crlf PROC NEAR
     PUTS     str_boot_crlf
     RETN
@@ -8598,6 +8814,9 @@ boot_print_media_option_si:
     RETN
 
         ASSUME  DS:RAMSEG
+; ----------------------------------------------------------------------------
+; check_rc750_boot_sig -- Verificer 'RC750 ' bootsektor-signatur i disk_bootsec_buf -> CF=0 ved match
+; ----------------------------------------------------------------------------
 check_rc750_boot_sig PROC NEAR
     PUSH     AX
     PUSH     SI
@@ -8636,6 +8855,9 @@ L5CE2:
     RETN
 check_rc750_boot_sig ENDP
 
+; ----------------------------------------------------------------------------
+; clear_screen_row_48 -- Ryd statuslinje 48 paa skaermen (80 blanktegn)
+; ----------------------------------------------------------------------------
 clear_screen_row_48 PROC NEAR
     PUSH     AX
     PUSH     CX
@@ -8650,6 +8872,9 @@ L5CF1:
     RETN
 clear_screen_row_48 ENDP
 
+; ----------------------------------------------------------------------------
+; clear_screen_rows_1_24 -- Ryd tekstskaermen (raekke 1..24) i 82730 VRAM
+; ----------------------------------------------------------------------------
 clear_screen_rows_1_24 PROC NEAR
     PUSH     AX
     PUSH     CX
@@ -9045,6 +9270,9 @@ L623E:
 reset_vector_ptr:
 ; --- Dataomraade: dataomraade (6262h - 6266h) ---
     DW  00000h, 0FFFFh                      ; far ptr FFFF:0000h (reset-vektor)
+; ----------------------------------------------------------------------------
+; disk_calc_fat12_offset -- Beregn naeste 12-bit FAT-klyngenummer for aktuel sektor i FAT12
+; ----------------------------------------------------------------------------
 disk_calc_fat12_offset PROC NEAR
     MOV      AX, [0013Ch]
     XOR      DX, DX
@@ -9064,6 +9292,9 @@ L6284:
     RETN
 disk_calc_fat12_offset ENDP
 
+; ----------------------------------------------------------------------------
+; disk_calc_track_rem -- Beregn resterende sektorer paa aktuelt spor inden DMA/laesning
+; ----------------------------------------------------------------------------
 disk_calc_track_rem PROC NEAR
     MOV      AX, [00130h]
     MOV      BL, [00002h]
@@ -9099,6 +9330,9 @@ L62BE:
     RETN
 disk_calc_track_rem ENDP
 
+; ----------------------------------------------------------------------------
+; disk_read_ccpm_sys -- Laes CCPM.SYS-klynger fra disk til RAM via FAT12-kaeden
+; ----------------------------------------------------------------------------
 disk_read_ccpm_sys PROC NEAR
     PUSHA
     CMP      WORD PTR [00146h], 00000h
@@ -9128,6 +9362,9 @@ L630E:
     RETN
 disk_read_ccpm_sys ENDP
 
+; ----------------------------------------------------------------------------
+; fdc_lba_to_chs -- Omregn logisk sektornummer AX til FDC track/head/sector i WORKSEG:[0..2]
+; ----------------------------------------------------------------------------
 fdc_lba_to_chs PROC NEAR
     XOR      DX, DX
     DIV      WORD PTR [00130h]
@@ -9141,6 +9378,9 @@ fdc_lba_to_chs PROC NEAR
     RETN
 fdc_lba_to_chs ENDP
 
+; ----------------------------------------------------------------------------
+; disk_parse_ccpm_header -- Afkod CP/M-86 .CMD-header fra diskbuffer og opsaet load-segment/entry
+; ----------------------------------------------------------------------------
 disk_parse_ccpm_header PROC NEAR
     MOV      DI, 01118h
     CMP      BYTE PTR [DI], 00001h
@@ -9168,6 +9408,9 @@ L6367:
 disk_parse_ccpm_header ENDP
         ENDIF
 
+; ----------------------------------------------------------------------------
+; nvram_load_mirror -- Kopier hele NVRAM (64 B i v4.3 / 96 B i v6.0) til RAM-spejl 6492h
+; ----------------------------------------------------------------------------
 nvram_load_mirror PROC NEAR
 
         IF RC750_V60
@@ -9208,6 +9451,9 @@ L5D66:
     RETN
 nvram_load_mirror ENDP
 
+; ----------------------------------------------------------------------------
+; nvram_writeback_mirror -- Skriv RAM-spejl (6493h..) tilbage til NVRAM og opdater checksum
+; ----------------------------------------------------------------------------
 nvram_writeback_mirror PROC NEAR
 
         IF RC750_V60
@@ -9249,12 +9495,15 @@ L5D85:
     RETN
 nvram_writeback_mirror ENDP
 
+; ----------------------------------------------------------------------------
+; nvram_compute_checksum -- Summer NVRAM bank 0..2 (96 bytes) mod 256 -> CF=0 hvis sum == 0AAh
+; ----------------------------------------------------------------------------
 nvram_compute_checksum PROC NEAR
     PUSH     AX
-    MOV      AX, 00000h
-    MOV      BL, 00000h
-    MOV      BH, 00003h
-    MOV      CX, 00020h
+    MOV      AX, 00000h                     ; bank 0, offset 0
+    MOV      BL, 00000h                     ; running sum mod 256
+    MOV      BH, 00003h                     ; 3 banks (0..2 = 96 bytes)
+    MOV      CX, 00020h                     ; 32 bytes per bank
 L5D9D:
     PUSH     AX
     CALL     nvram_read_byte_al
@@ -9262,12 +9511,12 @@ L5D9D:
     POP      AX
     INC      AL
     LOOP     L5D9D
-    INC      AH
+    INC      AH                             ; next NVRAM bank
     MOV      AL, 00000h
     MOV      CX, 00020h
     DEC      BH
     JNZ      L5D9D
-    CMP      BL, 000AAh
+    CMP      BL, 000AAh                     ; valid NVRAM iff sum == 0AAh
     JZ       L5DBB
     STC
     POP      AX
@@ -9279,6 +9528,9 @@ L5DBB:
     RETN
 nvram_compute_checksum ENDP
 
+; ----------------------------------------------------------------------------
+; nvram_copy_factory_defaults -- Kopier tbl_nvram_factory_default (63/95 B) til RAM-spejl 6493h..
+; ----------------------------------------------------------------------------
 nvram_copy_factory_defaults PROC NEAR
 
         IF RC750_V60
@@ -9301,6 +9553,9 @@ L5DC7:
     RETN
 nvram_copy_factory_defaults ENDP
 
+; ----------------------------------------------------------------------------
+; nvram_clear_all_4_banks -- Nulstil alle 4 NVRAM-banker (128 bytes) til 0
+; ----------------------------------------------------------------------------
 nvram_clear_all_4_banks PROC NEAR
     MOV      BP, BP
     MOV      AH, 00000h
@@ -9324,6 +9579,9 @@ nvram_clear_all_4_banks PROC NEAR
     RETN
 nvram_clear_all_4_banks ENDP
 
+; ----------------------------------------------------------------------------
+; nvram_zero_current_bank -- Nulstil valgt NVRAM-bank (64 nibbles paa lige porte 80h..FEh) til 0
+; ----------------------------------------------------------------------------
 nvram_zero_current_bank PROC NEAR
     MOV      DX, 00080h
     XOR      AL, AL
@@ -9335,6 +9593,9 @@ L5E0E:
     RETN
 nvram_zero_current_bank ENDP
 
+; ----------------------------------------------------------------------------
+; nvram_write_byte -- Skriv byte CL til NVRAM bank AH, offset AL (kun aendrede nibbles) og juster checksum
+; ----------------------------------------------------------------------------
 nvram_write_byte PROC NEAR
     PUSH     DX
     PUSH     BX
@@ -9384,6 +9645,9 @@ nvram_write_byte PROC NEAR
     RETN
 nvram_write_byte ENDP
 
+; ----------------------------------------------------------------------------
+; boot_menu_draw_screen -- Tegn netvaerks-/bootparameter-konfigurationsskaerm (<K>-menu)
+; ----------------------------------------------------------------------------
 boot_menu_draw_screen PROC NEAR
     CALL     clear_screen_rows_1_24
     CALL     print_avail_loadmedia
@@ -9426,6 +9690,9 @@ L5EDD:
     RETN
 boot_menu_draw_screen ENDP
 
+; ----------------------------------------------------------------------------
+; cfg_menu_beep_select -- Bip, laes menugenvej ('1'..'7'/'E') og slaa post op i tbl_net_param_menu -> DI
+; ----------------------------------------------------------------------------
 cfg_menu_beep_select PROC NEAR
     MOV      AX, 003E8h
     CALL     beep_speaker_tone_ax
@@ -9455,6 +9722,9 @@ L5F1A:
     RETN
 cfg_menu_beep_select ENDP
 
+; ----------------------------------------------------------------------------
+; cfg_menu_edit_field -- Rediger valgt NVRAM-konfigurationsfelt (ES:DI) eller gem og afslut
+; ----------------------------------------------------------------------------
 cfg_menu_edit_field PROC NEAR
     PUSH     DI
     CMP      ES:BYTE PTR [DI+3Ah], 00005h
@@ -9807,6 +10077,9 @@ L619A:
     RETN
 cfg_menu_edit_field ENDP
 
+; ----------------------------------------------------------------------------
+; boot_validate_loadmedium -- Valider valgt boot-medium ('A'..'E', 'N', 'P', 'K') -> CF=0 hvis gyldigt
+; ----------------------------------------------------------------------------
 boot_validate_loadmedium PROC NEAR
     PUSH     AX
     PUSH     BX
@@ -9847,6 +10120,9 @@ L61CF:
     RETN
 boot_validate_loadmedium ENDP
 
+; ----------------------------------------------------------------------------
+; print_avail_loadmedia -- Udskriv tilgaengelige boot-medier (disketter, NET) nederst paa konfig-skaerm
+; ----------------------------------------------------------------------------
 print_avail_loadmedia PROC NEAR
     GOTOXY   20, 0
     PUTS     str_avail_loadmedia
