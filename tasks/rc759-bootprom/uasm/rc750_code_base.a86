@@ -4388,7 +4388,7 @@ L38AD:
     MOV      scsi_unit_idx, AL
     XOR      AH, AH
     MOV      SI, AX
-    MOV      BX, OFFSET disk_b_002Bh
+    MOV      BX, OFFSET disk_drive_table
     MOV      AL, [BX+SI]
     POP      DS
         ASSUME  DS:RAMSEG
@@ -4436,7 +4436,7 @@ L3919:
     MOV      AX, 00010h
     MOV      CX, 02000h
     CALL     dma_start_transfer
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      AL, 00000h
     MOV      [DI+1], AL
     MOV      AX, ES:[BP]
@@ -4464,7 +4464,7 @@ scsi_selftest_run PROC NEAR
     MOV      DX, 03A00h
     MOV      DS, DX
         ASSUME  DS:WORKSEG
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      BH, 00000h
     MOV      BL, scsi_unit_idx
     CALL     scsi_build_req_sense_cmd
@@ -4522,7 +4522,7 @@ L39A2::
     CALL     nvram_read_byte_al
     CALL     parse_drive_letter_a_e
     JNC      L3A03
-    CMP      disk_b_002Bh, 00000h
+    CMP      disk_drive_table, 00000h
     JZ       L39FF
     MOV      AL, 00000h
     JMP      NEAR PTR L3A03
@@ -4547,7 +4547,7 @@ L3A03:
     CMP      disk_boot_ok_flag, 000FFh
     JNZ      L3A5B
     OUTB     PORT_PPI_CTRL, 0000Ah
-    JMP     DWORD PTR disk_w_0031h
+    JMP     DWORD PTR boot_os_entry_ofs
 ; --- Dataomraade: dataomraade (3A3Ch - 3A4Ch) ---
 tbl_boot_medium_dispatch:
     DW  boot_medium_disk, boot_medium_disk, boot_medium_disk, boot_medium_disk
@@ -4575,7 +4575,7 @@ boot_medium_disk::
     ADD      AL, 00041h
     MOV      ES:ram_boot_drive_char, AL
     POP      AX
-    MOV      BX, OFFSET disk_b_002Bh
+    MOV      BX, OFFSET disk_drive_table
     XLAT
     CMP      AL, 00000h
     MOV      BX, 00069h
@@ -4606,7 +4606,7 @@ lan_copy_mac_to_tx PROC NEAR
     PUSHA
     MOV      AX, 03A00h
     MOV      ES, AX
-    MOV      DI, OFFSET lan_b_010Eh
+    MOV      DI, OFFSET lan_tx_cb_dst_mac
     MOV      CX, 00003h
     REP MOVSW
     POPA
@@ -4628,21 +4628,21 @@ lan_82586_exec_scb_cmd ENDP
 
 lan_82586_set_tx_len PROC NEAR
     XCHG     CL, CH
-    MOV      lan_w_0114h, CX
+    MOV      lan_tx_cb_len, CX
     XCHG     CL, CH
     CMP      CX, 0002Eh
     JNC      L3B0B
     MOV      CX, 0002Eh
 L3B0B:
     OR       CX, 08000h
-    MOV      lan_w_0116h, CX
-    MOV      lan_w_0108h, 08004h
+    MOV      lan_tx_tbd_count, CX
+    MOV      lan_tx_cb_cmd, 08004h
     MOV      AX, 00100h
     CALL     lan_82586_exec_scb_cmd
     CALL     lan_wait_rx_flag
     OR       AL, AL
     JNZ      L3B2D
-    MOV      lan_w_0106h, 00000h
+    MOV      lan_tx_cb_status, 00000h
     RETN
 
 L3B2D:
@@ -4661,19 +4661,19 @@ dispatch_table:
 ; Atomær list-operation under PUSHF/CLI (XCHG [4B37]/[4B39]/[4B3B], flag [4B6D]); kaldes fra 301F/3059/30CD/36D0 [V ekstraktionsdoc §4]
 ; ----------------------------------------------------------------------------
 alloc_list_op PROC NEAR
-    MOV      lan_b_4B51h, 000FFh
+    MOV      lan_rx_waiting, 000FFh
 L3B3D:
     CALL     lan_tx_send_pending
     OR       AL, AL
     JNZ      L3B63
     PUSHF
     CLI
-    MOV      lan_b_4B6Dh, 00000h
+    MOV      lan_rx_irq_flag, 00000h
     XOR      CX, CX
-    XCHG     lan_w_4B37h, CX
+    XCHG     lan_rx_pending_cnt, CX
     MOV      BX, 00000h
-    XCHG     lan_w_4B39h, BX
-    MOV      lan_w_4B3Bh, 00000h
+    XCHG     lan_rx_queue_head, BX
+    MOV      lan_rx_queue_tail, 00000h
     POPF
     OR       CX, CX
     JNZ      L3B78
@@ -4683,7 +4683,7 @@ L3B63:
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
-    CMP      AX, lan_w_4B4Fh
+    CMP      AX, lan_tick_deadline
     JC       L3B3D
     MOV      AL, 00001h
     RETN
@@ -4717,9 +4717,9 @@ L3B98:
     JNZ      L3BEA
     CMP      ES:BYTE PTR [DI+2], 00003h
     JNZ      L3BEA
-    CMP      lan_b_4B51h, 00000h
+    CMP      lan_rx_waiting, 00000h
     JZ       L3BDA
-    MOV      AL, lan_b_4B59h
+    MOV      AL, rcllc_expect_type
     CMP      ES:[DI+3], AL
     JNZ      L3BDA
 L3BCA:
@@ -4742,7 +4742,7 @@ L3BED:
     POP      BX
     POP      CX
     LOOP     L3B78
-    CMP      lan_b_4B51h, 000FFh
+    CMP      lan_rx_waiting, 000FFh
     JNZ      L3BFB
     JMP      NEAR PTR L3B3D
 L3BFB:
@@ -4765,22 +4765,22 @@ lan_rx_check_frame PROC NEAR
     PUSHA
     CMP      lan_net_active, 00000h
     JZ       L3C6B
-    CMP      lan_b_4B42h, 00004h
+    CMP      lan_free_rfd_cnt, 00004h
     JC       L3C6B
-    CMP      lan_b_4B41h, 00004h
+    CMP      lan_free_rbd_cnt, 00004h
     JC       L3C6B
     PUSHF
     CLI
-    MOV      SI, lan_w_4B3Dh
-    MOV      DI, lan_w_4B43h
+    MOV      SI, lan_free_rfd_head
+    MOV      DI, lan_free_rbd_head
     MOV      [SI].I82586_RFD.rbd_ofs, DI
     MOV      lan_scb_rfa_ofs, SI
-    MOV      lan_b_4B42h, 00000h
-    MOV      lan_w_4B3Dh, 00000h
-    MOV      lan_w_4B3Fh, 00000h
-    MOV      lan_b_4B41h, 00000h
-    MOV      lan_w_4B43h, 00000h
-    MOV      lan_w_4B45h, 00000h
+    MOV      lan_free_rfd_cnt, 00000h
+    MOV      lan_free_rfd_head, 00000h
+    MOV      lan_free_rfd_tail, 00000h
+    MOV      lan_free_rbd_cnt, 00000h
+    MOV      lan_free_rbd_head, 00000h
+    MOV      lan_free_rbd_tail, 00000h
     MOV      lan_net_active, 00000h
     POPF
     MOV      AX, 00010h
@@ -4795,7 +4795,7 @@ lan_save_mac_addr PROC NEAR
     PUSHA
     MOV      AX, 03A00h
     MOV      ES, AX
-    MOV      DI, OFFSET lan_b_4B6Eh
+    MOV      DI, OFFSET lan_server_mac
     MOV      SI, BX
     ADD      SI, 0000Eh
     MOV      CX, 00006h
@@ -4808,7 +4808,7 @@ lan_save_mac_addr ENDP
 lan_compare_mac_addr PROC NEAR
     PUSH     DI
     PUSH     SI
-    MOV      SI, OFFSET lan_b_4B6Eh
+    MOV      SI, OFFSET lan_server_mac
     MOV      DI, BX
     ADD      DI, 0000Eh
     MOV      CX, 00006h
@@ -4843,14 +4843,14 @@ rcllc_rx_conn_ack PROC NEAR
     CMP      ES:[DI+8], AL
     JNZ      L3D0E
     MOV      AL, ES:[DI+11h]
-    MOV      lan_b_4B5Ch, AL
+    MOV      ndos_server_drive, AL
     MOV      AL, ES:[DI+12h]
-    MOV      lan_b_4B9Ch, AL
+    MOV      ndos_alt_drive, AL
     PUSH     DI
     MOV      SI, DI
     ADD      SI, 00009h
     MOV      CX, 00008h
-    MOV      DI, OFFSET lan_b_4B5Dh
+    MOV      DI, OFFSET ndos_server_name
     PUSH     ES
     MOV      AX, 03A00h
     MOV      ES, AX
@@ -4866,14 +4866,14 @@ rcllc_rx_conn_ack PROC NEAR
     MOV      BP, SP
     MOV      BX, [BP+2]
     CALL     lan_save_mac_addr
-    MOV      lan_b_4B69h, 00000h
+    MOV      rcllc_rx_seq, 00000h
     MOV      rcllc_tx_seq, 00000h
     CALL     rcllc_build_rack
     MOV      BP, SP
     MOV      BX, [BP+2]
     CALL     call_net_int29h
     XOR      AL, AL
-    MOV      lan_b_4B51h, 00000h
+    MOV      lan_rx_waiting, 00000h
     RETN
 
 L3D0E:
@@ -4916,7 +4916,7 @@ L3D59:
     MOV      BX, [BP+2]
     CALL     call_net_int29h
     MOV      AL, 00000h
-    MOV      lan_b_4B51h, 00000h
+    MOV      lan_rx_waiting, 00000h
     RETN
 rcllc_rx_ack ENDP
 
@@ -4933,20 +4933,20 @@ rcllc_rx_data PROC NEAR
     CMP      ES:[DI].RCLLC_NDOS_HDR.ctrl, 00003h
     JNZ      L3DE2
     MOV      AL, ES:[DI].RCLLC_NDOS_HDR.seq
-    CMP      lan_b_4B69h, AL
+    CMP      rcllc_rx_seq, AL
     JNZ      L3DDB
-    MOV      AL, lan_b_4BBFh
+    MOV      AL, ndos_expect_func
     CMP      AL, ES:[DI].RCLLC_NDOS_HDR.func_code
     JNZ      L3DD2
     MOV      AL, ES:[DI].RCLLC_NDOS_HDR.ndos_fmt
     CMP      AL, 00007h
     JNZ      L3DD2
-    MOV      lan_b_4BC0h, 000FFh
-    INC      lan_b_4B69h
-    AND      lan_b_4B69h, 00001h
-    MOV      lan_b_4B51h, 00000h
-    MOV      lan_w_4B47h, ES
-    MOV      lan_w_4B49h, DI
+    MOV      ndos_reply_ready, 000FFh
+    INC      rcllc_rx_seq
+    AND      rcllc_rx_seq, 00001h
+    MOV      lan_rx_waiting, 00000h
+    MOV      lan_rx_frame_seg, ES
+    MOV      lan_rx_frame_ofs, DI
     PUSH     ES
     PUSH     DI
     CALL     rcllc_build_ack
@@ -4954,13 +4954,13 @@ rcllc_rx_data PROC NEAR
     POP      ES
     MOV      BP, SP
     MOV      BX, [BP+2]
-    MOV      lan_w_4B4Bh, BX
+    MOV      lan_rx_frame_rfd, BX
     XOR      AL, AL
     RETN
 
 L3DD2:
-    INC      lan_b_4B69h
-    AND      lan_b_4B69h, 00001h
+    INC      rcllc_rx_seq
+    AND      rcllc_rx_seq, 00001h
 L3DDB:
     PUSH     ES
     PUSH     DI
@@ -4976,29 +4976,29 @@ L3DE2:
 rcllc_rx_data ENDP
 
 lan_82586_clear_scb_hdr PROC NEAR
-    MOV      lan_w_0106h, 00000h
-    MOV      lan_w_0108h, 00000h
-    MOV      lan_w_010Ah, 00000h
-    MOV      AX, OFFSET lan_w_0116h
-    MOV      lan_w_010Ch, AX
-    MOV      lan_w_0114h, 00000h
-    MOV      lan_w_0116h, 08000h
-    MOV      lan_w_0118h, 00000h
-    MOV      DI, OFFSET lan_b_4B00h
+    MOV      lan_tx_cb_status, 00000h
+    MOV      lan_tx_cb_cmd, 00000h
+    MOV      lan_tx_cb_link, 00000h
+    MOV      AX, OFFSET lan_tx_tbd_count
+    MOV      lan_tx_cb_tbd_ofs, AX
+    MOV      lan_tx_cb_len, 00000h
+    MOV      lan_tx_tbd_count, 08000h
+    MOV      lan_tx_tbd_next, 00000h
+    MOV      DI, OFFSET lan_init_cfg_cb1
     MOV      WORD PTR [DI], 00000h
     MOV      WORD PTR [DI+2], 00002h
-    MOV      WORD PTR [DI+4], OFFSET lan_b_4B0Ah
+    MOV      WORD PTR [DI+4], OFFSET lan_init_ia_cb
     MOV      WORD PTR [DI+6], 00A04h
     MOV      WORD PTR [DI+8], 06600h
     MOV      WORD PTR [DI+0Ah], 00000h
     MOV      AX, 00001h
     MOV      [DI+0Ch], AX
-    MOV      AX, OFFSET lan_b_4B16h
+    MOV      AX, OFFSET lan_init_mc_cb
     MOV      [DI+0Eh], AX
     MOV      WORD PTR [DI+16h], 00000h
     MOV      AX, 00003h
     MOV      [DI+18h], AX
-    MOV      WORD PTR [DI+1Ah], OFFSET lan_b_4B24h
+    MOV      WORD PTR [DI+1Ah], OFFSET lan_init_cfg_cb2
     MOV      WORD PTR [DI+1Ch], 00006h
 
         IF RC750_V60
@@ -5017,21 +5017,21 @@ lan_82586_clear_scb_hdr PROC NEAR
 
     MOV      WORD PTR [DI+24h], 00000h
     MOV      WORD PTR [DI+26h], 08002h
-    MOV      WORD PTR [DI+28h], OFFSET lan_b_4B0Ah
+    MOV      WORD PTR [DI+28h], OFFSET lan_init_ia_cb
     MOV      WORD PTR [DI+2Ah], 00A04h
     MOV      WORD PTR [DI+2Ch], 02600h
-    MOV      lan_w_00F6h, 00000h
+    MOV      lan_scb_status, 00000h
     MOV      lan_scb_cmd, 00000h
-    MOV      lan_w_00FAh, OFFSET lan_b_4B00h
-    MOV      lan_scb_rfa_ofs, OFFSET lan_b_0580h
-    MOV      lan_w_00FEh, 00000h
-    MOV      lan_w_0100h, 00000h
-    MOV      lan_w_0102h, 00000h
-    MOV      lan_w_0104h, 00000h
+    MOV      lan_scb_cbl_ofs, OFFSET lan_init_cfg_cb1
+    MOV      lan_scb_rfa_ofs, OFFSET lan_rfd_ring
+    MOV      lan_scb_crc_errs, 00000h
+    MOV      lan_scb_aln_errs, 00000h
+    MOV      lan_scb_rsc_errs, 00000h
+    MOV      lan_scb_ovrn_errs, 00000h
     MOV      CX, 00010h
     MOV      BX, 00000h
-    MOV      DI, OFFSET lan_b_0580h
-    MOV      SI, OFFSET lan_b_06E0h
+    MOV      DI, OFFSET lan_rfd_ring
+    MOV      SI, OFFSET lan_rbd_ring
 L3EBC:
     MOV      [DI].I82586_RFD.status, 00000h
     MOV      [DI].I82586_RFD.cmd, 00000h
@@ -5045,10 +5045,10 @@ L3EBC:
     SUB      DI, SIZEOF I82586_RFD
     MOV      [DI].I82586_RFD.link, 00000h
     MOV      [DI].I82586_RFD.cmd, 08000h
-    MOV      DI, OFFSET lan_b_0580h
-    MOV      [DI].I82586_RFD.rbd_ofs, OFFSET lan_b_06E0h
+    MOV      DI, OFFSET lan_rfd_ring
+    MOV      [DI].I82586_RFD.rbd_ofs, OFFSET lan_rbd_ring
     MOV      CX, 00010h
-    MOV      DI, OFFSET lan_b_06E0h
+    MOV      DI, OFFSET lan_rbd_ring
 L3EF7:
     MOV      [DI].I82586_RBD.act_count, 00000h
     MOV      AX, DI
@@ -5068,22 +5068,22 @@ lan_82586_clear_scb_hdr ENDP
 lan_tx_send_pending PROC NEAR
     CMP      lan_net_active, 00000h
     JZ       L3F71
-    CMP      lan_b_4B42h, 00000h
+    CMP      lan_free_rfd_cnt, 00000h
     JZ       L3F71
-    CMP      lan_b_4B41h, 00000h
+    CMP      lan_free_rbd_cnt, 00000h
     JZ       L3F71
     PUSHF
     CLI
-    MOV      SI, lan_w_4B3Dh
-    MOV      DI, lan_w_4B43h
+    MOV      SI, lan_free_rfd_head
+    MOV      DI, lan_free_rbd_head
     MOV      [SI].I82586_RFD.rbd_ofs, DI
     MOV      lan_scb_rfa_ofs, SI
-    MOV      lan_b_4B42h, 00000h
-    MOV      lan_w_4B3Dh, 00000h
-    MOV      lan_w_4B3Fh, 00000h
-    MOV      lan_b_4B41h, 00000h
-    MOV      lan_w_4B43h, 00000h
-    MOV      lan_w_4B45h, 00000h
+    MOV      lan_free_rfd_cnt, 00000h
+    MOV      lan_free_rfd_head, 00000h
+    MOV      lan_free_rfd_tail, 00000h
+    MOV      lan_free_rbd_cnt, 00000h
+    MOV      lan_free_rbd_head, 00000h
+    MOV      lan_free_rbd_tail, 00000h
     MOV      lan_net_active, 00000h
     POPF
     MOV      AX, 00010h
@@ -5103,12 +5103,12 @@ call_net_int29h PROC NEAR
 call_net_int29h ENDP
 
 lan_setup_tx_buf_ptr PROC NEAR
-    MOV      BX, OFFSET lan_b_011Eh
-    MOV      DI, OFFSET lan_w_0116h
+    MOV      BX, OFFSET lan_tx_frame_buf
+    MOV      DI, OFFSET lan_tx_tbd_count
     CALL     lan_seg_off_to_24bit
-    MOV      BX, OFFSET lan_b_0780h
+    MOV      BX, OFFSET lan_rx_buf_pool
     MOV      CX, 00010h
-    MOV      DI, OFFSET lan_b_06E0h
+    MOV      DI, OFFSET lan_rbd_ring
 L3F8E:
     PUSH     CX
     CALL     lan_seg_off_to_24bit
@@ -5138,7 +5138,7 @@ L3F8E:
     MOV      DS, AX
     MOV      AX, 03A00h
     MOV      ES, AX
-    MOV      DI, OFFSET lan_b_4B2Eh
+    MOV      DI, OFFSET lan_iscp_buf
     MOV      SI, 06000h
     MOV      CX, 00004h
     MOV      AX, DS
@@ -5146,7 +5146,7 @@ L3F8E:
     MOV      ES, AX
     MOV      DI, 06000h
     MOV      ES:WORD PTR [DI], 00001h
-    MOV      AX, OFFSET lan_w_00F6h
+    MOV      AX, OFFSET lan_scb_status
     MOV      ES:[DI+2], AX
     MOV      AX, DS
     MOV      CL, 00004h
@@ -5160,7 +5160,7 @@ L3F8E:
     MOV      ES, AX
     MOV      DI, 0FFE0h
     MOV      ES:WORD PTR [DI], 00001h
-    MOV      AX, OFFSET lan_w_00F6h
+    MOV      AX, OFFSET lan_scb_status
     MOV      ES:[DI+2], AX
     MOV      AX, DS
     MOV      CL, 00004h
@@ -5190,20 +5190,20 @@ L3F8E:
     MOV      DX, PORT_LAN_CA
     IN       AL, DX
     CALL     lan_wait_rx_flag
-    MOV      lan_w_00F6h, 00000h
+    MOV      lan_scb_status, 00000h
     MOV      AX, DS
     MOV      ES, AX
-    MOV      DI, OFFSET lan_b_4B10h
+    MOV      DI, OFFSET lan_init_ia_mac
     CALL     lan_82586_init_config
     MOV      AX, 00100h
     CALL     lan_82586_exec_scb_cmd
     CALL     lan_wait_rx_flag
-    MOV      SI, OFFSET lan_b_4B00h
+    MOV      SI, OFFSET lan_init_cfg_cb1
     CMP      WORD PTR [SI], 0A000h
     JZ       L407F
     JMP      NEAR PTR L40A8
 L407F:
-    MOV      SI, OFFSET lan_b_4B16h
+    MOV      SI, OFFSET lan_init_mc_cb
     CMP      WORD PTR [SI], 0A000h
     JZ       L408B
     JMP      NEAR PTR L40A8
@@ -5219,7 +5219,7 @@ L408B:
     MOV      AX, DS
     MOV      ES, AX
     STI
-    MOV      lan_w_00FAh, OFFSET lan_w_0106h
+    MOV      lan_scb_cbl_ofs, OFFSET lan_tx_cb_status
     XOR      AL, AL
     RETN
 
@@ -5247,7 +5247,7 @@ lan_seg_off_to_24bit PROC NEAR
 lan_seg_off_to_24bit ENDP
 
 lan_82586_init_config PROC NEAR
-    MOV      SI, OFFSET lan_b_4B52h
+    MOV      SI, OFFSET lan_nvram_mac_seed
 
         IF RC750_V60
     CMP      lan_v60_multicast_flag, 00000h
@@ -5276,7 +5276,7 @@ L420A:
     JNC      L40E7
     INC      DX
 L40E7:
-    MOV      SI, OFFSET lan_b_4BC2h
+    MOV      SI, OFFSET lan_mac_base_addr
     ADD      AX, [SI]
     MOV      [DI], AX
     ADC      DX, [SI+2]
@@ -5294,17 +5294,17 @@ isr_lan_82586_a::
     PUSH     DS
     MOV      AX, 03A00h
     MOV      DS, AX
-    CMP      lan_b_4BBCh, 00002h
+    CMP      lan_scb_irq_done, 00002h
     JZ       L411A
     MOV      AX, 00770h
 L4114:
     AND      AX, lan_scb_cmd
     JNZ      L4114
 L411A:
-    MOV      AX, lan_w_00F6h
+    MOV      AX, lan_scb_status
     AND      AX, 0F000h
     MOV      lan_scb_cmd, AX
-    MOV      lan_b_4BBCh, 00001h
+    MOV      lan_scb_irq_done, 00001h
     MOV      DX, PORT_LAN_CA
     IN       AL, DX
     MOV      AL, 00020h
@@ -5322,12 +5322,12 @@ isr_lan_82586_b::
 L4142:
     CMP      lan_scb_cmd, 00000h
     JNZ      L4142
-    MOV      AX, lan_w_00F6h
+    MOV      AX, lan_scb_status
     AND      AX, 0F000h
     MOV      lan_scb_cmd, AX
     TEST     lan_scb_cmd, 0A000h
     JZ       L415F
-    MOV      lan_b_4BBCh, 00001h
+    MOV      lan_scb_irq_done, 00001h
 L415F:
     TEST     lan_scb_cmd, 05000h
     JNZ      L4170
@@ -5342,16 +5342,16 @@ L4179:
     JNZ      L41D5
     CMP      WORD PTR [BX], 0A000h
     JNZ      L41B6
-    INC      lan_w_4B37h
-    CMP      lan_w_4B39h, 00000h
+    INC      lan_rx_pending_cnt
+    CMP      lan_rx_queue_head, 00000h
     JNZ      L419A
-    MOV      lan_w_4B39h, BX
-    MOV      lan_w_4B3Bh, BX
+    MOV      lan_rx_queue_head, BX
+    MOV      lan_rx_queue_tail, BX
     JMP SHORT     L41A5
 L419A:
-    MOV      SI, lan_w_4B3Bh
+    MOV      SI, lan_rx_queue_tail
     MOV      [SI+4], BX
-    MOV      lan_w_4B3Bh, BX
+    MOV      lan_rx_queue_tail, BX
 L41A5:
     TEST     WORD PTR [BX+2], 08000h
     JZ       L41B1
@@ -5377,29 +5377,29 @@ L41D1:
     JMP SHORT     L4179
 L41D5:
     MOV      lan_scb_rfa_ofs, BX
-    MOV      lan_b_4BBDh, 00001h
-    MOV      lan_b_4B6Dh, 000FFh
+    MOV      lan_tx_irq_done, 00001h
+    MOV      lan_rx_irq_flag, 000FFh
 L41E3:
     TEST     lan_scb_cmd, 01000h
     JNZ      L41F4
     OR       lan_scb_cmd, WORD PTR 00000h
     JMP      NEAR PTR L4246
 L41F4:
-    CMP      lan_b_4B42h, 00000h
+    CMP      lan_free_rfd_cnt, 00000h
     JZ       L423B
-    CMP      lan_b_4B41h, 00000h
+    CMP      lan_free_rbd_cnt, 00000h
     JZ       L423B
     OR       lan_scb_cmd, WORD PTR 00010h
-    MOV      SI, lan_w_4B3Dh
-    MOV      DI, lan_w_4B43h
+    MOV      SI, lan_free_rfd_head
+    MOV      DI, lan_free_rbd_head
     MOV      [SI].I82586_RFD.rbd_ofs, DI
     MOV      lan_scb_rfa_ofs, SI
-    MOV      lan_b_4B42h, 00000h
-    MOV      lan_w_4B3Dh, 00000h
-    MOV      lan_w_4B3Fh, 00000h
-    MOV      lan_b_4B41h, 00000h
-    MOV      lan_w_4B43h, 00000h
-    MOV      lan_w_4B45h, 00000h
+    MOV      lan_free_rfd_cnt, 00000h
+    MOV      lan_free_rfd_head, 00000h
+    MOV      lan_free_rfd_tail, 00000h
+    MOV      lan_free_rbd_cnt, 00000h
+    MOV      lan_free_rbd_head, 00000h
+    MOV      lan_free_rbd_tail, 00000h
     JMP SHORT     L4246
 L423B:
     OR       lan_scb_cmd, WORD PTR 00000h
@@ -5423,62 +5423,62 @@ isr_lan_82586_c::
     MOV      DI, [BX+6]
     CMP      DI, 0FFFFh
     JZ       L42AD
-    CMP      lan_b_4B41h, 00000h
+    CMP      lan_free_rbd_cnt, 00000h
     JNZ      L4276
-    MOV      lan_w_4B43h, DI
+    MOV      lan_free_rbd_head, DI
     JMP SHORT     L4282
 L4276:
-    MOV      SI, lan_w_4B45h
+    MOV      SI, lan_free_rbd_tail
     AND      WORD PTR [SI+8], 07FFFh
     MOV      [SI+2], DI
 L4282:
-    INC      lan_b_4B41h
+    INC      lan_free_rbd_cnt
 L4286:
     TEST     WORD PTR [DI+8], 08000h
     JNZ      L42A0
     TEST     WORD PTR [DI], 08000h
     JNZ      L42A0
-    INC      lan_b_4B41h
+    INC      lan_free_rbd_cnt
     MOV      WORD PTR [DI], 00000h
     MOV      DI, [DI+2]
     JMP SHORT     L4286
 L42A0:
     MOV      WORD PTR [DI], 00000h
     OR       WORD PTR [DI+8], 08000h
-    MOV      lan_w_4B45h, DI
+    MOV      lan_free_rbd_tail, DI
 L42AD:
-    INC      lan_b_4B42h
+    INC      lan_free_rfd_cnt
     MOV      WORD PTR [BX], 00000h
     MOV      WORD PTR [BX+2], 08000h
     MOV      WORD PTR [BX+6], 0FFFFh
-    CMP      lan_b_4B42h, 00001h
+    CMP      lan_free_rfd_cnt, 00001h
     JNZ      L42D0
-    MOV      lan_w_4B3Dh, BX
-    MOV      lan_w_4B3Fh, BX
+    MOV      lan_free_rfd_head, BX
+    MOV      lan_free_rfd_tail, BX
     JMP SHORT     L42E0
 L42D0:
-    MOV      SI, lan_w_4B3Fh
+    MOV      SI, lan_free_rfd_tail
     MOV      WORD PTR [SI+2], 00000h
     MOV      [SI+4], BX
-    MOV      lan_w_4B3Fh, BX
+    MOV      lan_free_rfd_tail, BX
 L42E0:
     POP      DS
     POPA
     IRET
 lan_82586_init_config ENDP
 lan_wait_rx_flag PROC NEAR
-    MOV      lan_w_4B4Dh, 00FFFh
+    MOV      lan_poll_timeout, 00FFFh
 L42E9:
     CLI
-    CMP      lan_b_4BBCh, 00001h
+    CMP      lan_scb_irq_done, 00001h
     JZ       L42FA
     STI
-    DEC      lan_w_4B4Dh
+    DEC      lan_poll_timeout
     JZ       L4303
     JMP SHORT     L42E9
 L42FA:
     XOR      AL, AL
-    MOV      lan_b_4BBCh, 00000h
+    MOV      lan_scb_irq_done, 00000h
     STI
     RETN
 
@@ -5488,13 +5488,13 @@ L4303:
 lan_wait_rx_flag ENDP
 
 lan_wait_tx_flag PROC NEAR
-    MOV      lan_w_4B4Dh, 00FFFh
+    MOV      lan_poll_timeout, 00FFFh
 L430C:
     CLI
-    CMP      lan_b_4BBDh, 00001h
+    CMP      lan_tx_irq_done, 00001h
     JGE      L431D
     STI
-    DEC      lan_w_4B4Dh
+    DEC      lan_poll_timeout
     JZ       L4321
     JMP SHORT     L430C
 L431D:
@@ -5519,7 +5519,7 @@ lan_load_nvram_config PROC NEAR
     MOV      CX, 00006h
     XOR      AH, AH
     MOV      AL, 00001h
-    MOV      SI, OFFSET lan_b_4B52h
+    MOV      SI, OFFSET lan_nvram_mac_seed
 L4342:
     PUSH     CX
     PUSH     AX
@@ -5543,14 +5543,14 @@ L4342:
 
     MOV      AL, 0001Fh
     CALL     nvram_read_byte_al
-    MOV      lan_b_4B65h, AL
+    MOV      lan_nvram_autologon, AL
     PUSH     DS
     PUSH     ES
     MOV      AX, 03A00h
     MOV      ES, AX
 
     MOV      SI, tbl_ndos_ccpm_fcb
-    MOV      DI, OFFSET lan_b_4B75h
+    MOV      DI, OFFSET ndos_fcb_buf
 
     LOAD_DS_PROM
     MOV      CX, 00024h
@@ -5565,7 +5565,7 @@ L4342:
     MOV      CX, 00008h
     MOV      AH, 00001h
     MOV      AL, 0000Bh
-    MOV      DI, OFFSET lan_b_4B76h
+    MOV      DI, OFFSET ndos_fcb_fname
 L4389:
     PUSH     AX
     PUSH     CX
@@ -5583,13 +5583,13 @@ L4399:
 lan_load_nvram_config ENDP
 
 rcllc_build_active_sap PROC NEAR
-    MOV      SI, OFFSET lan_b_0552h
+    MOV      SI, OFFSET lan_active_sap_buf
     MOV      AL, rcllc_active_sap_seq
     CMP      AL, 000FEh
     JZ       L43A8
     INC      rcllc_active_sap_seq
 L43A8:
-    MOV      SI, OFFSET lan_b_0552h
+    MOV      SI, OFFSET lan_active_sap_buf
     MOV      BYTE PTR [SI], 00008h
     MOV      BYTE PTR [SI+1], 00008h
     MOV      BYTE PTR [SI+2], 00003h
@@ -5600,29 +5600,29 @@ L43A8:
     MOV      WORD PTR [SI+6], 0FFFFh
     MOV      AL, lan_drnet_node_id
     MOV      [SI+8], AL
-    MOV      BX, OFFSET lan_b_0552h
-    MOV      DI, OFFSET lan_w_0116h
+    MOV      BX, OFFSET lan_active_sap_buf
+    MOV      DI, OFFSET lan_tx_tbd_count
     CALL     lan_seg_off_to_24bit
-    CMP      lan_b_4BC8h, 000FFh
+    CMP      lan_use_multicast, 000FFh
     JZ       L43E2
-    MOV      SI, OFFSET lan_b_4BAEh
+    MOV      SI, OFFSET lan_multicast_mac
     JMP SHORT     L43E5
 L43E2:
-    MOV      SI, OFFSET lan_b_4B6Eh
+    MOV      SI, OFFSET lan_server_mac
 L43E5:
     PUSH     DS
     POP      ES
-    MOV      DI, OFFSET lan_b_010Eh
+    MOV      DI, OFFSET lan_tx_cb_dst_mac
     MOV      CX, 00003h
     REP MOVSW
-    MOV      lan_w_0116h, 0802Eh
+    MOV      lan_tx_tbd_count, 0802Eh
     MOV      CX, 0002Eh
     CALL     lan_82586_set_tx_len
     RETN
 rcllc_build_active_sap ENDP
 
 rcllc_build_rack PROC NEAR
-    MOV      SI, OFFSET lan_b_011Eh
+    MOV      SI, OFFSET lan_tx_frame_buf
     MOV      [SI].RCLLC_NDOS_HDR.dsap, 00008h
     MOV      [SI].RCLLC_NDOS_HDR.ssap, 00008h
     MOV      [SI].RCLLC_NDOS_HDR.ctrl, 00003h
@@ -5632,10 +5632,10 @@ rcllc_build_rack PROC NEAR
     MOV      [SI].RCLLC_NDOS_HDR.seq, AL
     MOV      AL, ES:[DI].RCLLC_NDOS_HDR.seq
     MOV      [SI].RCLLC_NDOS_HDR.conn_idx, AL
-    MOV      BX, OFFSET lan_b_011Eh
-    MOV      DI, OFFSET lan_w_0116h
+    MOV      BX, OFFSET lan_tx_frame_buf
+    MOV      DI, OFFSET lan_tx_tbd_count
     CALL     lan_seg_off_to_24bit
-    MOV      SI, OFFSET lan_b_4B6Eh
+    MOV      SI, OFFSET lan_server_mac
     CALL     lan_copy_mac_to_tx
     MOV      CX, 00006h
     CALL     lan_82586_set_tx_len
@@ -5643,7 +5643,7 @@ rcllc_build_rack PROC NEAR
 rcllc_build_rack ENDP
 
 rcllc_build_ack PROC NEAR
-    MOV      SI, OFFSET lan_b_011Eh
+    MOV      SI, OFFSET lan_tx_frame_buf
     MOV      [SI].RCLLC_NDOS_HDR.dsap, 00008h
     MOV      [SI].RCLLC_NDOS_HDR.ssap, 00008h
     MOV      [SI].RCLLC_NDOS_HDR.ctrl, 00003h
@@ -5653,11 +5653,11 @@ rcllc_build_ack PROC NEAR
     MOV      [SI].RCLLC_NDOS_HDR.seq, AL
     MOV      AL, rcllc_remote_conn_idx
     MOV      [SI].RCLLC_NDOS_HDR.conn_idx, AL
-    MOV      BX, OFFSET lan_b_011Eh
-    MOV      DI, OFFSET lan_w_0116h
+    MOV      BX, OFFSET lan_tx_frame_buf
+    MOV      DI, OFFSET lan_tx_tbd_count
     CALL     lan_seg_off_to_24bit
     PUSH     ES
-    MOV      SI, OFFSET lan_b_4B6Eh
+    MOV      SI, OFFSET lan_server_mac
     CALL     lan_copy_mac_to_tx
     POP      ES
     MOV      CX, 00006h
@@ -5667,7 +5667,7 @@ rcllc_build_ack ENDP
 
 rcllc_build_data PROC NEAR
     PUSH     CX
-    MOV      BX, OFFSET lan_b_011Eh
+    MOV      BX, OFFSET lan_tx_frame_buf
     MOV      [BX].RCLLC_NDOS_HDR.dsap, 00008h
     MOV      [BX].RCLLC_NDOS_HDR.ssap, 00008h
     MOV      [BX].RCLLC_NDOS_HDR.ctrl, 00003h
@@ -5676,11 +5676,11 @@ rcllc_build_data PROC NEAR
     MOV      [BX].RCLLC_NDOS_HDR.seq, AL
     MOV      AL, rcllc_remote_conn_idx
     MOV      [BX].RCLLC_NDOS_HDR.conn_idx, AL
-    MOV      BX, OFFSET lan_b_011Eh
-    MOV      DI, OFFSET lan_w_0116h
+    MOV      BX, OFFSET lan_tx_frame_buf
+    MOV      DI, OFFSET lan_tx_tbd_count
     CALL     lan_seg_off_to_24bit
     PUSH     ES
-    MOV      SI, OFFSET lan_b_4B6Eh
+    MOV      SI, OFFSET lan_server_mac
     CALL     lan_copy_mac_to_tx
     POP      ES
     POP      CX
@@ -5691,74 +5691,74 @@ rcllc_build_data ENDP
 lan_start_rx_unit PROC NEAR
     CMP      lan_net_active, 00000h
     JZ       L44F3
-    CMP      lan_b_4B42h, 00000h
+    CMP      lan_free_rfd_cnt, 00000h
     JZ       L44F3
-    CMP      lan_b_4B41h, 00000h
+    CMP      lan_free_rbd_cnt, 00000h
     JZ       L44F3
     PUSHF
     CLI
-    MOV      SI, lan_w_4B3Dh
-    MOV      DI, lan_w_4B43h
+    MOV      SI, lan_free_rfd_head
+    MOV      DI, lan_free_rbd_head
     MOV      [SI].I82586_RFD.rbd_ofs, DI
     MOV      lan_scb_rfa_ofs, SI
-    MOV      lan_b_4B42h, 00000h
-    MOV      lan_w_4B3Dh, 00000h
-    MOV      lan_w_4B3Fh, 00000h
-    MOV      lan_b_4B41h, 00000h
-    MOV      lan_w_4B43h, 00000h
-    MOV      lan_w_4B45h, 00000h
+    MOV      lan_free_rfd_cnt, 00000h
+    MOV      lan_free_rfd_head, 00000h
+    MOV      lan_free_rfd_tail, 00000h
+    MOV      lan_free_rbd_cnt, 00000h
+    MOV      lan_free_rbd_head, 00000h
+    MOV      lan_free_rbd_tail, 00000h
     MOV      lan_net_active, 00000h
     POPF
     MOV      AX, 00010h
     CALL     lan_82586_exec_scb_cmd
 L44F3:
-    MOV      lan_b_4BC0h, 00000h
-    MOV      lan_b_4B9Bh, 0000Fh
-    MOV      lan_b_4BC0h, 00000h
+    MOV      ndos_reply_ready, 00000h
+    MOV      rcllc_tx_retries, 0000Fh
+    MOV      ndos_reply_ready, 00000h
 L4502:
-    CMP      lan_b_4B9Bh, 00000h
+    CMP      rcllc_tx_retries, 00000h
     JNZ      L450C
     JMP      NEAR PTR L4590
 L450C:
-    DEC      lan_b_4B9Bh
+    DEC      rcllc_tx_retries
     PUSH     CX
     CALL     rcllc_build_data
     MOV      AL, 00004h
-    MOV      lan_b_4B59h, AL
+    MOV      rcllc_expect_type, AL
     PUSH     ES
     MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
-    MOV      lan_w_4B4Fh, 0007Dh
-    ADD      lan_w_4B4Fh, AX
+    MOV      lan_tick_deadline, 0007Dh
+    ADD      lan_tick_deadline, AX
     CALL     alloc_list_op
     POP      CX
-    CMP      lan_b_4BC0h, 000FFh
+    CMP      ndos_reply_ready, 000FFh
     JZ       L453E
     OR       AL, AL
     JNZ      L4502
 L453E:
     INC      rcllc_tx_seq
     AND      rcllc_tx_seq, 00001h
-    CMP      lan_b_4BC0h, 000FFh
+    CMP      ndos_reply_ready, 000FFh
     JZ       L4570
     MOV      AL, 00003h
-    MOV      lan_b_4B59h, AL
+    MOV      rcllc_expect_type, AL
     PUSH     ES
     MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
-    MOV      lan_w_4B4Fh, 00EA6h
-    ADD      lan_w_4B4Fh, AX
+    MOV      lan_tick_deadline, 00EA6h
+    ADD      lan_tick_deadline, AX
     CALL     alloc_list_op
     OR       AL, AL
     JNZ      L457E
 L4570:
     CALL     lan_check_tick_timeout
-    MOV      ES, lan_w_4B47h
-    MOV      DI, lan_w_4B49h
+    MOV      ES, lan_rx_frame_seg
+    MOV      DI, lan_rx_frame_ofs
     XOR      AL, AL
     RETN
 
@@ -5792,14 +5792,14 @@ L45BB:
     PUSH     CX
     CALL     ndos_send_req_server
     CALL     rcllc_build_data
-    MOV      lan_b_4B59h, 00004h
+    MOV      rcllc_expect_type, 00004h
     PUSH     ES
     MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
-    MOV      lan_w_4B4Fh, 0007Dh
-    ADD      lan_w_4B4Fh, AX
+    MOV      lan_tick_deadline, 0007Dh
+    ADD      lan_tick_deadline, AX
     CALL     alloc_list_op
     OR       AL, AL
     POP      CX
@@ -5822,7 +5822,7 @@ lan_check_tick_timeout ENDP
 lan_check_mem_size PROC NEAR
     PUSHA
     PUSH     ES
-    MOV      lan_b_4BADh, 00000h
+    MOV      ndos_os_too_big, 00000h
     MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_vram_base_seg
@@ -5846,22 +5846,22 @@ lan_check_mem_size PROC NEAR
     ADD      BX, AX
     POP      AX
     SUB      AX, BX
-    MOV      lan_w_4BABh, AX
+    MOV      ndos_load_seg_blks, AX
     MOV      AX, 03A00h
-    SUB      AX, lan_w_4BA3h
+    SUB      AX, ndos_load_cur_seg
     MOV      CL, 00006h
     SHR      AX, CL
-    MOV      lan_w_4BA9h, AX
+    MOV      ndos_load_max_blks, AX
     POP      ES
     POPA
     RETN
 
 L4646:
-    SUB      AX, lan_w_4BA3h
+    SUB      AX, ndos_load_cur_seg
     MOV      CL, 00006h
     SHR      AX, CL
-    MOV      lan_w_4BA9h, AX
-    MOV      lan_w_4BABh, 00000h
+    MOV      ndos_load_max_blks, AX
+    MOV      ndos_load_seg_blks, 00000h
     POP      ES
     POPA
     RETN
@@ -5869,13 +5869,13 @@ lan_check_mem_size ENDP
 
 ndos_check_load_bounds PROC NEAR
     PUSHA
-    MOV      AX, lan_w_4BA9h
-    CMP      lan_w_4BA7h, AX
+    MOV      AX, ndos_load_max_blks
+    CMP      ndos_load_blk_cnt, AX
     JL       L468E
     JG       L4681
-    CMP      lan_w_4BABh, 00000h
+    CMP      ndos_load_seg_blks, 00000h
     JZ       L4695
-    MOV      lan_b_4BADh, 000FFh
+    MOV      ndos_os_too_big, 000FFh
     MOV      AX, 03A00h
 
         IF RC750_V60
@@ -5890,12 +5890,12 @@ ndos_check_load_bounds PROC NEAR
 
     JMP      NEAR PTR L468E
 L4681:
-    MOV      AX, lan_w_4BA9h
-    ADD      AX, lan_w_4BABh
-    CMP      lan_w_4BA7h, AX
+    MOV      AX, ndos_load_max_blks
+    ADD      AX, ndos_load_seg_blks
+    CMP      ndos_load_blk_cnt, AX
     JGE      L4695
 L468E:
-    INC      lan_w_4BA7h
+    INC      ndos_load_blk_cnt
     POPA
     CLC
     RETN
@@ -5916,17 +5916,17 @@ ndos_parse_os_load_header PROC NEAR
     MOV      BX, ES:[SI+1]
     MOV      AX, ES:[SI+3]
     ADD      BX, AX
-    MOV      lan_w_4B9Fh, AX
-    MOV      lan_w_4B9Dh, 00000h
+    MOV      ndos_os_entry_seg, AX
+    MOV      ndos_os_entry_ofs, 00000h
     SUB      AX, WORD PTR 00008h
-    MOV      lan_w_4BA3h, AX
-    MOV      lan_w_4BA5h, 00000h
+    MOV      ndos_load_cur_seg, AX
+    MOV      ndos_load_cur_ofs, 00000h
     MOV      AX, ES:[SI+0Ch]
     CMP      AX, BX
     JNZ      L46DC
-    MOV      lan_w_4BA1h, AX
+    MOV      ndos_os_ds_seg, AX
     CALL     lan_check_mem_size
-    MOV      lan_w_4BA7h, 00000h
+    MOV      ndos_load_blk_cnt, 00000h
     CLC
     POP      BX
     POP      SI
@@ -5940,7 +5940,7 @@ L46DC:
 ndos_parse_os_load_header ENDP
 
 ndos_send_req_server PROC NEAR
-    MOV      BX, OFFSET lan_b_011Eh
+    MOV      BX, OFFSET lan_tx_frame_buf
     MOV      [BX].RCLLC_NDOS_HDR.ndos_fmt, 00006h
     MOV      AL, lan_drnet_server_id
     XOR      AH, AH
@@ -5956,19 +5956,19 @@ ndos_send_req_server PROC NEAR
 ndos_send_req_server ENDP
 
 ndos_req_logon PROC NEAR
-    MOV      lan_b_4BBFh, 00040h
-    MOV      BX, OFFSET lan_b_011Eh
+    MOV      ndos_expect_func, 00040h
+    MOV      BX, OFFSET lan_tx_frame_buf
     MOV      [BX].RCLLC_NDOS_HDR.ndos_fmt, 00006h
     MOV      AL, lan_drnet_server_id
     XOR      AH, AH
     MOV      [BX].RCLLC_NDOS_HDR.dst_node, AX
     MOV      AL, lan_drnet_node_id
-    MOV      AH, lan_b_4BC1h
+    MOV      AH, ndos_client_flag
     MOV      [BX].RCLLC_NDOS_HDR.src_node, AX
     MOV      [BX].RCLLC_NDOS_HDR.func_code, 00040h
     MOV      [BX].RCLLC_NDOS_HDR.data_len, 00014h
-    MOV      DI, OFFSET lan_b_012Ch
-    MOV      SI, OFFSET lan_b_4B5Dh
+    MOV      DI, OFFSET lan_tx_ndos_payload
+    MOV      SI, OFFSET ndos_server_name
     PUSH     DS
     POP      ES
     MOV      CX, 00008h
@@ -5978,7 +5978,7 @@ ndos_req_logon PROC NEAR
     INC      DI
     MOV      WORD PTR [DI], 00000h
     INC      DI
-    MOV      SI, OFFSET lan_b_4BB4h
+    MOV      SI, OFFSET ndos_password
     MOV      CX, 00008h
     REP MOVSB
     XOR      AL, AL
@@ -5994,19 +5994,19 @@ ndos_req_logon PROC NEAR
 ndos_req_logon ENDP
 
 ndos_req_logoff PROC NEAR
-    MOV      lan_b_4BBFh, 00041h
-    MOV      BX, OFFSET lan_b_011Eh
+    MOV      ndos_expect_func, 00041h
+    MOV      BX, OFFSET lan_tx_frame_buf
     MOV      [BX].RCLLC_NDOS_HDR.ndos_fmt, 00006h
     MOV      AL, lan_drnet_server_id
     XOR      AH, AH
     MOV      [BX].RCLLC_NDOS_HDR.dst_node, AX
     MOV      AL, lan_drnet_node_id
-    MOV      AH, lan_b_4BC1h
+    MOV      AH, ndos_client_flag
     MOV      [BX].RCLLC_NDOS_HDR.src_node, AX
     MOV      [BX].RCLLC_NDOS_HDR.func_code, 00041h
     MOV      [BX].RCLLC_NDOS_HDR.data_len, 00009h
-    MOV      DI, OFFSET lan_b_012Ch
-    MOV      SI, OFFSET lan_b_4B5Dh
+    MOV      DI, OFFSET lan_tx_ndos_payload
+    MOV      SI, OFFSET ndos_server_name
     PUSH     DS
     POP      ES
     MOV      CX, 00008h
@@ -6020,14 +6020,14 @@ ndos_req_logoff PROC NEAR
 ndos_req_logoff ENDP
 
 ndos_req_set_multisec PROC NEAR
-    MOV      lan_b_4BBFh, 0002Ch
-    MOV      DI, OFFSET lan_b_011Eh
+    MOV      ndos_expect_func, 0002Ch
+    MOV      DI, OFFSET lan_tx_frame_buf
     MOV      [DI].RCLLC_NDOS_HDR.ndos_fmt, 00006h
     MOV      AL, lan_drnet_server_id
     XOR      AH, AH
     MOV      [DI].RCLLC_NDOS_HDR.dst_node, AX
     MOV      AL, lan_drnet_node_id
-    MOV      AH, lan_b_4BC1h
+    MOV      AH, ndos_client_flag
     MOV      [DI].RCLLC_NDOS_HDR.src_node, AX
     MOV      [DI].RCLLC_NDOS_HDR.func_code, 0002Ch
     MOV      [DI].RCLLC_NDOS_HDR.data_len, 00001h
@@ -6039,14 +6039,14 @@ ndos_req_set_multisec PROC NEAR
 ndos_req_set_multisec ENDP
 
 ndos_req_set_bufsize PROC NEAR
-    MOV      lan_b_4BBFh, 0004Bh
-    MOV      DI, OFFSET lan_b_011Eh
+    MOV      ndos_expect_func, 0004Bh
+    MOV      DI, OFFSET lan_tx_frame_buf
     MOV      [DI].RCLLC_NDOS_HDR.ndos_fmt, 00006h
     MOV      AL, lan_drnet_server_id
     XOR      AH, AH
     MOV      [DI].RCLLC_NDOS_HDR.dst_node, AX
     MOV      AL, lan_drnet_node_id
-    MOV      AH, lan_b_4BC1h
+    MOV      AH, ndos_client_flag
     MOV      [DI].RCLLC_NDOS_HDR.src_node, AX
     MOV      [DI].RCLLC_NDOS_HDR.func_code, 0004Bh
     MOV      [DI].RCLLC_NDOS_HDR.data_len, 00001h
@@ -6056,25 +6056,25 @@ ndos_req_set_bufsize PROC NEAR
 ndos_req_set_bufsize ENDP
 
 ndos_req_open_file PROC NEAR
-    MOV      lan_b_4BBFh, 0000Fh
-    MOV      DI, OFFSET lan_b_011Eh
+    MOV      ndos_expect_func, 0000Fh
+    MOV      DI, OFFSET lan_tx_frame_buf
     MOV      [DI].RCLLC_NDOS_HDR.ndos_fmt, 00006h
     MOV      AL, lan_drnet_server_id
     XOR      AH, AH
     MOV      [DI].RCLLC_NDOS_HDR.dst_node, AX
     MOV      AL, lan_drnet_node_id
-    MOV      AH, lan_b_4BC1h
+    MOV      AH, ndos_client_flag
     MOV      [DI].RCLLC_NDOS_HDR.src_node, AX
     MOV      [DI].RCLLC_NDOS_HDR.func_code, 0000Fh
     MOV      [DI].RCLLC_NDOS_HDR.data_len, 0002Ch
     MOV      [DI].RCLLC_NDOS_HDR.payload, 00000h
     ADD      DI, 0000Fh
-    MOV      SI, OFFSET lan_b_4B75h
+    MOV      SI, OFFSET ndos_fcb_buf
     OR       BYTE PTR [SI+6], 00080h
-    MOV      AL, lan_b_4B5Ch
-    CMP      lan_b_4B9Ch, 00000h
+    MOV      AL, ndos_server_drive
+    CMP      ndos_alt_drive, 00000h
     JZ       L4849
-    MOV      AL, lan_b_4B9Ch
+    MOV      AL, ndos_alt_drive
 L4849:
     INC      AL
     MOV      [SI], AL
@@ -6082,7 +6082,7 @@ L4849:
     POP      ES
     MOV      CX, 00024h
     REP MOVSB
-    MOV      SI, OFFSET lan_b_4BB4h
+    MOV      SI, OFFSET ndos_password
     MOV      CX, 00008h
     REP MOVSB
     MOV      CX, 0003Bh
@@ -6090,14 +6090,14 @@ L4849:
 ndos_req_open_file ENDP
 
 ndos_req_read_seq PROC NEAR
-    MOV      lan_b_4BBFh, 00014h
-    MOV      DI, OFFSET lan_b_011Eh
+    MOV      ndos_expect_func, 00014h
+    MOV      DI, OFFSET lan_tx_frame_buf
     MOV      [DI].RCLLC_NDOS_HDR.ndos_fmt, 00006h
     MOV      AL, lan_drnet_server_id
     XOR      AH, AH
     MOV      [DI].RCLLC_NDOS_HDR.dst_node, AX
     MOV      AL, lan_drnet_node_id
-    MOV      AH, lan_b_4BC1h
+    MOV      AH, ndos_client_flag
     MOV      [DI].RCLLC_NDOS_HDR.src_node, AX
     MOV      [DI].RCLLC_NDOS_HDR.func_code, 00014h
     MOV      [DI].RCLLC_NDOS_HDR.data_len, 00024h
@@ -6105,7 +6105,7 @@ ndos_req_read_seq PROC NEAR
     ADD      DI, 0000Fh
     PUSH     DS
     POP      ES
-    MOV      SI, OFFSET lan_b_4B75h
+    MOV      SI, OFFSET ndos_fcb_buf
     MOV      CX, 00024h
     REP MOVSB
     MOV      CX, 00033h
@@ -6113,19 +6113,19 @@ ndos_req_read_seq PROC NEAR
 ndos_req_read_seq ENDP
 
 ndos_req_close_file PROC NEAR
-    MOV      lan_b_4BBFh, 00010h
-    MOV      DI, OFFSET lan_b_011Eh
+    MOV      ndos_expect_func, 00010h
+    MOV      DI, OFFSET lan_tx_frame_buf
     MOV      [DI].RCLLC_NDOS_HDR.ndos_fmt, 00006h
     MOV      AL, lan_drnet_server_id
     XOR      AH, AH
     MOV      [DI].RCLLC_NDOS_HDR.dst_node, AX
     MOV      AL, lan_drnet_node_id
-    MOV      AH, lan_b_4BC1h
+    MOV      AH, ndos_client_flag
     MOV      [DI].RCLLC_NDOS_HDR.src_node, AX
     MOV      [DI].RCLLC_NDOS_HDR.func_code, 00010h
     MOV      [DI].RCLLC_NDOS_HDR.data_len, 0002Ch
     ADD      DI, 0000Fh
-    MOV      SI, OFFSET lan_b_4B75h
+    MOV      SI, OFFSET ndos_fcb_buf
     PUSH     DS
     POP      ES
     MOV      CX, 00024h
@@ -6137,7 +6137,7 @@ ndos_req_close_file ENDP
 ndos_handle_logon_reply PROC NEAR
     CMP      ES:[DI].RCLLC_NDOS_HDR.payload, 00000h
     JNZ      L48E5
-    MOV      BX, lan_w_4B4Bh
+    MOV      BX, lan_rx_frame_rfd
     CALL     call_net_int29h
     XOR      AL, AL
     RETN
@@ -6156,7 +6156,7 @@ ndos_ret_stub ENDP
 ndos_handle_multisec_reply PROC NEAR
     CMP      ES:BYTE PTR [DI+0Eh], 00000h
     JNZ      L4909
-    MOV      BX, lan_w_4B4Bh
+    MOV      BX, lan_rx_frame_rfd
     CALL     call_net_int29h
     XOR      AL, AL
     RETN
@@ -6171,7 +6171,7 @@ ndos_handle_multisec_reply ENDP
 ndos_handle_bufsize_reply PROC NEAR
     CMP      ES:BYTE PTR [DI+0Eh], 00000h
     JNZ      L492C
-    MOV      BX, lan_w_4B4Bh
+    MOV      BX, lan_rx_frame_rfd
     CALL     call_net_int29h
     XOR      AL, AL
     RETN
@@ -6192,20 +6192,20 @@ ndos_handle_open_file_reply PROC NEAR
     POP      DS
     MOV      SI, DI
     ADD      SI, 0000Fh
-    MOV      DI, OFFSET lan_b_4B75h
+    MOV      DI, OFFSET ndos_fcb_buf
     MOV      CX, 00024h
     REP MOVSB
     PUSH     ES
     PUSH     DS
     POP      ES
     POP      DS
-    MOV      BX, lan_w_4B4Bh
+    MOV      BX, lan_rx_frame_rfd
     CALL     call_net_int29h
     XOR      AL, AL
     RETN
 
 L4964:
-    CMP      lan_b_4B9Ch, 00000h
+    CMP      ndos_alt_drive, 00000h
     JNZ      L497A
     GOTOXY   48, 0
     PUTS     str_err_42_openfile
@@ -6221,12 +6221,12 @@ ndos_handle_read_reply PROC NEAR
 L4987:
     CMP      ES:BYTE PTR [DI+0Eh], 00001h
     JNZ      L4993
-    MOV      lan_b_4B74h, 00001h
+    MOV      ndos_eof_flag, 00001h
 L4993:
-    CMP      lan_b_4BBEh, 000FFh
+    CMP      ndos_first_read, 000FFh
     JNZ      L49A7
     CALL     ndos_parse_os_load_header
-    MOV      lan_b_4BBEh, 00000h
+    MOV      ndos_first_read, 00000h
     JNC      L49A7
     JMP      NEAR PTR L49FC
 L49A7:
@@ -6238,26 +6238,26 @@ L49A7:
     MOV      AX, 03A00h
     MOV      ES, AX
     ADD      SI, 0000Fh
-    MOV      DI, OFFSET lan_b_4B75h
+    MOV      DI, OFFSET ndos_fcb_buf
     MOV      CX, 00012h
     REP MOVSW
     PUSHA
-    MOV      DI, ES:lan_w_4BA5h
-    MOV      ES, ES:lan_w_4BA3h
+    MOV      DI, ES:ndos_load_cur_ofs
+    MOV      ES, ES:ndos_load_cur_seg
     MOV      CX, 00200h
     REP MOVSW
     MOV      AX, 03A00h
     MOV      DS, AX
-    CMP      lan_w_4BA5h, 0FC00h
+    CMP      ndos_load_cur_ofs, 0FC00h
     JZ       L49E5
-    ADD      lan_w_4BA5h, 00400h
+    ADD      ndos_load_cur_ofs, 00400h
     JMP SHORT     L49F1
 L49E5:
-    ADD      lan_w_4BA3h, 01000h
-    MOV      lan_w_4BA5h, 00000h
+    ADD      ndos_load_cur_seg, 01000h
+    MOV      ndos_load_cur_ofs, 00000h
 L49F1:
     POPA
-    MOV      BX, lan_w_4B4Bh
+    MOV      BX, lan_rx_frame_rfd
     CALL     call_net_int29h
     XOR      AL, AL
     RETN
@@ -6282,7 +6282,7 @@ ndos_handle_read_reply ENDP
 ndos_handle_close_reply PROC NEAR
     CMP      ES:BYTE PTR [DI+0Eh], 00000h
     JNZ      L4A34
-    MOV      BX, lan_w_4B4Bh
+    MOV      BX, lan_rx_frame_rfd
     CALL     call_net_int29h
     XOR      AL, AL
     RETN
@@ -6414,14 +6414,14 @@ L4C53:
     PUTS     str_err_43_node_conflict
     JMP      NEAR PTR L4D82
 L4B1A:
-    MOV      AX, OFFSET lan_b_0580h
-    MOV      lan_w_4B34h, AX
-    MOV      lan_w_4B3Dh, AX
-    MOV      AX, OFFSET lan_b_06E0h
-    MOV      lan_w_4B43h, AX
+    MOV      AX, OFFSET lan_rfd_ring
+    MOV      lan_rfd_cur_ptr, AX
+    MOV      lan_free_rfd_head, AX
+    MOV      AX, OFFSET lan_rbd_ring
+    MOV      lan_free_rbd_head, AX
     CALL     lan_82586_clear_scb_hdr
     MOV      lan_net_active, 00000h
-    MOV      lan_w_4B37h, 00000h
+    MOV      lan_rx_pending_cnt, 00000h
     CALL     lan_setup_tx_buf_ptr
     OR       AL, AL
     JZ       L4B41
@@ -6429,19 +6429,19 @@ L4B1A:
 L4B41:
     PUSHF
     CLI
-    MOV      SI, lan_w_4B3Dh
-    MOV      DI, lan_w_4B43h
+    MOV      SI, lan_free_rfd_head
+    MOV      DI, lan_free_rbd_head
     MOV      [SI].I82586_RFD.rbd_ofs, DI
     MOV      lan_scb_rfa_ofs, SI
-    MOV      lan_b_4B42h, 00000h
-    MOV      lan_w_4B3Dh, 00000h
-    MOV      lan_w_4B3Fh, 00000h
-    MOV      lan_b_4B41h, 00000h
-    MOV      lan_w_4B43h, 00000h
-    MOV      lan_w_4B45h, 00000h
-    MOV      lan_w_4B37h, 00000h
-    MOV      lan_w_4B39h, 00000h
-    MOV      lan_w_4B3Bh, 00000h
+    MOV      lan_free_rfd_cnt, 00000h
+    MOV      lan_free_rfd_head, 00000h
+    MOV      lan_free_rfd_tail, 00000h
+    MOV      lan_free_rbd_cnt, 00000h
+    MOV      lan_free_rbd_head, 00000h
+    MOV      lan_free_rbd_tail, 00000h
+    MOV      lan_rx_pending_cnt, 00000h
+    MOV      lan_rx_queue_head, 00000h
+    MOV      lan_rx_queue_tail, 00000h
     POPF
     MOV      AX, 00010h
     CALL     lan_82586_exec_scb_cmd
@@ -6461,14 +6461,14 @@ L4BBB:
     GOTOXY   2, 46
     CALL     rcllc_build_active_sap
     MOV      AL, 00001h
-    MOV      lan_b_4B59h, AL
+    MOV      rcllc_expect_type, AL
     PUSH     ES
     MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     MOV      AX, ES:ram_timer_tick_count
     POP      ES
-    MOV      lan_w_4B4Fh, 0007Dh
-    ADD      lan_w_4B4Fh, AX
+    MOV      lan_tick_deadline, 0007Dh
+    ADD      lan_tick_deadline, AX
     CALL     alloc_list_op
     OR       AL, AL
     POP      AX
@@ -6486,7 +6486,7 @@ L4BBB:
     POP      AX
     JMP SHORT     L4BBB
 L4BFE:
-    MOV      lan_b_4BC8h, 000FFh
+    MOV      lan_use_multicast, 000FFh
     GOTOXY   2, 2
     PUTS     str_loading_server, 49
     GOTOXY   2, 27
@@ -6511,8 +6511,8 @@ L4C3F:
     CALL     ndos_handle_open_file_reply
     OR       AL, AL
     JZ       L4C55
-    CMP      lan_b_4B9Ch, 00000h
-    MOV      lan_b_4B9Ch, 00000h
+    CMP      ndos_alt_drive, 00000h
+    MOV      ndos_alt_drive, 00000h
     JNZ      L4C32
     JMP      NEAR PTR L4D82
 L4C55:
@@ -6538,11 +6538,11 @@ L4C79:
     JZ       L4C83
     JMP      NEAR PTR L4D82
 L4C83:
-    MOV      lan_b_4B74h, 00000h
+    MOV      ndos_eof_flag, 00000h
     GOTOXY   3, 0
 L4C8E:
     PUTC     '*'
-    CMP      lan_b_4B74h, 00001h
+    CMP      ndos_eof_flag, 00001h
     JZ       L4CB1
     CALL     ndos_req_read_seq
     CALL     lan_start_rx_unit
@@ -6582,7 +6582,7 @@ L4CE1:
 L4CE6::
     IN       AL, PORT_KBD_DATA
     LOOP     L4CE6
-    MOV      AL, lan_b_4BADh
+    MOV      AL, ndos_os_too_big
     CMP      AL, 000FFh
     JNZ      L4D48
 
@@ -6603,13 +6603,13 @@ L4CE6::
         ASSUME  DS:WORKSEG
     MOV      SS, AX
     MOV      SP, 0FFFEh
-    MOV      AX, lan_w_4B9Fh
+    MOV      AX, ndos_os_entry_seg
     PUSH     AX
-    MOV      AX, lan_w_4B9Dh
+    MOV      AX, ndos_os_entry_ofs
     PUSH     AX
-    MOV      AX, lan_w_4BA1h
+    MOV      AX, ndos_os_ds_seg
     PUSH     AX
-    MOV      AX, lan_w_4BABh
+    MOV      AX, ndos_load_seg_blks
     PUSH     AX
     MOV      AX, 03A00h
     MOV      ES, AX
@@ -6649,8 +6649,8 @@ L4D43:
 L4D48:
     PUSH     DS
     POP      ES
-    MOV      DS, lan_w_4BA1h
-    JMP     ES:DWORD PTR lan_w_4B9Dh
+    MOV      DS, ndos_os_ds_seg
+    JMP     ES:DWORD PTR ndos_os_entry_ofs
     MOV      AX, 00040h
     MOV      DS, AX
     MOV      AX, 04400h
@@ -6717,19 +6717,19 @@ boot_medium_v24::
     CALL     v24_init_8254_baud
     POP      ES
     POP      DS
-    MOV      disk_w_0037h, 00080h
-    MOV      disk_w_0039h, 00040h
-    MOV      disk_w_003Bh, 00040h
-    MOV      disk_w_003Dh, 00000h
-    MOV      disk_b_003Fh, 00000h
-    MOV      disk_b_0040h, 00000h
-    MOV      disk_w_0042h, 00000h
-    MOV      BX, OFFSET disk_w_0044h
+    MOV      v24_dma_ofs, 00080h
+    MOV      v24_dma_seg, 00040h
+    MOV      v24_load_base_seg, 00040h
+    MOV      cmd_group_base_seg, 00000h
+    MOV      cmd_group_type, 00000h
+    MOV      cmd_group_remain, 00000h
+    MOV      cmd_cur_ptr_ofs, 00000h
+    MOV      BX, OFFSET cmd_cur_ptr_seg
     MOV      WORD PTR [BX], 00040h
     MOV      WORD PTR [BX+2], 00000h
     MOV      BYTE PTR [BX+3], 00000h
-    MOV      disk_b_0049h, 00000h
-    MOV      disk_w_004Ah, 00040h
+    MOV      cmd_group_count, 00000h
+    MOV      v24_next_load_seg, 00040h
     PUSH     DS
     MOV      AX, CS
     MOV      DS, AX
@@ -6755,9 +6755,9 @@ L4E56:
     MOV      ES, AX
     MOV      AX, ES:ram_v24_loader_seg
     MOV      ES, AX
-    MOV      AX, ES:disk_w_0035h
+    MOV      AX, ES:boot_os_ds_seg
     MOV      DS, AX
-    JMP     ES:DWORD PTR disk_w_0031h
+    JMP     ES:DWORD PTR boot_os_entry_ofs
 L4E6E::
     MOV      DX, str_v24_bad_hdr
     PUSH     DS
@@ -7030,7 +7030,7 @@ v24_send_enq_get_reply PROC NEAR
     RETN                                    ; return
 
 v24_bdos_read_seq::
-    LDS      DI, ES:DWORD PTR disk_w_0037h  ; DS:DI = DMA buffer
+    LDS      DI, ES:DWORD PTR v24_dma_ofs  ; DS:DI = DMA buffer
     MOV      AL, 00003h                     ; cmd 03h = Read Sequential
     CALL     v24_tx_byte                    ; send cmd 03h
     CALL     v24_rx_byte                    ; AL = status (0=data, !=0=EOF/err)
@@ -7048,7 +7048,7 @@ L5101:
     RETN
 
 v24_bdos_set_dma_ofs::
-    MOV      ES:disk_w_0037h, DX            ; set DMA offset
+    MOV      ES:v24_dma_ofs, DX            ; set DMA offset
     RETN
 
 v24_bdos_file_size::
@@ -7067,13 +7067,13 @@ v24_bdos_noop::
     RETN
 
 v24_bdos_set_dma_seg::
-    MOV      ES:disk_w_0039h, DX            ; set DMA segment
+    MOV      ES:v24_dma_seg, DX            ; set DMA segment
     RETN
 v24_send_enq_get_reply ENDP
 
 v24_update_load_addr PROC NEAR
     MOV      SI, DX                         ; SI = MCB (base/len)
-    MOV      AX, ES:disk_w_004Ah            ; AX = current next_seg
+    MOV      AX, ES:v24_next_load_seg            ; AX = current next_seg
     MOV      [SI], AX                       ; MCB.base = next_seg
     ADD      AX, [SI+2]                     ; AX = next_seg + MCB.len
     PUSH     ES                             ; save ES
@@ -7086,7 +7086,7 @@ v24_update_load_addr PROC NEAR
     POP      ES                             ; restore ES
         ASSUME  ES:WORKSEG
     JNC      L514B                          ; if (top_seg >= limit) return 0xFF
-    MOV      ES:disk_w_004Ah, AX            ; next_seg = top_seg
+    MOV      ES:v24_next_load_seg, AX            ; next_seg = top_seg
     XOR      AX, AX                         ; return 0 (alloc OK)
     RETN
 
@@ -7097,7 +7097,7 @@ L514B:
 
 v24_bdos_reset_load_addr::
     MOV      AX, 00040h
-    MOV      ES:disk_w_004Ah, AX
+    MOV      ES:v24_next_load_seg, AX
     XOR      AX, AX
     RETN
 v24_update_load_addr ENDP
@@ -7105,7 +7105,7 @@ v24_update_load_addr ENDP
 v24_rx_cmd_header PROC NEAR
     MOV      AX, ES
     MOV      DS, AX
-    MOV      DI, OFFSET disk_b_004Ch
+    MOV      DI, OFFSET cmd_hdr_buf
     MOV      AL, 00003h
     CALL     v24_tx_byte
     CALL     v24_rx_byte
@@ -7120,16 +7120,16 @@ L5174:
     JZ       L517E
     JMP      NEAR PTR L4E7B
 L517E:
-    MOV      DI, OFFSET disk_b_004Ch
+    MOV      DI, OFFSET cmd_hdr_buf
     XOR      AX, AX
-    MOV      disk_b_0049h, 00000h
+    MOV      cmd_group_count, 00000h
 L5188:
     ADD      AX, [DI+1]
-    INC      disk_b_0049h
+    INC      cmd_group_count
     ADD      DI, 00009h
     CMP      BYTE PTR [DI], 00000h
     JNZ      L5188
-    MOV      DX, OFFSET disk_w_0044h
+    MOV      DX, OFFSET cmd_cur_ptr_seg
     MOV      BX, DX
     MOV      [BX+2], AX
     CALL     v24_update_load_addr
@@ -7137,7 +7137,7 @@ L5188:
     JZ       L51A9
     JMP      NEAR PTR L5327
 L51A9:
-    LDS      DI, ES:DWORD PTR disk_w_0042h
+    LDS      DI, ES:DWORD PTR cmd_cur_ptr_ofs
 L51AE:
     MOV      AL, 00003h
     CALL     v24_tx_byte
@@ -7153,20 +7153,20 @@ L51BD:
     JZ       L51AE
     JMP      NEAR PTR L4E7B
 L51CB:
-    CMP      ES:disk_b_0049h, 00001h
+    CMP      ES:cmd_group_count, 00001h
     JZ       L51D6
     JMP      NEAR PTR L5217
 L51D6:
-    MOV      AX, ES:disk_w_0044h
-    MOV      ES:disk_w_0033h, AX
-    MOV      ES:disk_w_0031h, 00100h
-    MOV      ES:disk_w_0035h, AX
+    MOV      AX, ES:cmd_cur_ptr_seg
+    MOV      ES:boot_os_entry_seg, AX
+    MOV      ES:boot_os_entry_ofs, 00100h
+    MOV      ES:boot_os_ds_seg, AX
     MOV      DS, AX
     CALL     cpm_init_zero_page
     MOV      AX, ES:[SI+1]
     MOV      [DI], AX
     MOV      [DI+6], AX
-    MOV      AX, ES:disk_w_0044h
+    MOV      AX, ES:cmd_cur_ptr_seg
     MOV      [DI+3], AX
     MOV      [DI+9], AX
     MOV      BYTE PTR [DI+5], 00001h
@@ -7174,23 +7174,23 @@ L51D6:
     CALL     shl_24bit_di_4_dec
     ADD      DI, 00006h
     CALL     shl_24bit_di_4_dec
-    MOV      AX, ES:disk_w_0044h
+    MOV      AX, ES:cmd_cur_ptr_seg
     RETN
 
 L5217:
-    MOV      SI, OFFSET disk_b_004Ch
+    MOV      SI, OFFSET cmd_hdr_buf
     MOV      AL, ES:[SI]
     CMP      AL, 00001h
     JZ       L5227
     ADD      SI, 00009h
     JMP      NEAR PTR L5217
 L5227:
-    MOV      AX, ES:disk_w_0044h
-    MOV      ES:disk_w_0033h, AX
-    MOV      ES:disk_w_0031h, 00000h
+    MOV      AX, ES:cmd_cur_ptr_seg
+    MOV      ES:boot_os_entry_seg, AX
+    MOV      ES:boot_os_entry_ofs, 00000h
     MOV      AX, ES:[SI+1]
-    ADD      AX, ES:disk_w_0044h
-    MOV      disk_w_0035h, AX
+    ADD      AX, ES:cmd_cur_ptr_seg
+    MOV      boot_os_ds_seg, AX
     MOV      DS, AX
     CALL     cpm_init_zero_page
     MOV      DL, 00001h
@@ -7202,7 +7202,7 @@ L5253:
     MOV      AX, ES:[SI+1]
     MOV      [DI], AX
     CALL     shl_24bit_di_4_dec
-    MOV      AX, ES:disk_w_0044h
+    MOV      AX, ES:cmd_cur_ptr_seg
     MOV      [DI+3], AX
     MOV      DL, 00002h
     CALL     cmd_find_group_dl
@@ -7211,41 +7211,41 @@ L5253:
     JMP      NEAR PTR L4E6E
 L526F:
     MOV      AX, ES:[SI+1]
-    MOV      ES:disk_w_003Dh, AX
+    MOV      ES:cmd_group_base_seg, AX
     MOV      DI, 00006h
     MOV      [DI], AX
     CALL     shl_24bit_di_4_dec
     MOV      AX, DS
     MOV      [DI+3], AX
-    CMP      ES:disk_b_0049h, 00002h
+    CMP      ES:cmd_group_count, 00002h
     JNZ      L528F
     MOV      AX, DS
     RETN
 
 L528F:
-    DEC      ES:disk_b_0049h
-    DEC      ES:disk_b_0049h
+    DEC      ES:cmd_group_count
+    DEC      ES:cmd_group_count
     MOV      AX, DS
-    ADD      AX, ES:disk_w_003Dh
-    MOV      ES:disk_w_003Dh, AX
+    ADD      AX, ES:cmd_group_base_seg
+    MOV      ES:cmd_group_base_seg, AX
     MOV      DL, 00003h
-    MOV      ES:disk_b_003Fh, DL
+    MOV      ES:cmd_group_type, DL
     MOV      DI, 00012h
-    MOV      ES:disk_b_0040h, 00006h
+    MOV      ES:cmd_group_remain, 00006h
 L52B4:
     CALL     cmd_find_group_dl
     OR       AL, AL
     JNZ      L52C5
     CALL     cmd_calc_group_end
-    DEC      ES:disk_b_0049h
+    DEC      ES:cmd_group_count
     JZ       L52DD
 L52C5:
-    DEC      ES:disk_b_0040h
+    DEC      ES:cmd_group_remain
     JZ       L52D2
     ADD      DI, 00006h
     JMP      NEAR PTR L52B4
 L52D2:
-    MOV      AL, ES:disk_b_0049h
+    MOV      AL, ES:cmd_group_count
     OR       AL, AL
     JZ       L52DD
     JMP      NEAR PTR L4E6E
@@ -7256,7 +7256,7 @@ v24_rx_cmd_header ENDP
 
 cmd_find_group_dl PROC NEAR
     XOR      DH, DH
-    MOV      SI, OFFSET disk_b_004Ch
+    MOV      SI, OFFSET cmd_hdr_buf
 L52E5:
     MOV      AL, ES:[SI]
     CMP      AL, DL
@@ -7279,10 +7279,10 @@ cmd_calc_group_end PROC NEAR
     MOV      AX, ES:[SI+1]
     MOV      [DI], AX
     CALL     shl_24bit_di_4_dec
-    MOV      BX, ES:disk_w_003Dh
+    MOV      BX, ES:cmd_group_base_seg
     MOV      [DI+3], BX
     ADD      AX, BX
-    MOV      ES:disk_w_003Dh, AX
+    MOV      ES:cmd_group_base_seg, AX
     RETN
 cmd_calc_group_end ENDP
 
@@ -7326,7 +7326,7 @@ cpm_init_zero_page PROC NEAR
     MOV      DI, 0006Dh
     CALL     fill_11_spaces_es_di
     POP      ES
-    MOV      SI, OFFSET disk_b_004Ch
+    MOV      SI, OFFSET cmd_hdr_buf
     MOV      DI, 00000h
     RETN
 
@@ -7346,8 +7346,8 @@ L54CE:
     JNC      L5368
     JMP      NEAR PTR L53BE
 L5368:
-    MOV      AX, disk_w_00F0h
-    MOV      BX, disk_w_00F2h
+    MOV      AX, disk_boot_load_seg
+    MOV      BX, disk_boot_load_cnt
     CALL     dma_seg_off_to_20bit
     MOV      BX, ES:[0006Dh]
     SUB      BX, ES:[0006Bh]
@@ -7356,16 +7356,16 @@ L5368:
     CALL     fdc_read_sector_dma
     POP      BX
     JC       fdc_report_boot_error
-    ADD      disk_w_001Ah, BX
+    ADD      dma_addr_lo, BX
     MOV      BYTE PTR [00002h], 00001h
     MOV      BX, ES:[0006Dh]
     MOV      AL, 0009Eh
     CALL     fdc_read_sector_dma
     JC       fdc_report_boot_error
-    MOV      BX, OFFSET disk_w_0031h
-    MOV      AX, disk_w_00F4h
+    MOV      BX, OFFSET boot_os_entry_ofs
+    MOV      AX, disk_boot_entry_ip
     MOV      [BX], AX
-    MOV      AX, disk_w_00F0h
+    MOV      AX, disk_boot_load_seg
     MOV      [BX+2], AX
     MOV      disk_boot_ok_flag, 000FFh
     RETN
@@ -7407,13 +7407,13 @@ L53FA::
     JC       L5446
     CALL     check_rc750_boot_sig
     JC       L5453
-    MOV      BX, disk_w_00F2h
-    MOV      AX, disk_w_00F0h
+    MOV      BX, disk_boot_load_cnt
+    MOV      AX, disk_boot_load_seg
     CALL     dma_seg_off_to_20bit
     MOV      AX, 00010h
     MOV      CX, 03C00h
     CALL     dma_start_transfer
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      AL, 00000h
     MOV      [DI+1], AL
     MOV      [DI+2], AL
@@ -7423,10 +7423,10 @@ L53FA::
     MOV      [DI+4], AL
     CALL     scsi_issue_cmd
     JC       L5446
-    MOV      BX, OFFSET disk_w_0031h
-    MOV      AX, disk_w_00F4h
+    MOV      BX, OFFSET boot_os_entry_ofs
+    MOV      AX, disk_boot_entry_ip
     MOV      [BX], AX
-    MOV      AX, disk_w_00F0h
+    MOV      AX, disk_boot_load_seg
     MOV      [BX+2], AX
     MOV      disk_boot_ok_flag, 000FFh
     RETN
@@ -7505,7 +7505,7 @@ scsi_install_irq_vector PROC NEAR
     OUTB     PORT_PIC_DATA, 000E9h
     OUTW     0FF22h, 08000h
     STI
-    MOV      SI, OFFSET disk_b_002Bh
+    MOV      SI, OFFSET disk_drive_table
     PUSH     SI
     MOV      CX, 00005h
 L54BD:
@@ -7521,7 +7521,7 @@ L54BD:
     JZ       L54D7
     MOV      BYTE PTR [SI+1], 00001h
 L54D7:
-    MOV      disk_b_00EFh, 00000h
+    MOV      disk_scsi_ctrl_byte, 00000h
     MOV      AL, ES:ram_hw_scsi_mask
     OR       AL, AL
     JNZ      L54E7
@@ -7530,8 +7530,8 @@ L54E7:
     MOV      DL, ES:ram_hw_floppy_count
     MOV      scsi_unit_idx, DL
     XOR      DH, DH
-    MOV      DI, OFFSET disk_b_0011h
-    MOV      BX, OFFSET disk_b_000Ch
+    MOV      DI, OFFSET scsi_cfg_buf
+    MOV      BX, OFFSET scsi_status_buf
     ADD      SI, DX
     ADD      DI, DX
     ADD      BX, DX
@@ -7571,7 +7571,7 @@ L5529:
 L5535:
     PUSH     CX
     CALL     scsi_pulse_reset
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     CALL     scsi_build_rezero_cmd
     POP      CX
     JNC      L5544
@@ -7598,7 +7598,7 @@ L5554:
 L5560:
     PUSH     CX
     CALL     scsi_pulse_reset
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     CALL     scsi_build_rezero_cmd
     POP      CX
     JNC      L556F
@@ -7648,11 +7648,11 @@ fdc_init_dma0_recal PROC NEAR
     MOV      BYTE PTR [00000h], 00000h
     MOV      BYTE PTR [00002h], 00001h
     MOV      BYTE PTR [00001h], 00000h
-    MOV      disk_w_001Dh, 0FFC6h
-    MOV      disk_w_001Fh, 0FFC4h
-    MOV      disk_w_0021h, 0FFC2h
-    MOV      disk_w_0023h, 0FFC0h
-    MOV      disk_w_0025h, 0FFC8h
+    MOV      dma_port_dst_hi, 0FFC6h
+    MOV      dma_port_dst_lo, 0FFC4h
+    MOV      dma_port_src_hi, 0FFC2h
+    MOV      dma_port_src_lo, 0FFC0h
+    MOV      dma_port_tc, 0FFC8h
     MOV      dma_ctrl_port, 0FFCAh
     MOV      AH, 00005h
     CALL     ppi_porta_set_low_bits
@@ -7693,7 +7693,7 @@ L561A:
         ENDIF
 
     MOV      AX, DS
-    MOV      BX, OFFSET disk_b_00CCh
+    MOV      BX, OFFSET disk_bootsec_buf
     CALL     dma_seg_off_to_20bit
 
         IF RC750_V60
@@ -7718,7 +7718,7 @@ L563B:
     JMP SHORT     L566C
 L563E:
     CALL     disk_compute_geometry
-    MOV      AX, disk_w_00EBh
+    MOV      AX, disk_dpb_off
     SHR      AX, 00001h
     MOV      ES:[00075h], AX
     MOV      AX, ES:[0006Dh]
@@ -7822,7 +7822,7 @@ L568F:
 
 L56A2:
     PUSH     CX
-    MOV      CX, OFFSET disk_b_0009h
+    MOV      CX, OFFSET scsi_cdb_b3
 L56A6:
     LOOP     L56A6
     POP      CX
@@ -7893,7 +7893,7 @@ L56EB:
     TEST     AL, 00010h
     JZ       L5717
     PUSH     AX
-    MOV      DX, disk_w_0025h
+    MOV      DX, dma_port_tc
     IN       AX, DX
     OR       AX, AX
     POP      AX
@@ -7956,7 +7956,7 @@ L575A:
     IN       AL, DX
     TEST     AL, 00001h
     JZ       L5781
-    MOV      DX, disk_w_0025h
+    MOV      DX, dma_port_tc
     IN       AX, DX
     CMP      AX, WORD PTR 00000h
     JNZ      L575A
@@ -7979,33 +7979,33 @@ fdc_wait_dma_done ENDP
 scsi_init_dma1 PROC NEAR
     MOV      AL, 00001h
     CALL     ppi_set_dma_prio
-    MOV      disk_w_001Dh, 0FFD6h
-    MOV      disk_w_001Fh, 0FFD4h
-    MOV      disk_w_0021h, 0FFD2h
-    MOV      disk_w_0023h, 0FFD0h
-    MOV      disk_w_0025h, 0FFD8h
+    MOV      dma_port_dst_hi, 0FFD6h
+    MOV      dma_port_dst_lo, 0FFD4h
+    MOV      dma_port_src_hi, 0FFD2h
+    MOV      dma_port_src_lo, 0FFD0h
+    MOV      dma_port_tc, 0FFD8h
     MOV      dma_ctrl_port, 0FFDAh
     MOV      AH, 00000h
     CALL     ppi_porta_set_low_bits
     MOV      AX, DS
-    MOV      BX, OFFSET disk_b_00CCh
+    MOV      BX, OFFSET disk_bootsec_buf
     CALL     dma_seg_off_to_20bit
-    MOV      SI, OFFSET disk_b_0011h
+    MOV      SI, OFFSET scsi_cfg_buf
     MOV      BL, scsi_unit_idx
     XOR      BH, BH
     MOV      AL, [BX+SI]
     TEST     AL, 00015h
     JNZ      L57D0
-    MOV      disk_b_00EFh, 00005h
+    MOV      disk_scsi_ctrl_byte, 00005h
     JMP SHORT     L57D5
 L57D0:
-    MOV      disk_b_00EFh, 00000h
+    MOV      disk_scsi_ctrl_byte, 00000h
 L57D5:
     MOV      CX, 0000Ah
 L57D8:
     PUSH     CX
     CALL     scsi_pulse_reset
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     CALL     scsi_build_rezero_cmd
     POP      CX
     JNC      L57E9
@@ -8015,7 +8015,7 @@ L57E9:
     MOV      AX, 00010h
     MOV      CX, 00400h
     CALL     dma_start_transfer
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      AL, 00000h
     MOV      [DI+1], AL
     MOV      [DI+2], AL
@@ -8024,14 +8024,14 @@ L57E9:
     MOV      [DI+4], AL
     CALL     scsi_issue_cmd
     JC       L5834
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     CALL     scsi_build_cmd_generic
     JC       L5834
-    MOV      AL, disk_b_00EFh
+    MOV      AL, disk_scsi_ctrl_byte
     MOV      ES:[00068h], AL
     CALL     disk_compute_geometry
-    MOV      AX, disk_w_00EBh
-    MUL      disk_w_00DEh
+    MOV      AX, disk_dpb_off
+    MUL      disk_dpb_spt
     MOV      ES:[00075h], AX
     XOR      DX, DX
     DIV      ES:WORD PTR [0007Eh]
@@ -8073,7 +8073,7 @@ L5854:
     IN       AL, PORT_PPI_PORTB
     AND      AL, 0001Fh
     JNZ      L5854
-    MOV      AL, (OFFSET disk_b_0011h - OFFSET work_base)[BX]
+    MOV      AL, (OFFSET scsi_cfg_buf - OFFSET work_base)[BX]
     OUT      PORT_SCSI_DATA, AL
     MOV      AL, 00007h
     OUT      PORT_PPI_CTRL, AL
@@ -8161,7 +8161,7 @@ L5909:
     XOR      BH, BH
     MOV      BL, scsi_unit_idx
     MOV      BYTE PTR [DI], 00000h
-    MOV      AL, (OFFSET disk_b_000Ch - OFFSET work_base)[BX]
+    MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHL      AL, CL
     MOV      [DI+1], AL
@@ -8169,7 +8169,7 @@ L5909:
     MOV      BYTE PTR [DI+3], 00000h
     MOV      BYTE PTR [DI+4], 00000h
     MOV      BYTE PTR [DI+5], 00000h
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      scsi_buf_ptr, DI
     CALL     scsi_exec_cmd
     JC       L594E
@@ -8190,16 +8190,16 @@ scsi_build_rezero_cmd PROC NEAR
     XOR      BH, BH
     MOV      BL, scsi_unit_idx
     MOV      BYTE PTR [DI], 00001h
-    MOV      AL, (OFFSET disk_b_000Ch - OFFSET work_base)[BX]
+    MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHL      AL, CL
     MOV      [DI+1], AL
     MOV      BYTE PTR [DI+2], 00000h
     MOV      BYTE PTR [DI+3], 00000h
     MOV      BYTE PTR [DI+4], 00000h
-    MOV      AL, disk_b_00EFh
+    MOV      AL, disk_scsi_ctrl_byte
     MOV      [DI+5], AL
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      scsi_buf_ptr, DI
     CALL     scsi_exec_cmd
     JC       L5994
@@ -8221,15 +8221,15 @@ scsi_issue_cmd PROC NEAR
     MOV      BL, scsi_unit_idx
     MOV      scsi_cmd_phase, 00000h
     MOV      BYTE PTR [DI], 00008h
-    MOV      AL, (OFFSET disk_b_000Ch - OFFSET work_base)[BX]
+    MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHL      AL, CL
     OR       [DI+1], AL
-    MOV      AL, disk_b_00EFh
+    MOV      AL, disk_scsi_ctrl_byte
     MOV      [DI+5], AL
     MOV      AL, 00005h
     OUT      PORT_PPI_CTRL, AL
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      scsi_buf_ptr, DI
     CALL     scsi_exec_cmd
     JC       L59D7
@@ -8249,8 +8249,8 @@ scsi_issue_cmd ENDP
 scsi_build_cmd_generic PROC NEAR
     XOR      BH, BH
     MOV      BL, scsi_unit_idx
-    MOV      DI, OFFSET disk_b_0006h
-    MOV      AL, (OFFSET disk_b_0011h - OFFSET work_base)[BX]
+    MOV      DI, OFFSET scsi_cdb_buf
+    MOV      AL, (OFFSET scsi_cfg_buf - OFFSET work_base)[BX]
     AND      AL, 0002Ah
     JZ       L59EE
     MOV      BYTE PTR [DI], 0000Ch
@@ -8258,7 +8258,7 @@ scsi_build_cmd_generic PROC NEAR
 L59EE:
     MOV      BYTE PTR [DI], 000C2h
 L59F1:
-    MOV      AL, (OFFSET disk_b_000Ch - OFFSET work_base)[BX]
+    MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHL      AL, CL
     MOV      [DI+1], AL
@@ -8266,11 +8266,11 @@ L59F1:
     MOV      [DI+2], AH
     MOV      [DI+3], AH
     MOV      [DI+4], AH
-    MOV      AH, disk_b_00EFh
+    MOV      AH, disk_scsi_ctrl_byte
     MOV      [DI+5], AH
     PUSH     BX
     MOV      AX, DS
-    MOV      BX, OFFSET disk_b_00D2h
+    MOV      BX, OFFSET disk_bootsec_init_seq
     CALL     dma_seg_off_to_20bit
     CMP      BYTE PTR [DI], 0000Ch
     JZ       L5A20
@@ -8283,7 +8283,7 @@ L5A23:
     MOV      AL, 00004h
     OUT      PORT_PPI_CTRL, AL
     POP      BX
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      scsi_buf_ptr, DI
     CALL     scsi_exec_cmd
     JC       L5A4A
@@ -8302,14 +8302,14 @@ scsi_build_cmd_generic ENDP
 
 scsi_build_req_sense_cmd PROC NEAR
     MOV      BYTE PTR [DI], 00003h
-    MOV      AL, (OFFSET disk_b_000Ch - OFFSET work_base)[BX]
+    MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHR      AL, CL
     MOV      [DI+1], AL
     MOV      BYTE PTR [DI+2], 00000h
     MOV      BYTE PTR [DI+3], 00000h
     MOV      BYTE PTR [DI+4], 00004h
-    MOV      AH, disk_b_00EFh
+    MOV      AH, disk_scsi_ctrl_byte
     MOV      [DI+5], AH
     PUSH     BX
     MOV      AX, CS:cs_ram_seg
@@ -8321,7 +8321,7 @@ scsi_build_req_sense_cmd PROC NEAR
     MOV      AL, 00005h
     OUT      PORT_PPI_CTRL, AL
     POP      BX
-    MOV      DI, OFFSET disk_b_0006h
+    MOV      DI, OFFSET scsi_cdb_buf
     MOV      scsi_buf_ptr, DI
     CALL     scsi_exec_cmd
     JC       L5AA4
@@ -8347,22 +8347,22 @@ scsi_wait_cmd_done ENDP
 
 disk_compute_geometry PROC NEAR
     MOV      AX, 00001h
-    MOV      CL, disk_b_00EDh
+    MOV      CL, disk_dpb_psh
     SHL      AX, CL
     MOV      CX, 00080h
     MUL      CX
     MOV      ES:[0006Bh], AX
-    MOV      CX, disk_w_00DEh
+    MOV      CX, disk_dpb_spt
     MOV      ES:[0006Ah], CL
     MUL      CX
     MOV      ES:[0006Dh], AX
     MOV      AX, 00001h
-    MOV      CL, disk_b_00E0h
+    MOV      CL, disk_dpb_bsh
     SHL      AX, CL
     MOV      CX, 00080h
     MUL      CX
     MOV      ES:[0007Ah], AX
-    MOV      AX, disk_w_00E5h
+    MOV      AX, disk_dpb_drm
     INC      AX
     MOV      ES:[0006Fh], AX
     MOV      CX, 00020h
@@ -8376,7 +8376,7 @@ disk_compute_geometry PROC NEAR
     INC      AX
 L5B07:
     MOV      ES:[00071h], AX
-    MOV      AL, disk_b_00E2h
+    MOV      AL, disk_dpb_exm
     MOV      ES:[00079h], AL
     MOV      AX, ES:[0007Ah]
     XOR      DX, DX
@@ -8389,20 +8389,20 @@ dma_start_transfer PROC NEAR
     PUSH     DX
     PUSH     CX
     PUSH     AX
-    MOV      DX, disk_w_001Fh
-    MOV      AX, disk_w_001Ah
+    MOV      DX, dma_port_dst_lo
+    MOV      AX, dma_addr_lo
     OUT      DX, AX
-    MOV      DX, disk_w_001Dh
+    MOV      DX, dma_port_dst_hi
     XOR      AH, AH
-    MOV      AL, disk_b_001Ch
+    MOV      AL, dma_addr_hi
     OUT      DX, AX
-    MOV      DX, disk_w_0023h
+    MOV      DX, dma_port_src_lo
     POP      AX
     OUT      DX, AX
     XOR      AX, AX
-    MOV      DX, disk_w_0021h
+    MOV      DX, dma_port_src_hi
     OUT      DX, AX
-    MOV      DX, disk_w_0025h
+    MOV      DX, dma_port_tc
     POP      AX
     OUT      DX, AX
     MOV      DX, dma_ctrl_port
@@ -8415,20 +8415,20 @@ dma_start_transfer ENDP
 dma_set_dst_addr PROC NEAR
     PUSH     DX
     PUSH     AX
-    MOV      DX, disk_w_0023h
-    MOV      AX, disk_w_001Ah
+    MOV      DX, dma_port_src_lo
+    MOV      AX, dma_addr_lo
     OUT      DX, AX
-    MOV      DX, disk_w_0021h
+    MOV      DX, dma_port_src_hi
     XOR      AH, AH
-    MOV      AL, disk_b_001Ch
+    MOV      AL, dma_addr_hi
     OUT      DX, AX
-    MOV      DX, disk_w_001Fh
+    MOV      DX, dma_port_dst_lo
     MOV      AX, 00010h
     OUT      DX, AX
     XOR      AX, AX
-    MOV      DX, disk_w_001Dh
+    MOV      DX, dma_port_dst_hi
     OUT      DX, AX
-    MOV      DX, disk_w_0025h
+    MOV      DX, dma_port_tc
     MOV      AX, CX
     OUT      DX, AX
     MOV      DX, dma_ctrl_port
@@ -8458,8 +8458,8 @@ dma_seg_off_to_20bit PROC NEAR
     ADD      AX, BX
     ADC      CH, 00000h
     AND      CH, 0000Fh
-    MOV      disk_w_001Ah, AX
-    MOV      disk_b_001Ch, CH
+    MOV      dma_addr_lo, AX
+    MOV      dma_addr_hi, CH
     RETN
 dma_seg_off_to_20bit ENDP
 
@@ -8512,7 +8512,7 @@ L5BFA:
     MOV      AX, str_select_loadmedium
     CALL     print_string_es_ax
     CALL     conout_crlf
-    MOV      BX, OFFSET disk_b_002Bh
+    MOV      BX, OFFSET disk_drive_table
     XOR      SI, SI
     MOV      CX, 00005h
 L5C19:
@@ -8552,7 +8552,7 @@ L5C4F:
     JG       L5C4F
     CMP      AL, 00000h
     JC       L5C4F
-    MOV      BX, OFFSET disk_b_002Bh
+    MOV      BX, OFFSET disk_drive_table
     XLAT
     CMP      AL, 00000h
     JZ       L5C4F
@@ -8601,7 +8601,7 @@ boot_print_media_option_si:
 check_rc750_boot_sig PROC NEAR
     PUSH     AX
     PUSH     SI
-    MOV      SI, OFFSET disk_b_00CCh
+    MOV      SI, OFFSET disk_bootsec_buf
     CLD
     LODSB
     CMP      AL, 00052h
@@ -9820,7 +9820,7 @@ boot_validate_loadmedium PROC NEAR
     MOV      AX, 03A00h
     MOV      DS, AX
     POP      AX
-    MOV      BX, OFFSET disk_b_002Bh
+    MOV      BX, OFFSET disk_drive_table
     XLAT
     POP      DS
     CMP      AL, 00000h
@@ -9857,7 +9857,7 @@ print_avail_loadmedia PROC NEAR
     PUSH     DS
     MOV      AX, 03A00h
     MOV      DS, AX
-    MOV      BX, OFFSET disk_b_002Bh
+    MOV      BX, OFFSET disk_drive_table
     XOR      AL, AL
     MOV      CX, 00005h
 L6202:

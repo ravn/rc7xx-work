@@ -537,7 +537,7 @@ str_select_colon:
     DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
     DB  000h, 002h, 000h, 0FFh, 0FFh, 000h, 000h, 000h
     DB  000h, 000h, 000h, 000h, 000h, 000h, 01Eh
-tbl_ndos_ccpm_fcb:                      ; 36 B CP/M-86 FCB-skabelon (kopieres til WORKSEG lan_b_4B75h)
+tbl_ndos_ccpm_fcb:                      ; 36 B CP/M-86 FCB-skabelon (kopieres til WORKSEG ndos_fcb_buf)
     DB  0                               ; drive (0 = default)
     DB  'CCPM    SYS'                   ; 8.3 filnavn
     DB  24 DUP (0)                      ; EX, S1, S2, RC, alloc-map, CR, R0..R2
@@ -605,7 +605,7 @@ tbl_nvram_factory_default:
     DB  0                                   ; 1Ch:      Hardcopy printertype (0 = ASCII 32..126)
     DB  0                                   ; 1Dh:      DR Net Local node id (menupunkt <1>)
     DB  0                                   ; 1Eh:      DR Net Server node id (menupunkt <2>)
-    DB  0                                   ; 1Fh:      DR Net autologon-maske (konsol 0..3 -> lan_b_4B65h)
+    DB  0                                   ; 1Fh:      DR Net autologon-maske (konsol 0..3 -> lan_nvram_autologon)
     ; --- Bank 1 (20h..3Fh) ---
     DB  002h, 002h                          ; 20h..21h: Reserveret (netværk)
     DB  'PASSWORD'                          ; 22h..29h: DR Net server-password (8 tegn)

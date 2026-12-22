@@ -80,7 +80,7 @@ ram_boot_drive_char     DB ?    ; Valgt boot-drevbogstav ('A'-'E', 'Q'/51h ved g
 ram_selftest_error_code DB ?    ; POST/selftest fejlkode (01h, 13h, 18h-19h, 1Dh, 23h, 27h...)
 ram_selftest_error_addr DW ?    ; Fejlende adresse/offset i selvtest
 ram_selftest_expected_word DW ? ; Forventet ord ved hukommelses-/selvtestfejl (00123h)
-ram_selftest_actual_word   DW ? ; Faktisk læst ord ved hukommelses-/selvtestfejl (00125h)
+ram_selftest_actual_word DW ?   ; Faktisk læst ord ved hukommelses-/selvtestfejl (00125h)
 ram_selftest_error_cx   DW ?    ; Gemt CX ved RAM-selvtestfejl kode 02h (00127h)
         DB      (0012Dh - 00129h) DUP(?)
 ; Selvtest-tilstandsord:
@@ -125,130 +125,130 @@ disk_v60_sector_size    DW ?    ; v6.0 ekstra sektorstørrelse (+2 B -> V60_DISK
 
         DB      00001h DUP(?)
 scsi_cmd_done_flag      DB ?    ; 0FFh sat af SCSI-ISR, pollet af scsi_wait_cmd_done
-disk_b_0006h            DB ?    ; WORKSEG 0006h
+scsi_cdb_buf            DB ?    ; WORKSEG 0006h
         DB      00002h DUP(?)
-disk_b_0009h            DB ?    ; WORKSEG 0009h
+scsi_cdb_b3             DB ?    ; WORKSEG 0009h
         DB      00002h DUP(?)
-disk_b_000Ch            DB ?    ; WORKSEG 000Ch
+scsi_status_buf         DB ?    ; WORKSEG 000Ch
         DB      00004h DUP(?)
-disk_b_0011h            DB ?    ; WORKSEG 0011h
+scsi_cfg_buf            DB ?    ; WORKSEG 0011h
         DB      00004h DUP(?)
 scsi_cmd_status         DB ?    ; SCSI kommandostatus
 scsi_buf_ptr            DW ?    ; SCSI datapeger
 scsi_cmd_phase          DB ?    ; SCSI fase: 0 idle..4 ok/5 fejl
-disk_w_001Ah            DW ?    ; WORKSEG 001Ah
-disk_b_001Ch            DB ?    ; WORKSEG 001Ch
-disk_w_001Dh            DW ?    ; WORKSEG 001Dh
-disk_w_001Fh            DW ?    ; WORKSEG 001Fh
-disk_w_0021h            DW ?    ; WORKSEG 0021h
-disk_w_0023h            DW ?    ; WORKSEG 0023h
-disk_w_0025h            DW ?    ; WORKSEG 0025h
+dma_addr_lo             DW ?    ; WORKSEG 001Ah
+dma_addr_hi             DB ?    ; WORKSEG 001Ch
+dma_port_dst_hi         DW ?    ; WORKSEG 001Dh
+dma_port_dst_lo         DW ?    ; WORKSEG 001Fh
+dma_port_src_hi         DW ?    ; WORKSEG 0021h
+dma_port_src_lo         DW ?    ; WORKSEG 0023h
+dma_port_tc             DW ?    ; WORKSEG 0025h
 dma_ctrl_port           DW ?    ; DMA kontrolport (0FFCAh=DMA0, 0FFDAh=DMA1)
         DB      00001h DUP(?)
 disk_boot_ok_flag       DB ?    ; 0FFh ved succesfuld disk-boot
-disk_b_002Bh            DB ?    ; WORKSEG 002Bh
+disk_drive_table        DB ?    ; WORKSEG 002Bh
         DB      00004h DUP(?)
 scsi_unit_idx           DB ?    ; Aktuel SCSI-enhedsindeks
-disk_w_0031h            DW ?    ; WORKSEG 0031h
-disk_w_0033h            DW ?    ; WORKSEG 0033h
-disk_w_0035h            DW ?    ; WORKSEG 0035h
-disk_w_0037h            DW ?    ; WORKSEG 0037h
-disk_w_0039h            DW ?    ; WORKSEG 0039h
-disk_w_003Bh            DW ?    ; WORKSEG 003Bh
-disk_w_003Dh            DW ?    ; WORKSEG 003Dh
-disk_b_003Fh            DB ?    ; WORKSEG 003Fh
-disk_b_0040h            DB ?    ; WORKSEG 0040h
+boot_os_entry_ofs       DW ?    ; WORKSEG 0031h
+boot_os_entry_seg       DW ?    ; WORKSEG 0033h
+boot_os_ds_seg          DW ?    ; WORKSEG 0035h
+v24_dma_ofs             DW ?    ; WORKSEG 0037h
+v24_dma_seg             DW ?    ; WORKSEG 0039h
+v24_load_base_seg       DW ?    ; WORKSEG 003Bh
+cmd_group_base_seg      DW ?    ; WORKSEG 003Dh
+cmd_group_type          DB ?    ; WORKSEG 003Fh
+cmd_group_remain        DB ?    ; WORKSEG 0040h
         DB      00001h DUP(?)
-disk_w_0042h            DW ?    ; WORKSEG 0042h
-disk_w_0044h            DW ?    ; WORKSEG 0044h
+cmd_cur_ptr_ofs         DW ?    ; WORKSEG 0042h
+cmd_cur_ptr_seg         DW ?    ; WORKSEG 0044h
         DB      00003h DUP(?)
-disk_b_0049h            DB ?    ; WORKSEG 0049h
-disk_w_004Ah            DW ?    ; WORKSEG 004Ah
-disk_b_004Ch            DB ?    ; WORKSEG 004Ch
+cmd_group_count         DB ?    ; WORKSEG 0049h
+v24_next_load_seg       DW ?    ; WORKSEG 004Ah
+cmd_hdr_buf             DB ?    ; WORKSEG 004Ch
         DB      0007Fh DUP(?)
-disk_b_00CCh            DB ?    ; WORKSEG 00CCh
+disk_bootsec_buf        DB ?    ; WORKSEG 00CCh
         DB      00005h DUP(?)
-disk_b_00D2h            DB ?    ; WORKSEG 00D2h
+disk_bootsec_init_seq   DB ?    ; WORKSEG 00D2h
         DB      0000Bh DUP(?)
-disk_w_00DEh            DW ?    ; WORKSEG 00DEh
-disk_b_00E0h            DB ?    ; WORKSEG 00E0h
+disk_dpb_spt            DW ?    ; WORKSEG 00DEh
+disk_dpb_bsh            DB ?    ; WORKSEG 00E0h
         DB      00001h DUP(?)
-disk_b_00E2h            DB ?    ; WORKSEG 00E2h
+disk_dpb_exm            DB ?    ; WORKSEG 00E2h
         DB      00002h DUP(?)
-disk_w_00E5h            DW ?    ; WORKSEG 00E5h
+disk_dpb_drm            DW ?    ; WORKSEG 00E5h
         DB      00004h DUP(?)
-disk_w_00EBh            DW ?    ; WORKSEG 00EBh
-disk_b_00EDh            DB ?    ; WORKSEG 00EDh
+disk_dpb_off            DW ?    ; WORKSEG 00EBh
+disk_dpb_psh            DB ?    ; WORKSEG 00EDh
         DB      00001h DUP(?)
-disk_b_00EFh            DB ?    ; WORKSEG 00EFh
-disk_w_00F0h            DW ?    ; WORKSEG 00F0h
-disk_w_00F2h            DW ?    ; WORKSEG 00F2h
-disk_w_00F4h            DW ?    ; WORKSEG 00F4h
+disk_scsi_ctrl_byte     DB ?    ; WORKSEG 00EFh
+disk_boot_load_seg      DW ?    ; WORKSEG 00F0h
+disk_boot_load_cnt      DW ?    ; WORKSEG 00F2h
+disk_boot_entry_ip      DW ?    ; WORKSEG 00F4h
 
         IF RC750_V60
         DB      01020h DUP(?)   ; v6.0 udvidet 82586 LAN-buffer (+1022h total)
         ENDIF
 
-lan_w_00F6h             DW ?    ; WORKSEG 00F6h
+lan_scb_status          DW ?    ; WORKSEG 00F6h
 lan_scb_cmd             DW ?    ; 82586 SCB kommandoord
-lan_w_00FAh             DW ?    ; WORKSEG 00FAh
+lan_scb_cbl_ofs         DW ?    ; WORKSEG 00FAh
 lan_scb_rfa_ofs         DW ?    ; 82586 SCB RFA-offset
-lan_w_00FEh             DW ?    ; WORKSEG 00FEh
-lan_w_0100h             DW ?    ; WORKSEG 0100h
-lan_w_0102h             DW ?    ; WORKSEG 0102h
-lan_w_0104h             DW ?    ; WORKSEG 0104h
-lan_w_0106h             DW ?    ; WORKSEG 0106h
-lan_w_0108h             DW ?    ; WORKSEG 0108h
-lan_w_010Ah             DW ?    ; WORKSEG 010Ah
-lan_w_010Ch             DW ?    ; WORKSEG 010Ch
-lan_b_010Eh             DB ?    ; WORKSEG 010Eh
+lan_scb_crc_errs        DW ?    ; WORKSEG 00FEh
+lan_scb_aln_errs        DW ?    ; WORKSEG 0100h
+lan_scb_rsc_errs        DW ?    ; WORKSEG 0102h
+lan_scb_ovrn_errs       DW ?    ; WORKSEG 0104h
+lan_tx_cb_status        DW ?    ; WORKSEG 0106h
+lan_tx_cb_cmd           DW ?    ; WORKSEG 0108h
+lan_tx_cb_link          DW ?    ; WORKSEG 010Ah
+lan_tx_cb_tbd_ofs       DW ?    ; WORKSEG 010Ch
+lan_tx_cb_dst_mac       DB ?    ; WORKSEG 010Eh
         DB      00005h DUP(?)
-lan_w_0114h             DW ?    ; WORKSEG 0114h
-lan_w_0116h             DW ?    ; WORKSEG 0116h
-lan_w_0118h             DW ?    ; WORKSEG 0118h
+lan_tx_cb_len           DW ?    ; WORKSEG 0114h
+lan_tx_tbd_count        DW ?    ; WORKSEG 0116h
+lan_tx_tbd_next         DW ?    ; WORKSEG 0118h
         DB      00004h DUP(?)
-lan_b_011Eh             DB ?    ; WORKSEG 011Eh
+lan_tx_frame_buf        DB ?    ; WORKSEG 011Eh
         DB      0000Dh DUP(?)
-lan_b_012Ch             DB ?    ; WORKSEG 012Ch
+lan_tx_ndos_payload     DB ?    ; WORKSEG 012Ch
         DB      00425h DUP(?)
-lan_b_0552h             DB ?    ; WORKSEG 0552h
+lan_active_sap_buf      DB ?    ; WORKSEG 0552h
         DB      0002Dh DUP(?)
-lan_b_0580h             DB ?    ; WORKSEG 0580h
+lan_rfd_ring            DB ?    ; WORKSEG 0580h
         DB      0015Fh DUP(?)
-lan_b_06E0h             DB ?    ; WORKSEG 06E0h
+lan_rbd_ring            DB ?    ; WORKSEG 06E0h
         DB      0009Fh DUP(?)
-lan_b_0780h             DB ?    ; WORKSEG 0780h
+lan_rx_buf_pool         DB ?    ; WORKSEG 0780h
         DB      0437Fh DUP(?)
-lan_b_4B00h             DB ?    ; WORKSEG 4B00h
+lan_init_cfg_cb1        DB ?    ; WORKSEG 4B00h
         DB      00009h DUP(?)
-lan_b_4B0Ah             DB ?    ; WORKSEG 4B0Ah
+lan_init_ia_cb          DB ?    ; WORKSEG 4B0Ah
         DB      00005h DUP(?)
-lan_b_4B10h             DB ?    ; WORKSEG 4B10h
+lan_init_ia_mac         DB ?    ; WORKSEG 4B10h
         DB      00005h DUP(?)
-lan_b_4B16h             DB ?    ; WORKSEG 4B16h
+lan_init_mc_cb          DB ?    ; WORKSEG 4B16h
         DB      0000Dh DUP(?)
-lan_b_4B24h             DB ?    ; WORKSEG 4B24h
+lan_init_cfg_cb2        DB ?    ; WORKSEG 4B24h
         DB      00009h DUP(?)
-lan_b_4B2Eh             DB ?    ; WORKSEG 4B2Eh
+lan_iscp_buf            DB ?    ; WORKSEG 4B2Eh
         DB      00005h DUP(?)
-lan_w_4B34h             DW ?    ; WORKSEG 4B34h
+lan_rfd_cur_ptr         DW ?    ; WORKSEG 4B34h
 lan_net_active          DB ?    ; LAN/netboot aktiv-flag
-lan_w_4B37h             DW ?    ; WORKSEG 4B37h
-lan_w_4B39h             DW ?    ; WORKSEG 4B39h
-lan_w_4B3Bh             DW ?    ; WORKSEG 4B3Bh
-lan_w_4B3Dh             DW ?    ; WORKSEG 4B3Dh
-lan_w_4B3Fh             DW ?    ; WORKSEG 4B3Fh
-lan_b_4B41h             DB ?    ; WORKSEG 4B41h
-lan_b_4B42h             DB ?    ; WORKSEG 4B42h
-lan_w_4B43h             DW ?    ; WORKSEG 4B43h
-lan_w_4B45h             DW ?    ; WORKSEG 4B45h
-lan_w_4B47h             DW ?    ; WORKSEG 4B47h
-lan_w_4B49h             DW ?    ; WORKSEG 4B49h
-lan_w_4B4Bh             DW ?    ; WORKSEG 4B4Bh
-lan_w_4B4Dh             DW ?    ; WORKSEG 4B4Dh
-lan_w_4B4Fh             DW ?    ; WORKSEG 4B4Fh
-lan_b_4B51h             DB ?    ; WORKSEG 4B51h
-lan_b_4B52h             DB ?    ; WORKSEG 4B52h
+lan_rx_pending_cnt      DW ?    ; WORKSEG 4B37h
+lan_rx_queue_head       DW ?    ; WORKSEG 4B39h
+lan_rx_queue_tail       DW ?    ; WORKSEG 4B3Bh
+lan_free_rfd_head       DW ?    ; WORKSEG 4B3Dh
+lan_free_rfd_tail       DW ?    ; WORKSEG 4B3Fh
+lan_free_rbd_cnt        DB ?    ; WORKSEG 4B41h
+lan_free_rfd_cnt        DB ?    ; WORKSEG 4B42h
+lan_free_rbd_head       DW ?    ; WORKSEG 4B43h
+lan_free_rbd_tail       DW ?    ; WORKSEG 4B45h
+lan_rx_frame_seg        DW ?    ; WORKSEG 4B47h
+lan_rx_frame_ofs        DW ?    ; WORKSEG 4B49h
+lan_rx_frame_rfd        DW ?    ; WORKSEG 4B4Bh
+lan_poll_timeout        DW ?    ; WORKSEG 4B4Dh
+lan_tick_deadline       DW ?    ; WORKSEG 4B4Fh
+lan_rx_waiting          DB ?    ; WORKSEG 4B51h
+lan_nvram_mac_seed      DB ?    ; WORKSEG 4B52h
         DB      00005h DUP(?)
 
         IF RC750_V60
@@ -256,59 +256,59 @@ lan_v60_multicast_flag  DB ?    ; v6.0 multicast-flag @5B7Ah (+1023h)
         ENDIF
 
         DB      00001h DUP(?)
-lan_b_4B59h             DB ?    ; WORKSEG 4B59h
+rcllc_expect_type       DB ?    ; WORKSEG 4B59h
 lan_drnet_server_id     DB ?    ; NVRAM byte 30: DR Net default server id (0-254)
 lan_drnet_node_id       DB ?    ; NVRAM byte 29: DR Net node id (0-254)
-lan_b_4B5Ch             DB ?    ; WORKSEG 4B5Ch
-lan_b_4B5Dh             DB ?    ; WORKSEG 4B5Dh
+ndos_server_drive       DB ?    ; WORKSEG 4B5Ch
+ndos_server_name        DB ?    ; WORKSEG 4B5Dh
         DB      00007h DUP(?)
-lan_b_4B65h             DB ?    ; NVRAM byte 1Fh: DR Net autologon-maske (konsol 0..3, §3.2)
+lan_nvram_autologon     DB ?    ; NVRAM byte 1Fh: DR Net autologon-maske (konsol 0..3, §3.2)
 rcllc_remote_conn_idx   DB ?    ; RCLLC Param 1 i DATA/ACK: modpartens forbindelsesindeks
 rcllc_local_conn_idx    DB ?    ; RCLLC Param 0 i RESET/RACK: lokalt forbindelsesindeks
 rcllc_tx_seq            DB ?    ; RCLLC Param 0 i DATA: sekvensnummer (0/1)
-lan_b_4B69h             DB ?    ; WORKSEG 4B69h
+rcllc_rx_seq            DB ?    ; WORKSEG 4B69h
 rcllc_active_sap_seq    DB ?    ; RCLLC Param 1 i ACTIVE_SAP: 0..254 (loft 0FEh)
         DB      00002h DUP(?)
-lan_b_4B6Dh             DB ?    ; WORKSEG 4B6Dh
-lan_b_4B6Eh             DB ?    ; WORKSEG 4B6Eh
+lan_rx_irq_flag         DB ?    ; WORKSEG 4B6Dh
+lan_server_mac          DB ?    ; WORKSEG 4B6Eh
         DB      00005h DUP(?)
-lan_b_4B74h             DB ?    ; WORKSEG 4B74h
-lan_b_4B75h             DB ?    ; WORKSEG 4B75h
-lan_b_4B76h             DB ?    ; WORKSEG 4B76h
+ndos_eof_flag           DB ?    ; WORKSEG 4B74h
+ndos_fcb_buf            DB ?    ; WORKSEG 4B75h
+ndos_fcb_fname          DB ?    ; WORKSEG 4B76h
         DB      00024h DUP(?)
-lan_b_4B9Bh             DB ?    ; WORKSEG 4B9Bh
-lan_b_4B9Ch             DB ?    ; WORKSEG 4B9Ch
-lan_w_4B9Dh             DW ?    ; WORKSEG 4B9Dh
-lan_w_4B9Fh             DW ?    ; WORKSEG 4B9Fh
-lan_w_4BA1h             DW ?    ; WORKSEG 4BA1h
-lan_w_4BA3h             DW ?    ; WORKSEG 4BA3h
-lan_w_4BA5h             DW ?    ; WORKSEG 4BA5h
-lan_w_4BA7h             DW ?    ; WORKSEG 4BA7h
-lan_w_4BA9h             DW ?    ; WORKSEG 4BA9h
-lan_w_4BABh             DW ?    ; WORKSEG 4BABh
-lan_b_4BADh             DB ?    ; WORKSEG 4BADh
-lan_b_4BAEh             DB ?    ; WORKSEG 4BAEh
+rcllc_tx_retries        DB ?    ; WORKSEG 4B9Bh
+ndos_alt_drive          DB ?    ; WORKSEG 4B9Ch
+ndos_os_entry_ofs       DW ?    ; WORKSEG 4B9Dh
+ndos_os_entry_seg       DW ?    ; WORKSEG 4B9Fh
+ndos_os_ds_seg          DW ?    ; WORKSEG 4BA1h
+ndos_load_cur_seg       DW ?    ; WORKSEG 4BA3h
+ndos_load_cur_ofs       DW ?    ; WORKSEG 4BA5h
+ndos_load_blk_cnt       DW ?    ; WORKSEG 4BA7h
+ndos_load_max_blks      DW ?    ; WORKSEG 4BA9h
+ndos_load_seg_blks      DW ?    ; WORKSEG 4BABh
+ndos_os_too_big         DB ?    ; WORKSEG 4BADh
+lan_multicast_mac       DB ?    ; WORKSEG 4BAEh
         DB      00005h DUP(?)
 
         IF RC750_V60
 lan_v60_multicast_addr  DB 6 DUP(?) ; v6.0 multicast-adresse @5BD7h (+1029h)
         ENDIF
 
-lan_b_4BB4h             DB ?    ; WORKSEG 4BB4h
+ndos_password           DB ?    ; WORKSEG 4BB4h
         DB      00007h DUP(?)
-lan_b_4BBCh             DB ?    ; WORKSEG 4BBCh
-lan_b_4BBDh             DB ?    ; WORKSEG 4BBDh
-lan_b_4BBEh             DB ?    ; WORKSEG 4BBEh
-lan_b_4BBFh             DB ?    ; WORKSEG 4BBFh
-lan_b_4BC0h             DB ?    ; WORKSEG 4BC0h
-lan_b_4BC1h             DB ?    ; WORKSEG 4BC1h
-lan_b_4BC2h             DB ?    ; WORKSEG 4BC2h
+lan_scb_irq_done        DB ?    ; WORKSEG 4BBCh
+lan_tx_irq_done         DB ?    ; WORKSEG 4BBDh
+ndos_first_read         DB ?    ; WORKSEG 4BBEh
+ndos_expect_func        DB ?    ; WORKSEG 4BBFh
+ndos_reply_ready        DB ?    ; WORKSEG 4BC0h
+ndos_client_flag        DB ?    ; WORKSEG 4BC1h
+lan_mac_base_addr       DB ?    ; WORKSEG 4BC2h
         DB      00005h DUP(?)
-lan_b_4BC8h             DB ?    ; WORKSEG 4BC8h
+lan_use_multicast       DB ?    ; WORKSEG 4BC8h
 
 WORKSEG ENDS
 
-; RC-LLC + NDOS netværksramme-header (14 B + payload ved +0Eh; TX-buffer ved lan_b_011Eh)
+; RC-LLC + NDOS netværksramme-header (14 B + payload ved +0Eh; TX-buffer ved lan_tx_frame_buf)
 RCLLC_NDOS_HDR STRUCT
     dsap        DB ?    ; +00h: 08h = SAP 2 << 2 (DR Net; SAP 1 = IMC)
     ssap        DB ?    ; +01h: 08h = SAP 2 << 2 (DR Net)
