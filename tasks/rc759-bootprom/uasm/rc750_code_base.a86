@@ -4266,7 +4266,7 @@ L3706:
     MOV      DX, PORT_FDC_CTRL
     OUT      DX, AL
     MOV      AL, 0001Ch
-    MOV      [00003h], AL
+    MOV      fdc_cur_cmd, AL
     CALL     fdc_seek_verify
     JC       L373A
     MOV      AX, CS:cs_ram_seg
@@ -4275,12 +4275,12 @@ L3706:
     PUSH     ES
     MOV      AX, 00000h
     MOV      ES, AX
-    MOV      BX, ES:[0006Bh]
+    MOV      BX, ES:ram_disk_sec_size
     POP      ES
-    MOV      DL, [00001h]
+    MOV      DL, fdc_cur_head
     SHL      DL, 00001h
     MOV      AL, 0008Ch
-    MOV      [00003h], AL
+    MOV      fdc_cur_cmd, AL
     OR       AL, DL
     CALL     fdc_read_sector_dma
 L373A:
@@ -4322,8 +4322,9 @@ L3762:
     PUSH     DS
     MOV      DX, 03A00h
     MOV      DS, DX
+        ASSUME  DS:WORKSEG
     MOV      scsi_unit_idx, AL
-    MOV      BYTE PTR [00003h], 0001Ch
+    MOV      fdc_cur_cmd, 0001Ch
     PUSH     CX
     PUSH     ES
     MOV      DX, 00000h
@@ -4348,16 +4349,18 @@ L37B2:
     PUSH     DS
     MOV      DX, 03A00h
     MOV      DS, DX
+        ASSUME  DS:WORKSEG
     MOV      AL, ES:[BX]
-    MOV      [00000h], AL
+    MOV      fdc_cur_track, AL
     INC      BX
     MOV      AL, ES:[BX]
-    MOV      [00002h], AL
+    MOV      fdc_cur_sector, AL
     INC      BX
     MOV      AL, ES:[BX]
-    MOV      [00001h], AL
+    MOV      fdc_cur_head, AL
     INC      BX
     POP      DS
+        ASSUME  DS:RAMSEG
     MOV      AX, CX
     DEC      AX
     MOV      SI, AX
@@ -4393,8 +4396,10 @@ fdc_decode_status_error PROC NEAR
     PUSH     DS
     MOV      DX, 03A00h
     MOV      DS, DX
-    CMP      BYTE PTR [00003h], 0001Ch
+        ASSUME  DS:WORKSEG
+    CMP      fdc_cur_cmd, 0001Ch
     POP      DS
+        ASSUME  DS:RAMSEG
     JNZ      L3816
     MOV      ram_selftest_error_code, 0001Dh
     JMP SHORT     L37F0
@@ -5113,7 +5118,7 @@ lan_82586_clear_scb_hdr PROC NEAR
     MOV      WORD PTR [DI+1Ch], 00006h
 
         IF RC750_V60
-    MOV      SI, 05BD1h
+    MOV      SI, OFFSET lan_multicast_mac
     MOV      AX, [SI]
     MOV      [DI+1Eh], AX
     MOV      AX, [SI+2]
@@ -5381,7 +5386,7 @@ lan_82586_init_config PROC NEAR
     MOV      WORD PTR [DI], 00000h
     MOV      WORD PTR [DI+1], 00000h
     MOV      WORD PTR [DI+2], 0009Ah
-    MOV      SI, 05B74h
+    MOV      SI, OFFSET lan_nvram_mac_seed
     MOV      AX, [SI+4]
     MOV      [DI+3], AL
     MOV      [DI+4], AH
@@ -6038,9 +6043,9 @@ ndos_check_load_bounds PROC NEAR
     MOV      AX, 03A00h
 
         IF RC750_V60
-    MOV      [05BC6h], AX
+    MOV      ndos_load_cur_seg, AX
     MOV      AX, 07000h
-    MOV      [05BC8h], AX
+    MOV      ndos_load_cur_ofs, AX
         ELSE
     MOV      [04BA3h], AX
     MOV      AX, 06000h
@@ -6547,7 +6552,7 @@ L4AD7::
     MOV      SI, 00FF3h
 
         IF RC750_V60
-    MOV      DI, 05BD1h
+    MOV      DI, OFFSET lan_multicast_mac
     MOV      CX, 00022h
         ELSE
     MOV      DI, 04BAEh
@@ -6571,7 +6576,7 @@ L4AD7::
     MOV      AX, DS
     MOV      ES, AX
     MOV      SI, OFFSET lan_v60_multicast_addr
-    MOV      DI, 05BD1h
+    MOV      DI, OFFSET lan_multicast_mac
     MOV      CX, 00006h
     REP MOVSB
     POP      ES
@@ -7520,16 +7525,16 @@ L5368:
     MOV      AX, disk_boot_load_seg
     MOV      BX, disk_boot_load_cnt
     CALL     dma_seg_off_to_20bit
-    MOV      BX, ES:[0006Dh]
-    SUB      BX, ES:[0006Bh]
+    MOV      BX, ES:ram_disk_trk_bytes
+    SUB      BX, ES:ram_disk_sec_size
     PUSH     BX
     MOV      AL, 0009Ch
     CALL     fdc_read_sector_dma
     POP      BX
     JC       fdc_report_boot_error
     ADD      dma_addr_lo, BX
-    MOV      BYTE PTR [00002h], 00001h
-    MOV      BX, ES:[0006Dh]
+    MOV      fdc_cur_sector, 00001h
+    MOV      BX, ES:ram_disk_trk_bytes
     MOV      AL, 0009Eh
     CALL     fdc_read_sector_dma
     JC       fdc_report_boot_error
@@ -7816,9 +7821,9 @@ ppi_set_dma_prio ENDP
 fdc_init_dma0_recal PROC NEAR
     MOV      AL, 00000h
     CALL     ppi_set_dma_prio
-    MOV      BYTE PTR [00000h], 00000h
-    MOV      BYTE PTR [00002h], 00001h
-    MOV      BYTE PTR [00001h], 00000h
+    MOV      fdc_cur_track, 00000h
+    MOV      fdc_cur_sector, 00001h
+    MOV      fdc_cur_head, 00000h
     MOV      dma_port_dst_hi, I186_D0_DSTH
     MOV      dma_port_dst_lo, I186_D0_DSTL
     MOV      dma_port_src_hi, I186_D0_SRCH
@@ -7891,21 +7896,21 @@ L563E:
     CALL     disk_compute_geometry
     MOV      AX, disk_dpb_off
     SHR      AX, 00001h
-    MOV      ES:[00075h], AX
-    MOV      AX, ES:[0006Dh]
+    MOV      ES:ram_disk_boot_off, AX
+    MOV      AX, ES:ram_disk_trk_bytes
     PUSH     AX
     MOV      CX, 00002h
     MUL      CX
     XOR      DX, DX
-    DIV      ES:WORD PTR [0007Ah]
-    MOV      ES:[0007Ch], AX
+    DIV      ES:ram_disk_blk_bytes
+    MOV      ES:ram_disk_trk2_blks, AX
     POP      AX
     XOR      DX, DX
-    DIV      ES:WORD PTR [0007Ah]
-    MOV      ES:[00080h], AX
+    DIV      ES:ram_disk_blk_bytes
+    MOV      ES:ram_disk_trk_blks, AX
     CLC
 L566C:
-    MOV      BYTE PTR [00002h], 00002h
+    MOV      fdc_cur_sector, 00002h
     RETN
 
         IF RC750_V60
@@ -8007,7 +8012,7 @@ fdc_seek_verify PROC NEAR
     PUSH     DX
     MOV      DX, PORT_FDC_TRACK
     IN       AL, DX
-    CMP      AL, [00000h]
+    CMP      AL, fdc_cur_track
     POP      DX
     JNZ      L56BE
     CLC
@@ -8016,7 +8021,7 @@ fdc_seek_verify PROC NEAR
 L56BE:
     PUSH     DX
     PUSH     CX
-    MOV      AL, [00000h]
+    MOV      AL, fdc_cur_track
     MOV      DX, PORT_FDC_DATA
     OUT      DX, AL
     MOV      AL, 0001Ch
@@ -8045,7 +8050,7 @@ fdc_seek_verify ENDP
 
 fdc_read_sector_dma PROC NEAR
     MOV      CX, 0000Ah
-    MOV      [00003h], AL
+    MOV      fdc_cur_cmd, AL
 L56EB:
     PUSH     DX
     PUSH     CX
@@ -8053,10 +8058,10 @@ L56EB:
     MOV      CX, BX
     CALL     dma_start_transfer
     MOV      DX, PORT_FDC_SECTOR
-    MOV      AL, [00002h]
+    MOV      AL, fdc_cur_sector
     OUT      DX, AL
     MOV      DX, PORT_FDC_CMD
-    MOV      AL, [00003h]
+    MOV      AL, fdc_cur_cmd
     OUT      DX, AL
     CALL     fdc_wait_dma_done
     POP      CX
@@ -8199,14 +8204,14 @@ L57E9:
     CALL     scsi_build_cmd_generic
     JC       L5834
     MOV      AL, disk_scsi_ctrl_byte
-    MOV      ES:[00068h], AL
+    MOV      ES:ram_scsi_ctrl_byte, AL
     CALL     disk_compute_geometry
     MOV      AX, disk_dpb_off
     MUL      disk_dpb_spt
-    MOV      ES:[00075h], AX
+    MOV      ES:ram_disk_boot_off, AX
     XOR      DX, DX
-    DIV      ES:WORD PTR [0007Eh]
-    MOV      ES:[00077h], AX
+    DIV      ES:ram_disk_sec_per_blk
+    MOV      ES:ram_disk_boot_blks, AX
     CLC
     RETN
 
@@ -8546,37 +8551,37 @@ disk_compute_geometry PROC NEAR
     SHL      AX, CL
     MOV      CX, 00080h
     MUL      CX
-    MOV      ES:[0006Bh], AX
+    MOV      ES:ram_disk_sec_size, AX
     MOV      CX, disk_dpb_spt
-    MOV      ES:[0006Ah], CL
+    MOV      ES:ram_disk_spt, CL
     MUL      CX
-    MOV      ES:[0006Dh], AX
+    MOV      ES:ram_disk_trk_bytes, AX
     MOV      AX, 00001h
     MOV      CL, disk_dpb_bsh
     SHL      AX, CL
     MOV      CX, 00080h
     MUL      CX
-    MOV      ES:[0007Ah], AX
+    MOV      ES:ram_disk_blk_bytes, AX
     MOV      AX, disk_dpb_drm
     INC      AX
-    MOV      ES:[0006Fh], AX
+    MOV      ES:ram_disk_dir_entries, AX
     MOV      CX, 00020h
     MUL      CX
-    MOV      ES:[00073h], AX
+    MOV      ES:ram_disk_dir_bytes, AX
     MOV      DX, 00000h
-    MOV      CX, ES:[0006Bh]
+    MOV      CX, ES:ram_disk_sec_size
     DIV      CX
     CMP      DX, 00000h
     JZ       L5B07
     INC      AX
 L5B07:
-    MOV      ES:[00071h], AX
+    MOV      ES:ram_disk_dir_sectors, AX
     MOV      AL, disk_dpb_exm
-    MOV      ES:[00079h], AL
-    MOV      AX, ES:[0007Ah]
+    MOV      ES:ram_disk_exm, AL
+    MOV      AX, ES:ram_disk_blk_bytes
     XOR      DX, DX
-    DIV      ES:WORD PTR [0006Bh]
-    MOV      ES:[0007Eh], AX
+    DIV      ES:ram_disk_sec_size
+    MOV      ES:ram_disk_sec_per_blk, AX
     RETN
 disk_compute_geometry ENDP
 
@@ -8928,6 +8933,7 @@ L5D24:
     RETN
 
         IF RC750_V60
+        ASSUME  DS:WORKSEG
 L5F12::
     PUSHA
     GOTOXY   2, 0
@@ -8940,9 +8946,9 @@ L5F12::
     CALL     conout_char
     POPA
     MOV      AL, 00000h
-    MOV      [00000h], AL
-    MOV      [00001h], AL
-    MOV      BYTE PTR [00002h], 00001h
+    MOV      fdc_cur_track, AL
+    MOV      fdc_cur_head, AL
+    MOV      fdc_cur_sector, 00001h
     CALL     fdc_seek_verify
     JNC      L5F45
     JMP      NEAR PTR L61DD
@@ -8970,8 +8976,8 @@ L5F72:
     INC      DI
     INC      SI
     LOOP     L5F68
-    MOV      AX, [00134h]
-    ADD      AX, [00126h]
+    MOV      AX, fat_hidden_sec
+    ADD      AX, fat_res_sec_cnt
     CALL     fdc_lba_to_chs
     CALL     fdc_seek_verify
     JNC      L5F88
@@ -8980,12 +8986,12 @@ L5F88:
     MOV      BX, 00318h
     MOV      AX, DS
     CALL     dma_seg_off_to_20bit
-    MOV      AX, [0012Eh]
+    MOV      AX, fat_sec_per_fat
     XOR      DX, DX
-    MUL      WORD PTR [00123h]
+    MUL      fat_bytes_per_sec
     MOV      BX, AX
     MOV      AL, 0009Ch
-    CMP      BYTE PTR [00001h], 00000h
+    CMP      fdc_cur_head, 00000h
     JZ       L5FA6
     OR       AL, 00002h
 L5FA6:
@@ -8993,51 +8999,51 @@ L5FA6:
     JNC      L5FAE_V60
     JMP      NEAR PTR L61DD
 L5FAE_V60:
-    MOV      AL, [00128h]
+    MOV      AL, fat_num_fats
     CBW
-    MUL      WORD PTR [0012Eh]
-    ADD      AX, [00134h]
-    ADD      AX, [00126h]
-    MOV      [0013Ah], AX
-    MOV      [00136h], AX
+    MUL      fat_sec_per_fat
+    ADD      AX, fat_hidden_sec
+    ADD      AX, fat_res_sec_cnt
+    MOV      fat_root_cur_lba, AX
+    MOV      fat_data_start_lba, AX
     MOV      AX, 00020h
     XOR      DX, DX
-    MUL      WORD PTR [00129h]
-    MOV      BX, [00123h]
+    MUL      fat_root_entries
+    MOV      BX, fat_bytes_per_sec
     ADD      AX, BX
     DEC      AX
     DIV      BX
-    ADD      [00136h], AX
-    MOV      AX, [0013Ah]
+    ADD      fat_data_start_lba, AX
+    MOV      AX, fat_root_cur_lba
     CALL     fdc_lba_to_chs
     CALL     fdc_seek_verify
     JNC      L5FE8
     JMP      NEAR PTR L61DD
 L5FE8:
-    MOV      AX, [00136h]
-    SUB      AX, [0013Ah]
-    MOV      [0013Eh], AX
+    MOV      AX, fat_data_start_lba
+    SUB      AX, fat_root_cur_lba
+    MOV      fat_root_rem_sec, AX
     MOV      AX, DS
-    MOV      [00140h], AX
+    MOV      fat_root_load_seg, AX
 L5FF7:
     MOV      BX, 01118h
-    MOV      AX, [00140h]
+    MOV      AX, fat_root_load_seg
     CALL     dma_seg_off_to_20bit
-    MOV      AX, [00130h]
+    MOV      AX, fat_sec_per_trk
     XOR      BH, BH
-    MOV      BL, [00002h]
+    MOV      BL, fdc_cur_sector
     SUB      AX, BX
     INC      AX
-    CMP      AX, [0013Eh]
+    CMP      AX, fat_root_rem_sec
     JBE      L6015
-    MOV      AX, [0013Eh]
+    MOV      AX, fat_root_rem_sec
 L6015:
     PUSH     AX
     XOR      DX, DX
-    MUL      WORD PTR [00123h]
+    MUL      fat_bytes_per_sec
     MOV      BX, AX
     MOV      AL, 0009Ch
-    CMP      BYTE PTR [00001h], 00000h
+    CMP      fdc_cur_head, 00000h
     JZ       L6029
     OR       AL, 00002h
 L6029:
@@ -9046,24 +9052,24 @@ L6029:
     JNC      L6032
     JMP      NEAR PTR L61DD
 L6032:
-    ADD      [0013Ah], AX
-    SUB      [0013Eh], AX
-    CMP      WORD PTR [0013Eh], 00000h
+    ADD      fat_root_cur_lba, AX
+    SUB      fat_root_rem_sec, AX
+    CMP      fat_root_rem_sec, 00000h
     JBE      L6061
-    ADD      [0013Ah], AX
+    ADD      fat_root_cur_lba, AX
     XOR      DX, DX
-    MUL      WORD PTR [00123h]
+    MUL      fat_bytes_per_sec
     MOV      CL, 00004h
     SHR      AX, CL
-    ADD      [00140h], AX
-    MOV      AX, [0013Ah]
+    ADD      fat_root_load_seg, AX
+    MOV      AX, fat_root_cur_lba
     CALL     fdc_lba_to_chs
     CALL     fdc_seek_verify
     JNC      L5FF7
     JMP      NEAR PTR L61DD
 L6061:
     MOV      BX, 01118h
-    MOV      CX, [00129h]
+    MOV      CX, fat_root_entries
 L6068:
     MOV      SI, BX
     CMP      BYTE PTR [SI], 00000h
@@ -9094,34 +9100,34 @@ L609B_V60:
     POP      CX
     LOOP     L6068
 L60A1:
-    MOV      AX, [00114h]
-    MOV      DX, [00116h]
-    DIV      WORD PTR [00123h]
+    MOV      AX, fat_dir_file_size_lo
+    MOV      DX, fat_dir_file_size_hi
+    DIV      fat_bytes_per_sec
     INC      AX
-    MOV      [00138h], AX
+    MOV      fat_file_sectors, AX
     MOV      AX, DS
     MOV      BX, 01118h
     CALL     dma_seg_off_to_20bit
-    MOV      AX, [00112h]
-    MOV      [0013Ch], AX
+    MOV      AX, fat_dir_start_clus
+    MOV      fat_cur_cluster, AX
     CMP      AX, 00FF7h
     JNC      L6098
     SUB      AX, WORD PTR 00002h
-    MOV      CL, [00125h]
+    MOV      CL, fat_sec_per_clus
     XOR      CH, CH
     MUL      CX
-    ADD      AX, [00136h]
+    ADD      AX, fat_data_start_lba
     CALL     fdc_lba_to_chs
     CALL     fdc_seek_verify
     JNC      L60DD
     JMP      NEAR PTR L61DD
 L60DD:
     MOV      AL, 0009Ch
-    CMP      BYTE PTR [00001h], 00000h
+    CMP      fdc_cur_head, 00000h
     JZ       L60E8
     OR       AL, 00002h
 L60E8:
-    MOV      BX, [00123h]
+    MOV      BX, fat_bytes_per_sec
     CALL     fdc_read_sector_dma
     JNC      L60F4
     JMP      NEAR PTR L61DD
@@ -9130,47 +9136,47 @@ L60F4:
     JNC      L60FC
     JMP      NEAR PTR L620D_V60
 L60FC:
-    MOV      AX, [05BCCh]
+    MOV      AX, ndos_load_max_blks
     XOR      BH, BH
     MOV      BL, 00002h
     MUL      BX
-    MOV      [00146h], AX
-    MOV      AX, [05BCEh]
+    MOV      fat_load_blk_rem, AX
+    MOV      AX, ndos_load_seg_blks
     XOR      BH, BH
     MOV      BL, 00002h
     MUL      BX
-    MOV      [00148h], AX
-    MOV      WORD PTR [0014Ah], 00000h
-    MOV      AX, [00123h]
-    MOV      BL, [00125h]
+    MOV      fat_load_seg2_rem, AX
+    MOV      fat_checksum_acc, 00000h
+    MOV      AX, fat_bytes_per_sec
+    MOV      BL, fat_sec_per_clus
     XOR      BH, BH
     MUL      BX
-    MOV      [00144h], AX
+    MOV      fat_bytes_per_clus, AX
 L6128:
-    MOV      AX, [0013Ch]
+    MOV      AX, fat_cur_cluster
     CMP      AX, 00FF7h
     JNC      L6188
     SUB      AX, WORD PTR 00002h
-    MOV      CL, [00125h]
+    MOV      CL, fat_sec_per_clus
     XOR      CH, CH
     MUL      CX
-    ADD      AX, [00136h]
+    ADD      AX, fat_data_start_lba
     CALL     fdc_lba_to_chs
     CALL     fdc_seek_verify
     JNC      L614A
     JMP      NEAR PTR L61DD
 L614A:
     CALL     disk_calc_track_rem
-    MOV      AX, [05BC6h]
+    MOV      AX, ndos_load_cur_seg
     MOV      BX, 00000h
     CALL     dma_seg_off_to_20bit
-    MOV      BX, [00142h]
+    MOV      BX, fat_contig_bytes
     CMP      BX, 00000h
     JNZ      L6162
     JMP      NEAR PTR L61E3
 L6162:
     MOV      AL, 0009Ch
-    CMP      BYTE PTR [00001h], 00000h
+    CMP      fdc_cur_head, 00000h
     JZ       L616D
     OR       AL, 00002h
 L616D:
@@ -9181,23 +9187,23 @@ L6175:
     MOV      CX, 0FFFFh
 L6178:
     LOOP     L6178
-    MOV      AX, [00142h]
+    MOV      AX, fat_contig_bytes
     MOV      CL, 00004h
     SHR      AX, CL
-    ADD      [05BC6h], AX
+    ADD      ndos_load_cur_seg, AX
     JMP      NEAR PTR L6128
 L6188:
     MOV      CX, 00064h
     JMP      NEAR PTR L4CE6
     PUSHA
     PUSH     ES
-    MOV      CX, [00142h]
-    MOV      ES, WORD PTR [05BC6h]
+    MOV      CX, fat_contig_bytes
+    MOV      ES, ndos_load_cur_seg
     MOV      SI, 00000h
     XOR      AH, AH
 L619D_V60:
     MOV      AL, ES:[SI]
-    ADD      [0014Ah], AX
+    ADD      fat_checksum_acc, AX
     INC      SI
     LOOP     L619D_V60
     POP      ES
@@ -9206,16 +9212,16 @@ L619D_V60:
 
     PUSHA
     GOTOXY   5, 0
-    MOV      AX, [00146h]
+    MOV      AX, fat_load_blk_rem
     CALL     conout_hex_word
     GOTOXY   5, 32
-    MOV      AX, [00148h]
+    MOV      AX, fat_load_seg2_rem
     CALL     conout_hex_word
     GOTOXY   8, 0
-    MOV      AX, [05BC6h]
+    MOV      AX, ndos_load_cur_seg
     CALL     conout_hex_word
     GOTOXY   10, 0
-    MOV      AX, [00142h]
+    MOV      AX, fat_contig_bytes
     CALL     conout_hex_word
     POPA
     RETN
@@ -9274,11 +9280,11 @@ reset_vector_ptr:
 ; disk_calc_fat12_offset -- Beregn naeste 12-bit FAT-klyngenummer for aktuel sektor i FAT12
 ; ----------------------------------------------------------------------------
 disk_calc_fat12_offset PROC NEAR
-    MOV      AX, [0013Ch]
+    MOV      AX, fat_cur_cluster
     XOR      DX, DX
     MOV      BX, 00002h
     DIV      BX
-    ADD      AX, [0013Ch]
+    ADD      AX, fat_cur_cluster
     ADD      AX, 00318h
     MOV      BX, AX
     MOV      AX, [BX]
@@ -9288,7 +9294,7 @@ disk_calc_fat12_offset PROC NEAR
     SHR      AX, CL
 L6284:
     AND      AX, 00FFFh
-    MOV      [0013Ch], AX
+    MOV      fat_cur_cluster, AX
     RETN
 disk_calc_fat12_offset ENDP
 
@@ -9296,37 +9302,37 @@ disk_calc_fat12_offset ENDP
 ; disk_calc_track_rem -- Beregn resterende sektorer paa aktuelt spor inden DMA/laesning
 ; ----------------------------------------------------------------------------
 disk_calc_track_rem PROC NEAR
-    MOV      AX, [00130h]
-    MOV      BL, [00002h]
+    MOV      AX, fat_sec_per_trk
+    MOV      BL, fdc_cur_sector
     XOR      BH, BH
     SUB      AX, BX
     INC      AX
     XOR      DX, DX
-    MOV      BL, [00125h]
+    MOV      BL, fat_sec_per_clus
     XOR      BH, BH
     DIV      BX
-    MOV      WORD PTR [00142h], 00000h
+    MOV      fat_contig_bytes, 00000h
     MOV      CX, AX
 L62A9:
     PUSH     CX
-    PUSH     WORD PTR [0013Ch]
-    MOV      BX, [00144h]
+    PUSH     fat_cur_cluster
+    MOV      BX, fat_bytes_per_clus
     CALL     disk_read_ccpm_sys
     JNC      L62BE
     POP      CX
     POP      CX
-    MOV      BX, [00142h]
+    MOV      BX, fat_contig_bytes
     RETN
 
 L62BE:
-    ADD      [00142h], BX
+    ADD      fat_contig_bytes, BX
     CALL     disk_calc_fat12_offset
     POP      AX
     INC      AX
-    CMP      AX, [0013Ch]
+    CMP      AX, fat_cur_cluster
     POP      CX
     LOOPZ    L62A9
-    MOV      BX, [00142h]
+    MOV      BX, fat_contig_bytes
     RETN
 disk_calc_track_rem ENDP
 
@@ -9335,23 +9341,23 @@ disk_calc_track_rem ENDP
 ; ----------------------------------------------------------------------------
 disk_read_ccpm_sys PROC NEAR
     PUSHA
-    CMP      WORD PTR [00146h], 00000h
+    CMP      fat_load_blk_rem, 00000h
     JNZ      L6307
-    CMP      WORD PTR [00142h], 00000h
+    CMP      fat_contig_bytes, 00000h
     JNZ      L630E
-    CMP      WORD PTR [00148h], 00000h
+    CMP      fat_load_seg2_rem, 00000h
     JZ       L630E
-    MOV      AX, [00148h]
-    MOV      [00146h], AX
-    MOV      WORD PTR [00148h], 00000h
-    MOV      BYTE PTR [05BD0h], 000FFh
+    MOV      AX, fat_load_seg2_rem
+    MOV      fat_load_blk_rem, AX
+    MOV      fat_load_seg2_rem, 00000h
+    MOV      ndos_os_too_big, 000FFh
     MOV      AX, 07000h
     MOV      CL, 00004h
     SHR      AX, CL
     ADD      AX, 03A00h
-    MOV      [05BC6h], AX
+    MOV      ndos_load_cur_seg, AX
 L6307:
-    DEC      WORD PTR [00146h]
+    DEC      fat_load_blk_rem
     POPA
     CLC
     RETN
@@ -9367,14 +9373,14 @@ disk_read_ccpm_sys ENDP
 ; ----------------------------------------------------------------------------
 fdc_lba_to_chs PROC NEAR
     XOR      DX, DX
-    DIV      WORD PTR [00130h]
+    DIV      fat_sec_per_trk
     INC      DL
-    MOV      [00002h], DL
+    MOV      fdc_cur_sector, DL
     MOV      DX, AX
     SHR      AX, 00001h
     AND      DX, WORD PTR 00001h
-    MOV      [00000h], AL
-    MOV      [00001h], DL
+    MOV      fdc_cur_track, AL
+    MOV      fdc_cur_head, DL
     RETN
 fdc_lba_to_chs ENDP
 
@@ -9388,17 +9394,17 @@ disk_parse_ccpm_header PROC NEAR
     MOV      BX, [DI].CPM_CMD_GROUP.g_length
     MOV      AX, [DI].CPM_CMD_GROUP.g_base
     ADD      BX, AX
-    MOV      [05BC2h], AX
-    MOV      WORD PTR [05BC0h], 00000h
+    MOV      ndos_os_entry_seg, AX
+    MOV      ndos_os_entry_ofs, 00000h
     SUB      AX, WORD PTR 00008h
-    MOV      [05BC6h], AX
-    MOV      WORD PTR [05BC8h], 00000h
+    MOV      ndos_load_cur_seg, AX
+    MOV      ndos_load_cur_ofs, 00000h
     MOV      AX, [DI + SIZEOF CPM_CMD_GROUP].CPM_CMD_GROUP.g_base
     CMP      AX, BX
     JNZ      L6367
-    MOV      [05BC4h], AX
+    MOV      ndos_os_ds_seg, AX
     CALL     lan_check_mem_size
-    MOV      WORD PTR [05BCAh], 00000h
+    MOV      ndos_load_blk_cnt, 00000h
     CLC
     RETN
 
@@ -9406,6 +9412,7 @@ L6367:
     STC
     RETN
 disk_parse_ccpm_header ENDP
+        ASSUME  DS:RAMSEG
         ENDIF
 
 ; ----------------------------------------------------------------------------

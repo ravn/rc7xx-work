@@ -108,7 +108,22 @@ ram_hw_scsi_mask        DB ?    ; 8-bit bitmaske over detekterede SCSI-enheder (
 ram_kbd_id_byte1        DB ?    ; Tastatur-ID/handshake byte 1 (init 0AAh -> ~AL fra port 0x20, 0065h)
 ram_kbd_id_byte2        DB ?    ; Tastatur-ID/handshake byte 2 (init 0FFh -> AL fra port 0x20, 0066h)
 ram_boot_drive_char     DB ?    ; Valgt boot-drevbogstav ('A'-'E', 'Q'/51h ved genstart, 0067h)
-        DB      (00120h - 00068h) DUP(?)
+ram_scsi_ctrl_byte      DB ?    ; Gemt SCSI-kontrolbyte fra disk_scsi_ctrl_byte (0068h)
+        DB      ?               ; 0069h padding
+ram_disk_spt            DB ?    ; Diskgeometri: sektorer pr. spor (disk_dpb_spt lo, 006Ah)
+ram_disk_sec_size       DW ?    ; Diskgeometri: bytes pr. sektor (128 << PSH, 006Bh)
+ram_disk_trk_bytes      DW ?    ; Diskgeometri: bytes pr. spor (sec_size * spt, 006Dh)
+ram_disk_dir_entries    DW ?    ; Diskgeometri: antal dir-poster (DRM + 1, 006Fh)
+ram_disk_dir_sectors    DW ?    ; Diskgeometri: antal dir-sektorer (0071h)
+ram_disk_dir_bytes      DW ?    ; Diskgeometri: dir-stoerrelse i bytes (0073h)
+ram_disk_boot_off       DW ?    ; Diskgeometri: boot-offset (OFF>>1 / OFF*spt, 0075h)
+ram_disk_boot_blks      DW ?    ; Diskgeometri: boot-blokke (SCSI boot_off / sec_per_blk, 0077h)
+ram_disk_exm            DB ?    ; Diskgeometri: extent-maske (EXM, 0079h)
+ram_disk_blk_bytes      DW ?    ; Diskgeometri: bytes pr. allokeringsblok (128 << BSH, 007Ah)
+ram_disk_trk2_blks      DW ?    ; Diskgeometri: blokke pr. 2 spor (007Ch)
+ram_disk_sec_per_blk    DW ?    ; Diskgeometri: sektorer pr. allokeringsblok (007Eh)
+ram_disk_trk_blks       DW ?    ; Diskgeometri: blokke pr. spor (0080h)
+        DB      (00120h - 00082h) DUP(?)
 ram_selftest_error_code DB ?    ; POST/selftest fejlkode (01h, 13h, 18h-19h, 1Dh, 23h, 27h...)
 ram_selftest_error_addr DW ?    ; Fejlende adresse/offset i selvtest
 ram_selftest_expected_word DW ? ; Forventet ord ved hukommelses-/selvtestfejl (00123h)
@@ -149,7 +164,10 @@ RAMSEG ENDS
 WORKSEG SEGMENT AT 3A00h
 
 work_base               LABEL BYTE
-        DB      4 DUP(?)
+fdc_cur_track           DB ?    ; Aktuelt FDC-spor (WORKSEG 0000h)
+fdc_cur_head            DB ?    ; Aktuelt FDC-hoved 0/1 (WORKSEG 0001h)
+fdc_cur_sector          DB ?    ; Aktuel FDC-sektor 1..N (WORKSEG 0002h)
+fdc_cur_cmd             DB ?    ; Seneste WD1797 FDC-kommando (1Ch=seek, 8Ch=read, WORKSEG 0003h)
 
         IF RC750_V60
 disk_v60_sector_size    DW ?    ; v6.0 ekstra sektorstørrelse (+2 B -> V60_DISK_DELTA)
@@ -218,7 +236,34 @@ disk_boot_load_cnt      DW ?    ; WORKSEG 00F2h
 disk_boot_entry_ip      DW ?    ; WORKSEG 00F4h
 
         IF RC750_V60
-        DB      01020h DUP(?)   ; v6.0 udvidet 82586 LAN-buffer (+1022h total)
+; v6.0 udvidet 82586 LAN-buffer (+1020h B); ved floppy-boot genbruges starten som FAT12-loader
+fat_dir_entry           DB 01Ah DUP(?) ; Funden CCPM.SYS 32-B dir-post (00F8h..0111h)
+fat_dir_start_clus      DW ?    ; FAT12 startklynge fra dir-post +1Ah (0112h)
+fat_dir_file_size_lo    DW ?    ; FAT12 filstoerrelse lavt ord fra dir-post +1Ch (0114h)
+fat_dir_file_size_hi    DW ?    ; FAT12 filstoerrelse hoejt ord fra dir-post +1Eh (0116h)
+fat_bootsec_buf         DB 00Bh DUP(?) ; FAT12 boot-sektorstart + OEM-ID (0118h..0122h)
+fat_bytes_per_sec       DW ?    ; BPB +0Bh: bytes pr. sektor (0123h)
+fat_sec_per_clus        DB ?    ; BPB +0Dh: sektorer pr. klynge (0125h)
+fat_res_sec_cnt         DW ?    ; BPB +0Eh: reserverede sektorer (0126h)
+fat_num_fats            DB ?    ; BPB +10h: antal FAT-tabeller (0128h)
+fat_root_entries        DW ?    ; BPB +11h: antal root-dir poster (0129h)
+                        DB 003h DUP(?) ; BPB +13h..+15h
+fat_sec_per_fat         DW ?    ; BPB +16h: sektorer pr. FAT (012Eh)
+fat_sec_per_trk         DW ?    ; BPB +18h: sektorer pr. spor (0130h)
+                        DB 002h DUP(?) ; BPB +1Ah..+1Bh (heads)
+fat_hidden_sec          DW ?    ; BPB +1Ch: skjulte sektorer (0134h)
+fat_data_start_lba      DW ?    ; Foerste datasektor (root_start + root_sectors, 0136h)
+fat_file_sectors        DW ?    ; Antal sektorer i CCPM.SYS (+1, 0138h)
+fat_root_cur_lba        DW ?    ; Aktuel root-dir LBA under indlaesning (013Ah)
+fat_cur_cluster         DW ?    ; Aktuel FAT12-klynge (013Ch)
+fat_root_rem_sec        DW ?    ; Resterende root-dir sektorer (013Eh)
+fat_root_load_seg       DW ?    ; Segment for root-dir buffer (0140h)
+fat_contig_bytes        DW ?    ; Sammenhaengende bytes paa aktuelt spor (0142h)
+fat_bytes_per_clus      DW ?    ; Bytes pr. klynge (bytes_per_sec * sec_per_clus, 0144h)
+fat_load_blk_rem        DW ?    ; Resterende 128B-blokke i foerste segment (0146h)
+fat_load_seg2_rem       DW ?    ; Resterende 128B-blokke i andet segment (0148h)
+fat_checksum_acc        DW ?    ; Checksum-akkumulator i FAT12-loader (014Ah)
+                        DB (01118h - 0014Ch) DUP(?) ; Resten af v6.0 82586 LAN-buffer
         ENDIF
 
 lan_scb_status          DW ?    ; WORKSEG 00F6h
