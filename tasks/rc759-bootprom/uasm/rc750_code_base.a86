@@ -135,21 +135,21 @@ main_init PROC NEAR
 main_init ENDP
 sound_write_byte:
     XCHG     AH, AL                         ; save data byte in AH
-    IN       AL, 00056h                     ; read sound status/strobe port
+    IN       AL, PORT_SOUND_STAT            ; read sound status/strobe port
     MOV      CX, 0001Eh                     ; delay = 30
 L1561:
     LOOP     L1561                          ; for (cx = 30; cx; cx--)
     MOV      AL, 00000h                     ; AL = 0
-    OUT      0005Ch, AL                     ; assert sound WE/strobe
+    OUT      PORT_SOUND_STROBE, AL          ; assert sound WE/strobe
     MOV      CX, 0001Eh                     ; delay = 30
 L156A:
     LOOP     L156A                          ; for (cx = 30; cx; cx--)
     XCHG     AH, AL                         ; AL = sound byte
-    OUT      0005Ah, AL                     ; write byte to SN76489 latch
+    OUT      PORT_SOUND_DATA, AL            ; write byte to SN76489 latch
     MOV      CX, 0001Eh                     ; delay = 30
 L1573:
     LOOP     L1573                          ; for (cx = 30; cx; cx--)
-    OUT      00056h, AL                     ; release strobe
+    OUT      PORT_SOUND_STAT, AL            ; release strobe
     MOV      CX, 0001Eh                     ; delay = 30
 L157A:
     LOOP     L157A                          ; for (cx = 30; cx; cx--)
@@ -260,7 +260,7 @@ L165F:
     JMP SHORT     L165F
 L166A:
     MOV      DI, 0000Fh
-    MOV      DX, 00034h
+    MOV      DX, PORT_SIO_B_CMD
     LOOP     L165F
     IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
@@ -3459,7 +3459,7 @@ L2F8A:
 selftest_03_centronic::
     TEST     ram_selftest_state, 01000h
     JNZ      L2FB2
-    MOV      DX, 00260h
+    MOV      DX, PORT_PRN_CTRL
     MOV      BX, 00AFBh
     MOV      CX, 00004h
 L2F9C:
@@ -3991,7 +3991,7 @@ L33D9:
     JMP SHORT     L33D9
 L33E4:
     MOV      DI, 00CAFh
-    MOV      DX, 00034h
+    MOV      DX, PORT_SIO_B_CMD
     LOOP     L33D9
     CALL     centronics_strobe_pulse
     OUTB     PORT_SIO_A_CMD, 00055h
@@ -4064,7 +4064,7 @@ L3482:
     MOV      ram_selftest_actual_word, AX
     JMP      NEAR PTR L358B
 L349D:
-    MOV      DX, 00034h
+    MOV      DX, PORT_SIO_B_CMD
     MOV      BX, 00C7Fh
     MOV      BP, 00C79h
     MOV      CX, 00003h
@@ -6134,17 +6134,15 @@ ndos_check_load_bounds PROC NEAR
     JZ       L4695
     MOV      ndos_os_too_big, 000FFh
     MOV      AX, 03A00h
+    MOV      ndos_load_cur_seg, AX
 
         IF RC750_V60
-    MOV      ndos_load_cur_seg, AX
     MOV      AX, 07000h
-    MOV      ndos_load_cur_ofs, AX
         ELSE
-    MOV      [04BA3h], AX
     MOV      AX, 06000h
-    MOV      [04BA5h], AX
         ENDIF
 
+    MOV      ndos_load_cur_ofs, AX
     JMP      NEAR PTR L468E
 L4681:
     MOV      AX, ndos_load_max_blks
@@ -7135,7 +7133,7 @@ L4F52:
     JMP SHORT     L4F52
 L4F5F:
     MOV      DI, tbl_v24_sio_init_a
-    MOV      DX, 00034h
+    MOV      DX, PORT_SIO_B_CMD
     LOOP     L4F52
     RETN
 v24_init_8254_baud ENDP
@@ -8896,7 +8894,7 @@ nvram_read_byte_al PROC NEAR
     PUSH     CX
     PUSH     AX
     CALL     nvram_select_bank
-    MOV      DX, 00080h                     ; NVRAM nibble window base (80h..FEh)
+    MOV      DX, PORT_NVRAM_BASE            ; NVRAM nibble window base (80h..FEh)
     POP      AX
     SHL      AL, 00001h
     SHL      AL, 00001h                     ; port = 80h + byte_ofs * 4
@@ -9792,7 +9790,7 @@ nvram_clear_all_4_banks PROC NEAR
     CALL     nvram_zero_current_bank
     MOV      AH, 00000h
     CALL     nvram_select_bank
-    OUTB     00080h, 0000Ah
+    OUTB     PORT_NVRAM_BASE, 0000Ah
     INC      DX
     INC      DX
     OUT      DX, AL
@@ -9803,7 +9801,7 @@ nvram_clear_all_4_banks ENDP
 ; nvram_zero_current_bank -- Nulstil valgt NVRAM-bank (64 nibbles paa lige porte 80h..FEh) til 0
 ; ----------------------------------------------------------------------------
 nvram_zero_current_bank PROC NEAR
-    MOV      DX, 00080h
+    MOV      DX, PORT_NVRAM_BASE
     XOR      AL, AL
     MOV      CX, 00040h
 L5E0E:
@@ -9831,7 +9829,7 @@ nvram_write_byte PROC NEAR
     PUSH     AX
     CALL     nvram_select_bank
     POP      AX
-    MOV      DX, 00080h
+    MOV      DX, PORT_NVRAM_BASE
     SHL      AL, 00001h
     SHL      AL, 00001h
     XOR      AH, AH
@@ -9851,7 +9849,7 @@ nvram_write_byte PROC NEAR
     ADD      BH, BL
     MOV      AH, 00000h
     CALL     nvram_select_bank
-    MOV      DX, 00080h
+    MOV      DX, PORT_NVRAM_BASE
     MOV      AL, BH
     MOV      CL, 00004h
     SHR      AL, CL

@@ -24,10 +24,14 @@ PORT_PIT_CH1        EQU 0042h   ; Intel 8254 PIT ctr 1 (SIO Tx baud)
 PORT_PIT_CH2        EQU 0044h   ; Intel 8254 PIT ctr 2
 PORT_PIT_CTRL       EQU 0046h   ; Intel 8254 PIT control
 PORT_SOUND_RTC      EQU 0050h   ; Lyd + RTC
+PORT_SOUND_STAT     EQU 0056h   ; Lydchip status/strobe (SN76489)
+PORT_SOUND_DATA     EQU 005Ah   ; Lydchip data-latch (SN76489)
+PORT_SOUND_STROBE   EQU 005Ch   ; Lydchip WE/strobe (SN76489)
 PORT_PPI_PORTA      EQU 0070h   ; 8255 PPI Port A: NVM bank (b6-7) + DMA-valg (b0-5)
 PORT_PPI_PORTB      EQU 0072h   ; 8255 PPI Port B: SCSI bus-signaler + Comm
 PORT_PPI_PORTC      EQU 0074h   ; 8255 PPI Port C: SCSI + kontrol
 PORT_PPI_CTRL       EQU 0076h   ; 8255 PPI kontrolregister
+PORT_NVRAM_BASE     EQU 0080h   ; NVRAM nibble-vindue base (0080h-00FEh)
 PORT_LAN_CA         EQU 0100h   ; Intel 82586 LAN Channel Attention
 PORT_PALETTE_BASE   EQU 0180h   ; CRT farvepalet (0180h-019Fh)
 PORT_FDC_CMD        EQU 0200h   ; WD1797 FDC cmd/status
