@@ -6073,17 +6073,17 @@ ndos_parse_os_load_header PROC NEAR
     PUSH     BX
     MOV      SI, DI
     ADD      SI, 00033h
-    CMP      ES:BYTE PTR [SI], 00001h
+    CMP      ES:[SI].CPM_CMD_GROUP.g_form, 00001h
     JNZ      L46DC
-    MOV      BX, ES:[SI+1]
-    MOV      AX, ES:[SI+3]
+    MOV      BX, ES:[SI].CPM_CMD_GROUP.g_length
+    MOV      AX, ES:[SI].CPM_CMD_GROUP.g_base
     ADD      BX, AX
     MOV      ndos_os_entry_seg, AX
     MOV      ndos_os_entry_ofs, 00000h
     SUB      AX, WORD PTR 00008h
     MOV      ndos_load_cur_seg, AX
     MOV      ndos_load_cur_ofs, 00000h
-    MOV      AX, ES:[SI+0Ch]
+    MOV      AX, ES:[SI + SIZEOF CPM_CMD_GROUP].CPM_CMD_GROUP.g_base
     CMP      AX, BX
     JNZ      L46DC
     MOV      ndos_os_ds_seg, AX
@@ -7227,11 +7227,11 @@ v24_bdos_file_size::
     MOV      AL, 00002h                     ; cmd 02h = File Size
     CALL     v24_tx_byte                    ; send cmd 02h
     CALL     v24_rx_byte                    ; AL = size low byte
-    MOV      [DI+21h], AL                   ; FCB.r0 = low
+    MOV      [DI].CPM_FCB.r0, AL            ; FCB.r0 = low
     CALL     v24_rx_byte                    ; AL = size mid byte
-    MOV      [DI+22h], AL                   ; FCB.r1 = mid
+    MOV      [DI].CPM_FCB.r1, AL            ; FCB.r1 = mid
     XOR      AL, AL                         ; AL = 0
-    MOV      [DI+23h], AL                   ; FCB.r2 = 0
+    MOV      [DI].CPM_FCB.r2, AL            ; FCB.r2 = 0
     RETN                                    ; return
 
 v24_bdos_noop::
@@ -7295,10 +7295,10 @@ L517E:
     XOR      AX, AX
     MOV      cmd_group_count, 00000h
 L5188:
-    ADD      AX, [DI+1]
+    ADD      AX, [DI].CPM_CMD_GROUP.g_length
     INC      cmd_group_count
-    ADD      DI, 00009h
-    CMP      BYTE PTR [DI], 00000h
+    ADD      DI, SIZEOF CPM_CMD_GROUP
+    CMP      [DI].CPM_CMD_GROUP.g_form, 00000h
     JNZ      L5188
     MOV      DX, OFFSET cmd_cur_ptr_seg
     MOV      BX, DX
@@ -7350,16 +7350,16 @@ L51D6:
 
 L5217:
     MOV      SI, OFFSET cmd_hdr_buf
-    MOV      AL, ES:[SI]
+    MOV      AL, ES:[SI].CPM_CMD_GROUP.g_form
     CMP      AL, 00001h
     JZ       L5227
-    ADD      SI, 00009h
+    ADD      SI, SIZEOF CPM_CMD_GROUP
     JMP      NEAR PTR L5217
 L5227:
     MOV      AX, ES:cmd_cur_ptr_seg
     MOV      ES:boot_os_entry_seg, AX
     MOV      ES:boot_os_entry_ofs, 00000h
-    MOV      AX, ES:[SI+1]
+    MOV      AX, ES:[SI].CPM_CMD_GROUP.g_length
     ADD      AX, ES:cmd_cur_ptr_seg
     MOV      boot_os_ds_seg, AX
     MOV      DS, AX
@@ -7586,12 +7586,12 @@ L53FA::
     CALL     dma_start_transfer
     MOV      DI, OFFSET scsi_cdb_buf
     MOV      AL, 00000h
-    MOV      [DI+1], AL
-    MOV      [DI+2], AL
+    MOV      [DI].SCSI_CDB.lun_lba_hi, AL
+    MOV      [DI].SCSI_CDB.lba_mid, AL
     INC      AL
-    MOV      [DI+3], AL
+    MOV      [DI].SCSI_CDB.lba_lo, AL
     MOV      AL, 0001Eh
-    MOV      [DI+4], AL
+    MOV      [DI].SCSI_CDB.xfer_len, AL
     CALL     scsi_issue_cmd
     JC       L5446
     MOV      BX, OFFSET boot_os_entry_ofs
@@ -8188,11 +8188,11 @@ L57E9:
     CALL     dma_start_transfer
     MOV      DI, OFFSET scsi_cdb_buf
     MOV      AL, 00000h
-    MOV      [DI+1], AL
-    MOV      [DI+2], AL
-    MOV      [DI+3], AL
+    MOV      [DI].SCSI_CDB.lun_lba_hi, AL
+    MOV      [DI].SCSI_CDB.lba_mid, AL
+    MOV      [DI].SCSI_CDB.lba_lo, AL
     INC      AL
-    MOV      [DI+4], AL
+    MOV      [DI].SCSI_CDB.xfer_len, AL
     CALL     scsi_issue_cmd
     JC       L5834
     MOV      DI, OFFSET scsi_cdb_buf
@@ -8369,16 +8369,16 @@ scsi_exec_cmd ENDP
 scsi_build_rezero_cmd PROC NEAR
     XOR      BH, BH
     MOV      BL, scsi_unit_idx
-    MOV      BYTE PTR [DI], 00001h
+    MOV      [DI].SCSI_CDB.opcode, 00001h
     MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHL      AL, CL
-    MOV      [DI+1], AL
-    MOV      BYTE PTR [DI+2], 00000h
-    MOV      BYTE PTR [DI+3], 00000h
-    MOV      BYTE PTR [DI+4], 00000h
+    MOV      [DI].SCSI_CDB.lun_lba_hi, AL
+    MOV      [DI].SCSI_CDB.lba_mid, 00000h
+    MOV      [DI].SCSI_CDB.lba_lo, 00000h
+    MOV      [DI].SCSI_CDB.xfer_len, 00000h
     MOV      AL, disk_scsi_ctrl_byte
-    MOV      [DI+5], AL
+    MOV      [DI].SCSI_CDB.ctrl, AL
     MOV      DI, OFFSET scsi_cdb_buf
     MOV      scsi_buf_ptr, DI
     CALL     scsi_exec_cmd
@@ -8403,13 +8403,13 @@ scsi_issue_cmd PROC NEAR
     XOR      BH, BH
     MOV      BL, scsi_unit_idx
     MOV      scsi_cmd_phase, 00000h
-    MOV      BYTE PTR [DI], 00008h
+    MOV      [DI].SCSI_CDB.opcode, 00008h
     MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHL      AL, CL
-    OR       [DI+1], AL
+    OR       [DI].SCSI_CDB.lun_lba_hi, AL
     MOV      AL, disk_scsi_ctrl_byte
-    MOV      [DI+5], AL
+    MOV      [DI].SCSI_CDB.ctrl, AL
     MOV      AL, 00005h
     OUT      PORT_PPI_CTRL, AL
     MOV      DI, OFFSET scsi_cdb_buf
@@ -8439,26 +8439,26 @@ scsi_build_cmd_generic PROC NEAR
     MOV      AL, (OFFSET scsi_cfg_buf - OFFSET work_base)[BX]
     AND      AL, 0002Ah
     JZ       L59EE
-    MOV      BYTE PTR [DI], 0000Ch
+    MOV      [DI].SCSI_CDB.opcode, 0000Ch
     JMP SHORT     L59F1
 L59EE:
-    MOV      BYTE PTR [DI], 000C2h
+    MOV      [DI].SCSI_CDB.opcode, 000C2h
 L59F1:
     MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHL      AL, CL
-    MOV      [DI+1], AL
+    MOV      [DI].SCSI_CDB.lun_lba_hi, AL
     MOV      AH, 00000h
-    MOV      [DI+2], AH
-    MOV      [DI+3], AH
-    MOV      [DI+4], AH
+    MOV      [DI].SCSI_CDB.lba_mid, AH
+    MOV      [DI].SCSI_CDB.lba_lo, AH
+    MOV      [DI].SCSI_CDB.xfer_len, AH
     MOV      AH, disk_scsi_ctrl_byte
-    MOV      [DI+5], AH
+    MOV      [DI].SCSI_CDB.ctrl, AH
     PUSH     BX
     MOV      AX, DS
     MOV      BX, OFFSET disk_bootsec_init_seq
     CALL     dma_seg_off_to_20bit
-    CMP      BYTE PTR [DI], 0000Ch
+    CMP      [DI].SCSI_CDB.opcode, 0000Ch
     JZ       L5A20
     MOV      CX, 0000Ah
     JMP SHORT     L5A23
@@ -8490,16 +8490,16 @@ scsi_build_cmd_generic ENDP
 ; scsi_build_req_sense_cmd -- Byg 6-byte SCSI REQUEST SENSE (03h) CDB i scsi_cdb_buf
 ; ----------------------------------------------------------------------------
 scsi_build_req_sense_cmd PROC NEAR
-    MOV      BYTE PTR [DI], 00003h
+    MOV      [DI].SCSI_CDB.opcode, 00003h
     MOV      AL, (OFFSET scsi_status_buf - OFFSET work_base)[BX]
     MOV      CL, 00005h
     SHR      AL, CL
-    MOV      [DI+1], AL
-    MOV      BYTE PTR [DI+2], 00000h
-    MOV      BYTE PTR [DI+3], 00000h
-    MOV      BYTE PTR [DI+4], 00004h
+    MOV      [DI].SCSI_CDB.lun_lba_hi, AL
+    MOV      [DI].SCSI_CDB.lba_mid, 00000h
+    MOV      [DI].SCSI_CDB.lba_lo, 00000h
+    MOV      [DI].SCSI_CDB.xfer_len, 00004h
     MOV      AH, disk_scsi_ctrl_byte
-    MOV      [DI+5], AH
+    MOV      [DI].SCSI_CDB.ctrl, AH
     PUSH     BX
     MOV      AX, CS:cs_ram_seg
     MOV      BX, 06482h
@@ -9383,17 +9383,17 @@ fdc_lba_to_chs ENDP
 ; ----------------------------------------------------------------------------
 disk_parse_ccpm_header PROC NEAR
     MOV      DI, 01118h
-    CMP      BYTE PTR [DI], 00001h
+    CMP      [DI].CPM_CMD_GROUP.g_form, 00001h
     JNZ      L6367
-    MOV      BX, [DI+1]
-    MOV      AX, [DI+3]
+    MOV      BX, [DI].CPM_CMD_GROUP.g_length
+    MOV      AX, [DI].CPM_CMD_GROUP.g_base
     ADD      BX, AX
     MOV      [05BC2h], AX
     MOV      WORD PTR [05BC0h], 00000h
     SUB      AX, WORD PTR 00008h
     MOV      [05BC6h], AX
     MOV      WORD PTR [05BC8h], 00000h
-    MOV      AX, [DI+0Ch]
+    MOV      AX, [DI + SIZEOF CPM_CMD_GROUP].CPM_CMD_GROUP.g_base
     CMP      AX, BX
     JNZ      L6367
     MOV      [05BC4h], AX
@@ -9727,7 +9727,7 @@ cfg_menu_beep_select ENDP
 ; ----------------------------------------------------------------------------
 cfg_menu_edit_field PROC NEAR
     PUSH     DI
-    CMP      ES:BYTE PTR [DI+3Ah], 00005h
+    CMP      ES:[DI].NET_MENU_ITEM.handler, 00005h
     JZ       L5F5D
     GOTOXY   17, 0
     PUTS     str_cfg_type_new_val
@@ -9742,7 +9742,7 @@ cfg_menu_edit_field PROC NEAR
     PUSH     DI
     GOTOXY   4, 51
 L5F5D:
-    MOV      BL, ES:[DI+3Ah]
+    MOV      BL, ES:[DI].NET_MENU_ITEM.handler
     XOR      BH, BH
     SHL      BX, 00001h
     MOV      AL, 00001h
@@ -9758,7 +9758,7 @@ L5F7C::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
-    MOV      AL, ES:[DI]
+    MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
     MOV      BL, [SI]
@@ -9801,7 +9801,7 @@ L5FCB::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
-    MOV      AL, ES:[DI]
+    MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
     MOV      BX, [SI]
@@ -9840,7 +9840,7 @@ cfg_menu_h3::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
-    MOV      AL, ES:[DI]
+    MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
     MOV      BX, [SI]
@@ -9868,7 +9868,7 @@ L6045::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
-    MOV      AL, ES:[DI]
+    MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
     PUSH     SI
@@ -9939,7 +9939,7 @@ cfg_menu_h2::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
-    MOV      AL, ES:[DI]
+    MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
     ADD      SI, 00020h
@@ -10028,7 +10028,7 @@ L6141::
     PUSH     DI
     PUSH     AX
     MOV      SI, 06492h
-    MOV      AL, ES:[DI]
+    MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
     MOV      BL, [SI]

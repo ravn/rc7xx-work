@@ -400,3 +400,38 @@ I82730_CB STRUCT                ; Command Block (ved F000:2000h / ram_vram_base_
     font_lo     DW ?            ; +22h: Font/Row Table pointer lo
     font_hi     DW ?            ; +24h: Font/Row Table pointer hi
 I82730_CB ENDS
+
+; 6-byte SCSI Command Descriptor Block (PARTNER Programmer's Guide v3 §8.5)
+SCSI_CDB STRUCT
+    opcode      DB ?            ; +00h: 01h=REZERO, 03h=REQ SENSE, 08h=READ, 0Ch/C2h=INIT
+    lun_lba_hi  DB ?            ; +01h: b7-5=LUN, b4-0=LBA hi
+    lba_mid     DB ?            ; +02h: LBA mid
+    lba_lo      DB ?            ; +03h: LBA lo
+    xfer_len    DB ?            ; +04h: antal blokke / bytes
+    ctrl        DB ?            ; +05h: controller control byte
+SCSI_CDB ENDS
+
+; 9-byte CP/M-86 .CMD filheader-gruppedeskriptor (Digital Research CP/M-86)
+CPM_CMD_GROUP STRUCT
+    g_form      DB ?            ; +00h: 1=Code, 2=Data, 3=Extra, 4=Stack
+    g_length    DW ?            ; +01h: gruppelaengde i paragraffer
+    g_base      DW ?            ; +03h: absolut basissegment (0=relokerbar)
+    g_min       DW ?            ; +05h: minimum stoerrelse i paragraffer
+    g_max       DW ?            ; +07h: maksimum stoerrelse i paragraffer
+CPM_CMD_GROUP ENDS
+
+; 36-byte CP/M-86 File Control Block (FCB)
+CPM_FCB STRUCT
+    drive       DB ?            ; +00h: 0=default, 1=A:, ...
+    fname       DB 8 DUP (?)    ; +01h..+08h: filnavn
+    ftype       DB 3 DUP (?)    ; +09h..+0Bh: filtype
+    ex          DB ?            ; +0Ch: extent
+    s1          DB ?            ; +0Dh
+    s2          DB ?            ; +0Eh
+    rc          DB ?            ; +0Fh: record count
+    dmap        DB 16 DUP (?)   ; +10h..+1Fh: allocation map
+    cr          DB ?            ; +20h: current record
+    r0          DB ?            ; +21h: random record lo
+    r1          DB ?            ; +22h: random record mid
+    r2          DB ?            ; +23h: random record hi
+CPM_FCB ENDS
