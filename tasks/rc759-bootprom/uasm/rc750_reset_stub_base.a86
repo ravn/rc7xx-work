@@ -50,19 +50,19 @@ L7F9D:
 L7FC0:
     LOOP     L7FC0                          ; for (cx = 1000; cx; cx--)
 L7FC2:
-    MOV      DX, 0FFA0h                     ; 80186 UMCS (upper memory CS)
+    MOV      DX, I186_UMCS                  ; 80186 UMCS (upper memory CS)
     MOV      AX, 0F838h                     ; base 0xF8000, 32KB, 0WS
     OUT      DX, AX                         ; out(0xFFA0, 0xF838)
     MOV      AX, 0003Ah                     ; PACS value
-    MOV      DX, 0FFA4h                     ; 80186 PACS (peripheral CS)
+    MOV      DX, I186_PACS                  ; 80186 PACS (peripheral CS)
     OUT      DX, AX                         ; out(0xFFA4, 0x003A)
     MOV      AX, 090BAh                     ; MPCS value
-    MOV      DX, 0FFA8h                     ; 80186 MPCS (mid-range/periph)
+    MOV      DX, I186_MPCS                  ; 80186 MPCS (mid-range/periph)
     OUT      DX, AX                         ; out(0xFFA8, 0x90BA)
-    MOV      DX, 0FFA6h                     ; 80186 MMCS (mid-range memory CS)
+    MOV      DX, I186_MMCS                  ; 80186 MMCS (mid-range memory CS)
     MOV      AX, 001F8h                     ; MMCS value
     OUT      DX, AX                         ; out(0xFFA6, 0x01F8)
-    MOV      DX, 0FFA2h                     ; 80186 LMCS (lower memory CS)
+    MOV      DX, I186_LMCS                  ; 80186 LMCS (lower memory CS)
     MOV      AX, 03FF8h                     ; LMCS value
     OUT      DX, AX                         ; out(0xFFA2, 0x3FF8)
     JMP      FAR PTR main_init              ; jump to PROM main_init

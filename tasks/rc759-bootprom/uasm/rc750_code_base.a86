@@ -106,10 +106,10 @@ cs_ram_seg              DW 00000h
 ; Main init: OUT 0xFF38=003F, OUT 0xFF3A=003F, OUT 0xFF28=00CD, PPI OUT 0x76,0x82 / 0x76,0x0D [V §1]
 ; ----------------------------------------------------------------------------
 main_init PROC NEAR
-    OUTW     0FF38h, 0003Fh
-    MOV      DX, 0FF3Ah                     ; 80186 ICU INT1 control reg
+    OUTW     I186_INT0_CON, 0003Fh
+    MOV      DX, I186_INT1_CON              ; 80186 ICU INT1 control reg
     OUT      DX, AX                         ; out(0xFF3A, 0x003F)
-    OUTW     0FF28h, 000CDh
+    OUTW     I186_IMASK, 000CDh
     OUTB     PORT_PPI_CTRL, 00082h
     MOV      AL, 0000Dh                     ; PPI bit set/reset: set PC6
     OUT      DX, AL                         ; out(0x76, 0x0D)
@@ -167,7 +167,7 @@ L157A:
     OUT      DX, AL
     MOV      AL, 000EDh
     OUT      DX, AL
-    OUTW     0FF50h, 00000h
+    OUTW     I186_T0_CNT, 00000h
     ADD      DX, 00002h
     MOV      AX, 00FA0h
     OUT      DX, AX
@@ -182,7 +182,7 @@ L157A:
     OUT      DX, AX
     MOV      AL, 0007Fh
     OUT      PORT_PIT_CH0, AL
-    MOV      DX, 0FF56h
+    MOV      DX, I186_T0_CTL
 L15C1:
     IN       AX, DX
     TEST     AX, 00020h
@@ -206,7 +206,7 @@ L15E5:
     JZ       L15F0
     MOV      CX, 00014h
 L15F0:
-    OUTW     0FF50h, 00000h
+    OUTW     I186_T0_CNT, 00000h
     ADD      DX, 00002h
     MOV      AX, CX
     OUT      DX, AX
@@ -216,7 +216,7 @@ L15F0:
     ADD      DX, 00002h
     MOV      AX, 0C003h
     OUT      DX, AX
-    OUTW     0FF58h, 00000h
+    OUTW     I186_T1_CNT, 00000h
     ADD      DX, 00002h
     MOV      AX, 003E8h
     OUT      DX, AX
@@ -830,7 +830,7 @@ beep_speaker_tone_ax PROC NEAR
     PUSH     AX
     PUSH     DX
     PUSH     AX
-    OUTW     0FF58h, 00000h
+    OUTW     I186_T1_CNT, 00000h
     ADD      DX, 00002h
     POP      AX
     OUT      DX, AX
@@ -1686,7 +1686,7 @@ L21A4:
     OUT      DX, AL
     JMP SHORT     L21D3
 L21BB:
-    MOV      DX, 0FF2Ch
+    MOV      DX, I186_INSTAT
     IN       AX, DX
     MOV      AH, 000FFh
 L21C1:
@@ -1700,7 +1700,7 @@ L21CC:
     MOV      CL, AH
     ADD      CL, 00008h
 L21D3:
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     POP      DX
     MOV      AX, CX
     POP      CX
@@ -2983,12 +2983,12 @@ L2C33:
     RETN
 
 selftest_05_timer_186::
-    OUTW     0FF60h, 00000h
-    MOV      DX, 0FF62h
+    OUTW     I186_T2_CNT, 00000h
+    MOV      DX, I186_T2_CMPA
     MOV      AX, 02710h
     MOV      ram_selftest_expected_word, AX
     OUT      DX, AX
-    OUTW     0FF66h, 0C000h
+    OUTW     I186_T2_CTL, 0C000h
     MOV      BX, 003E8h
     IN       AX, DX
     TEST     AX, 00020h
@@ -3012,19 +3012,19 @@ L2C74:
 L2C8C:
     JMP SHORT     L2CD9
 L2C8E:
-    OUTW     0FF58h, 00000h
-    MOV      DX, 0FF5Ah
+    OUTW     I186_T1_CNT, 00000h
+    MOV      DX, I186_T1_CMPA
     MOV      AX, 00005h
     MOV      ram_selftest_expected_word, AX
     OUT      DX, AX
-    OUTW     0FF5Eh, 0C008h
-    OUTW     0FF60h, 00000h
-    OUTW     0FF62h, 02710h
-    MOV      DX, 0FF66h
+    OUTW     I186_T1_CTL, 0C008h
+    OUTW     I186_T2_CNT, 00000h
+    OUTW     I186_T2_CMPA, 02710h
+    MOV      DX, I186_T2_CTL
     MOV      AX, 0C000h
     ADD      AX, WORD PTR 00001h
     OUT      DX, AX
-    MOV      DX, 0FF5Eh
+    MOV      DX, I186_T1_CTL
     MOV      BX, 0C350h
     IN       AX, DX
     TEST     AX, 00020h
@@ -3039,10 +3039,10 @@ L2CCA:
     JNZ      L2CCA
     JMP SHORT     L2C74
 L2CD9:
-    OUTW     0FF60h, 00000h
-    OUTW     0FF62h, 02710h
-    OUTW     0FF66h, 0C000h
-    OUTW     0FF58h, 00000h
+    OUTW     I186_T2_CNT, 00000h
+    OUTW     I186_T2_CMPA, 02710h
+    OUTW     I186_T2_CTL, 0C000h
+    OUTW     I186_T1_CNT, 00000h
     ADD      DX, 00002h
     MOV      AX, 003E8h
     OUT      DX, AX
@@ -3063,7 +3063,7 @@ dma0_test_transfer_setup PROC NEAR
     PUSH     BX
     PUSH     CX
     PUSH     DX
-    MOV      DX, 0FFC0h
+    MOV      DX, I186_D0_SRCL
     MOV      CL, 00004h
     MOV      BX, DS
     AND      BX, 00FFFh
@@ -3094,7 +3094,7 @@ dma0_test_transfer_setup PROC NEAR
     MOV      AX, 0B606h
     ADD      DX, 00002h
     OUT      DX, AX
-    MOV      DX, 0FFD0h
+    MOV      DX, I186_D1_SRCL
     MOV      CL, 00004h
     MOV      BX, DS
     AND      BX, 00FFFh
@@ -3142,11 +3142,11 @@ selftest_06_dma_186::
     CALL     zero_memory_words
     CALL     dma0_test_transfer_setup
     DELAY_BUSY 007D0h
-    MOV      DX, 0FFC8h
+    MOV      DX, I186_D0_TC
     IN       AX, DX
     CMP      AX, WORD PTR 00000h
     JNZ      L2DD6
-    MOV      DX, 0FFD8h
+    MOV      DX, I186_D1_TC
     IN       AX, DX
     CMP      AX, WORD PTR 00000h
     JZ       L2DF1
@@ -3212,9 +3212,9 @@ dma0_test_transfer_setup ENDP
 trigger_i186_timer2_irq PROC NEAR
     PUSH     DX
     PUSH     AX
-    OUTW     0FF60h, 00000h
-    OUTW     0FF62h, 00001h
-    OUTW     0FF66h, 0E000h
+    OUTW     I186_T2_CNT, 00000h
+    OUTW     I186_T2_CMPA, 00001h
+    OUTW     I186_T2_CTL, 0E000h
     POP      AX
     POP      DX
     RETN
@@ -3235,7 +3235,7 @@ L2E87:
     REP MOVSB
     POP      ES
     POP      DS
-    MOV      DX, 0FF28h
+    MOV      DX, I186_IMASK
     IN       AX, DX
     PUSH     AX
     MOV      AX, 000FCh
@@ -3245,7 +3245,7 @@ L2E87:
     DELAY_BUSY 00FA0h
     CLI
     POP      AX
-    MOV      DX, 0FF28h
+    MOV      DX, I186_IMASK
     OUT      DX, AX
     CALL     setup_interrupt_vectors
     TEST     ram_selftest_state, 00800h
@@ -4586,11 +4586,11 @@ L39A2::
     CALL     clear_screen_rows_1_24
     CALL     scsi_install_irq_vector
     MOV      disk_boot_ok_flag, 00000h
-    OUTW     0FFCAh, 00004h
-    MOV      DX, 0FFDAh
+    OUTW     I186_D0_CON, 00004h
+    MOV      DX, I186_D1_CON
     OUT      DX, AX
     OUTB     PORT_PIC_DATA, 000F9h
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     STI
     MOV      AL, ES:ram_boot_drive_char
     CALL     parse_drive_letter_a_e
@@ -4642,7 +4642,7 @@ L3A5B:
     MOV      ES, AX
     MOV      ES:ram_selftest_active, 00000h
     OUTB     PORT_PIC_DATA, 000FDh
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     STI
 L3A88:
     JMP      NEAR PTR L3A88
@@ -5435,7 +5435,7 @@ L411A:
     IN       AL, DX
     MOV      AL, 00020h
     OUT      PORT_PIC_CMD, AL
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     POP      DS
     POPA
     IRET
@@ -5535,7 +5535,7 @@ L4246:
     IN       AL, DX
     MOV      AL, 00020h
     OUT      PORT_PIC_CMD, AL
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     POP      DS
     POPA
     IRET
@@ -6491,7 +6491,7 @@ L4A6E:
     MOV      ES, AX
     MOV      ES:ram_selftest_active, 00000h
     OUTB     PORT_PIC_DATA, 000FDh
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     STI
     XOR      AX, AX
     MOV      DS, AX
@@ -6763,7 +6763,7 @@ L4CE6::
     IN       AL, DX
     OR       AL, 000FFh
     OUT      DX, AL
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
         ENDIF
 
     PUSH     DS
@@ -6866,7 +6866,7 @@ boot_medium_v24::
     MOV      DS, AX
     CLI
     OUTB     PORT_PIC_DATA, 000FDh
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     PUSH     DS
     PUSH     ES
     CLD
@@ -7674,7 +7674,7 @@ scsi_install_irq_vector PROC NEAR
     MOV      AX, CS
     STOSW
     OUTB     PORT_PIC_DATA, 000E9h
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     STI
     MOV      SI, OFFSET disk_drive_table
     PUSH     SI
@@ -7819,12 +7819,12 @@ fdc_init_dma0_recal PROC NEAR
     MOV      BYTE PTR [00000h], 00000h
     MOV      BYTE PTR [00002h], 00001h
     MOV      BYTE PTR [00001h], 00000h
-    MOV      dma_port_dst_hi, 0FFC6h
-    MOV      dma_port_dst_lo, 0FFC4h
-    MOV      dma_port_src_hi, 0FFC2h
-    MOV      dma_port_src_lo, 0FFC0h
-    MOV      dma_port_tc, 0FFC8h
-    MOV      dma_ctrl_port, 0FFCAh
+    MOV      dma_port_dst_hi, I186_D0_DSTH
+    MOV      dma_port_dst_lo, I186_D0_DSTL
+    MOV      dma_port_src_hi, I186_D0_SRCH
+    MOV      dma_port_src_lo, I186_D0_SRCL
+    MOV      dma_port_tc, I186_D0_TC
+    MOV      dma_ctrl_port, I186_D0_CON
     MOV      AH, 00005h
     CALL     ppi_porta_set_low_bits
     MOV      DX, 00210h
@@ -8150,12 +8150,12 @@ fdc_wait_dma_done ENDP
 scsi_init_dma1 PROC NEAR
     MOV      AL, 00001h
     CALL     ppi_set_dma_prio
-    MOV      dma_port_dst_hi, 0FFD6h
-    MOV      dma_port_dst_lo, 0FFD4h
-    MOV      dma_port_src_hi, 0FFD2h
-    MOV      dma_port_src_lo, 0FFD0h
-    MOV      dma_port_tc, 0FFD8h
-    MOV      dma_ctrl_port, 0FFDAh
+    MOV      dma_port_dst_hi, I186_D1_DSTH
+    MOV      dma_port_dst_lo, I186_D1_DSTL
+    MOV      dma_port_src_hi, I186_D1_SRCH
+    MOV      dma_port_src_lo, I186_D1_SRCL
+    MOV      dma_port_tc, I186_D1_TC
+    MOV      dma_ctrl_port, I186_D1_CON
     MOV      AH, 00000h
     CALL     ppi_porta_set_low_bits
     MOV      AX, DS
@@ -8279,7 +8279,7 @@ isr_scsi_irq::
     CLI
     PUSHA
     OUTB     PORT_PIC_CMD, 00020h
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     IN       AL, PORT_PPI_PORTB
     AND      AL, 0001Fh
     CMP      AL, 00018h
@@ -8712,7 +8712,7 @@ nvram_select_bank PROC NEAR
 
     CLI
     OUTB     PORT_PIC_DATA, 000FDh
-    OUTW     0FF22h, 08000h
+    OUTW     I186_EOI, 08000h
     STI
     GOTOXY   2, 2
     MOV      CX, 00032h

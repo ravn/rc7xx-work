@@ -58,6 +58,38 @@ SCSI_BSR_EXPIO_SET  EQU 005h    ; PC2 = 1 (EXP I/O = 1)
 SCSI_BSR_SEL_CLR    EQU 006h    ; PC3 = 0 (clear SEL)
 SCSI_BSR_SEL_SET    EQU 007h    ; PC3 = 1 (set SEL)
 
+; Intel 80186 interne PCB-registre (Peripheral Control Block, I/O-plads FF00h-FFFFh)
+I186_EOI            EQU 0FF22h  ; ICU End-Of-Interrupt register
+I186_IMASK          EQU 0FF28h  ; ICU Interrupt Mask register
+I186_INSTAT         EQU 0FF2Ch  ; ICU In-Service / Poll status register
+I186_INT0_CON       EQU 0FF38h  ; ICU INT0 control register
+I186_INT1_CON       EQU 0FF3Ah  ; ICU INT1 control register
+I186_T0_CNT         EQU 0FF50h  ; Timer 0 count register
+I186_T0_CTL         EQU 0FF56h  ; Timer 0 mode/control register
+I186_T1_CNT         EQU 0FF58h  ; Timer 1 count register
+I186_T1_CMPA        EQU 0FF5Ah  ; Timer 1 maxcount A register
+I186_T1_CTL         EQU 0FF5Eh  ; Timer 1 mode/control register
+I186_T2_CNT         EQU 0FF60h  ; Timer 2 count register
+I186_T2_CMPA        EQU 0FF62h  ; Timer 2 maxcount A register
+I186_T2_CTL         EQU 0FF66h  ; Timer 2 mode/control register
+I186_UMCS           EQU 0FFA0h  ; Upper Memory Chip-Select
+I186_LMCS           EQU 0FFA2h  ; Lower Memory Chip-Select
+I186_PACS           EQU 0FFA4h  ; Peripheral Chip-Select
+I186_MMCS           EQU 0FFA6h  ; Mid-Range Memory Chip-Select
+I186_MPCS           EQU 0FFA8h  ; Mid-Range / Periph Chip-Select
+I186_D0_SRCL        EQU 0FFC0h  ; DMA 0 Source Pointer Low
+I186_D0_SRCH        EQU 0FFC2h  ; DMA 0 Source Pointer High
+I186_D0_DSTL        EQU 0FFC4h  ; DMA 0 Destination Pointer Low
+I186_D0_DSTH        EQU 0FFC6h  ; DMA 0 Destination Pointer High
+I186_D0_TC          EQU 0FFC8h  ; DMA 0 Transfer Count
+I186_D0_CON         EQU 0FFCAh  ; DMA 0 Control register
+I186_D1_SRCL        EQU 0FFD0h  ; DMA 1 Source Pointer Low
+I186_D1_SRCH        EQU 0FFD2h  ; DMA 1 Source Pointer High
+I186_D1_DSTL        EQU 0FFD4h  ; DMA 1 Destination Pointer Low
+I186_D1_DSTH        EQU 0FFD6h  ; DMA 1 Destination Pointer High
+I186_D1_TC          EQU 0FFD8h  ; DMA 1 Transfer Count
+I186_D1_CON         EQU 0FFDAh  ; DMA 1 Control register
+
 RAMSEG SEGMENT AT 0000h
 
         DB      00050h DUP(?)
