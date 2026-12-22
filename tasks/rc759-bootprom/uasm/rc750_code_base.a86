@@ -299,7 +299,7 @@ L16A7:
     JNZ      clear_bank_headers_loop
 post_crt_init_banner::
     LOAD_DS_PROM
-    MOV      BX, 00671h
+    MOV      BX, str_selftest_banner
     MOV      CX, 0FFFFh
     MOV      DI, 005D8h
     JMP      NEAR PTR post_diag_print_loop
@@ -970,7 +970,7 @@ L1B00:
     LOAD_DS_PROM
     MOV      DI, 0061Fh
     JMP      NEAR PTR serial_tx_hex_word
-    MOV      BX, 0048Fh
+    MOV      BX, err_prom_checksum + 1
     MOV      CX, 0FFFFh
     MOV      DI, 0077Eh
     JMP      NEAR PTR post_diag_print_loop
@@ -1072,7 +1072,7 @@ error_crt_vram:
     LOAD_DS_PROM
     MOV      DI, 006FBh
     JMP      NEAR PTR serial_tx_hex_word
-    MOV      BX, 004B8h
+    MOV      BX, str_colon
     MOV      CX, 00001h
     MOV      DI, 00707h
     JMP      NEAR PTR post_diag_print_loop
@@ -1136,7 +1136,7 @@ L1CA0:
     PUSH     AX
     CALL     setup_interrupt_vectors
     LOAD_DS_PROM
-    MOV      BX, 0007Fh
+    MOV      BX, tbl_crt_font_chars
 L1CCE:
     MOV      CL, 00005h
     XOR      AH, AH
@@ -1230,7 +1230,7 @@ L1D97:
     JZ       L1DC5
     MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
-    MOV      DI, 00058h
+    MOV      DI, OFFSET ram_reset_handshake_ofs
     MOV      BX, ES:[DI]
     MOV      DX, ES:[DI+2]
     MOV      ES, DX
@@ -1788,20 +1788,20 @@ setup_interrupt_vectors PROC NEAR
     PUSH     ES
     LOAD_DS_PROM
     CLD
-    MOV      SI, 00505h
+    MOV      SI, tbl_ivt_cpu_00h
     MOV      DI, 00000h
     MOV      ES, DI
     MOV      CX, 00050h
     JMP SHORT     L21F9
 L21F9:
     REP MOVSB
-    MOV      SI, 00555h
+    MOV      SI, tbl_ivt_pic_20h
     MOV      DI, 00080h
     MOV      CX, 00020h
     JMP SHORT     L2206
 L2206:
     REP MOVSB
-    MOV      SI, 00575h
+    MOV      SI, tbl_ivt_sio_40h
     MOV      DI, 00100h
     MOV      CX, 00020h
     JMP SHORT     L2213
@@ -3319,7 +3319,7 @@ selftest_07_irq_186::
     LOAD_DS_PROM
     MOV      AX, 00000h
     MOV      ES, AX
-    MOV      SI, 009D7h
+    MOV      SI, tbl_pic_test_int13_vec
     MOV      DI, 0004Ch
     MOV      CX, 00004h
     CLD
@@ -3460,7 +3460,7 @@ selftest_03_centronic::
     TEST     ram_selftest_state, 01000h
     JNZ      L2FB2
     MOV      DX, PORT_PRN_CTRL
-    MOV      BX, 00AFBh
+    MOV      BX, tbl_centronics_test_pat
     MOV      CX, 00004h
 L2F9C:
     MOV      AL, ES:[BX]
@@ -3835,7 +3835,7 @@ crt_test_fill_pattern PROC NEAR
     LOAD_DS_PROM
     MOV      AX, 00000h
     MOV      ES, AX
-    MOV      SI, 00C82h
+    MOV      SI, tbl_sio_test_ivt
     MOV      DI, 00100h
     MOV      CX, 00020h
     CLD
@@ -3979,7 +3979,7 @@ L33B8:
 L33CA:
     MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
-    MOV      DI, 00CA2h
+    MOV      DI, tbl_sio_test_init_chb
     MOV      DX, 00036h
     MOV      CX, 00002h
 L33D9:
@@ -3990,7 +3990,7 @@ L33D9:
     INC      DI
     JMP SHORT     L33D9
 L33E4:
-    MOV      DI, 00CAFh
+    MOV      DI, tbl_sio_test_init_cha
     MOV      DX, PORT_SIO_B_CMD
     LOOP     L33D9
     CALL     centronics_strobe_pulse
@@ -4065,8 +4065,8 @@ L3482:
     JMP      NEAR PTR L358B
 L349D:
     MOV      DX, PORT_SIO_B_CMD
-    MOV      BX, 00C7Fh
-    MOV      BP, 00C79h
+    MOV      BX, tbl_sio_test_rr0_exp
+    MOV      BP, tbl_sio_test_wr5_cmds
     MOV      CX, 00003h
 L34A9:
     MOV      AL, 00005h
@@ -4197,7 +4197,7 @@ selftest_12_display::
     CALL     set_cursor_pos
     MOV      CX, 000F0h
 L35D9:
-    MOV      BX, 0007Fh
+    MOV      BX, tbl_crt_font_chars
     MOV      SI, 00011h
 L35DF:
     MOV      AL, ES:[BX]
@@ -4598,7 +4598,7 @@ L38AD:
     POP      DS
         ASSUME  DS:RAMSEG
     JC       scsi_selftest_run
-    MOV      BP, 00DC1h
+    MOV      BP, tbl_scsi_test_blk_counts
 L3919:
     PUSH     DS
     MOV      DX, 03A00h
@@ -6676,13 +6676,13 @@ netboot_init_entry::
     LOAD_DS_PROM
     MOV      AX, 03A00h
     MOV      ES, AX
-    MOV      SI, 00FF3h
+    MOV      SI, tbl_lan_netboot_init
+
+    MOV      DI, OFFSET lan_multicast_mac
 
         IF RC750_V60
-    MOV      DI, OFFSET lan_multicast_mac
     MOV      CX, 00022h
         ELSE
-    MOV      DI, 04BAEh
     MOV      CX, 0001Ch
         ENDIF
 
@@ -8048,7 +8048,7 @@ L561A:
     PUSH     AX
 
         IF RC750_V60
-    CALL     scsi_dma_read_6b
+    CALL     fdc_probe_sector_size_v60
     JC       L563B
     MOV      disk_v60_sector_size, AX
     CMP      AX, 00200h
@@ -8126,12 +8126,12 @@ L567A:
     RETN
 
 ; ----------------------------------------------------------------------------
-; scsi_dma_read_6b -- Laes 6-byte SCSI-identifikations-/konfigurationsblok via DMA til disk_bootsec_buf
+; fdc_probe_sector_size_v60 -- Laes 6-byte WD1797 ID-felt via DMA (Read Address 0C4h) og tjek 512 B/sektor
 ; ----------------------------------------------------------------------------
-scsi_dma_read_6b PROC NEAR
+fdc_probe_sector_size_v60 PROC NEAR
     PUSHA
     MOV      AX, DS
-    MOV      BX, 000CEh
+    MOV      BX, OFFSET disk_bootsec_buf
     CALL     dma_seg_off_to_20bit
     MOV      CX, 00006h
     MOV      AX, 00206h
@@ -8143,7 +8143,7 @@ scsi_dma_read_6b PROC NEAR
     CALL     fdc_wait_dma_done
     TEST     AL, 000BFh
     JNZ      L583F
-    MOV      SI, 000CEh
+    MOV      SI, OFFSET disk_bootsec_buf
     CMP      BYTE PTR [SI+3], 00002h
     JNZ      L5839
     POPA
@@ -8160,7 +8160,7 @@ L5839:
 L583F:
     POPA
     STC
-scsi_dma_read_6b ENDP
+fdc_probe_sector_size_v60 ENDP
         ENDIF
 
     RETN
@@ -9165,7 +9165,7 @@ boot_floppy_fat12_v60::
     JMP      NEAR PTR L61DD
 L5F45:
     MOV      AX, DS
-    MOV      BX, 00118h
+    MOV      BX, OFFSET fat_bootsec_buf
     CALL     dma_seg_off_to_20bit
     MOV      BX, 00200h
     MOV      AL, 0008Ch
@@ -9176,8 +9176,8 @@ L5F5A:
     MOV      AX, 0F800h
     MOV      ES, AX
     MOV      CX, 00008h
-    MOV      SI, 0011Bh
-    MOV      DI, 01313h
+    MOV      SI, OFFSET fat_bootsec_buf + 3
+    MOV      DI, str_v60_fat_oem_id
 L5F68:
     MOV      AL, [SI]
     CMP      AL, ES:[DI]
@@ -9237,7 +9237,7 @@ L5FE8:
     MOV      AX, DS
     MOV      fat_root_load_seg, AX
 L5FF7:
-    MOV      BX, 01118h
+    MOV      BX, OFFSET lan_scb_status
     MOV      AX, fat_root_load_seg
     CALL     dma_seg_off_to_20bit
     MOV      AX, fat_sec_per_trk
@@ -9279,7 +9279,7 @@ L6032:
     JNC      L5FF7
     JMP      NEAR PTR L61DD
 L6061:
-    MOV      BX, 01118h
+    MOV      BX, OFFSET lan_scb_status
     MOV      CX, fat_root_entries
 L6068:
     MOV      SI, BX
@@ -9291,11 +9291,11 @@ L6068:
     MOV      AX, 0F800h
     MOV      ES, AX
     MOV      CX, 0000Bh
-    MOV      DI, 01308h
+    MOV      DI, str_v60_fat_ccpm_sys
     REP CMPSB
     JNZ      L609B_V60
     MOV      CX, 00020h
-    MOV      DI, 000F8h
+    MOV      DI, OFFSET fat_dir_entry
     MOV      SI, BX
     PUSH     ES
     MOV      AX, DS
@@ -9317,7 +9317,7 @@ L60A1:
     INC      AX
     MOV      fat_file_sectors, AX
     MOV      AX, DS
-    MOV      BX, 01118h
+    MOV      BX, OFFSET lan_scb_status
     CALL     dma_seg_off_to_20bit
     MOV      AX, fat_dir_start_clus
     MOV      fat_cur_cluster, AX
@@ -9599,7 +9599,7 @@ fdc_lba_to_chs ENDP
 ; disk_parse_ccpm_header -- Afkod CP/M-86 .CMD-header fra diskbuffer og opsaet load-segment/entry
 ; ----------------------------------------------------------------------------
 disk_parse_ccpm_header PROC NEAR
-    MOV      DI, 01118h
+    MOV      DI, OFFSET lan_scb_status
     CMP      [DI].CPM_CMD_GROUP.g_form, 00001h
     JNZ      L6367
     MOV      BX, [DI].CPM_CMD_GROUP.g_length

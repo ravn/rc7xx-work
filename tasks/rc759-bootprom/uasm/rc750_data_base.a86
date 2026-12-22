@@ -67,6 +67,7 @@ tbl_crt_cb_init:
     DB  000h, 0FEh, 0FDh, 0FFh, 000h, 030h, 00Fh, 000h
     DB  000h, 040h, 00Fh, 000h
         ; Fælles tegntabel (ROM 007Fh-0426h) -- se rc750_font_table.a86
+tbl_crt_font_chars:
         INCLUDE rc750_font_table.a86
 ; Tastatur positionskode -> ASCII-konverteringstabel (PORT_KBD_DATA 20h, INT 21h; bit 7 = key release, §4.7)
 tbl_kbd_pos_to_ascii:
@@ -85,6 +86,7 @@ err_prom_checksum:
     ERR_STR ' Prom checksum error ', 003h
 err_ram_memory:
     ERR_STR 'RAM memory error ', 006h
+str_colon:
     DB  ':'
 str_memory_test:
     DB  'Memory test :'
@@ -95,6 +97,7 @@ err_instr_exc:
 err_crt_status:
     ERR_STR 'crt status error', 003h
 ; Standard-IVT kopieret af setup_interrupt_vectors: INT 00h..13h -> 0000:0000h, INT 20h..27h -> 0000:0080h, INT 40h..47h -> 0000:0100h
+tbl_ivt_cpu_00h:
     DD  isr_exc_instr                       ; INT 00h (divide error)
     DD  isr_exc_instr                       ; INT 01h (single step)
     DD  isr_beep_2x                         ; INT 02h (NMI -> 2x bip)
@@ -115,6 +118,7 @@ err_crt_status:
     DD  isr_pic_eoi                         ; INT 11h (reserveret -> PIC EOI)
     DD  isr_exc_default                     ; INT 12h (80186 Timer 1)
     DD  isr_exc_default                     ; INT 13h (80186 Timer 2)
+tbl_ivt_pic_20h:
     DD  isr_exc_default                     ; INT 20h (PIC IR0)
     DD  isr_kbd                             ; INT 21h (PIC IR1: tastatur)
     DD  isr_exc_default                     ; INT 22h (PIC IR2)
@@ -123,6 +127,7 @@ err_crt_status:
     DD  isr_exc_default                     ; INT 25h (PIC IR5)
     DD  isr_exc_default                     ; INT 26h (PIC IR6)
     DD  isr_exc_default                     ; INT 27h (PIC IR7)
+tbl_ivt_sio_40h:
     DD  isr_sio_chb_tx                      ; INT 40h (SIO Ch B Tx empty)
     DD  isr_sio_chb_ext                     ; INT 41h (SIO Ch B Ext/Status)
     DD  isr_serial_diag_rx                  ; INT 42h (SIO Ch B Rx / diag)
@@ -323,6 +328,7 @@ err_dma_data:
     ERR_STR 'data error', 001h
 err_dma_xfer_count:
     ERR_STR 'transfer count error', 005h
+tbl_pic_test_int13_vec:
     DB  009h
     DB  019h
     DW  CODESEG
@@ -358,6 +364,7 @@ err_centronic_ctrl:
     ERR_STR 'control signals', 002h
 err_centronic_data:
     ERR_STR 'data signals', 002h
+tbl_centronics_test_pat:
     DB  000h
     DB  000h, 001h, 020h, 005h, 060h, 000h, 000h
 str_test_lan_82586:
@@ -405,9 +412,13 @@ err_sio_v24_status:
     ERR_STR 'V24 status error', 005h
 err_sio_timeout:
     ERR_STR 'timeout', 004h
-    DB  068h, 000h, 0E8h, 008h, 0EAh, 028h, 000h
+tbl_sio_test_wr5_cmds:
+    DB  068h, 000h, 0E8h, 008h, 0EAh, 028h
+tbl_sio_test_rr0_exp:
+    DB  000h
     DB  004h, 00Ch
 ; SIO 8274 selftest-IVT (kopieres til 0000:0100h = INT 40h..47h)
+tbl_sio_test_ivt:
     DD  isr_sio_chb_tx                      ; INT 40h (selftest SIO Ch B Tx)
     DD  isr_sio_test_chb_ext                ; INT 41h (selftest SIO Ch B Ext)
     DD  isr_serial_diag_rx                  ; INT 42h (selftest SIO Ch B Rx)
@@ -416,8 +427,11 @@ err_sio_timeout:
     DD  isr_sio_test_cha_ext                ; INT 45h (selftest SIO Ch A Ext)
     DD  isr_sio_test_cha_rx                 ; INT 46h (selftest SIO Ch A Rx)
     DD  isr_sio_test_cha_spec               ; INT 47h (selftest SIO Ch A Spec Rx)
+tbl_sio_test_init_chb:
     DB  018h, 014h, 04Ch, 005h, 0EAh, 002h
-    DB  040h, 001h, 017h, 003h, 0C1h, 010h, 0FFh, 018h
+    DB  040h, 001h, 017h, 003h, 0C1h, 010h, 0FFh
+tbl_sio_test_init_cha:
+    DB  018h
     DB  014h, 04Ch, 005h, 0EAh, 002h, 030h, 001h, 013h
     DB  003h, 0C1h, 010h, 0FFh
 str_test_display:
@@ -466,6 +480,7 @@ err_wdc_misc:
     ERR_STR 'MISC error', 007h
 err_wdc_scsi_state:
     ERR_STR 'Incorrect SCSI state', 0FFh
+tbl_scsi_test_blk_counts:
     DB  010h
     DB  '''', 0C4h, 009h, 'L', 01Dh, 088h, 013h
 str_bootloader_banner:
@@ -527,7 +542,9 @@ str_medium_p:
 str_medium_k:
     DB  'K: CONFIGURATION OF NET PARAMETERS', CR, LF
 str_select_colon:
-    DB  'SELECT: ', 003h, 000h
+    DB  'SELECT: '
+tbl_lan_netboot_init:
+    DB  003h, 000h
     DB  000h, 000h, 000h
 
         IF RC750_V60
@@ -578,7 +595,10 @@ str_v60_no_file_ccpm:
     DB  'NO FILE = CCPM.SYS', CR, LF
 str_v60_oem_bad_disk:
     DB  'OEM ERROR, BAD DISK FORMAT', CR, LF
-    DB  'CCPM    SYSRc Dos X', 0FFh
+str_v60_fat_ccpm_sys:
+    DB  'CCPM    SYS'
+str_v60_fat_oem_id:
+    DB  'Rc Dos X', 0FFh
         ELSE
     DB  0FFh
         ENDIF
