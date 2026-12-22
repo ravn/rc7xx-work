@@ -2,6 +2,12 @@
 ; RC750_RAM_VARS.A86 -- Typede RAM-segmenter (AT) for RC750 v4.3/v6.0.
 ; SEGMENT AT udgiver 0 byte til -bin/-omf-billedet og giver typede symboler
 ; (DW/DB ?) uden EQU eller ORG.
+;
+; REFERENCER (i workspacet):
+; - rc700-gensmedet/docs/PARTNER_Programmers_Guide_v3_jun1986.txt/.pdf
+;   (NVRAM §3.2, 82730 CRT §4.1, Keyboard §4.7, SIO 8274 §7, FDC/SCSI §8, RCLLC §10, I/O-porte App. B)
+; - rc700-gensmedet/docs/rc750/RC750_Partner_systemarkitektur_30005001.txt/.pdf
+; - tasks/rc75x-ccpm/nvram_map.md  |  tasks/rc759-bootprom/variants/rc750-4.3-extraction.md
 ;=============================================================================
 
 ; RC750 Partner I/O-porte (PARTNER Programmer's Guide v3, Appendix B)
@@ -34,6 +40,23 @@ PORT_CRT_IRST       EQU 0230h   ; Intel 82730 CRT Reset Interrupt
 PORT_CRT_CA         EQU 0240h   ; Intel 82730 CRT Channel Attention
 PORT_PRN_DATA       EQU 0250h   ; Centronics printer data
 PORT_PRN_CTRL       EQU 0260h   ; Centronics printer kontrol
+
+; SCSI bus-signaler på PORT_PPI_PORTB (0072h, PARTNER Programmer's Guide v3 §8.4)
+SCSI_STAT_RST       EQU 001h    ; bit 0: SCSI RST
+SCSI_STAT_MSG       EQU 002h    ; bit 1: SCSI MSG
+SCSI_STAT_IO        EQU 004h    ; bit 2: SCSI I/O
+SCSI_STAT_BSY       EQU 008h    ; bit 3: SCSI BSY
+SCSI_STAT_CD        EQU 010h    ; bit 4: SCSI C/D (0=data -> DMA/IRQ, 1=control -> IRQ)
+
+; SCSI 8255 BSR-kommandoer til PORT_PPI_CTRL (0076h: 0000 0xx b, §8.4)
+SCSI_BSR_RST_CLR    EQU 000h    ; PC0 = 0 (clear RST)
+SCSI_BSR_RST_SET    EQU 001h    ; PC0 = 1 (set RST)
+SCSI_BSR_ATN_CLR    EQU 002h    ; PC1 = 0 (clear ATN)
+SCSI_BSR_ATN_SET    EQU 003h    ; PC1 = 1 (set ATN)
+SCSI_BSR_EXPIO_CLR  EQU 004h    ; PC2 = 0 (EXP I/O = 0)
+SCSI_BSR_EXPIO_SET  EQU 005h    ; PC2 = 1 (EXP I/O = 1)
+SCSI_BSR_SEL_CLR    EQU 006h    ; PC3 = 0 (clear SEL)
+SCSI_BSR_SEL_SET    EQU 007h    ; PC3 = 1 (set SEL)
 
 RAMSEG SEGMENT AT 0000h
 
@@ -239,7 +262,7 @@ lan_drnet_node_id       DB ?    ; NVRAM byte 29: DR Net node id (0-254)
 lan_b_4B5Ch             DB ?    ; WORKSEG 4B5Ch
 lan_b_4B5Dh             DB ?    ; WORKSEG 4B5Dh
         DB      00007h DUP(?)
-lan_b_4B65h             DB ?    ; WORKSEG 4B65h
+lan_b_4B65h             DB ?    ; NVRAM byte 1Fh: DR Net autologon-maske (konsol 0..3, §3.2)
 rcllc_remote_conn_idx   DB ?    ; RCLLC Param 1 i DATA/ACK: modpartens forbindelsesindeks
 rcllc_local_conn_idx    DB ?    ; RCLLC Param 0 i RESET/RACK: lokalt forbindelsesindeks
 rcllc_tx_seq            DB ?    ; RCLLC Param 0 i DATA: sekvensnummer (0/1)
@@ -287,8 +310,8 @@ WORKSEG ENDS
 
 ; RC-LLC + NDOS netværksramme-header (14 B + payload ved +0Eh; TX-buffer ved lan_b_011Eh)
 RCLLC_NDOS_HDR STRUCT
-    dsap        DB ?    ; +00h: 08h (RC-LLC DSAP)
-    ssap        DB ?    ; +01h: 08h (RC-LLC SSAP)
+    dsap        DB ?    ; +00h: 08h = SAP 2 << 2 (DR Net; SAP 1 = IMC)
+    ssap        DB ?    ; +01h: 08h = SAP 2 << 2 (DR Net)
     ctrl        DB ?    ; +02h: 03h (UI control)
     frame_type  DB ?    ; +03h: 01h=CONN, 02h=RACK, 03h=DATA, 04h=ACK
     seq         DB ?    ; +04h: RC-LLC sekvensnummer / lokal conn_idx
@@ -352,7 +375,9 @@ I82586_RBD STRUCT               ; Receive Buffer Descriptor (10 B = 0Ah)
     buf_size    DW ?            ; +08h: bufferstørrelse (+8000h = EL)
 I82586_RBD ENDS
 
-; Intel 82730 Text Coprocessor (CRT) hardware-strukturer
+; Intel 82730 Text Coprocessor (CRT) hardware-strukturer (PARTNER Programmer's Guide v3 §4.1.2-4.1.3)
+; Tegnformat: bit 0-9 = pixelblok i F000:0000h, bit 10-14 = palet 0..31 (4-bit IRGB @ 0180h-01BEh),
+; bit 15 = stream-cmd; 720x350 opløsning, 14 videolinjer pr. række.
 I82730_SCP STRUCT               ; System Configuration Pointer (4 B, 0FFFFEh)
     iscp_lo     DW ?            ; +00h: ISCP 24-bit addr lo (6000h)
     iscp_hi     DW ?            ; +02h: ISCP 24-bit addr hi (000Fh)

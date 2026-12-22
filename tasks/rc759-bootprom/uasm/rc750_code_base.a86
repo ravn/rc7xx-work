@@ -5,6 +5,12 @@
 ; v4.3 = 0, v6.0 = 1). Begge varianter forbliver byte-eksakte mod deres PROM
 ; (CRC32 731d2f46 / 32d220c0) -- verificeret af build_and_verify_rc750.py.
 ;
+; REFERENCER (i workspacet):
+; - rc700-gensmedet/docs/PARTNER_Programmers_Guide_v3_jun1986.txt/.pdf
+;   (NVRAM §3.2, 82730 CRT §4.1, Keyboard §4.7, SIO 8274 §7, FDC/SCSI §8, RCLLC §10, I/O-porte App. B)
+; - rc700-gensmedet/docs/rc750/RC750_Partner_systemarkitektur_30005001.txt/.pdf
+; - tasks/rc75x-ccpm/nvram_map.md  |  tasks/rc759-bootprom/variants/rc750-4.3-extraction.md
+;
 ; STRUKTUR: v6.0-koden er v4.3-koden relinket (ORG 01510h -> 01610h,
 ; CSEG F951h -> F961h; udgangspunkt +0x100 -- v6.0-ejede blokke forskyder
 ; den følgende kode yderligere, se §12.12/12.13). Derfor gælder:
@@ -760,7 +766,7 @@ L1A05:
     CALL     beep_if_error_key
     JMP SHORT     L1A42
 L1A0F:
-    MOV      BX, 00427h
+    MOV      BX, tbl_kbd_pos_to_ascii
 L1A12:
     MOV      AH, ES:[BX]
     CMP      AH, 00000h
@@ -1120,7 +1126,7 @@ L1CDB:
     MOV      ES, AX
     LOAD_DS_PROM
     MOV      DI, 06000h
-    MOV      SI, 0001Ch
+    MOV      SI, tbl_crt_iscp_init
     MOV      CX, 00007h
     CLD
     JMP SHORT     L1D3D
@@ -1129,7 +1135,7 @@ L1D3D:
     MOV      AX, 0F000h
     MOV      ES, AX
     MOV      DI, 02000h
-    MOV      SI, 00023h
+    MOV      SI, tbl_crt_cb_init
     MOV      CX, 0005Ch
     CLD
     JMP SHORT     L1D50
@@ -3488,7 +3494,7 @@ L3108:
     MOV      ES, AX
     LOAD_DS_PROM
     MOV      DI, 0640Ah
-    MOV      SI, 00B92h
+    MOV      SI, tbl_lan_test_scb
     MOV      CX, 00010h
     CLD
     REP MOVSB
@@ -3523,7 +3529,7 @@ L3157:
     POP      DS
     POP      ES
     MOV      DI, 0641Ah
-    MOV      SI, 00BA2h
+    MOV      SI, tbl_lan_test_cfg_cb
     MOV      CX, 00012h
     REP MOVSB
     PUSH     DS
@@ -3567,7 +3573,7 @@ L31C1:
     POP      DS
     POP      ES
     MOV      DI, 0641Ah
-    MOV      SI, 00BA2h
+    MOV      SI, tbl_lan_test_cfg_cb
     MOV      CX, 00012h
     REP MOVSB
     PUSH     DS
@@ -3591,15 +3597,15 @@ L31E1:
     POP      DS
     POP      ES
     MOV      DI, 0644Ch
-    MOV      SI, 00BCCh
+    MOV      SI, tbl_lan_test_rfa
     MOV      CX, 00020h
     REP MOVSB
     MOV      DI, 0641Ah
-    MOV      SI, 00BB4h
+    MOV      SI, tbl_lan_test_tx_cb
     MOV      CX, 00010h
     REP MOVSB
     MOV      DI, 06438h
-    MOV      SI, 00BC4h
+    MOV      SI, tbl_lan_test_tbd
     MOV      CX, 00008h
     REP MOVSB
     PUSH     DS
@@ -5543,13 +5549,8 @@ L4342:
     MOV      AX, 03A00h
     MOV      ES, AX
 
-        IF RC750_V60
-    MOV      SI, 01015h
-    MOV      DI, 05B98h
-        ELSE
-    MOV      SI, 0100Fh
-    MOV      DI, 04B75h
-        ENDIF
+    MOV      SI, tbl_ndos_ccpm_fcb
+    MOV      DI, OFFSET lan_b_4B75h
 
     LOAD_DS_PROM
     MOV      CX, 00024h
