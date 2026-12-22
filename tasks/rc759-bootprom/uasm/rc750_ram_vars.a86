@@ -150,18 +150,25 @@ ram_selftest_active     DB ?    ; 0FFh mens selvtest kører (gater CTRL+ALT+SLET
 ram_vram_base_seg       DW ?    ; VRAM-basesegment (0013Ch)
         DB      (00300h - 0013Eh) DUP(?)
 ram_v24_loader_seg      DW ?    ; Øverste RAM-segment / allokeringsloft for V24 Downline Loader
-        DB      (06476h - 00302h) DUP(?)
+        DB      (06400h - 00302h) DUP(?)
+ram_snooper_buf         DB 00Ah DUP(?) ; Snooper-monitor ASCII-buffer (06400h..06409h)
+ram_lan_test_scb        DB 010h DUP(?) ; 82586 LAN-selftest SCB (16 B, 0640Ah..06419h)
+ram_lan_test_cb         DB 01Eh DUP(?) ; 82586 LAN-selftest CB/CFG/TX (30 B, 0641Ah..06437h)
+ram_lan_test_tbd        DB 014h DUP(?) ; 82586 LAN-selftest TBD (20 B, 06438h..0644Bh)
+ram_lan_test_rfa        DB 02Ah DUP(?) ; 82586 LAN-selftest RFA/RFD/RBD (42 B, 0644Ch..06475h)
 ram_lan_test_scb_status DW ?    ; 82586 LAN-selftest SCB-statusord
 ram_lan_test_irq_flag   DB ?    ; 0FFh sat af LAN-ISR, pollet af lan_82586_ca_wait_irq
         DB      ?               ; 06479h padding
 ram_sio_test_tx_ptr     DW ?    ; TX-bufferpeger i 8274 SIO loopback-selvtest (0400h..2400h)
 ram_sio_test_rx_ptr     DW ?    ; RX-bufferpeger i 8274 SIO loopback-selvtest (2400h..4400h)
 ram_sio_test_rx_count   DW ?    ; Antal modtagne bytes i 8274 SIO-selvtest
-        DB      (06486h - 06480h) DUP(?)
+ram_fdc_probe_flags     DB 002h DUP(?) ; FDC-selvtest: motor/ready-flag pr. drev 0..1 (06480h)
+ram_scsi_sense_buf      DB 004h DUP(?) ; SCSI-selvtest / sense-statusbuffer (4 B, 06482h)
 ram_boot_drive_idx      DB ?    ; Valgt boot-drevindeks (0='A', ...)
-        DB      (0648Fh - 06487h) DUP(?)
+ram_cfg_input_buf       DB 008h DUP(?) ; Konfigurationsmenu tekstinput-buffer (8 B, 06487h)
 ram_cfg_menu_cursor     DW ?    ; Aktuel markørposition ved optegning af tbl_net_param_menu
 ram_cfg_menu_running    DB ?    ; 1 mens konfigurationsmenuen kører, 0 ved <E> Exit
+ram_nvram_mirror        DB 060h DUP(?) ; NVRAM-spejl i RAM (64 B v4.3 / 96 B v6.0, 06492h)
 
 RAMSEG ENDS
 

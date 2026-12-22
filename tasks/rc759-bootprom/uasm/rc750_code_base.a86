@@ -469,7 +469,7 @@ console_scroll_up_one_row PROC NEAR
     PUSH     DS
     PUSH     BP
     LOAD_DS_RAM
-    MOV      BP, 00137h
+    MOV      BP, OFFSET ram_cursor_pos
     MOV      AX, DS:[BP]
     CMP      AH, 00018h
     JNC      L17F9
@@ -527,7 +527,7 @@ get_cursor_pos PROC NEAR
     PUSH     DS                             ; save DS
     PUSH     BP                             ; save BP
     LOAD_DS_RAM
-    MOV      BP, 00137h                     ; offset of cursor (row/col)
+    MOV      BP, OFFSET ram_cursor_pos      ; offset of cursor (row/col)
     MOV      AX, DS:[BP]                    ; AX = cursor pos (AH=row, AL=col)
     POP      BP                             ; restore BP
     POP      DS                             ; restore DS
@@ -550,7 +550,7 @@ L1841:
 L184B:
     MOV      BX, CS:cs_ram_seg              ; BX = RAM segment (0000h)
     MOV      DS, BX                         ; DS = RAM segment
-    MOV      BP, 00137h                     ; offset of cursor (row/col)
+    MOV      BP, OFFSET ram_cursor_pos      ; offset of cursor (row/col)
     MOV      DS:[BP], AX                    ; store cursor pos (AH=row, AL=col)
     POP      BP                             ; restore BP
     POP      DS                             ; restore DS
@@ -572,7 +572,7 @@ conout_char PROC NEAR
     MOV      DS, BX
     MOV      BX, ram_vram_base_seg
     MOV      ES, BX
-    MOV      BP, 00137h
+    MOV      BP, OFFSET ram_cursor_pos
     MOV      BX, 03000h
     MOV      DX, DS:[BP]
     CMP      DH, 00030h
@@ -1057,11 +1057,11 @@ error_crt_vram:
     MOV      SS, DX
     MOV      ES, AX
     LOAD_DS_PROM
-    MOV      BX, 004A6h
+    MOV      BX, err_ram_memory + 1
     MOV      CX, 00011h
     MOV      DI, 006D1h
     JMP      NEAR PTR L16C6
-    MOV      BX, 006A0h
+    MOV      BX, str_err_addr
     MOV      CX, 00008h
     MOV      DI, 006DDh
     JMP      NEAR PTR L16C6
@@ -1082,7 +1082,7 @@ error_crt_vram:
     LOAD_DS_PROM
     MOV      DI, 0071Fh
     JMP      NEAR PTR serial_tx_hex_word
-    MOV      BX, 006A8h
+    MOV      BX, str_err_exp
     MOV      CX, 00008h
     MOV      DI, 0072Bh
     JMP      NEAR PTR L16C6
@@ -1092,7 +1092,7 @@ error_crt_vram:
     LOAD_DS_PROM
     MOV      DI, 00743h
     JMP      NEAR PTR serial_tx_hex_word
-    MOV      BX, 006B0h
+    MOV      BX, str_err_rec
     MOV      CX, 00008h
     MOV      DI, 0074Fh
     JMP      NEAR PTR L16C6
@@ -1102,7 +1102,7 @@ error_crt_vram:
     LOAD_DS_PROM
     MOV      DI, 00767h
     JMP      NEAR PTR serial_tx_hex_word
-    MOV      BX, 00690h
+    MOV      BX, str_crlf
     MOV      CX, 0FFFFh
     MOV      DI, 0077Eh
     JMP      NEAR PTR L16C6
@@ -1491,14 +1491,14 @@ L1FA7:
     PUSH     SI
     PUSH     DS
     LOAD_DS_PROM
-    MOV      BX, 004A6h
+    MOV      BX, err_ram_memory + 1
     MOV      CX, 00011h
 L1FB7:
     MOV      AL, [BX]
     CALL     serial_diag_tx_char
     INC      BX
     LOOP     L1FB7
-    MOV      BX, 006A0h
+    MOV      BX, str_err_addr
     MOV      CX, 00008h
 L1FC5:
     MOV      AL, [BX]
@@ -1519,7 +1519,7 @@ L1FC5:
     LOAD_DS_PROM
     MOV      DI, 00AF0h
     JMP      NEAR PTR serial_tx_hex_word
-    MOV      BX, 006A8h
+    MOV      BX, str_err_exp
     MOV      CX, 00008h
 L2006:
     MOV      AL, [BX]
@@ -1532,7 +1532,7 @@ L2006:
     LOAD_DS_PROM
     MOV      DI, 00B15h
     JMP      NEAR PTR serial_tx_hex_word
-    MOV      BX, 006B0h
+    MOV      BX, str_err_rec
     MOV      CX, 00008h
 L202B:
     MOV      AL, [BX]
@@ -1545,7 +1545,7 @@ L202B:
     LOAD_DS_PROM
     MOV      DI, 00B3Ah
     JMP      NEAR PTR serial_tx_hex_word
-    MOV      BX, 00690h
+    MOV      BX, str_crlf
     MOV      CX, 00002h
 L2050:
     MOV      AL, [BX]
@@ -1567,7 +1567,7 @@ L2065::
     MOV      CL, 0000Ch
     SHR      AX, CL
     INC      AX
-    MOV      BX, 00050h
+    MOV      BX, OFFSET ram_sys_ram_base
     MOV      [BX+2], AX
     MOV      AX, [BP+4]
     MOV      ram_selftest_pass_count, AX
@@ -2210,7 +2210,7 @@ L2553:
     PUTS     str_crlf
 L255E:
     PUTS     str_crlf
-    MOV      BP, 06400h
+    MOV      BP, OFFSET ram_snooper_buf
     MOV      AX, DS
     CALL     conout_hex_word
     PUTC     ':'
@@ -2293,7 +2293,7 @@ L2608:
     PUSH     DS
     LOAD_DS_RAM
     MOV      CX, 0000Ah
-    MOV      BP, 06400h
+    MOV      BP, OFFSET ram_snooper_buf
 L261F:
     MOV      AL, DS:[BP]
     CALL     conout_char
@@ -2637,13 +2637,13 @@ clear_hw_detect_table PROC NEAR
     PUSH     BX
     PUSH     CX
     PUSH     DX
-    MOV      BX, 00054h
+    MOV      BX, OFFSET ram_sys_ram_low_ofs
     MOV      CX, 00011h
 L28D6:
     MOV      BYTE PTR [BX], 00000h
     INC      BX
     LOOP     L28D6
-    MOV      BX, 00050h
+    MOV      BX, OFFSET ram_sys_ram_base
     MOV      WORD PTR [BX], 00000h
     INC      BX
     INC      BX
@@ -2787,7 +2787,7 @@ L29DD:
     PUTC     '-'
     LOOP     L29DD
     PUTS     str_crlf
-    MOV      BX, 00054h
+    MOV      BX, OFFSET ram_sys_ram_low_ofs
     MOV      AX, [BX+2]
     MOV      CL, 00006h
     SHL      AX, CL
@@ -3533,7 +3533,7 @@ L3011:
     MOV      DS, CS:cs_ram_seg
     PUSHA
     MOV      ram_lan_test_irq_flag, 000FFh
-    MOV      BX, 0640Ah
+    MOV      BX, OFFSET ram_lan_test_scb
     CMP      ram_lan_test_irq_flag, 00001h
     JZ       L3047
     MOV      AX, 00770h
@@ -3596,7 +3596,7 @@ lan_82586_send_ca_nop PROC NEAR
     MOV      CX, 003E8h
 L309B:
     LOOP     L309B
-    MOV      BX, 0640Ah
+    MOV      BX, OFFSET ram_lan_test_scb
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00000h
     CALL     lan_82586_ca_wait_irq
@@ -3631,7 +3631,7 @@ L30DC:
     MOV      CL, 00004h
     SHL      AX, CL
     MOV      [BX].I82586_ISCP.scb_base_lo, AX
-    MOV      [BX].I82586_ISCP.scb_ofs, 0640Ah
+    MOV      [BX].I82586_ISCP.scb_ofs, OFFSET ram_lan_test_scb
     MOV      [BX].I82586_ISCP.busy, 00001h
     CMP      BX, 0FFE0h
     JNZ      L3108
@@ -3643,7 +3643,7 @@ L3108:
     MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
     LOAD_DS_PROM
-    MOV      DI, 0640Ah
+    MOV      DI, OFFSET ram_lan_test_scb
     MOV      SI, tbl_lan_test_scb
     MOV      CX, 00010h
     CLD
@@ -3678,7 +3678,7 @@ L3157:
     PUSH     ES
     POP      DS
     POP      ES
-    MOV      DI, 0641Ah
+    MOV      DI, OFFSET ram_lan_test_cb
     MOV      SI, tbl_lan_test_cfg_cb
     MOV      CX, 00012h
     REP MOVSB
@@ -3686,7 +3686,7 @@ L3157:
     PUSH     ES
     POP      DS
     POP      ES
-    MOV      BX, 0640Ah
+    MOV      BX, OFFSET ram_lan_test_scb
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00100h
     CALL     lan_82586_ca_wait_irq
@@ -3694,11 +3694,11 @@ L3157:
     JNZ      L3180
     JMP      NEAR PTR L3259
 L3180:
-    MOV      BX, 0641Ah
+    MOV      BX, OFFSET ram_lan_test_cb
     MOV      [BX].I82586_CB.status, 00000h
     MOV      [BX].I82586_CB.cmd, 0E007h
     MOV      [BX].I82586_CB.link, 00000h
-    MOV      BX, 0640Ah
+    MOV      BX, OFFSET ram_lan_test_scb
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00100h
     CALL     lan_82586_ca_wait_irq
@@ -3706,13 +3706,13 @@ L3180:
     JNZ      L31A7
     JMP      NEAR PTR L3259
 L31A7:
-    MOV      BX, 0641Ah
+    MOV      BX, OFFSET ram_lan_test_cb
     MOV      AX, [BX].I82586_CB.status
     TEST     AX, 02000h
     JNZ      L31B4
     JMP      NEAR PTR L3282
 L31B4:
-    MOV      BX, 0640Ah
+    MOV      BX, OFFSET ram_lan_test_scb
     CALL     lan_82586_send_ca_nop
     CMP      AL, 000FFh
     JNZ      L31C1
@@ -3722,7 +3722,7 @@ L31C1:
     PUSH     ES
     POP      DS
     POP      ES
-    MOV      DI, 0641Ah
+    MOV      DI, OFFSET ram_lan_test_cb
     MOV      SI, tbl_lan_test_cfg_cb
     MOV      CX, 00012h
     REP MOVSB
@@ -3733,10 +3733,10 @@ L31C1:
     IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
     JNZ      L31E1
-    MOV      BX, 0641Ah
+    MOV      BX, OFFSET ram_lan_test_cb
     MOV      BYTE PTR [BX+9], 00052h
 L31E1:
-    MOV      BX, 0640Ah
+    MOV      BX, OFFSET ram_lan_test_scb
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00100h
     CALL     lan_82586_ca_wait_irq
@@ -3746,15 +3746,15 @@ L31E1:
     PUSH     ES
     POP      DS
     POP      ES
-    MOV      DI, 0644Ch
+    MOV      DI, OFFSET ram_lan_test_rfa
     MOV      SI, tbl_lan_test_rfa
     MOV      CX, 00020h
     REP MOVSB
-    MOV      DI, 0641Ah
+    MOV      DI, OFFSET ram_lan_test_cb
     MOV      SI, tbl_lan_test_tx_cb
     MOV      CX, 00010h
     REP MOVSB
-    MOV      DI, 06438h
+    MOV      DI, OFFSET ram_lan_test_tbd
     MOV      SI, tbl_lan_test_tbd
     MOV      CX, 00008h
     REP MOVSB
@@ -3762,17 +3762,17 @@ L31E1:
     PUSH     ES
     POP      DS
     POP      ES
-    MOV      BX, 0640Ah
+    MOV      BX, OFFSET ram_lan_test_scb
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00110h
     CALL     lan_82586_ca_wait_irq
     CMP      AL, 000FFh
     JZ       L3259
-    MOV      BX, 0641Ah
+    MOV      BX, OFFSET ram_lan_test_cb
     MOV      AX, [BX].I82586_CB.status
     TEST     AX, 02000h
     JZ       L3295
-    MOV      BX, 0644Ch
+    MOV      BX, OFFSET ram_lan_test_rfa
     MOV      AX, [BX].I82586_CB.status
     TEST     AX, 02000h
     JZ       L32A8
@@ -3784,7 +3784,7 @@ L31E1:
     JZ       L3259
     MOV      ram_selftest_error_code, 00026h
 L3259:
-    MOV      BX, 0640Ah
+    MOV      BX, OFFSET ram_lan_test_scb
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00080h
     MOV      DX, PORT_LAN_CA
@@ -4316,7 +4316,7 @@ fdc_selftest_motor_probe PROC NEAR
     PUSH     CX
     PUSH     DX
     PUSH     SI
-    MOV      BX, 06480h
+    MOV      BX, OFFSET ram_fdc_probe_flags
     MOV      SI, 00000h
     OUTB     PORT_FDC_CTRL, 00046h
     MOV      CX, 00002h
@@ -4389,7 +4389,7 @@ L373F:
 
 selftest_13_flexible_disk::
     CALL     fdc_selftest_motor_probe
-    MOV      BP, 06480h
+    MOV      BP, OFFSET ram_fdc_probe_flags
     MOV      AX, 02400h
     MOV      CX, 01000h
     CALL     zero_memory_words
@@ -4651,7 +4651,7 @@ scsi_selftest_run PROC NEAR
     MOV      ram_selftest_error_code, 00023h
     JMP SHORT     L3958
 L3985:
-    MOV      BX, 06482h
+    MOV      BX, OFFSET ram_scsi_sense_buf
     MOV      AL, [BX]
     MOV      AH, AL
     MOV      CL, 00004h
@@ -8718,7 +8718,7 @@ scsi_build_req_sense_cmd PROC NEAR
     MOV      [DI].SCSI_CDB.ctrl, AH
     PUSH     BX
     MOV      AX, CS:cs_ram_seg
-    MOV      BX, 06482h
+    MOV      BX, OFFSET ram_scsi_sense_buf
     CALL     dma_seg_off_to_20bit
     MOV      CX, 00004h
     MOV      AX, 00010h
@@ -9637,7 +9637,7 @@ nvram_load_mirror PROC NEAR
     MOV      CX, 00040h
         ENDIF
 
-    MOV      BX, 06492h
+    MOV      BX, OFFSET ram_nvram_mirror
     XOR      AX, AX
 L5D5D:
 
@@ -9680,7 +9680,7 @@ nvram_writeback_mirror PROC NEAR
     MOV      CX, 0003Fh
         ENDIF
 
-    MOV      BX, 06493h
+    MOV      BX, OFFSET ram_nvram_mirror + 1
     XOR      AX, AX
     INC      AL
 L5D7C:
@@ -9757,7 +9757,7 @@ nvram_copy_factory_defaults PROC NEAR
     MOV      CX, 0003Fh
         ENDIF
 
-    MOV      DX, 06493h
+    MOV      DX, OFFSET ram_nvram_mirror + 1
     MOV      BX, tbl_nvram_factory_default
 L5DC7:
     MOV      AX, ES:[BX]
@@ -9975,7 +9975,7 @@ tbl_cfg_menu_dispatch::
 L5F7C::
     PUSH     DI
     PUSH     AX
-    MOV      SI, 06492h
+    MOV      SI, OFFSET ram_nvram_mirror
     MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
@@ -10018,7 +10018,7 @@ L5FB7:
 L5FCB::
     PUSH     DI
     PUSH     AX
-    MOV      SI, 06492h
+    MOV      SI, OFFSET ram_nvram_mirror
     MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
@@ -10057,7 +10057,7 @@ L6002:
 cfg_menu_h3::
     PUSH     DI
     PUSH     AX
-    MOV      SI, 06492h
+    MOV      SI, OFFSET ram_nvram_mirror
     MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
@@ -10085,7 +10085,7 @@ L6033:
 L6045::
     PUSH     DI
     PUSH     AX
-    MOV      SI, 06492h
+    MOV      SI, OFFSET ram_nvram_mirror
     MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
@@ -10156,7 +10156,7 @@ L60A4:
 cfg_menu_h2::
     PUSH     DI
     PUSH     AX
-    MOV      SI, 06492h
+    MOV      SI, OFFSET ram_nvram_mirror
     MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
@@ -10195,7 +10195,7 @@ L60E7:
     PUSH     SI
     PUTC     '/'
     MOV      CX, 00008h
-    MOV      SI, 06487h
+    MOV      SI, OFFSET ram_cfg_input_buf
 L60F3:
     CALL     read_key_poll
     CMP      AL, 0000Dh
@@ -10210,7 +10210,7 @@ L6102:
     PUSH     DS
     POP      ES
     MOV      CX, 00008h
-    MOV      SI, 06487h
+    MOV      SI, OFFSET ram_cfg_input_buf
     REP MOVSB
     POP      ES
     POP      DI
@@ -10245,7 +10245,7 @@ L613B:
 L6141::
     PUSH     DI
     PUSH     AX
-    MOV      SI, 06492h
+    MOV      SI, OFFSET ram_nvram_mirror
     MOV      AL, ES:[DI].NET_MENU_ITEM.nvram_ofs
     XOR      AH, AH
     ADD      SI, AX
