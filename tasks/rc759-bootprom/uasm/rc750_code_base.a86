@@ -104,7 +104,7 @@ main_init PROC NEAR
     MOV      DX, 0FF3Ah                     ; 80186 ICU INT1 control reg
     OUT      DX, AX                         ; out(0xFF3A, 0x003F)
     OUTW     0FF28h, 000CDh
-    OUTB     00076h, 00082h
+    OUTB     PORT_PPI_CTRL, 00082h
     MOV      AL, 0000Dh                     ; PPI bit set/reset: set PC6
     OUT      DX, AL                         ; out(0x76, 0x0D)
     MOV      AL, 0000Fh                     ; set PC7
@@ -113,7 +113,7 @@ main_init PROC NEAR
     OUT      DX, AL                         ; out(0x76, 0x08)
     MOV      AL, 0000Bh                     ; set PC5
     OUT      DX, AL                         ; out(0x76, 0x0B)
-    OUTB     00070h, 0001Bh
+    OUTB     PORT_PPI_PORTA, 0001Bh
     MOV      AL, 0009Fh                     ; SN76489 ch0: mute (vol=0xF)
     MOV      DI, 00035h                     ; return address (IP=0x0035)
     JMP SHORT     sound_write_byte          ; sound_write_byte(0x9F)
@@ -148,12 +148,12 @@ L1573:
 L157A:
     LOOP     L157A                          ; for (cx = 30; cx; cx--)
     JMP      DI                             ; return to caller via DI
-    OUTB     00210h, 00047h
+    OUTB     PORT_FDC_CTRL, 00047h
     MOV      AL, 00019h
-    MOV      DX, 00000h
+    MOV      DX, PORT_PIC_CMD
     OUT      DX, AL
     MOV      AL, 00020h
-    MOV      DX, 00002h
+    MOV      DX, PORT_PIC_DATA
     OUT      DX, AL
     MOV      AL, 00000h
     OUT      DX, AL
@@ -169,23 +169,23 @@ L157A:
     OUT      DX, AX
     ADD      DX, 00002h
     MOV      AL, 00030h
-    OUT      00046h, AL
+    OUT      PORT_PIT_CTRL, AL
     MOV      AL, 000FFh
-    OUT      00040h, AL
+    OUT      PORT_PIT_CH0, AL
     MOV      AX, 0C002h
     OUT      DX, AX
     MOV      AL, 0007Fh
-    OUT      00040h, AL
+    OUT      PORT_PIT_CH0, AL
     MOV      DX, 0FF56h
 L15C1:
     IN       AX, DX
     TEST     AX, 00020h
     JZ       L15C1
     MOV      AL, 00000h
-    OUT      00046h, AL
-    IN       AL, 00040h
+    OUT      PORT_PIT_CTRL, AL
+    IN       AL, PORT_PIT_CH0
     XCHG     AL, AH
-    IN       AL, 00040h
+    IN       AL, PORT_PIT_CH0
     XCHG     AL, AH
     MOV      BX, AX
     MOV      AX, 07FFFh
@@ -220,19 +220,19 @@ L15F0:
     MOV      AX, 0C002h
     OUT      DX, AX
     MOV      AL, 00036h
-    MOV      DX, 00046h
+    MOV      DX, PORT_PIT_CTRL
     OUT      DX, AL
     MOV      AL, 00076h
     OUT      DX, AL
     MOV      AL, 000B2h
     OUT      DX, AL
-    OUTB     00040h, 0001Ah
+    OUTB     PORT_PIT_CH0, 0001Ah
     MOV      AL, 00000h
     OUT      DX, AL
-    OUTB     00042h, 0001Ah
+    OUTB     PORT_PIT_CH1, 0001Ah
     MOV      AL, 00000h
     OUT      DX, AL
-    MOV      DX, 00044h
+    MOV      DX, PORT_PIT_CH2
     MOV      AX, 0C350h
     OUT      DX, AL
     XCHG     AL, AH
@@ -256,10 +256,10 @@ L166A:
     MOV      DI, 0000Fh
     MOV      DX, 00034h
     LOOP     L165F
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
     JNZ      L1681
-    OUTB     00036h, 00005h
+    OUTB     PORT_SIO_B_DATA, 00005h
     MOV      AL, 000AAh
     OUT      DX, AL
 L1681:
@@ -268,7 +268,7 @@ L1681:
     MOV      CX, 00010h
     MOV      AL, 000F0h
 init_palette_loop:
-    MOV      DX, 00180h
+    MOV      DX, PORT_PALETTE_BASE
     ADD      DX, BX
     OUT      DX, AL
     NOT      AL
@@ -295,10 +295,10 @@ L16B4::
     MOV      DI, 005D8h
     JMP      NEAR PTR L16C6
 L16C6::
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
     JNZ      L16EA
-    MOV      DX, 00036h
+    MOV      DX, PORT_SIO_B_DATA
 L16CF:
     MOV      AL, 00010h
     OUT      DX, AL
@@ -308,7 +308,7 @@ L16CF:
     AND      AL, 00024h
     CMP      AL, 00024h
     JNZ      L16CF
-    MOV      DX, 00032h
+    MOV      DX, PORT_SIO_A_DATA
     MOV      AL, [BX]
     OUT      DX, AL
     CMP      AL, 0000Ah
@@ -316,11 +316,11 @@ L16CF:
     INC      BX
     LOOP     L16C6
 L16EA:
-    OUTB     00036h, 00028h
+    OUTB     PORT_SIO_B_DATA, 00028h
     JMP      DI
 clear_bank_headers_loop ENDP
 serial_tx_hex_word PROC NEAR
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
     JNZ      L173B
     MOV      AH, 00002h
@@ -342,7 +342,7 @@ L1706:
 L1717:
     ADD      CH, 00037h
 L171A:
-    OUTB     00036h, 00010h
+    OUTB     PORT_SIO_B_DATA, 00010h
     IN       AL, DX
     TEST     AL, 00008h
     JZ       L173B
@@ -350,7 +350,7 @@ L171A:
     CMP      AL, 00024h
     JNZ      L171A
     MOV      AL, CH
-    MOV      DX, 00032h
+    MOV      DX, PORT_SIO_A_DATA
     OUT      DX, AL
     MOV      CH, BL
     JMP SHORT     L1706
@@ -359,18 +359,18 @@ L1735:
     DEC      AH
     JNZ      L16FA
 L173B:
-    OUTB     00036h, 00028h
+    OUTB     PORT_SIO_B_DATA, 00028h
     JMP      DI
 serial_tx_hex_word ENDP
 serial_diag_tx_char PROC NEAR
     PUSH     AX
     PUSH     DX
     XCHG     AL, AH
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
     JNZ      L1764
 L174D:
-    OUTB     00036h, 00010h
+    OUTB     PORT_SIO_B_DATA, 00010h
     IN       AL, DX
     TEST     AL, 00008h
     JZ       L1764
@@ -378,10 +378,10 @@ L174D:
     CMP      AL, 00024h
     JNZ      L174D
     XCHG     AL, AH
-    MOV      DX, 00032h
+    MOV      DX, PORT_SIO_A_DATA
     OUT      DX, AL
 L1764:
-    OUTB     00036h, 00028h
+    OUTB     PORT_SIO_B_DATA, 00028h
     POP      DX
     POP      AX
     RETN
@@ -389,12 +389,12 @@ serial_diag_tx_char ENDP
 
 serial_diag_rx_char PROC NEAR
     PUSH     DX
-    MOV      DX, 00036h
+    MOV      DX, PORT_SIO_B_DATA
 L1771:
     IN       AL, DX
     TEST     AL, 00001h
     JZ       L1771
-    MOV      DX, 00032h
+    MOV      DX, PORT_SIO_A_DATA
     IN       AL, DX
     AND      AL, 0007Fh
     CMP      AL, 00061h
@@ -427,7 +427,7 @@ L1790:
     MOV      AL, 000C0h
 L17AC:
     MOV      ES:[BX], AL
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
     POP      ES
     POP      DX
@@ -740,7 +740,7 @@ isr_kbd::
     LOAD_DS_RAM
     MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
-    MOV      DX, 00020h
+    MOV      DX, PORT_KBD_DATA
     IN       AL, DX
     MOV      ram_kbd_last_raw_byte, AL
     CMP      ram_selftest_active, 000FFh
@@ -809,7 +809,7 @@ isr_serial_diag_rx::
     PUSH     AX
     CALL     serial_diag_rx_char
     PUSH     AX
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
     POP      AX
     JNZ      L1A6F
@@ -928,7 +928,7 @@ L1B44:
     CMP      AL, 00001h
     JZ       L1B44
     MOV      ES:[BX].I82730_CB.cmd, 00003h
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
     MOV      BP, ram_selftest_state
     MOV      SP, ram_selftest_pass_count
@@ -1135,7 +1135,7 @@ L1D3D:
     JMP SHORT     L1D50
 L1D50:
     REP MOVSB
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     TEST     AL, 00040h
     JNZ      L1D97
     MOV      DI, 02026h
@@ -1186,7 +1186,7 @@ L1DC5:
     LOOP     L1DB4
     MOV      AX, 0F000h
     MOV      ES, AX
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
     MOV      BX, 02000h
 L1DE1:
@@ -1196,7 +1196,7 @@ L1DE1:
     JZ       L1DE1
     INC      BX
     MOV      ES:BYTE PTR [BX], 00006h
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
     DEC      BX
 L1DF5:
@@ -1206,14 +1206,14 @@ L1DF5:
     JZ       L1DF5
     INC      BX
     MOV      ES:BYTE PTR [BX], 00001h
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
     MOV      DX, [BP+2]
     PUSH     DS
     LOAD_DS_RAM
     MOV      ram_selftest_error_code, DL
     POP      DS
-    MOV      DX, 00220h
+    MOV      DX, PORT_HW_SWITCH
     IN       AL, DX
     AND      AL, 000C0h
     NOT      AL
@@ -1240,7 +1240,7 @@ L1E3D:
 L1E4C:
     MOV      DX, CS:[BX+ZERO_DISP]
     PUSH     DX
-    MOV      DX, 00020h
+    MOV      DX, PORT_KBD_DATA
     IN       AL, DX
     MOV      BX, [BP+6]
     TEST     BX, 00200h
@@ -1508,7 +1508,7 @@ L2065::
 isr_sio_chb_tx::
     PUSH     AX
     PUSH     DX
-    OUTB     00036h, 00028h
+    OUTB     PORT_SIO_B_DATA, 00028h
     CALL     sio_8274_get_int_vector
     POP      DX
     POP      AX
@@ -1516,7 +1516,7 @@ isr_sio_chb_tx::
 isr_sio_chb_ext::
     PUSH     AX
     PUSH     DX
-    OUTB     00036h, 00010h
+    OUTB     PORT_SIO_B_DATA, 00010h
     CALL     sio_8274_get_int_vector
     POP      DX
     POP      AX
@@ -1524,7 +1524,7 @@ isr_sio_chb_ext::
 isr_sio_chb_rx::
     PUSH     AX
     PUSH     DX
-    MOV      DX, 00032h
+    MOV      DX, PORT_SIO_A_DATA
     IN       AL, DX
     IN       AL, DX
     MOV      DX, 00036h
@@ -1532,10 +1532,10 @@ isr_sio_chb_rx::
 isr_sio_chb_spec::
     PUSH     AX
     PUSH     DX
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     IN       AL, DX
     IN       AL, DX
-    MOV      DX, 00034h
+    MOV      DX, PORT_SIO_B_CMD
 L20BA:
     MOV      AL, 00001h
     OUT      DX, AL
@@ -1549,7 +1549,7 @@ L20BA:
 isr_sio_cha_tx::
     PUSH     AX
     PUSH     DX
-    OUTB     00034h, 00028h
+    OUTB     PORT_SIO_B_CMD, 00028h
     CALL     sio_8274_get_int_vector
     MOV      ram_selftest_error_code, 00005h
     MOV      ram_selftest_error_addr, AX
@@ -1559,7 +1559,7 @@ isr_sio_cha_tx::
 isr_sio_cha_ext::
     PUSH     AX
     PUSH     DX
-    OUTB     00034h, 00010h
+    OUTB     PORT_SIO_B_CMD, 00010h
     CALL     sio_8274_get_int_vector
     POP      DX
     POP      AX
@@ -1567,7 +1567,7 @@ isr_sio_cha_ext::
 isr_sio_cha_rx::
     PUSH     AX
     PUSH     DX
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     IN       AX, DX
     CALL     sio_8274_get_int_vector
     POP      DX
@@ -1591,7 +1591,7 @@ L210B:
     JZ       L210B
     INC      BX
     MOV      ES:BYTE PTR [BX], 00008h
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
     DEC      BX
     MOV      SI, 00014h
@@ -1606,7 +1606,7 @@ L2133:
     MOV      ram_selftest_actual_word, AX
     MOV      ram_selftest_error_code, 00010h
 L213B:
-    MOV      DX, 00230h
+    MOV      DX, PORT_CRT_IRST
     OUT      DX, AX
     CALL     pic_8259_get_isr_level
     MOV      ram_pic_last_isr_level, AX
@@ -1647,14 +1647,14 @@ isr_exc_default::
 post_ram_test_return ENDP
 sio_8274_get_int_vector PROC NEAR
     PUSH     DX
-    OUTB     00036h, 00002h
+    OUTB     PORT_SIO_B_DATA, 00002h
     MOV      AH, 00040h
     IN       AL, DX
     AND      AL, 00007h
     ADD      AL, AH
     XOR      AH, AH
     PUSH     AX
-    OUTB     00034h, 00038h
+    OUTB     PORT_SIO_B_CMD, 00038h
     CALL     pic_8259_get_isr_level
     POP      AX
     POP      DX
@@ -1664,7 +1664,7 @@ sio_8274_get_int_vector ENDP
 pic_8259_get_isr_level PROC NEAR
     PUSH     CX
     PUSH     DX
-    OUTB     00000h, 0000Bh
+    OUTB     PORT_PIC_CMD, 0000Bh
     IN       AL, DX
     MOV      AH, 000FFh
 L21A4:
@@ -1854,7 +1854,7 @@ L22D4:
     CMP      AL, 00001h
     JZ       L22D4
     MOV      ES:[BX].I82730_CB.cmd, 00003h
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
     MOV      AX, 0F000h
     MOV      ES, AX
@@ -1889,7 +1889,7 @@ L2330:
     CMP      AL, 00001h
     JZ       L2330
     MOV      ES:[BX].I82730_CB.cmd, 00005h
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
     LOAD_DS_RAM
     MOV      AX, ram_vram_base_seg
@@ -1900,9 +1900,9 @@ L234E:
     CMP      AL, 00001h
     JZ       L234E
     MOV      ES:[BX].I82730_CB.cmd, 00001h
-    MOV      DX, 00240h
+    MOV      DX, PORT_CRT_CA
     OUT      DX, AX
-    OUTB     00034h, 00010h
+    OUTB     PORT_SIO_B_CMD, 00010h
     IN       AL, DX
     CALL     sio_8274_get_int_vector
     LOAD_DS_RAM
@@ -2537,7 +2537,7 @@ L28D6:
     MOV      [BX], DX
     INC      BX
     INC      BX
-    MOV      DX, 00220h
+    MOV      DX, PORT_HW_SWITCH
     IN       AL, DX
     MOV      DL, 00020h
 L2904:
@@ -2548,16 +2548,16 @@ L290B:
     INC      BX
     RCR      DL, 00001h
     JNC      L2904
-    MOV      DX, 00072h
+    MOV      DX, PORT_PPI_PORTB
     IN       AL, DX
     MOV      CL, 00005h
     SHR      AL, CL
     AND      AL, 00003h
     MOV      ram_hw_ppi_portb_cfg, AL
-    OUTB     00210h, 00047h
+    OUTB     PORT_FDC_CTRL, 00047h
     MOV      CX, 00002h
 L2926:
-    MOV      DX, 00200h
+    MOV      DX, PORT_FDC_CMD
     IN       AL, DX
     TEST     AL, 00080h
     JNZ      L2934
@@ -2570,21 +2570,21 @@ L2934:
     POP      CX
     JNC      L292E
 L293B:
-    OUTB     00210h, 00046h
+    OUTB     PORT_FDC_CTRL, 00046h
     LOOP     L2926
     MOV      AL, 00000h
-    OUT      00010h, AL
+    OUT      PORT_SCSI_DATA, AL
     MOV      AL, 00006h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      AL, 00001h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      BL, 000FFh
 L2951:
     DEC      BL
     OR       BL, BL
     JNZ      L2951
     MOV      AL, 00000h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      AH, 00001h
     MOV      CX, 00008h
 L2960:
@@ -2600,19 +2600,19 @@ L296B:
     MOV      ram_selftest_error_code, 00023h
     JMP SHORT     L29C9
 L2978:
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     AND      AL, 00008h
     JNZ      L296B
     MOV      AL, AH
-    OUT      00010h, AL
+    OUT      PORT_SCSI_DATA, AL
     MOV      AL, 00007h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      BX, 0FFFFh
 L2989:
     DEC      BX
     OR       BX, BX
     JZ       L29B9
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     AND      AL, 00008h
     JZ       L2989
     MOV      DL, ram_hw_scsi_mask
@@ -2620,17 +2620,17 @@ L2989:
     MOV      ram_hw_scsi_mask, DL
 L299E:
     MOV      AL, 00006h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     SHL      AH, 00001h
     MOV      AL, 00001h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      BL, 000FFh
 L29AA:
     DEC      BL
     OR       BL, BL
     JNZ      L29AA
     MOV      AL, 00000h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     JCXZ     L29C9
     JMP      NEAR PTR L2960
 L29B9:
@@ -2885,9 +2885,9 @@ L2BC9:
 L2BD4:
     PUSH     DX
     PUSH     AX
-    OUTB     00076h, 0000Eh
+    OUTB     PORT_PPI_CTRL, 0000Eh
     WAIT_TICKS 00078h
-    OUTB     00076h, 0000Fh
+    OUTB     PORT_PPI_CTRL, 0000Fh
     POP      AX
     POP      DX
     JMP SHORT     L2BC9
@@ -3229,8 +3229,8 @@ L2EF3:
     RETN
 
 selftest_02_ppi_8255::
-    OUTB     00076h, 0000Bh
-    MOV      DX, 00070h
+    OUTB     PORT_PPI_CTRL, 0000Bh
+    MOV      DX, PORT_PPI_PORTA
     IN       AL, DX
     PUSH     AX
     MOV      BL, 00000h
@@ -3266,7 +3266,7 @@ L2F2D:
 L2F31:
     POP      AX
     OUT      DX, AL
-    MOV      DX, 00230h
+    MOV      DX, PORT_CRT_IRST
     OUT      DX, AX
     RETN
 
@@ -3324,7 +3324,7 @@ L2F9C:
     INC      BX
     LOOP     L2F9C
 L2FB2:
-    MOV      DX, 00250h
+    MOV      DX, PORT_PRN_DATA
     MOV      BL, 00000h
 L2FB7:
     MOV      AL, BL
@@ -3356,7 +3356,7 @@ L2FE5:
     SHL      BL, 00001h
     JC       L2FD1
 L2FE9:
-    MOV      DX, 00260h
+    MOV      DX, PORT_PRN_CTRL
     XOR      AL, AL
     OUT      DX, AL
     RETN
@@ -3400,7 +3400,7 @@ L3047:
     MOV      CX, [BX].I82586_SCB.cmd
     OR       AX, CX
     MOV      [BX].I82586_SCB.cmd, AX
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
 L305B:
     MOV      AX, [BX].I82586_SCB.cmd
@@ -3414,7 +3414,7 @@ L305B:
 trigger_i186_timer2_irq ENDP
 lan_82586_ca_wait_irq:
     MOV      ram_lan_test_irq_flag, 00000h
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
     MOV      CX, 0FFFFh
 lan_82586_wait_irq_loop PROC NEAR
@@ -3435,7 +3435,7 @@ lan_82586_wait_irq_loop ENDP
 lan_82586_send_ca_nop PROC NEAR
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00080h
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
     MOV      CX, 003E8h
 L309B:
@@ -3447,7 +3447,7 @@ L309B:
     RETN
 
 selftest_10_lan_82586::
-    MOV      DX, 00220h
+    MOV      DX, PORT_HW_SWITCH
     IN       AL, DX
     NOT      AL
     TEST     AL, 00010h
@@ -3501,7 +3501,7 @@ L3108:
     STOSW
     POP      ES
     POP      DS
-    MOV      DX, 00002h
+    MOV      DX, PORT_PIC_DATA
     IN       AL, DX
     PUSH     AX
     MOV      AL, 000DFh
@@ -3510,7 +3510,7 @@ L3108:
     MOV      CX, 00008h
     CALL     zero_memory_words
     MOV      ram_lan_test_irq_flag, 00001h
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
     MOV      CX, 0FFFFh
     CALL     lan_82586_wait_irq_loop
@@ -3574,7 +3574,7 @@ L31C1:
     PUSH     ES
     POP      DS
     POP      ES
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
     JNZ      L31E1
     MOV      BX, 0641Ah
@@ -3631,7 +3631,7 @@ L3259:
     MOV      BX, 0640Ah
     MOV      [BX].I82586_SCB.status, 00000h
     MOV      [BX].I82586_SCB.cmd, 00080h
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
     STI
     MOV      CX, 003E8h
@@ -3642,7 +3642,7 @@ L326D:
     JNZ      L327C
     MOV      ram_selftest_error_code, 00000h
 L327C:
-    MOV      DX, 00002h
+    MOV      DX, PORT_PIC_DATA
     POP      AX
     OUT      DX, AL
     RETN
@@ -3699,7 +3699,7 @@ isr_sio_test_chb_spec::
 isr_sio_test_cha_spec::
     PUSH     AX
     PUSH     DX
-    MOV      DX, 00034h
+    MOV      DX, PORT_SIO_B_CMD
 L32ED:
     MOV      AL, 00001h
     OUT      DX, AL
@@ -3723,7 +3723,7 @@ L3305:
 isr_sio_test_cha_ext::
     PUSH     AX
     PUSH     DX
-    MOV      DX, 00034h
+    MOV      DX, PORT_SIO_B_CMD
 L3316:
     MOV      AL, 00010h
     OUT      DX, AL
@@ -3750,7 +3750,7 @@ isr_sio_test_cha_rx::
     PUSH     BX
     PUSH     DX
     MOV      BX, ram_sio_test_rx_ptr
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     IN       AL, DX
     MOV      [BX], AL
     INC      BX
@@ -3762,7 +3762,7 @@ isr_sio_test_cha_rx::
     MOV      ram_sio_test_tx_ptr, BX
     CMP      BX, 02400h
     JNC      L3377
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     MOV      AL, [BX]
     OUT      DX, AL
     POP      DX
@@ -3775,7 +3775,7 @@ isr_sio_test_cha_tx::
     PUSH     DX
     CALL     sio_8274_get_int_vector
 L3377:
-    OUTB     00034h, 00028h
+    OUTB     PORT_SIO_B_CMD, 00028h
     POP      DX
     POP      BX
     POP      AX
@@ -3785,7 +3785,7 @@ centronics_strobe_pulse PROC NEAR
     PUSH     AX
     PUSH     CX
     PUSH     DX
-    OUTB     00260h, 00006h
+    OUTB     PORT_PRN_CTRL, 00006h
     MOV      CX, 00008h
 L338D:
     MOV      AL, 0000Ah
@@ -3801,7 +3801,7 @@ L338D:
     RETN
 
 selftest_11_sio_8274::
-    OUTB     00260h, 00000h
+    OUTB     PORT_PRN_CTRL, 00000h
     IN       AL, DX
     TEST     AL, 00010h
     JNZ      L33B8
@@ -3832,8 +3832,8 @@ L33E4:
     MOV      DX, 00034h
     LOOP     L33D9
     CALL     centronics_strobe_pulse
-    OUTB     00030h, 00055h
-    OUTB     00034h, 00010h
+    OUTB     PORT_SIO_A_CMD, 00055h
+    OUTB     PORT_SIO_B_CMD, 00010h
     OUT      DX, AL
     IN       AL, DX
     AND      AL, 00029h
@@ -3848,8 +3848,8 @@ L3408:
     MOV      AL, 0006Ah
     OUT      DX, AL
     CALL     centronics_strobe_pulse
-    OUTB     00030h, 00055h
-    OUTB     00034h, 00010h
+    OUTB     PORT_SIO_A_CMD, 00055h
+    OUTB     PORT_SIO_B_CMD, 00010h
     OUT      DX, AL
     IN       AL, DX
     AND      AL, 00029h
@@ -3861,9 +3861,9 @@ L3430:
     JNZ      L3482
     TEST     AL, 00001h
     JZ       L3482
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     IN       AL, DX
-    OUTB     00034h, 00005h
+    OUTB     PORT_SIO_B_CMD, 00005h
     MOV      AL, 00068h
     OUT      DX, AL
     CALL     centronics_strobe_pulse
@@ -3879,12 +3879,12 @@ L345D:
     LOOP     L345D
     TEST     AL, 00008h
     JZ       L3482
-    OUTB     00260h, 00004h
-    OUTB     00034h, 00010h
+    OUTB     PORT_PRN_CTRL, 00004h
+    OUTB     PORT_SIO_B_CMD, 00010h
     OUT      DX, AL
     MOV      AL, 00030h
     OUT      DX, AL
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     IN       AL, DX
     MOV      CX, 0FFFFh
 L347A:
@@ -3919,7 +3919,7 @@ L34A9:
     CMP      AL, ES:[BP]
     JNZ      L34D1
     PUSH     DX
-    MOV      DX, 00210h
+    MOV      DX, PORT_FDC_CTRL
     IN       AL, DX
     POP      DX
     AND      AL, 0000Ch
@@ -3956,7 +3956,7 @@ L34F9:
     MOV      ram_sio_test_rx_count, 00000h
     MOV      BX, ram_sio_test_tx_ptr
     MOV      AL, [BX]
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     OUT      DX, AL
     MOV      ram_timer_tick_count, 00000h
 L3527:
@@ -3997,7 +3997,7 @@ L3560:
 L3586:
     MOV      ram_selftest_error_code, 00017h
 L358B:
-    OUTB     00034h, 00028h
+    OUTB     PORT_SIO_B_CMD, 00028h
     OUT      DX, AL
     MOV      BX, 02088h
     JMP      NEAR PTR L1650
@@ -4054,7 +4054,7 @@ L35F7:
     MOV      CX, 00020h
     MOV      AL, 000F0h
 L3607:
-    MOV      DX, 00180h
+    MOV      DX, PORT_PALETTE_BASE
     ADD      DX, BX
     OUT      DX, AL
     INC      AL
@@ -4115,7 +4115,7 @@ L3673:
     INC      AL
     LOOP     L3673
     CALL     crt_test_wait_or_freeze
-    OUTB     00076h, 0000Ch
+    OUTB     PORT_PPI_CTRL, 0000Ch
     CALL     crt_test_wait_or_freeze
     MOV      CX, 0001Ah
 L368D:
@@ -4124,13 +4124,13 @@ L368D:
     POP      CX
     LOOP     L368D
     CALL     crt_test_wait_or_freeze
-    OUTB     00076h, 0000Dh
+    OUTB     PORT_PPI_CTRL, 0000Dh
     CALL     clear_status_line_vram
     MOV      BX, 00000h
     MOV      CX, 00010h
     MOV      AL, 000F0h
 L36AE:
-    MOV      DX, 00180h
+    MOV      DX, PORT_PALETTE_BASE
     ADD      DX, BX
     OUT      DX, AL
     NOT      AL
@@ -4150,17 +4150,17 @@ fdc_selftest_motor_probe PROC NEAR
     PUSH     SI
     MOV      BX, 06480h
     MOV      SI, 00000h
-    OUTB     00210h, 00046h
+    OUTB     PORT_FDC_CTRL, 00046h
     MOV      CX, 00002h
 L36D3:
     MOV      BYTE PTR [BX+SI], 00000h
-    MOV      DX, 00200h
+    MOV      DX, PORT_FDC_CMD
     IN       AL, DX
     TEST     AL, 00080h
     JNZ      L36E1
     MOV      BYTE PTR [BX+SI], 000FFh
 L36E1:
-    OUTB     00210h, 00047h
+    OUTB     PORT_FDC_CTRL, 00047h
     INC      SI
     LOOP     L36D3
     POP      SI
@@ -4185,7 +4185,7 @@ fdc_selftest_read_track PROC NEAR
     JZ       L3706
     MOV      AL, 00047h
 L3706:
-    MOV      DX, 00210h
+    MOV      DX, PORT_FDC_CTRL
     OUT      DX, AL
     MOV      AL, 0001Ch
     MOV      [00003h], AL
@@ -4265,7 +4265,7 @@ L3762:
         ASSUME  DS:RAMSEG
     JC       fdc_decode_status_error
 L37AF:
-    MOV      BX, 00D39h
+    MOV      BX, tbl_fdc_test_chs
 L37B2:
     PUSH     DS
     MOV      DX, 03A00h
@@ -4295,7 +4295,7 @@ L37B2:
     CALL     fdc_selftest_read_track
     JC       fdc_decode_status_error
 L37E8:
-    CMP      BX, 00D54h
+    CMP      BX, tbl_fdc_test_chs_end
     JC       L37B2
     LOOP     L37F1
 L37F0::
@@ -4390,7 +4390,7 @@ L38AD:
     JZ       L389C
     CMP      AL, 00010h
     JNZ      L389C
-    OUTB     00002h, 000FBh
+    OUTB     PORT_PIC_DATA, 000FBh
     MOV      AX, 02400h
     MOV      CX, 01000h
     CALL     zero_memory_words
@@ -4447,7 +4447,7 @@ L3919:
     JC       L3919
 L3958::
     CLI
-    OUTB     00002h, 000EDh
+    OUTB     PORT_PIC_DATA, 000EDh
     RETN
 fdc_decode_status_error ENDP
 
@@ -4505,7 +4505,7 @@ L39A2::
     OUTW     0FFCAh, 00004h
     MOV      DX, 0FFDAh
     OUT      DX, AX
-    OUTB     00002h, 000F9h
+    OUTB     PORT_PIC_DATA, 000F9h
     OUTW     0FF22h, 08000h
     STI
     MOV      AL, ES:ram_boot_drive_char
@@ -4540,7 +4540,7 @@ L3A03:
     CALL     CS:WORD PTR [DI+ZERO_DISP]
     CMP      disk_boot_ok_flag, 000FFh
     JNZ      L3A5B
-    OUTB     00076h, 0000Ah
+    OUTB     PORT_PPI_CTRL, 0000Ah
     JMP     DWORD PTR disk_w_0031h
 ; --- Dataomraade: dataomraade (3A3Ch - 3A4Ch) ---
 tbl_boot_medium_dispatch:
@@ -4557,7 +4557,7 @@ L3A5B:
     XOR      AX, AX
     MOV      ES, AX
     MOV      ES:ram_selftest_active, 00000h
-    OUTB     00002h, 000FDh
+    OUTB     PORT_PIC_DATA, 000FDh
     OUTW     0FF22h, 08000h
     STI
 L3A88:
@@ -4614,7 +4614,7 @@ L3AEB:
     CMP      lan_scb_cmd, 00000h
     JNZ      L3AEB
     MOV      lan_scb_cmd, AX
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
     POPF
     RETN
@@ -5177,11 +5177,11 @@ L3F8E:
     STOSW
     MOV      AX, CS
     STOSW
-    OUTB     00002h, 000CFh
+    OUTB     PORT_PIC_DATA, 000CFh
     STI
     MOV      AX, DS
     MOV      ES, AX
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
     CALL     lan_wait_rx_flag
     MOV      lan_w_00F6h, 00000h
@@ -5299,10 +5299,10 @@ L411A:
     AND      AX, 0F000h
     MOV      lan_scb_cmd, AX
     MOV      lan_b_4BBCh, 00001h
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
     MOV      AL, 00020h
-    OUT      00000h, AL
+    OUT      PORT_PIC_CMD, AL
     OUTW     0FF22h, 08000h
     POP      DS
     POPA
@@ -5399,10 +5399,10 @@ L423B:
     OR       lan_scb_cmd, WORD PTR 00000h
     MOV      lan_net_active, 000FFh
 L4246:
-    MOV      DX, 00100h
+    MOV      DX, PORT_LAN_CA
     IN       AL, DX
     MOV      AL, 00020h
-    OUT      00000h, AL
+    OUT      PORT_PIC_CMD, AL
     OUTW     0FF22h, 08000h
     POP      DS
     POPA
@@ -6318,7 +6318,7 @@ L4A6E:
     XOR      AX, AX
     MOV      ES, AX
     MOV      ES:ram_selftest_active, 00000h
-    OUTB     00002h, 000FDh
+    OUTB     PORT_PIC_DATA, 000FDh
     OUTW     0FF22h, 08000h
     STI
     XOR      AX, AX
@@ -6579,7 +6579,7 @@ L4CE1:
     LOOP     L4CE1
     MOV      CX, 00064h
 L4CE6::
-    IN       AL, 00020h
+    IN       AL, PORT_KBD_DATA
     LOOP     L4CE6
     MOV      AL, lan_b_4BADh
     CMP      AL, 000FFh
@@ -6587,7 +6587,7 @@ L4CE6::
 
         IF RC750_V60
     CLI
-    MOV      DX, 00002h
+    MOV      DX, PORT_PIC_DATA
     IN       AL, DX
     OR       AL, 000FFh
     OUT      DX, AL
@@ -6693,7 +6693,7 @@ boot_medium_v24::
     MOV      ES, AX
     MOV      DS, AX
     CLI
-    OUTB     00002h, 000FDh
+    OUTB     PORT_PIC_DATA, 000FDh
     OUTW     0FF22h, 08000h
     PUSH     DS
     PUSH     ES
@@ -6804,7 +6804,7 @@ tbl_v24_sio_init_b::
 tbl_v24_sio_init_a::
     DB  018h, 014h, 04Ch, 005h, 0EAh, 002h, 030h, 001h, 000h, 003h, 0C1h, 0FFh  ; SIO 8274 init-sekvens (V24 downline, 0FFh-term.)
 v24_init_8254_baud PROC NEAR
-    MOV      DX, 00040h
+    MOV      DX, PORT_PIT_CH0
     MOV      AX, 0001Ah
     OUT      DX, AL
     XCHG     AL, AH
@@ -6836,14 +6836,14 @@ v24_tx_byte PROC NEAR
     PUSH     DX
     XCHG     AL, AH
 L4F6C:
-    OUTB     00034h, 00010h
+    OUTB     PORT_SIO_B_CMD, 00010h
     IN       AL, DX
     AND      AL, 00004h
     JZ       L4F6C
     XCHG     AL, AH
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     OUT      DX, AL
-    OUTB     00034h, 00028h
+    OUTB     PORT_SIO_B_CMD, 00028h
     POP      DX
     POP      AX
     RETN
@@ -6851,12 +6851,12 @@ v24_tx_byte ENDP
 
 v24_rx_byte PROC NEAR
     PUSH     DX
-    MOV      DX, 00034h
+    MOV      DX, PORT_SIO_B_CMD
 L4F8A:
     IN       AL, DX
     TEST     AL, 00001h
     JZ       L4F8A
-    MOV      DX, 00030h
+    MOV      DX, PORT_SIO_A_CMD
     IN       AL, DX
     POP      DX
     RETN
@@ -7501,7 +7501,7 @@ scsi_install_irq_vector PROC NEAR
     STOSW
     MOV      AX, CS
     STOSW
-    OUTB     00002h, 000E9h
+    OUTB     PORT_PIC_DATA, 000E9h
     OUTW     0FF22h, 08000h
     STI
     MOV      SI, OFFSET disk_b_002Bh
@@ -7637,7 +7637,7 @@ scsi_install_irq_vector ENDP
 
 ppi_set_dma_prio PROC NEAR
     OR       AL, 0000Ah
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     RETN
 ppi_set_dma_prio ENDP
 
@@ -7664,13 +7664,13 @@ L55EB:
     OUT      DX, AL
     MOV      AL, 00001h
     CALL     delay_long_al
-    MOV      DX, 00200h
+    MOV      DX, PORT_FDC_CMD
     IN       AL, DX
     AND      AL, 00080h
     JZ       L5613
     GOTOXY   48, 1
     PUTS     str_insert_diskette, 15
-    MOV      DX, 00200h
+    MOV      DX, PORT_FDC_CMD
 L560B:
     IN       AL, DX
     AND      AL, 00080h
@@ -7770,9 +7770,9 @@ scsi_dma_read_6b PROC NEAR
     MOV      AX, 00206h
     CALL     dma_start_transfer
     MOV      AX, 00000h
-    MOV      DX, 00204h
+    MOV      DX, PORT_FDC_SECTOR
     OUT      DX, AL
-    OUTB     00200h, 000C4h
+    OUTB     PORT_FDC_CMD, 000C4h
     CALL     fdc_wait_dma_done
     TEST     AL, 000BFh
     JNZ      L583F
@@ -7799,7 +7799,7 @@ scsi_dma_read_6b ENDP
     RETN
 
 fdc_latch_enable_motor PROC NEAR
-    OUTB     00210h, 00040h
+    OUTB     PORT_FDC_CTRL, 00040h
     RETN
 fdc_latch_enable_motor ENDP
 
@@ -7809,7 +7809,7 @@ L568F:
     PUSH     DX
     PUSH     CX
     MOV      AL, 00000h
-    MOV      DX, 00200h
+    MOV      DX, PORT_FDC_CMD
     OUT      DX, AL
     CALL     fdc_wait_not_busy
     POP      CX
@@ -7833,7 +7833,7 @@ fdc_restore ENDP
 fdc_seek_verify PROC NEAR
     MOV      CX, 00005h
     PUSH     DX
-    MOV      DX, 00202h
+    MOV      DX, PORT_FDC_TRACK
     IN       AL, DX
     CMP      AL, [00000h]
     POP      DX
@@ -7845,10 +7845,10 @@ L56BE:
     PUSH     DX
     PUSH     CX
     MOV      AL, [00000h]
-    MOV      DX, 00206h
+    MOV      DX, PORT_FDC_DATA
     OUT      DX, AL
     MOV      AL, 0001Ch
-    MOV      DX, 00200h
+    MOV      DX, PORT_FDC_CMD
     OUT      DX, AL
     CALL     fdc_wait_not_busy
     POP      CX
@@ -7880,10 +7880,10 @@ L56EB:
     MOV      AX, 00206h
     MOV      CX, BX
     CALL     dma_start_transfer
-    MOV      DX, 00204h
+    MOV      DX, PORT_FDC_SECTOR
     MOV      AL, [00002h]
     OUT      DX, AL
-    MOV      DX, 00200h
+    MOV      DX, PORT_FDC_CMD
     MOV      AL, [00003h]
     OUT      DX, AL
     CALL     fdc_wait_dma_done
@@ -7923,7 +7923,7 @@ L572E:
     TEST     AL, 00001h
     JZ       L5750
     LOOP     L572E
-    OUTB     00200h, 000D8h
+    OUTB     PORT_FDC_CMD, 000D8h
     MOV      CX, 00009h
 L573E:
     LOOP     L573E
@@ -7951,7 +7951,7 @@ fdc_wait_dma_done PROC NEAR
 L5758:
     LOOP     L5758
 L575A:
-    MOV      DX, 00200h
+    MOV      DX, PORT_FDC_CMD
     IN       AL, DX
     TEST     AL, 00001h
     JZ       L5781
@@ -7959,7 +7959,7 @@ L575A:
     IN       AX, DX
     CMP      AX, WORD PTR 00000h
     JNZ      L575A
-    OUTB     00200h, 000D8h
+    OUTB     PORT_FDC_CMD, 000D8h
     MOV      CX, 00009h
 L5775:
     LOOP     L5775
@@ -8047,9 +8047,9 @@ scsi_pulse_reset PROC NEAR
     PUSH     AX
     PUSH     BX
     MOV      AL, 00001h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     XOR      AL, AL
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      BL, 000FFh
 L5842:
     DEC      BL
@@ -8069,23 +8069,23 @@ L5854:
     DEC      CL
     CMP      CL, 00000h
     JZ       L5881
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     AND      AL, 0001Fh
     JNZ      L5854
     MOV      AL, (OFFSET disk_b_0011h - OFFSET work_base)[BX]
-    OUT      00010h, AL
+    OUT      PORT_SCSI_DATA, AL
     MOV      AL, 00007h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      CX, 0FFFFh
 L586D:
     DEC      CX
     OR       CX, CX
     JZ       L5881
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     AND      AL, 00008h
     JZ       L586D
     MOV      AL, 00006h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      AL, 00000h
     STI
     CLC
@@ -8100,48 +8100,48 @@ L5881:
 isr_scsi_irq::
     CLI
     PUSHA
-    OUTB     00000h, 00020h
+    OUTB     PORT_PIC_CMD, 00020h
     OUTW     0FF22h, 08000h
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     AND      AL, 0001Fh
     CMP      AL, 00018h
     JNZ      L58B1
     MOV      DI, scsi_buf_ptr
     MOV      AL, [DI]
     INC      scsi_buf_ptr
-    OUT      00010h, AL
+    OUT      PORT_SCSI_DATA, AL
     MOV      scsi_cmd_phase, 00001h
     JMP      NEAR PTR L5909
 L58B1:
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     AND      AL, 0001Bh
     CMP      AL, 00008h
     JNZ      L58D0
     MOV      scsi_cmd_phase, 00002h
-    IN       AL, 00074h
+    IN       AL, PORT_PPI_PORTC
     AND      AL, 00004h
     JZ       L58C9
-    IN       AL, 00010h
+    IN       AL, PORT_SCSI_DATA
     JMP      NEAR PTR L5909
 L58C9:
     MOV      AL, 00000h
-    OUT      00010h, AL
+    OUT      PORT_SCSI_DATA, AL
     JMP      NEAR PTR L5909
 L58D0:
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     AND      AL, 0001Fh
     CMP      AL, 0001Ch
     JNZ      L58E5
-    IN       AL, 00010h
+    IN       AL, PORT_SCSI_DATA
     MOV      scsi_cmd_status, AL
     MOV      scsi_cmd_phase, 00003h
     JMP      NEAR PTR L5909
 L58E5:
-    IN       AL, 00072h
+    IN       AL, PORT_PPI_PORTB
     AND      AL, 0001Fh
     CMP      AL, 0001Eh
     JNZ      L58FC
-    IN       AL, 00010h
+    IN       AL, PORT_SCSI_DATA
     MOV      scsi_cmd_phase, 00004h
     MOV      scsi_cmd_done_flag, 000FFh
     POPA
@@ -8227,7 +8227,7 @@ scsi_issue_cmd PROC NEAR
     MOV      AL, disk_b_00EFh
     MOV      [DI+5], AL
     MOV      AL, 00005h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     MOV      DI, OFFSET disk_b_0006h
     MOV      scsi_buf_ptr, DI
     CALL     scsi_exec_cmd
@@ -8280,7 +8280,7 @@ L5A20:
 L5A23:
     CALL     dma_set_dst_addr
     MOV      AL, 00004h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     POP      BX
     MOV      DI, OFFSET disk_b_0006h
     MOV      scsi_buf_ptr, DI
@@ -8318,7 +8318,7 @@ scsi_build_req_sense_cmd PROC NEAR
     MOV      AX, 00010h
     CALL     dma_start_transfer
     MOV      AL, 00005h
-    OUT      00076h, AL
+    OUT      PORT_PPI_CTRL, AL
     POP      BX
     MOV      DI, OFFSET disk_b_0006h
     MOV      scsi_buf_ptr, DI
@@ -8441,10 +8441,10 @@ dma_set_dst_addr ENDP
 ppi_porta_set_low_bits PROC NEAR
     PUSH     CX
     MOV      CH, 000C0h
-    IN       AL, 00070h
+    IN       AL, PORT_PPI_PORTA
     AND      AL, CH
     OR       AL, AH
-    OUT      00070h, AL
+    OUT      PORT_PPI_PORTA, AL
     POP      CX
     RETN
 ppi_porta_set_low_bits ENDP
@@ -8487,7 +8487,7 @@ nvram_read_byte_al PROC NEAR
 nvram_read_byte_al ENDP
 
 nvram_select_bank PROC NEAR
-    MOV      DX, 00070h
+    MOV      DX, PORT_PPI_PORTA
     IN       AL, DX
     AND      AL, 0003Fh
     MOV      CL, 00006h
@@ -8497,7 +8497,7 @@ nvram_select_bank PROC NEAR
     RETN
 
     CLI
-    OUTB     00002h, 000FDh
+    OUTB     PORT_PIC_DATA, 000FDh
     OUTW     0FF22h, 08000h
     STI
     GOTOXY   2, 2

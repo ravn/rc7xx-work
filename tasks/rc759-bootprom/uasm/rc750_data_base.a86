@@ -422,11 +422,24 @@ err_fdc_seek:
     ERR_STR 'Seek error ', 007h
 err_fdc_not_ready:
     ERR_STR 'NOT READY ', 007h
-    DB  000h
-    DB  001h, 000h, 046h, 007h, 001h, 022h, 003h, 000h
-    DB  04Bh, 006h, 001h, 04Ch, 005h, 000h, 014h, 002h
-    DB  001h, 023h, 004h, 000h, 000h, 002h, 001h, 04Ch
-    DB  001h, 001h
+FDC_TEST_CHS STRUCT
+    track   DB ?
+    sector  DB ?
+    head    DB ?
+FDC_TEST_CHS ENDS
+
+; Butterfly seek+read-testmønster til selftest_13_flexible_disk (9 poster, spor 0..76)
+tbl_fdc_test_chs:
+    FDC_TEST_CHS < 0, 1, 0>
+    FDC_TEST_CHS <70, 7, 1>
+    FDC_TEST_CHS <34, 3, 0>
+    FDC_TEST_CHS <75, 6, 1>
+    FDC_TEST_CHS <76, 5, 0>
+    FDC_TEST_CHS <20, 2, 1>
+    FDC_TEST_CHS <35, 4, 0>
+    FDC_TEST_CHS < 0, 2, 1>
+    FDC_TEST_CHS <76, 1, 1>
+tbl_fdc_test_chs_end:
 str_test_winchester_disk:
     DB  'Winchester disk :'
 err_wdc_drive_status:
@@ -556,25 +569,40 @@ str_v60_oem_bad_disk:
     DB  0FFh
         ENDIF
 
-; NVRAM fabriksstandard (inkl. 'PASSWORD' og 'CCPM    ')
+; NVRAM fabriksstandard (kopieres til NVRAM byte 01h..3Fh i v4.3 [63 B] / 01h..5Fh i v6.0 [95 B];
+; byte 00h er 8-bit tjeksum så sum(bank 0..2) == 0AAh; kilde: PARTNER Programmer's Guide v3 §3.2).
 tbl_nvram_factory_default:
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 066h, 000h
-    DB  047h, 0AAh, 017h, 061h, 060h, 047h, 0AAh, 017h
-    DB  061h, 010h, 0A1h, 00Ah, 000h, 000h, 000h, 000h
-    DB  041h, 002h, 000h, 000h, 000h, 000h, 000h, 002h
-    DB  002h
-    DB  'PASSWORD', 002h
-    DB  'CCPM    '
+    ; --- Bank 0 (01h..1Fh) ---
+    DB  0, 0                                ; 01h..02h: Type number (RC maskintypekode; del af 6 B MAC-seed)
+    DB  0, 0                                ; 03h..04h: Reserveret (menupunkt <5> KBN dækker 01h..04h)
+    DB  0, 0                                ; 05h..06h: Machine Serial Number (menupunkt <6>; del af 6 B MAC-seed)
+    DB  066h                                ; 07h:      COMM/V24 Ch A baudrate (6=1200 Rx, 6=1200 Tx)
+    DB  000h                                ; 08h:      Reserveret
+    DB  047h, 0AAh, 017h, 061h              ; 09h..0Ch: COMM/V24 Ch A 8274 WR4/WR5/WR1/WR3
+    DB  060h                                ; 0Dh:      SIO Ch B baudrate & kanalvalg (6=1200 baud, 0=virtuel konsol)
+    DB  047h, 0AAh, 017h, 061h              ; 0Eh..11h: SIO Ch B 8274 WR4/WR5/WR1/WR3
+    DB  010h                                ; 12h:      CRT Scroll Mode (10h = Soft Scroll)
+    DB  0A1h                                ; 13h:      Cursor-parametre (høj=10 linjer, lav=1 blinkende)
+    DB  00Ah                                ; 14h:      Floppy stoptid (10 sek.)
+    DB  0, 0, 0, 0                          ; 15h..18h: Reserveret, forgrundsfarve, sidste tænding (måned, år)
+    DB  'A'                                 ; 19h:      Default Load Medium (menupunkt <3>, 'A' = Floppy A)
+    DB  002h                                ; 1Ah:      Antal diskbuffere (2)
+    DB  0                                   ; 1Bh:      M-disk størrelse (0 KB)
+    DB  0                                   ; 1Ch:      Hardcopy printertype (0 = ASCII 32..126)
+    DB  0                                   ; 1Dh:      DR Net Local node id (menupunkt <1>)
+    DB  0                                   ; 1Eh:      DR Net Server node id (menupunkt <2>)
+    DB  0                                   ; 1Fh:      DR Net autologon-maske (konsol 0..3 -> lan_b_4B65h)
+    ; --- Bank 1 (20h..3Fh) ---
+    DB  002h, 002h                          ; 20h..21h: Reserveret (netværk)
+    DB  'PASSWORD'                          ; 22h..29h: DR Net server-password (8 tegn)
+    DB  002h                                ; 2Ah:      Reserveret
+    DB  'CCPM    '                          ; 2Bh..32h: DR Net boot-filnavn (.SYS, menupunkt <4>)
+    DB  13 DUP (0)                          ; 33h..3Fh: Reserveret, sysdisk (0=A:), maskintype (00h=RC750), MF140 A/B
 
         IF RC750_V60
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
+    ; --- Bank 2 (40h..5Fh, kun v6.0) ---
+    DB  32 DUP (0)                          ; 40h..5Fh: SIO A/B buf/proto, Satellite 1/2, MF144, v6.0 multicast @4Eh
         ENDIF
-
-    DB  000h, 000h, 000h, 000h, 000h, 000h, 000h, 000h
-    DB  000h, 000h, 000h, 000h, 000h
 NET_MENU_ITEM STRUCT
     nvram_ofs DB ?
     flags     DB ?

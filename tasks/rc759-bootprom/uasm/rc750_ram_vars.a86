@@ -4,6 +4,37 @@
 ; (DW/DB ?) uden EQU eller ORG.
 ;=============================================================================
 
+; RC750 Partner I/O-porte (PARTNER Programmer's Guide v3, Appendix B)
+PORT_PIC_CMD        EQU 0000h   ; Intel 8259A PIC init/cmd
+PORT_PIC_DATA       EQU 0002h   ; Intel 8259A PIC mask/data
+PORT_SCSI_DATA      EQU 0010h   ; SCSI dataregister (DMA ch 0)
+PORT_KBD_DATA       EQU 0020h   ; Tastatur (input)
+PORT_SIO_A_CMD      EQU 0030h   ; Intel 8274 SIO Ch A cmd
+PORT_SIO_A_DATA     EQU 0032h   ; Intel 8274 SIO Ch A data
+PORT_SIO_B_CMD      EQU 0034h   ; Intel 8274 SIO Ch B cmd
+PORT_SIO_B_DATA     EQU 0036h   ; Intel 8274 SIO Ch B data
+PORT_PIT_CH0        EQU 0040h   ; Intel 8254 PIT ctr 0 (SIO Rx baud)
+PORT_PIT_CH1        EQU 0042h   ; Intel 8254 PIT ctr 1 (SIO Tx baud)
+PORT_PIT_CH2        EQU 0044h   ; Intel 8254 PIT ctr 2
+PORT_PIT_CTRL       EQU 0046h   ; Intel 8254 PIT control
+PORT_SOUND_RTC      EQU 0050h   ; Lyd + RTC
+PORT_PPI_PORTA      EQU 0070h   ; 8255 PPI Port A: NVM bank (b6-7) + DMA-valg (b0-5)
+PORT_PPI_PORTB      EQU 0072h   ; 8255 PPI Port B: SCSI bus-signaler + Comm
+PORT_PPI_PORTC      EQU 0074h   ; 8255 PPI Port C: SCSI + kontrol
+PORT_PPI_CTRL       EQU 0076h   ; 8255 PPI kontrolregister
+PORT_LAN_CA         EQU 0100h   ; Intel 82586 LAN Channel Attention
+PORT_PALETTE_BASE   EQU 0180h   ; CRT farvepalet (0180h-019Fh)
+PORT_FDC_CMD        EQU 0200h   ; WD1797 FDC cmd/status
+PORT_FDC_TRACK      EQU 0202h   ; WD1797 FDC track
+PORT_FDC_SECTOR     EQU 0204h   ; WD1797 FDC sector
+PORT_FDC_DATA       EQU 0206h   ; WD1797 FDC data
+PORT_FDC_CTRL       EQU 0210h   ; WD1797 FDC control (W) / 8274 CI/DSR (R)
+PORT_HW_SWITCH      EQU 0220h   ; Interne switches / hardware-sense (aktiv lav)
+PORT_CRT_IRST       EQU 0230h   ; Intel 82730 CRT Reset Interrupt
+PORT_CRT_CA         EQU 0240h   ; Intel 82730 CRT Channel Attention
+PORT_PRN_DATA       EQU 0250h   ; Centronics printer data
+PORT_PRN_CTRL       EQU 0260h   ; Centronics printer kontrol
+
 RAMSEG SEGMENT AT 0000h
 
         DB      00050h DUP(?)

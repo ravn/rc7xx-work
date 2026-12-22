@@ -24,7 +24,7 @@ reset_stub:
     MOV      BP, 09000h                     ; BP = 0x9000
     JNC      L7FC2                          ; if (!CF) skip 80186/PIC init -> L7FC2
     OR       BP, 00200h                     ; BP |= 0x0200
-    MOV      DX, 00076h                     ; PPI control port 0x76
+    MOV      DX, PORT_PPI_CTRL              ; PPI control port 0x76
     MOV      AL, 0000Eh                     ; set PC7 (bit set/reset)
     OUT      DX, AL                         ; out(0x76, 0x0E)
     MOV      AX, 0FFFFh                     ; delay counter = 0xFFFF
@@ -39,7 +39,7 @@ L7F9D:
     CMP      AL, 00001h                     ; already locked?
     JZ       L7F9D                          ; spin until ES:[BX] == 0
     MOV      ES:[BX].I82730_CB.cmd, 00003h  ; ES:[BX+1] = 3 (STOP)
-    MOV      DX, 00240h                     ; port 0x0240
+    MOV      DX, PORT_CRT_CA                ; port 0x0240
     OUT      DX, AX                         ; out(0x0240, AX)
     MOV      AX, 00000h                     ; AX = 0 (IVT segment)
     MOV      DS, AX                         ; DS = 0000h
