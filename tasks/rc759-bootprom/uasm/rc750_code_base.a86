@@ -282,7 +282,7 @@ init_palette_loop:
     INC      BX
     LOOP     init_palette_loop
     TEST     BP, 00200h
-    JNZ      L16B4
+    JNZ      post_crt_init_banner
     MOV      AX, 00000h
     MOV      BX, AX
 ; ----------------------------------------------------------------------------
@@ -297,13 +297,13 @@ L16A7:
     ADD      AX, 01000h
     CMP      AX, WORD PTR 00000h
     JNZ      clear_bank_headers_loop
-L16B4::
+post_crt_init_banner::
     LOAD_DS_PROM
     MOV      BX, 00671h
     MOV      CX, 0FFFFh
     MOV      DI, 005D8h
-    JMP      NEAR PTR L16C6
-L16C6::
+    JMP      NEAR PTR post_diag_print_loop
+post_diag_print_loop::
     IN       AL, PORT_PPI_PORTB
     TEST     AL, 00080h
     JNZ      L16EA
@@ -323,7 +323,7 @@ L16CF:
     CMP      AL, 0000Ah
     JZ       L16EA
     INC      BX
-    LOOP     L16C6
+    LOOP     post_diag_print_loop
 L16EA:
     OUTB     PORT_SIO_B_DATA, 00028h
     JMP      DI
@@ -759,7 +759,7 @@ check_hotkey_ctrl_alt_del PROC NEAR
     CMP      ram_kbd_ctrl_alt_count, 00002h
     JC       L19AA
     CALL     pic_8259_get_isr_level
-    JMP      NEAR PTR L23FB
+    JMP      NEAR PTR selftest_enter_boot
 L19AA:
     CMP      AL, 0001Dh
     JNZ      L19B2
@@ -973,7 +973,7 @@ L1B00:
     MOV      BX, 0048Fh
     MOV      CX, 0FFFFh
     MOV      DI, 0077Eh
-    JMP      NEAR PTR L16C6
+    JMP      NEAR PTR post_diag_print_loop
 selftest_00_ram_memory::
     CLI
     MOV      AX, ram_vram_base_seg
@@ -993,7 +993,7 @@ L1B5F:
     STD
     MOV      AX, 055AAh
     MOV      CL, 00002h
-L1B65::
+test_crt_vram_write::
     MOV      DX, 0F000h
     MOV      ES, DX
     MOV      DI, 07FFEh
@@ -1047,7 +1047,7 @@ L1BB8:
     JZ       L1BC6
     MOV      AX, 055AAh
     NOT      AX
-    JMP SHORT     L1B65
+    JMP SHORT     test_crt_vram_write
 L1BC6:
     JMP      NEAR PTR L1C83
 test_crt_vram_verify ENDP
@@ -1060,11 +1060,11 @@ error_crt_vram:
     MOV      BX, err_ram_memory + 1
     MOV      CX, 00011h
     MOV      DI, 006D1h
-    JMP      NEAR PTR L16C6
+    JMP      NEAR PTR post_diag_print_loop
     MOV      BX, str_err_addr
     MOV      CX, 00008h
     MOV      DI, 006DDh
-    JMP      NEAR PTR L16C6
+    JMP      NEAR PTR post_diag_print_loop
     MOV      CX, 0F000h
     LOAD_DS_RAM
     MOV      ram_selftest_error_cx, CX
@@ -1075,7 +1075,7 @@ error_crt_vram:
     MOV      BX, 004B8h
     MOV      CX, 00001h
     MOV      DI, 00707h
-    JMP      NEAR PTR L16C6
+    JMP      NEAR PTR post_diag_print_loop
     MOV      CX, SI
     LOAD_DS_RAM
     MOV      ram_selftest_error_addr, CX
@@ -1085,7 +1085,7 @@ error_crt_vram:
     MOV      BX, str_err_exp
     MOV      CX, 00008h
     MOV      DI, 0072Bh
-    JMP      NEAR PTR L16C6
+    JMP      NEAR PTR post_diag_print_loop
     MOV      CX, SS
     LOAD_DS_RAM
     MOV      ram_selftest_expected_word, CX
@@ -1095,7 +1095,7 @@ error_crt_vram:
     MOV      BX, str_err_rec
     MOV      CX, 00008h
     MOV      DI, 0074Fh
-    JMP      NEAR PTR L16C6
+    JMP      NEAR PTR post_diag_print_loop
     MOV      CX, ES
     LOAD_DS_RAM
     MOV      ram_selftest_actual_word, CX
@@ -1105,7 +1105,7 @@ error_crt_vram:
     MOV      BX, str_crlf
     MOV      CX, 0FFFFh
     MOV      DI, 0077Eh
-    JMP      NEAR PTR L16C6
+    JMP      NEAR PTR post_diag_print_loop
 L1C83:
     LOAD_DS_RAM
     MOV      ram_selftest_error_code, 00000h
@@ -1305,7 +1305,7 @@ L1E4C:
     MOV      BX, [BP+6]
     TEST     BX, 00200h
     JZ       L1E62
-    JMP      NEAR PTR L2065
+    JMP      NEAR PTR post_ram_test_done
 L1E62:
     DELAY_BUSY 09C40h
     MOV      AX, 0F000h
@@ -1326,7 +1326,7 @@ L1E7E:
     LOAD_DS_RAM
     CMP      ram_selftest_error_code, 00000h
     JZ       L1E98
-    JMP      NEAR PTR L2065
+    JMP      NEAR PTR post_ram_test_done
 L1E98:
     STD
     MOV      AX, 055AAh
@@ -1561,7 +1561,7 @@ post_ram_test_return PROC NEAR
     LOAD_DS_RAM
     POP      AX
     MOV      ram_selftest_error_code, AL
-L2065::
+post_ram_test_done::
     LOAD_DS_RAM
     MOV      AX, [BP]
     MOV      CL, 0000Ch
@@ -2009,7 +2009,7 @@ L234E:
     MOV      ram_kbd_id_byte2, 000FFh
     MOV      ram_selftest_active, 00000h
     TEST     ram_selftest_state, 00200h
-    JNZ      L23F5
+    JNZ      selftest_wait_reset_boot
     MOV      AL, 00000h
     MOV      AH, 00018h
     CALL     set_cursor_pos
@@ -2037,21 +2037,21 @@ selftest_main_loop PROC NEAR
     CMP      AL, 0000Bh
     JC       L240D
     TEST     AX, 01000h
-    JNZ      L23F5
+    JNZ      selftest_wait_reset_boot
     MOV      DX, 0000Fh
     CMP      AL, DL
     JC       L240D
     XOR      AL, AL
     JMP SHORT     L240D
-L23F5::
+selftest_wait_reset_boot::
     WAIT_TICKS 00006h
-L23FB::
+selftest_enter_boot::
     MOV      AX, 09000h
     OR       AX, 00100h
     MOV      ram_selftest_state, AX
     CALL     crt_82730_mailbox_cmd
     CALL     clear_status_line_vram
-    JMP      NEAR PTR L39A2
+    JMP      NEAR PTR boot_dispatcher_init
 L240D:
     MOV      ram_selftest_state, AX
     CALL     selftest_check_keyboard
@@ -4472,7 +4472,7 @@ L37E8:
     CMP      BX, tbl_fdc_test_chs_end
     JC       L37B2
     LOOP     L37F1
-L37F0::
+fdc_selftest_ret::
     RETN
 
 L37F1:
@@ -4485,7 +4485,7 @@ fdc_decode_status_error PROC NEAR
     XOR      AH, AH
     MOV      ram_selftest_actual_word, AX
     TEST     ram_selftest_state, 00800h
-    JNZ      L37F0
+    JNZ      fdc_selftest_ret
     PUSH     DS
     MOV      DX, 03A00h
     MOV      DS, DX
@@ -4495,7 +4495,7 @@ fdc_decode_status_error PROC NEAR
         ASSUME  DS:RAMSEG
     JNZ      L3816
     MOV      ram_selftest_error_code, 0001Dh
-    JMP SHORT     L37F0
+    JMP SHORT     fdc_selftest_ret
 L3816:
     TEST     AL, 0001Ch
     JZ       L3837
@@ -4508,12 +4508,12 @@ L3823:
     MOV      ram_selftest_error_code, 0001Bh
 L382C:
     TEST     AL, 00010h
-    JZ       L37F0
+    JZ       fdc_selftest_ret
     MOV      ram_selftest_error_code, 0001Ch
-    JMP SHORT     L37F0
+    JMP SHORT     fdc_selftest_ret
 L3837:
     MOV      ram_selftest_error_code, 0001Eh
-    JMP SHORT     L37F0
+    JMP SHORT     fdc_selftest_ret
 selftest_14_winchester_disk::
     PUSH     DS
     MOV      DX, 03A00h
@@ -4550,7 +4550,7 @@ L386A:
 L389C:
     PUTS     str_non_existing_medium, 19
     PUTC     ' '
-    JMP      NEAR PTR L3958
+    JMP      NEAR PTR scsi_selftest_mask_irq_ret
 L38AD:
     SUB      AL, 00041h
     MOV      ram_boot_drive_idx, AL
@@ -4624,7 +4624,7 @@ L3919:
     INC      BP
     CMP      BP, 00DC9h
     JC       L3919
-L3958::
+scsi_selftest_mask_irq_ret::
     CLI
     OUTB     PORT_PIC_DATA, 000EDh
     RETN
@@ -4635,7 +4635,7 @@ fdc_decode_status_error ENDP
 ; ----------------------------------------------------------------------------
 scsi_selftest_run PROC NEAR
     TEST     ram_selftest_state, 00800h
-    JNZ      L3958
+    JNZ      scsi_selftest_mask_irq_ret
     PUSH     DS
     MOV      DX, 03A00h
     MOV      DS, DX
@@ -4649,7 +4649,7 @@ scsi_selftest_run PROC NEAR
     CLI
     JNC      L3985
     MOV      ram_selftest_error_code, 00023h
-    JMP SHORT     L3958
+    JMP SHORT     scsi_selftest_mask_irq_ret
 L3985:
     MOV      BX, OFFSET ram_scsi_sense_buf
     MOV      AL, [BX]
@@ -4663,8 +4663,8 @@ L3985:
     XCHG     AL, AH
     XOR      AH, AH
     MOV      ram_selftest_actual_word, AX
-    JMP SHORT     L3958
-L39A2::
+    JMP SHORT     scsi_selftest_mask_irq_ret
+boot_dispatcher_init::
     CLI
     XOR      AX, AX
     MOV      ES, AX
@@ -4756,16 +4756,16 @@ boot_medium_disk::
     CMP      AL, 00000h
     MOV      BX, 00069h
     JNZ      L3AA6
-    JMP      NEAR PTR L53EA
+    JMP      NEAR PTR boot_err_no_medium
         ASSUME  DS:WORKSEG
 L3AA6:
     CMP      AL, 00001h
     JZ       L3AB1
     MOV      ES:BYTE PTR [BX], 00010h
-    JMP      NEAR PTR L53FA
+    JMP      NEAR PTR boot_scsi_entry
 L3AB1:
     MOV      ES:BYTE PTR [BX], 00001h
-    JMP      NEAR PTR L535B
+    JMP      NEAR PTR boot_floppy_entry
 boot_medium_lan::
     MOV      AX, CS:cs_ram_seg
     MOV      ES, AX
@@ -4776,7 +4776,7 @@ boot_medium_lan::
     RETN
 
 L3AD6:
-    JMP      NEAR PTR L4AD7
+    JMP      NEAR PTR netboot_init_entry
 scsi_selftest_run ENDP
 ; ----------------------------------------------------------------------------
 ; lan_copy_mac_to_tx -- Kopier 6-byte MAC-adresse fra DS:SI til lan_tx_cb_dst_mac
@@ -6671,7 +6671,7 @@ L4ABC:
     POP      BX
     RETN
 
-L4AD7::
+netboot_init_entry::
     CLD
     LOAD_DS_PROM
     MOV      AX, 03A00h
@@ -6882,9 +6882,9 @@ L4CD5:
 L4CE1:
     LOOP     L4CE1
     MOV      CX, 00064h
-L4CE6::
+boot_jump_os_entry::
     IN       AL, PORT_KBD_DATA
-    LOOP     L4CE6
+    LOOP     boot_jump_os_entry
     MOV      AL, ndos_os_too_big
     CMP      AL, 000FFh
     JNZ      L4D48
@@ -7061,21 +7061,21 @@ L4E56:
     MOV      AX, ES:boot_os_ds_seg
     MOV      DS, AX
     JMP     ES:DWORD PTR boot_os_entry_ofs
-L4E6E::
+v24_err_bad_hdr::
     MOV      DX, str_v24_bad_hdr
     PUSH     DS
     MOV      AX, CS
     MOV      DS, AX
     CALL     print_dollar_str_dx
     JMP SHORT     L4E93
-L4E7B::
+v24_err_comm::
     MOV      DX, str_v24_comm_err
     PUSH     DS
     MOV      AX, CS
     MOV      DS, AX
     CALL     print_dollar_str_dx
     JMP SHORT     L4E93
-L4E88::
+v24_err_read::
     MOV      DX, str_v24_read_err
     PUSH     DS
     MOV      AX, CS
@@ -7174,7 +7174,7 @@ L4F8A:
     POP      DX
     RETN
 
-L4F95::
+v24_bdos_ret_zero_iret::
     XOR      AX, AX
     XOR      BX, BX
 L4F99:
@@ -7207,7 +7207,7 @@ v24_bdos_entry::
     PUSH     SI                             ; save caller SS
     PUSH     DS                             ; save caller DS
     CMP      CL, 0003Bh                     ; BDOS function CL <= 0x3B?
-    JG       L4F95                          ; if (CL > 0x3B) unsupported -> L4F95
+    JG       v24_bdos_ret_zero_iret         ; if (CL > 0x3B) unsupported -> L4F95
     XOR      CH, CH                         ; CX = CL
     MOV      DI, CX                         ; DI = BDOS function index
     SHL      DI, 00001h                     ; DI *= 2 (word table offset)
@@ -7216,21 +7216,21 @@ v24_bdos_entry::
 v24_rx_byte ENDP
 ; --- V24 Downline Loader: 60-entry CP/M-86 BDOS hop-tabel (CL=00h..3Bh) ---
 tbl_v24_bdos_dispatch:
-    DW  L4F95, v24_bdos_conin, v24_tx_rx_echo_dl, L4F95                                 ; CL=00h..03h
-    DW  L4F95, L4F95, L4F95, L4F95                                                      ; CL=04h..07h
-    DW  L4F95, print_dollar_str_dx, v24_bdos_read_con_buf, v24_bdos_ret_zero            ; CL=08h..0Bh
-    DW  v24_bdos_version, L4F95, L4F95, v24_bdos_open_file                              ; CL=0Ch..0Fh
-    DW  v24_send_enq_get_reply, L4F95, L4F95, L4F95                                     ; CL=10h..13h
-    DW  v24_bdos_read_seq, L4F95, L4F95, L4F95                                          ; CL=14h..17h
-    DW  L4F95, L4F95, v24_bdos_set_dma_ofs, L4F95                                       ; CL=18h..1Bh
-    DW  L4F95, L4F95, L4F95, L4F95                                                      ; CL=1Ch..1Fh
-    DW  L4F95, L4F95, L4F95, v24_bdos_file_size                                         ; CL=20h..23h
-    DW  L4F95, L4F95, L4F95, L4F95                                                      ; CL=24h..27h
-    DW  L4F95, L4F95, L4F95, L4F95                                                      ; CL=28h..2Bh
-    DW  L4F95, v24_bdos_noop, L4F95, L4F95                                              ; CL=2Ch..2Fh
-    DW  L4F95, v24_bdos_get_alloc, L4F95, v24_bdos_set_dma_seg                          ; CL=30h..33h
-    DW  L4F95, L4F95, L4F95, v24_update_load_addr                                       ; CL=34h..37h
-    DW  L4F95, v24_bdos_reset_load_addr, L4F95, v24_rx_cmd_header                       ; CL=38h..3Bh
+    DW  v24_bdos_ret_zero_iret, v24_bdos_conin, v24_tx_rx_echo_dl, v24_bdos_ret_zero_iret ; CL=00h..03h
+    DW  v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret ; CL=04h..07h
+    DW  v24_bdos_ret_zero_iret, print_dollar_str_dx, v24_bdos_read_con_buf, v24_bdos_ret_zero ; CL=08h..0Bh
+    DW  v24_bdos_version, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_open_file ; CL=0Ch..0Fh
+    DW  v24_send_enq_get_reply, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret ; CL=10h..13h
+    DW  v24_bdos_read_seq, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret ; CL=14h..17h
+    DW  v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_set_dma_ofs, v24_bdos_ret_zero_iret ; CL=18h..1Bh
+    DW  v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret ; CL=1Ch..1Fh
+    DW  v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_file_size ; CL=20h..23h
+    DW  v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret ; CL=24h..27h
+    DW  v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret ; CL=28h..2Bh
+    DW  v24_bdos_ret_zero_iret, v24_bdos_noop, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret ; CL=2Ch..2Fh
+    DW  v24_bdos_ret_zero_iret, v24_bdos_get_alloc, v24_bdos_ret_zero_iret, v24_bdos_set_dma_seg ; CL=30h..33h
+    DW  v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_bdos_ret_zero_iret, v24_update_load_addr ; CL=34h..37h
+    DW  v24_bdos_ret_zero_iret, v24_bdos_reset_load_addr, v24_bdos_ret_zero_iret, v24_rx_cmd_header ; CL=38h..3Bh
 v24_bdos_conin::
     MOV      AL, 00007h                     ; ConIn: send cmd 07h
     CALL     v24_tx_byte
@@ -7363,7 +7363,7 @@ v24_bdos_read_seq::
     CALL     v24_rx_128b_block              ; rx 128B + checksum into DS:DI
     OR       AL, AL                         ; checksum == 0?
     JZ       L5100                          ; if (sum == 0) return 0
-    JMP      NEAR PTR L4E7B                 ; checksum error -> L4E7B
+    JMP      NEAR PTR v24_err_comm          ; checksum error -> L4E7B
 L5100:
     RETN                                    ; return 0
 
@@ -7441,14 +7441,14 @@ v24_rx_cmd_header PROC NEAR
     CALL     v24_rx_byte
     CMP      AL, 00000h
     JZ       L5174
-    JMP      NEAR PTR L4E88
+    JMP      NEAR PTR v24_err_read
     MOV      AX, ES
     MOV      DS, AX
 L5174:
     CALL     v24_rx_128b_block
     OR       AL, AL
     JZ       L517E
-    JMP      NEAR PTR L4E7B
+    JMP      NEAR PTR v24_err_comm
 L517E:
     MOV      DI, OFFSET cmd_hdr_buf
     XOR      AX, AX
@@ -7465,7 +7465,7 @@ L5188:
     CALL     v24_update_load_addr
     OR       AL, AL
     JZ       L51A9
-    JMP      NEAR PTR L5327
+    JMP      NEAR PTR v24_bdos_err_ret
 L51A9:
     LDS      DI, ES:DWORD PTR cmd_cur_ptr_ofs
 L51AE:
@@ -7474,14 +7474,14 @@ L51AE:
     CALL     v24_rx_byte
     CMP      AL, 000FFh
     JNZ      L51BD
-    JMP      NEAR PTR L4E88
+    JMP      NEAR PTR v24_err_read
 L51BD:
     CMP      AL, 00001h
     JZ       L51CB
     CALL     v24_rx_128b_block
     OR       AL, AL
     JZ       L51AE
-    JMP      NEAR PTR L4E7B
+    JMP      NEAR PTR v24_err_comm
 L51CB:
     CMP      ES:cmd_group_count, 00001h
     JZ       L51D6
@@ -7527,7 +7527,7 @@ L5227:
     CALL     cmd_find_group_dl
     OR       AL, AL
     JZ       L5253
-    JMP      NEAR PTR L4E6E
+    JMP      NEAR PTR v24_err_bad_hdr
 L5253:
     MOV      AX, ES:[SI+1]
     MOV      [DI], AX
@@ -7538,7 +7538,7 @@ L5253:
     CALL     cmd_find_group_dl
     OR       AL, AL
     JZ       L526F
-    JMP      NEAR PTR L4E6E
+    JMP      NEAR PTR v24_err_bad_hdr
 L526F:
     MOV      AX, ES:[SI+1]
     MOV      ES:cmd_group_base_seg, AX
@@ -7578,7 +7578,7 @@ L52D2:
     MOV      AL, ES:cmd_group_count
     OR       AL, AL
     JZ       L52DD
-    JMP      NEAR PTR L4E6E
+    JMP      NEAR PTR v24_err_bad_hdr
 L52DD:
     MOV      AX, DS
     RETN
@@ -7637,7 +7637,7 @@ L531C:
     POP      CX
     RETN
 
-L5327::
+v24_bdos_err_ret::
     MOV      AX, 0FFFFh
     MOV      CX, 00012h
     RETN
@@ -7676,20 +7676,20 @@ cpm_init_zero_page PROC NEAR
     RETN
 
         ASSUME  DS:WORKSEG
-L535B::
+boot_floppy_entry::
     CALL     fdc_init_dma0_recal
     JC       fdc_report_boot_error
 
         IF RC750_V60
     CMP      disk_v60_sector_size, 00200h
     JNZ      L54CE
-    JMP      NEAR PTR L5F12
+    JMP      NEAR PTR boot_floppy_fat12_v60
 L54CE:
         ENDIF
 
     CALL     check_rc750_boot_sig
     JNC      L5368
-    JMP      NEAR PTR L53BE
+    JMP      NEAR PTR boot_err_disk_unformatted
 L5368:
     MOV      AX, disk_boot_load_seg
     MOV      BX, disk_boot_load_cnt
@@ -7729,7 +7729,7 @@ fdc_report_boot_error PROC NEAR
     CALL     fdc_latch_enable_motor
     RETN
 
-L53BE::
+boot_err_disk_unformatted::
     GOTOXY   48, 1
     PUTS     str_diskette_not_fmt, 22
     CALL     fdc_latch_enable_motor
@@ -7747,12 +7747,12 @@ boot_print_err_code PROC NEAR
     CALL     conout_dec_word
     RETN
 
-L53EA::
+boot_err_no_medium::
     GOTOXY   48, 1
     PUTS     str_non_existing_medium, 19
     RETN
 
-L53FA::
+boot_scsi_entry::
     STI
     CALL     scsi_init_dma1
     JC       L5446
@@ -9145,7 +9145,7 @@ L5D24:
 
         IF RC750_V60
         ASSUME  DS:WORKSEG
-L5F12::
+boot_floppy_fat12_v60::
     PUSHA
     GOTOXY   2, 0
     PUTS     str_v60_loadmedium_drive, 20
@@ -9405,7 +9405,7 @@ L6178:
     JMP      NEAR PTR L6128
 L6188:
     MOV      CX, 00064h
-    JMP      NEAR PTR L4CE6
+    JMP      NEAR PTR boot_jump_os_entry
     PUSHA
     PUSH     ES
     MOV      CX, fat_contig_bytes
@@ -9970,9 +9970,9 @@ L5F5D:
 
 ; --- Dataomraade: dataomraade (5F6Eh - 5F7Ch) ---
 tbl_cfg_menu_dispatch::
-    DW  L5F7C, L6045, cfg_menu_h2, cfg_menu_h3
-    DW  L5FCB, cfg_menu_h5, L6141
-L5F7C::
+    DW  cfg_menu_h0_byte_dec, cfg_menu_h1_bit_yesno, cfg_menu_h2, cfg_menu_h3
+    DW  cfg_menu_h4_word_dec, cfg_menu_h5, cfg_menu_h6_char
+cfg_menu_h0_byte_dec::
     PUSH     DI
     PUSH     AX
     MOV      SI, OFFSET ram_nvram_mirror
@@ -10014,8 +10014,8 @@ L5FB7:
     POP      BX
     POP      DI
     MOV      AL, 00001h
-    JMP SHORT     L5F7C
-L5FCB::
+    JMP SHORT     cfg_menu_h0_byte_dec
+cfg_menu_h4_word_dec::
     PUSH     DI
     PUSH     AX
     MOV      SI, OFFSET ram_nvram_mirror
@@ -10053,7 +10053,7 @@ L6002:
     POP      SI
     POP      DI
     MOV      AL, 00001h
-    JMP SHORT     L5FCB
+    JMP SHORT     cfg_menu_h4_word_dec
 cfg_menu_h3::
     PUSH     DI
     PUSH     AX
@@ -10082,7 +10082,7 @@ L6033:
     POP      DI
     RETN
 
-L6045::
+cfg_menu_h1_bit_yesno::
     PUSH     DI
     PUSH     AX
     MOV      SI, OFFSET ram_nvram_mirror
@@ -10132,7 +10132,7 @@ L66A6:
 
     POP      SI
     POP      DI
-    JMP SHORT     L6045
+    JMP SHORT     cfg_menu_h1_bit_yesno
 L608F:
     POP      SI
     POP      DI
@@ -10242,7 +10242,7 @@ L613B:
     LOOP     L613B
     RETN
 
-L6141::
+cfg_menu_h6_char::
     PUSH     DI
     PUSH     AX
     MOV      SI, OFFSET ram_nvram_mirror
@@ -10282,7 +10282,7 @@ L6182:
     POP      SI
     POP      DI
     MOV      AL, 00001h
-    JMP SHORT     L6141
+    JMP SHORT     cfg_menu_h6_char
 L6195:
     POP      SI
     POP      DI
@@ -10432,5 +10432,5 @@ L6287:
     POPA
     POP      ES
     POP      DS
-    JMP      NEAR PTR L39A2
+    JMP      NEAR PTR boot_dispatcher_init
 print_avail_loadmedia ENDP
