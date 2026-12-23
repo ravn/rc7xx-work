@@ -29,10 +29,10 @@ metadata:
   command script import /Users/ravn/z80/tasks/tools/cpm86_node_demo.py
   frame variable -P 1 local.next
   ```
-  Scratch-fixturen og det tilhørende emu2-arbejde er ikke del af denne
-  workspace-commit. Formatteren ændrer visning, ikke verificeret semantik
-  for C-udtryk som `local.next->id`. Near-pointere, andre typer, generel
-  segmentmapping og null/boundary-tilfælde er ikke verificeret.
+  Det genererede core-par i `scratch/` er ikke versionsstyret. Formatteren
+  ændrer visning, ikke verificeret semantik for C-udtryk som `local.next->id`.
+  Near-pointere, andre typer, generel segmentmapping og null/boundary-tilfælde
+  er ikke verificeret.
 
 ## Verificeret arbejdsvej og begrænsninger (2026-12-21)
 
