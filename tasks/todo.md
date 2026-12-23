@@ -2912,3 +2912,108 @@ eller afvigelsen dokumenteres i PROGRESS.md som ny milepael.
 Lukkekomentar-udkast ravn/rc700-gensmedet#130 (altedo loest: 2019 B),
 triag-udkast #126/#132/#133, samt CLAUDE.md-oprydning (stale tal + doed
 test-runner-sti).
+
+## Mål: brugbar CP/M-86 DWARF-debugging (2026-12-20)
+
+**Ønsket resultat:** kunne undersøge et WLINK/DWARF-bygget CP/M-86-program
+med kildekode, stack frames og locals. Live debugging i en debugger er
+foretrukket; en emu2-core ved exit, som kan åbnes i LLDB/CLion, er den
+umiddelbare leverance og et robust post-mortem-alternativ.
+
+**Verificeret nu:**
+
+- `EMU2_COREDUMP` skriver allerede et ELF32-core ved normal emu2-exit med
+  1 MB gæstehukommelse og `NT_PRSTATUS`-registre. Det rå core indeholder ikke
+  compilerens DWARF.
+- `analyze-core.py` kan fortolke Watcom `.sym`/`.map` med 16-bit `CS:IP` og
+  `SS:BP`, og udskrive kildeposition, stack-kandidater og locals.
+- `cpm86-core2elf.py` kan kombinere emu2-core med Watcom DWARF til et
+  debugger-læsbart ELF/core-par. Den afprøvede `crash_test` viser i LLDB
+  `inner -> main` samt parametre og locals.
+- Den typed fixture viser nested structs, arrays og unions i LLDB og CLion.
+  En fixture-specifik formatter viser målet for en far `Node *` i CLion.
+  Generel pointer-dereference og near-pointere er ikke verificeret.
+- DDT-86/SID-86 giver eksisterende live single-step/breakpoints, men ikke
+  DWARF-kildedebugging. Der blev ikke fundet en GDB Remote Serial Protocol-
+  server i emu2-koden.
+
+### Fase A — bevar og vis oprindelige typer i hukommelse og stack
+
+1. Lav en DWARF-fixture med kendt layout: nested `struct`, `union`, array,
+   typedef/qualifiers, nær og far pointer, global og stack-local instanser.
+   Kontrollér direkte i `.sym`, hvilke DIEs og location expressions WLINK
+   faktisk emitterer, før parseren ændres.
+2. Udvid type-parsningen til et referencerigtigt type-træ/-graf med sizes,
+   signedness, feltoffsets/bitfelter, arraygrænser, enum-værdier og
+   pointertargets. Bevar storage locations for globals og stack-locals.
+3. Vis værdier rekursivt fra core-hukommelsen med korrekt CP/M-86
+   segmentkortlægning: `SS:BP` locals, globals, near pointers og
+   `segment:offset` far pointers. Cycles og ukendte DWARF-former skal vises
+   begrænset/eksplicit, ikke stiltiende flades ud til `int`.
+4. Genudsend de samme typer i `cpm86-core2elf.py`, så LLDB/CLion kan vise de
+   oprindelige aggregates, ikke kun scalar locals.
+5. Bevar funktioners faktiske returtyper fra DWARF i konverteringen, inklusive
+   `void`; konverteren udsender aktuelt `int` for alle funktioner. Tilføj en
+   fixture med forskellige returtyper og kontrollér den konverterede DWARF
+   mod kildekoden.
+6. Bevar leksikale blokke og deres adresseområder, så lokale variable kun
+   vises i det rigtige scope. Undersøg først, hvilke blok- og lokationsdata
+   Watcom faktisk udsender; test derefter indlejrede scopes og ens variabelnavne
+   i forskellige blokke mod kildekodens forventede synlighed.
+
+**Accept:** analyzeren og LLDB viser forventede felter, arrayelementer og
+pointermål for kendte værdier både på stack og i global memory. Layout-oraklet
+skal være uafhængigt af DWARF-parseren (håndberegnede offsets/bytes fra
+fixturekontrakten); testen skal fejle før typebevaringen implementeres.
+
+### Fase B — færdiggør post-mortem-arbejdsgangen
+
+1. Pak kørsel med `EMU2_COREDUMP`, `.sym`/`.map`-matchning, core-konvertering
+   og LLDB/CLion-åbning i én dokumenteret kommando eller wrapper.
+2. Verificér normal CP/M-exit og en emu2-fejlsti, som går gennem `atexit`;
+   dokumentér at `SIGKILL`/`abort()` ikke producerer dette core.
+3. Gør regressions-fixturen deterministisk: kendte værdier, mindst to frames,
+   typed memory/source locations og fejlede core/symbol-match rapporteres
+   eksplicit.
+
+**Accept:** en bruger kan køre programmet én gang og åbne den resulterende
+core i LLDB/CLion med source, frame #0, kendt caller og strukturtro locals;
+den rå emu2-core bevares til andre værktøjer.
+
+### Fase C — live DWARF-debugging
+
+1. Afgræns en emulator-debug-transport (sandsynligvis GDB Remote Serial
+   Protocol) med stop/continue/single-step, software-breakpoints,
+   registerlæsning/-skrivning og hukommelseslæsning.
+2. Prototype CP/M-86 `CS:IP`/segmenteret hukommelse mod ét fixture og bevis,
+   at debuggeren kan stoppe ved en C-linje og evaluere en lokal variabel.
+3. Først efter den prototype udvides transporten til loaders, flere
+   segmenter, interrupt/BDOS-stop og CLion-konfiguration.
+
+**Accept:** debuggeren kan live fortsætte, stoppe på breakpoint, steppe,
+vise C-kildelinje og evaluere locals uden at konvertere et core bagefter.
+Hold denne fase adskilt fra core-formatet; RSP og DWARF-adressekortlægning
+er endnu ikke implementeret eller verificeret.
+
+**Prioritet:** Fase A er forudsætningen for både typed core-inspection og
+typed live variables. Derefter færdiggøres Fase B som brugbar fejlanalyse,
+mens Fase C udvikles som den foretrukne interaktive oplevelse. Brug ikke
+"debuggeren åbner ELF" som bevis for korrekt type-, segment- eller
+variabelkortlægning.
+
+### Status — 2026-12-23
+
+- **Fase A delvist verificeret:** den faktiske WLINK-fixture og en ægte
+  emu2-core viser nested `Node`-felter, array og union i LLDB/CLion. En
+  fixture-specifik LLDB-formatter viser et far-pointermål i CLion; generel
+  far- og near-pointer-dereference er ikke verificeret.
+- **Fase B delvist verificeret:** normal CP/M-86-exit -> core -> konverteret
+  ELF/core -> LLDB virker; `make -C emu2-cpm86 check` passerer. ASM86-testen
+  skipper fortsat, fordi `asm86.cmd` ikke findes i testens forventede sti.
+  Fejlsti og fuld automatisering af den ægte-core-test mangler.
+- **Fase C ikke startet:** live RSP-debugging er fortsat en separat fase.
+
+**Stack unwind:** faktisk typed-core viser nu `inspect -> main` i LLDB for
+near-call; den tidligere far-call-core viser fortsat `inner -> main` med
+locals i begge frames. BDOS-exit kan kræve udledning af den aktive frame;
+rekursion, optimerede frames og generel segmentkortlægning er ikke verificeret.
