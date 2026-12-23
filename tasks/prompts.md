@@ -2451,3 +2451,98 @@ venter på ordre.
 - "tag de sidste" / "commit" / "hvor mange l-labels er der nu?" / "jeg vil gerne have at alle blokke der afsluttes entydigt med RET/RETN har en ekstra blank linje" / "er der noget tilbage hvor du er i tvivl om det er kode eller datea?" / "jatak" / "ved du hvad V24 DOWNLINE LOADER gør?" / "ok, tilføj denne viden til projektet" (færdiggjorde 100,0 % navngiven direkte CALL-dækning / 175 rutiner, indsatte 284 blanke linjer efter RET/RETN, rettede data-som-kode i V24/data, afkodede V24 Downline Loader og dokumenterede den i §12.15, memory og prompts)
 - "jeg vil gerne have fjernet alle ; [F2881: 83 F9 00] kommentarene..." / "understøtter uasm lokale labels?" / "undersøg hvor du kan bruge proc near" / "du behøver ikke give korte genbrugelige navne inde i proc near, men skift" / "her er ax vist en streng..." / "jeg vil gerne have kortlagt variable..." / "navngive strengene" / "er der fler ramseg?" / "analyser dem..." / "jatak" / "mangler der mere?" / "inden du fortsætter er følgende altid et tegn..." / "er der andre det giver mening at lave som makroer?" / "jatak" / "og resten" / "commit" (fjernede 8.761 `[Fxxxx: ...]`-kommentarer + tilføjede kolonne-45 pseudokode, konverterede 162 rutiner til `PROC NEAR`/`ENDP` med 644 lokale `Lxxxx:` og 20 globale `Lxxxx::`, kortlagde 33 typede `RAMSEG` `DB ?`/`DW ?`-variable / 135 refs, navngav 43 strenge / 66 `OFFSET str_*`, tilføjede 9 makroer `PUTC`/`PUTS`/`GOTOXY`/`OUTB`/`OUTW`/`LOAD_DS_RAM`/`LOAD_DS_PROM`/`DELAY_BUSY`/`WAIT_TICKS` / 331 kald, verificeret byte-eksakt `731d2f46` / `32d220c0`)
 - "dette ligner noget der slår op i en tabel..." / "jatak" / "er der flere af den slags" / "jatak" / "dette kan måske forklares ved at koden er større..." / "jatak" / "modsvarer interrupt tabellen rigtige labels?" / "ja, men kan det ikke laves som 4-byte pointers og så bare skrive navnet?" / "kan vi få en linker på uasm?" / "jatak" / "commit" (navngav 14 `str_test_*`, 8 `str_medium_*`, 15 `selftest_XX_*`, 20 `isr_*`, 4 boot-medium-, 12 V24 BDOS- og 7 cfg_menu-handlere; opdelte `PROMSEG` i 4 segmenter `DATASEG`/`CODESEG`/`RESETSEG`/`VECSEG`; skiftede `build_and_verify_rc750.py` til `uasm -omf` + Open Watcom `wlink` med native `DD <isr>`, `JMP FAR PTR` og automatisk `0FFh`-padding; nedbragte `IF RC750_V60`-blokke til `26`/`8`/`0`/`0`; verificeret byte-eksakt `731d2f46` / `32d220c0`)
+
+## 2026-12-20 (Open Watcom CP/M-86 portkvalitet)
+
+- "lav en samlet plan" — konsolideret kvalitetsplan i `tasks/todo.md`:
+  først verificér en baseline for `bld/clib/cpm86/`-aux-libben (den eksisterende
+  all-models gate bygger legacy `contrib/.../port`), derefter fail-før-fix
+  regressionstests for de fem statiske review-fund, audit af cgsupp-linkdækning
+  (#50), og til sidst modelmatrice, runtime-oracle og dokumentation. Medium
+  stdin #23 holdes som et separat legacy-spor; ingen kodeændringer eller PR.
+- "fase 1" — verificerede gren/base, modelmakefiles og builder-installstien;
+  kanonisk `builder rel` baseline fejlede ved CP/M-86 compact-model `pia.obj`.
+  Ingen runtime-tests pga. ufuldstændig aux-lib-modelmatrix; detaljer og
+  før/efter-hashes i `scratch/tmp/ow-cpm86-phase1-env/baseline.txt`.
+- "undersøg" — sporede `!inject pia.obj d16` til en manglende build-afhængighed
+  mellem cpm86-aux-lib og cgsupp: objektet findes i alle fem cgsupp-modeller,
+  men cpm86-leafen kan ikke slå det op eller stage det. `builder rel` (mc) og
+  direkte `wmake -n` (ms) fejler; korrekt integrationsmekanisme er endnu ikke
+  valgt, og ingen kodeændring blev lavet.
+- "løs det" — ændrede `cpm86/objects.mif` til at injicere de model-specifikke
+  cgsupp-objektstier; alle fem cpm86-leaf builds lykkes, og arkivlisterne har
+  `__PIA/__PIS/__PTC/__PTS`. `builder rel` passerer cpm86 og stopper senere på
+  et separat Linux POSIX `dirent64.d_reclen`-buildproblem; installerede libs og
+  runtime-baseline er derfor endnu ikke fornyet.
+- "fortsæt" — `builder -i` returnerer fortsat exit 1 pga. andre platformmål,
+  men kører ACOPY; installerede cpm86-biblioteker matcher nu alle fem friske
+  målhashes. `owcc -bcpm86`-runtime-proben kører i s/m/c/l/h; O_TRUNC uden
+  O_CREAT opretter fejlagtigt en manglende fil i alle fem modeller, mens
+  eksisterende-fil- og O_CREAT-kontrollerne passerer.
+- "fortsæt" — dokumenterede og målte `sbrk`, `hfree`/`__FreeSeg` og
+  handle-I/O i alle fem modeller. Negativ `sbrk` har ingen fastslået CP/M-86
+  shrink-kontrakt; hfree/FreeSeg mister M_ALLOC-frigivelser, og direkte
+  O_TEXT read/write mangler CRLF-konvertering, mens O_BINARY og stdio-kontroller
+  passerer. Ingen produktionskode ændret endnu.
+- "fortsæt" — auditerede helperdækningen gennem `owcc -bcpm86` i s/m/c/l/h:
+  signed/unsigned 32-bit multiply/divide og `ldiv` passerer; WLINK-maps viser
+  `i4m`, `i4d` og `ldiv086` fra hver models DOS CRTL. 32-bit variabelskift
+  kompileres inline uden `sard/shld/shrd`-symbolreferencer. Ingen nye
+  cpm86-objekter blev injiceret. Genkørte derefter hfree/FreeSeg, O_TEXT og
+  O_TRUNC-proberne i friske mapper og oprettede `contrib/ravn/cpm86-auxlib-tests/`;
+  alle 20 model/test-celler fejler på uændret kode. En først grøn O_TRUNC-celle
+  skyldtes inverteret runner-forventning (`missing_ok=1` ved korrekt open-fejl);
+  rettet efter kontrol af API-kontrakten og filens sideeffekt.
+- "commit" — implementerede og commitet som `open-watcom-v2` `3dd64ab777`:
+  M_FREE-baseret `hfree`, O_TRUNC-fejl for manglende
+  filer og O_TEXT-konvertering kun i offentlige handle-`read`/`write` (q-I/O
+  forbliver rå for stdio). LRBC afgrænser tekstfilens sidste record; tilføjede
+  kald-/recordgrænsetests. Hele matricen passerer 20/20 i s/m/c/l/h.
+- "genoptag cp'/m-86 arbejfet" — genoptog CP/M-86-kvalitetsplanens PCH/DWARF-
+  fixture. Minimal 16-bit fixture kompilerer med exit 0 via både `owcc` og
+  direkte `wcc`, men `-fh=pch.pch` opretter ingen PCH, også med
+  `-fi=pch.h`. Ingen tracked produktionskode ændret; næste debug-tilgang
+  afventer efter to forsøg uden målbar bevægelse i PCH-størrelse.
+- "kør" — byggede WLINK på ny og verificerede en frisk CP/M-86 DWARF-stack:
+  alle 34 CU/aranges-enheder har `addr_size=2`; analyzeren finder `inner` og
+  `main` med korrekte argumenter/lokaler; konverteret ELF viser `inner` og
+  locals i LLDB. Artefakter ligger i
+  `scratch/tmp/cpm86-dwarf-stack-2026-12-20/`. `rel/armo64/wlink` er fortsat
+  gammel; PCH-fixture er fortsat et separat, uløst spor.
+- "skal der mere debuginformation til?" — nej for den afprøvede stack:
+  rettede LLDB's terminal-unwind ved at udelade FDE'en for yderste kendte
+  frame. Backtrace viser nu `inner` -> `main`, og LLDB kan læse `a`, `b`,
+  `sum`, `magic`, `x` og `y`; `make -C emu2-cpm86 check` passerer, men
+  ASM86-testen blev sprunget over pga. forkert `root`-sti fra Makefile.
+- "asm86 burde være tilgængelig i projektet" / "kør den" — staged
+  `cpm86-crossdev/share/cpm/asm86.cmd` findes; den tidligere skip skyldtes
+  `root=emu2-cpm86` fra Makefile. Kørte no-truncate-testen med korrekt root
+  under PTY: PASS, inputfilen forblev 240 bytes.
+- "jeg er interesseret i at få dwarf hen et sted hvor det kan bruges til at
+  analysere et program med. Gerne live i debugger men også gerne ved at emu2
+  kan lave et coredump ved afslutning som en debugger kan forstå" — afgrænsede
+  to spor i `tasks/todo.md`: færdiggør den allerede afprøvede DWARF-core ->
+  LLDB/CLion-arbejdsgang først, derefter prototype live debugging via emulator-
+  debug-transport med CP/M-86 segmentkortlægning.
+- "jeg vil også gerne have at dwarfinformationen er af en kvalitet at man kan
+  analysere hukommelse og stak som de oprindelige strukturer" — opgraderede
+  acceptkriterierne: bevar typegrafer, aggregate-layouts, arrays og nær/far
+  pointere i både core-analyzer og LLDB-konverter; test lokale og globale
+  objekter med uafhængigt layout-orakel før post-mortem/live-sporene afsluttes.
+- "fortsæt" — verificerede en ægte emu2-core i LLDB, rettede aktiv-frame- og
+  DGROUP/DS-kortlægning, og dokumenterede begrænsningen for ikke-DGROUP data.
+- "vil du give et forsøg" — rettede near-return-unwind og kontrollerede både
+  `inspect -> main` og far-call-kontrollen `inner -> main` i LLDB.
+- "jeg kunne godt tænke mig man kunne sende et signal til emu2 så den dumper
+  det den kørers \"coredump\"." — `SIGUSR1` bestiller et separat
+  `EMU2_COREDUMP`-snapshot uden at stoppe gæsten; verificeret med CP/M-86,
+  gentagne signaler og en gæst, der venter på tastaturinput.
+- "læg en notits om linux konventionen i /dev og behold den nuværende
+  opførsel.tilføj de dwarf ting du fandt før" — dokumenterede Linux'
+  navnekonvention, bevarede bogstavelige stier, tilføjede faktiske CPU-flags
+  og signalgrund samt syntetisk `AT_ENTRY` for LLDBs automatiske mapping.
+- "der skal også være et flag til emu2 om at dumpe core når programmet
+  afsluttetr" — tilføjede `-C <fil>` med forrang over `EMU2_COREDUMP`, testede
+  normal exit og signal-snapshot samt kørsel -> konvertering -> LLDB.
+- "gem din nye viden i projektet herunde hvordan vi kan finde den igen" —
+  opdaterede den eksisterende CLion/LLDB-hukommelsesnote og dens indeks.

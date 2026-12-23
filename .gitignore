@@ -69,3 +69,7 @@ z88dk-vsnprintf-*/
 # MAME stderr-log (floppy-lydsamples, regenereres hver kørsel).
 /error.log
 .aider*
+
+# macOS Finder metadata + regenererbare RC750 uasm build-artefakter
+.DS_Store
+tasks/rc759-bootprom/uasm/build/

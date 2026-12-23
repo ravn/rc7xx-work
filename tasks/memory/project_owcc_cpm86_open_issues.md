@@ -40,7 +40,33 @@ Open issues on ravn/open-watcom-v2 CP/M-86 port:
 | [#36](https://github.com/ravn/open-watcom-v2-ccpm86/issues/36) | `OPTION NEARHEAP=<size>` | `CPM_NEAR_ARENA_BYTES` hardcoded in `sbrkcpm.c`; TODO(#36) added |
 | [#37](https://github.com/ravn/open-watcom-v2-ccpm86/issues/37) | Pipe operator `\|` | Temp-file + P_CHAIN; `redirect_one()` needs `\|` case |
 | [#39](https://github.com/ravn/open-watcom-v2-ccpm86/issues/39) | `argv[0]` hardcoded empty | `cstrtcpm.asm`; CP/M-86 base page has no program name; TODO(#39) added |
-| [#50](https://github.com/ravn/open-watcom-v2-ccpm86/issues/50) | cgsupp coverage beyond pia/ptc/pts | sard/shld/shrd/ldiv086/i4m/i4d not yet in aux-lib objects.mif |
+| [#50](https://github.com/ravn/open-watcom-v2-ccpm86/issues/50) | cgsupp coverage beyond pia/ptc/pts | Aux-lib omits these objects; standard `owcc -bcpm86` link path rechecked below |
 
 **Why:** Context for how complete the CP/M-86 clib is.
-**How to apply:** #23 is the last SKIP blocker; #36/#37/#39 are feature gaps; #50 is a potential link-fail trap for new programs using long arithmetic.
+**How to apply:** #23 is the last SKIP blocker; #36/#37/#39 are feature gaps.
+For #50, the standard `owcc -bcpm86` path was verified to resolve long
+arithmetic from the DOS CRTL; do not claim a user-facing link failure without
+reproducing it on a different link path.
+
+### #50 local re-audit (2026-12-20)
+
+The actual `owcc -bcpm86 -O2` path linked and ran signed/unsigned 32-bit
+multiplication/division plus `ldiv` in s/m/c/l/h. WLINK maps resolve `i4m`,
+`i4d`, and `ldiv086` from the per-model DOS CRTL libraries; the arithmetic
+runtime oracle passed in all five models. The tested 32-bit variable shifts
+were emitted inline and had no `sard/shld/shrd` references. This does not
+change the external issue state, but it does not reproduce a link gap on the
+normal owcc path. Probe evidence: `scratch/tmp/ow-cpm86-phase1-env/baseline.txt`.
+
+### Local aux-lib regressions fixed (2026-12-20)
+
+The new `open-watcom-v2/contrib/ravn/cpm86-auxlib-tests/run.sh` exercises the
+real `owcc -bcpm86` path in s/m/c/l/h. `hfree` now releases M_ALLOC segments
+through M_FREE without freeing the loader-owned Extra group; `O_TRUNC` without
+`O_CREAT` rejects a missing file; direct handle `O_TEXT` translates CRLF while
+stdio's raw q-I/O remains unchanged. LRBC bounds text EOF scanning. All four
+focused tests pass in all five models (20/20), including CRLF across record and
+call boundaries. The aggregate `builder -i ... rel` still exits nonzero on
+unrelated targets after the five CP/M-86 leaf builds/installations complete.
+The fixes, regression tests, and staged release note are committed in the
+`open-watcom-v2` repository as `3dd64ab777`.

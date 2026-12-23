@@ -29,7 +29,10 @@ Status pr. 2026-12-20 (genverificeret mod træet, ikke fra hukommelse):
 merger). Mønster følger `reference_ow2_contribution_process`.
 
 **How to apply:** Aktiveres når brugeren siger "nu er det tid til
-upstream" — ikke før. Per-filing forklaring + eksplicit go-ahead per
+upstream" — ikke før. BRUGERS SIGNAL 2026-12-20: "vi skal ikke lave
+PR's nu. jeg er mere interesseret i kvaliteten" — ingen PR-forberedelser;
+indsatsen går på portens kvalitet (se `project_owcc_cpm86_open_issues`).
+Per-filing forklaring + eksplicit go-ahead per
 `feedback_explain_before_filing`; ingen upstream-handling uden eksplicit
 "ja post" denne tur per `feedback_ravn_open_upstream_never`.
 

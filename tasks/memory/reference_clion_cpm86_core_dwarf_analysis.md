@@ -7,7 +7,71 @@ metadata:
 
 # CLion / LLDB / GDB på CP/M-86 coredump + Watcom `.sym`
 
-## CLion-forsøg med far-pointer (2026-12-23)
+## Find igen: CLion, far-pointer, Natvis og .lldbinit (2026-12-23)
+
+Denne note er indekseret i `tasks/memory/MEMORY.md` under "CP/M-86 core i
+CLion/LLDB". Søg fx `rg -n 'CLion|far-pointer|Natvis|lldbinit'
+tasks/memory/reference_clion_cpm86_core_dwarf_analysis.md`.
+
+- **CLion-gentest:** Brugeren rapporterede efter reload to grafiske frames,
+  `inspect` og `main`, og den lokale `local` i `inspect`. En watch på
+  `global_node` virkede. Ingen ny manuel `.text`-mapping blev rapporteret;
+  den automatiske mapping i CLion blev ikke isoleret som selvstændig test.
+  Lange modulnavne i frames kan skjules ved højreklik -> **Show Module
+  Name** fra; brugeren bekræftede, at det virkede.
+- **Globale variable:** CLion 2026.3.0.2 var installeret på macOS. Ifølge
+  [JetBrains' 2026.2-release](https://blog.jetbrains.com/clion/2026/07/2026-2-release/)
+  findes automatisk visning af relevante globals og fields under Settings ->
+  Build, Execution, Deployment -> Debugger -> Data Views -> C/C++ ->
+  Variables. Det er ikke verificeret i denne core-session og er ikke
+  dokumentation for, at alle globale variable listes. `global_node` virkede
+  som manuelt tilføjet watch.
+- **Formatter i CLion:** I den nye session gav `type synthetic list -w
+  cpm86_node_demo` først ingen match. Efter manuel import viste kommandoen
+  `Node *: Python class cpm86_node_demo.FarNodePointer`, og brugerens
+  `frame variable -P 1 global_node.next` viste målstrukturens `id=17767`.
+  Det er konsol-output i CLion; den nye grafiske udvidelse af pointeren blev
+  ikke separat bekræftet. Hvis formatteren mangler efter reload:
+  ```text
+  command script import /Users/ravn/z80/tasks/tools/cpm86_node_demo.py
+  type synthetic list -w cpm86_node_demo
+  frame variable -P 1 global_node.next
+  ```
+  Både `local.next` og `global_node.next` indeholder i denne fixture
+  `0372:0380`; den sidste peger på `global_node` selv. Standalone LLDBs
+  udtryk `global_node.next->id` fejler stadig efter formatter-import:
+  formatteren ændrer visningen, ikke dereference-semantikken.
+- **Eksperimentel `.lldbinit`:** Workspace-roden har en ikke-versionsstyret
+  `.lldbinit`, som importerer `tasks/tools/cpm86_node_demo.py`. Fra roden
+  indlæste standalone `lldb --local-lldbinit` den automatisk og viste
+  `target.id=17767`; `lldb --no-lldbinit` viste ingen formatter. Almindelig
+  standalone LLDB afviste den lokale init som standard. Automatisk indlæsning
+  i CLion er ikke verificeret, og ingen globale LLDB-indstillinger er ændret.
+  Den typebaserede formatter kan misvise andre programmers `Node *`; aktivér
+  den ikke som generel pointerløsning. At tillade cwd-`.lldbinit` globalt
+  indebærer også eksekvering af lokale init-filer i andre arbejdsmapper.
+- **Natvis:** CLion 2026.2+ understøtter Natvis med LLDB på macOS. Det kan
+  muligvis vise et beregnet `Node`-mål, men er ikke afprøvet i CLion og er
+  ikke i sig selv en generel near/far-løsning. Standalone LLDB evaluerede et
+  håndbygget flat-adresseudtryk for denne fixture til `id=17767`; det beviser
+  ikke, at Natvis bruger udtrykket korrekt. Se
+  [JetBrains' Natvis-beskrivelse](https://blog.jetbrains.com/dotnet/2026/07/06/natvis-comes-to-linux-and-macos-in-rider-2026-2-debugger/).
+
+## Automatisk ELF-mapping og signal-snapshot (2026-12-23)
+
+- Konverterens core indeholder nu en syntetisk `NT_AUXV` med `AT_ENTRY`
+  svarende til ELF-headerens syntetiske entry. På macOS LLDB viser den faktiske
+  typed fixture `inspect -> main`, `local.id=4660` og `global_node.id=17767`
+  uden manuel `.text`-mapping. En scope-test dækker fire forskellige PC'er,
+  også når ELF-entry og core-PC er forskellige. CLion-observationerne efter
+  genåbning er beskrevet ovenfor.
+- `emu2 -C foo.core foo.cmd` eller `EMU2_COREDUMP=foo.core` gemmer ved exit;
+  `-C` har forrang. `SIGUSR1` bestiller et separat `foo.core.signal`, mens
+  gæsten fortsætter. `NT_PRSTATUS` gemmer emulerede FLAGS og Linux i386
+  signalnumre; `SIGUSR1` markerer snapshotanmodningen, ikke en gæstefejl.
+  Stier er bogstavelige og gentagne signaler overskriver snapshotfilen.
+
+## Tidligere CLion-forsøg med far-pointer (2026-12-23)
 
 - Brugeren åbnede det konverterede `.debug.elf`/`.debug.core`-par i
   CLion. Efter `.text`-mappingen viste LLDB-konsollens `bt` begge frames

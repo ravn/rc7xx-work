@@ -1,5 +1,12 @@
 # Lessons Learned
 
+## 2026-12-22: CCP/M loader is the CMD compatibility oracle
+
+- Do not infer CCP/M loader compatibility from WLINK output or an emu2 run.
+  Trace the genuine loader's group lengths, record-buffer copies, fixup
+  termination and EOF handling first; distinguish source-derived behavior from
+  an actual target runtime test.
+
 ## 2026-11-23: CCP/M-86 .CMD / .CON / .RSP binary structure & GENCCPM memory layout
 
 1. **RSP Disk Format vs. System Image Structure:**
@@ -599,4 +606,29 @@ the original reproducer and affected source files after rebuilding the tools.
 5. **Segment overrides on memory operands**: Segment prefixes must precede size qualifiers: `es:byte ptr [di]` and `push es:word ptr 16h[bx]` (RASM-86 rejects `byte ptr es:[di]` and `push word ptr es:...`).
 6. **Short vs. near jumps**: Conditional jumps in RASM-86 (`je`, `jne`, etc.) are inherently 8-bit short and reject the `short` keyword. Unconditional short jumps require the dedicated mnemonic `jmps target` (2 bytes, `EB xx`), while `jmp target` produces a 3-byte near jump (`E9 xx xx`).
 7. **80186 opcodes**: `pusha` (`0x60`) and `popa` (`0x61`) are 186 instructions unsupported by RASM-86 v1.2 (an 8086 assembler); emit as `db 060h ; pusha` and `db 061h ; popa`.
+
+## 2026-12-20 — Derive runner expectations from the contract, not the label
+
+For boolean test output, read the assignment and the expected API result
+together; a variable named `missing_ok` is true when the missing-file open
+fails, not when it succeeds. In the CP/M-86 `O_TRUNC` regression, the C probe
+was correct but the runner expected `missing=0`, falsely passing the buggy
+baseline. Check an independent contract and an observable side effect (here,
+whether `MISSING.DAT` exists) before treating a green runner as verification.
+
+## 2026-12-20 — Keep direct text conversion out of q-I/O
+
+Open Watcom stdio calls `__qread`/`__qwrite` directly, so applying `O_TEXT`
+translation there double-translates stdio writes. Keep the q-functions raw;
+put direct-handle CRLF conversion in public `read`/`write`, and test stdio
+separately plus CRLF across calls and 128-byte record boundaries.
+
+## 2026-12-20 — Map CP/M-86 DGROUP through DS
+
+WLINK map offsets in `DGROUP` are relative to the runtime `DS`, not to the
+code-segment base inferred from `CS`. In the typed fixture, `global_node` is
+`0003:0380`, the core has `DS=0372`, and its bytes are at physical `0x03AA0`;
+using the CS-derived segment silently displayed a zeroed object. For LLDB
+core inspection, also load `.text` at `0x100000` before evaluating locals.
+Verify both the decoded value and the target address against the raw core.
 

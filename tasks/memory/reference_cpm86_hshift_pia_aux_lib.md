@@ -44,13 +44,32 @@ link med `__PIA is an undefined reference`.
 !inject pts.obj         d16   ; __PTS/__PTC (pointer compare/subtract)
 ```
 
-Disse objekter kompileres som del af `msdos.086` cgsupp-bygget og genbruges.
+MIF'en deklarerer disse objekter, men de kræver eksplicitte modelstier til
+cgsupps sibling-bygning. Verificeret 2026-12-20: `pia.obj` findes i alle fem
+`cgsupp/library/msdos.086/{mc,mh,ml,mm,ms}`-mapper, men ikke i cpm86-mapperne.
+Før rettelsen fejlede builden med F38. `cpm86/objects.mif` injicerer nu
+`pia.obj`, `ptc.obj` og `pts.obj` fra den tilsvarende cgsupp-modelsti.
+Alle fem cpm86 leaf-builds lykkes, og hvert arkiv indeholder `__PIA`, `__PIS`,
+`__PTC` og `__PTS`. Den samlede `builder rel`-kørsel passerer cpm86, men
+stopper senere i et separat Linux POSIX-target (`readdir.c`, E1031).
 
 ## Manglende cgsupp-objekter
 
 Kun 3 af ~30 cgsupp d16-objekter er injiceret. Resten (sard, shld, shrd, ldiv,
-i4m, i4d, ...) mangler stadig fra aux-lib. Trackes i ravn/open-watcom-v2-ccpm86 #50.
+i4m, i4d, ...) mangler stadig fra aux-lib. Trackes i
+ravn/open-watcom-v2-ccpm86#50.
 `build-lib.sh` assembler i4m og i4d manuelt (tilstrækkelig for de fleste programmer).
+
+**Opdatering 2026-12-20 — den faktiske owcc-linksti:** `owcc -bcpm86 -O2`
+blev prøvet i s/m/c/l/h med en runtime-probe for signed/unsigned 32-bit
+multiplikation/division, `ldiv` og 32-bit skift. Alle aritmetiske resultater
+passer. WLINK-maps viser `i4m`, `i4d` og `ldiv086` fra hver models DOS CRTL
+(`clibs/clibm/clibc/clibl/clibh.lib`), så disse manglende aux-lib-injektioner
+giver ikke linkgab på standard-driverstien. Skiftproben kompileres til inline
+instruktioner/loops uden referencer til `__SHLD`, `__SHRD` eller `__SARD`;
+derfor er der ikke belæg for at injicere disse objekter i cpm86-aux-libben.
+De tre helpers' direkte ABI blev ikke testet separat. Se
+`scratch/tmp/ow-cpm86-phase1-env/baseline.txt`.
 
 ## Related
 

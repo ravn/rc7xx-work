@@ -2913,6 +2913,186 @@ Lukkekomentar-udkast ravn/rc700-gensmedet#130 (altedo loest: 2019 B),
 triag-udkast #126/#132/#133, samt CLAUDE.md-oprydning (stale tal + doed
 test-runner-sti).
 
+## Samlet plan: Open Watcom CP/M-86 portkvalitet (2026-12-20)
+
+**Scope:** kvalitetsvurdering og eventuel lokal forbedring af
+`open-watcom-v2`-gren `cpm86-aux-lib`. Ingen PR'er eller eksterne handlinger.
+Reviewet begyndte statisk; fase 1 har siden fået build-, link- og runtime-tests.
+Den eksisterende
+`run-all-models.sh` bygger `contrib/ravn/watcom-cpm86-libc/port/`, ikke den nye
+`bld/clib/cpm86/` aux-lib, så dens grønne resultat er ikke bevis for kernegrenen.
+
+**Fast regel for udførelse:** baseline først; skriv en test for den præcise
+fejl, observer at testen fejler på uændret kode, og gem/commit testen før
+rettelseskode. Arbejd én fejl ad gangen. Hvis en build/test blokeres af
+miljøets sti-gate, stop dér; flyt ikke artefakter eller pak kommandoen om.
+Hvis testen ikke fejler på baseline, afklar oracle/repro og klassificér fundet;
+implementér ikke en rettelse uden en reproduceret fejl.
+
+### Fase 1 — etablér korrekt baseline og test-orakel
+
+1. Verificér branch, upstream-base og uændret worktree for de filer, der skal
+   testes; bevar alle eksisterende ændringer uden for scope.
+2. Følg den faktiske `bld/clib/cpm86/`-bygning og linkning gennem `wmake`,
+   `builder.ctl`, installationen af modelbiblioteker og `owcc -bcpm86`.
+3. Byg/test den aktuelle aux-lib for de modeller den hævder at understøtte
+   (`s/m/c/l/h`) med den rigtige biblioteksti. Gem kommandoer, logs og
+   artefakt-hashes i `scratch/tmp/` som baseline.
+4. Hold legacy `contrib/.../port`-testen adskilt og mærket som legacy. Issue
+   #23 (medium stdin) er et særskilt gammelt portspor, ikke bevis på en fejl i
+   aux-lib, før samme symptom er reproduceret med aux-lib.
+
+**Status efter buildfejlen blev rettet (2026-12-20):** branch `cpm86-aux-lib`,
+HEAD `7ba1b839`; upstream-base `800d9107`. Før ændringen fejlede `wmake -n` på
+cpm86 `mc` med F38 for `pia.obj`. `cpm86/objects.mif` injicerer nu model-specifikke
+stier til `cgsupp/library/$(system).$(processor)/$(model)`. Efter ændringen
+passerer dry-run, og alle fem cpm86-leaf builds lykkes; arkivlisterne indeholder
+`__PIA`, `__PIS`, `__PTC` og `__PTS` i hver model. `builder -i -l ... rel`
+returnerede stadig exit 1 på fejl i andre biblioteker (bl.a. POSIX `readdir.c`
+E1031), men fortsatte gennem ACOPY. Alle fem installerede
+`rel/lib286/cpm86`-arkiver matcher nu byte-for-byte deres friske leaf-arkiver.
+`owcc -bcpm86 -mcmodel={s,m,c,l,h}` kompilerer, linker og kører en probe med
+aux-libben i alle fem modeller. Kommandoer, logs og hashes:
+`scratch/tmp/ow-cpm86-phase1-env/baseline.txt` samt builder-loggene samme sted.
+
+### Fase 2-status — `O_TRUNC` uden `O_CREAT`
+
+Reproduceren i `scratch/tmp/ow-cpm86-phase1-env/auxlib-o-trunc.c` er kørt via
+`owcc -bcpm86` i alle fem modeller. På uændret `fcbio.c` returnerer
+`open("MISSING.DAT", O_RDWR|O_TRUNC|O_BINARY, 0)` succes og opretter filen.
+Kontrollerne for trunkering af eksisterende fil og `O_CREAT|O_TRUNC` lykkes.
+Open Watcoms `docs/doc/lr/src/openacc.gml` siger, at `O_TRUNC` ikke har effekt,
+når filen ikke findes; `open.gml` angiver fejlretur `-1`. Baseline-fejlen er
+dermed reproduceret; ingen rettelseskode er skrevet.
+
+### Fase 2-status — `sbrk`, `hfree` og `__FreeSeg`
+
+`sbrk`-proben bestod i s/m/c/l/h: `sbrk(0)` og `+32` virker; `-16` og
+`INT_MIN` returnerer fejl uden at flytte break; gentagne `+32767`-kald stopper
+ved arenaens grænse uden at korrumpere break. Generisk `sbrk.gml` siger, at
+andre systemer ikke understøtter nul/negative inkrementer, men CP/M-86 mangler
+i `liblist7.gml`'s systemliste. Derfor er negativ reduktion ikke et bekræftet
+CP/M-86-kontraktskrav, og der er ikke grundlag for en kodeændring.
+
+BDOS-kontrakten for Concurrent CP/M-86 dokumenterer M_ALLOC (128) og M_FREE
+(130); M_FREE frigiver en tidligere M_ALLOC-allokering ved dens startsegment.
+På uændret kode får `halloc`/`hfree`-proben kun 9 af 20 gentagelser i alle fem
+modeller, og `_fheapshrink()` returnerer `-1` efter `_fmalloc`/`_ffree` i alle
+fem. `hfree` er tom, og `__FreeSeg` afviser også BDOS-allokerede segmenter.
+Baseline for begge prober ligger i `scratch/tmp/ow-cpm86-phase1-env/`.
+
+Handle-I/O-proben fejler tekstkonvertering i s/m/c/l/h: `O_TEXT`-write
+lagrer LF uden CR, og `O_TEXT`-read fjerner ikke CR før LF. `O_BINARY`-read/
+write er byte-identiske, og separat `fopen`/`fputs`-kontrol producerer CRLF.
+Dermed er fejlen afgrænset til direkte handle-I/O, ikke stdio.
+
+### Fase 2 — reproducer de fem statiske review-fund før kodeændringer
+
+Hvert punkt får en minimal test, en positiv kontrol og en boundary-kontrol.
+Forventningerne skal komme fra Open Watcom-kontrakten/CP/M-86-dokumentationen,
+ikke fra den implementering, der testes.
+
+1. **`O_TRUNC` uden `O_CREAT`** (`bld/clib/cpm86/c/fcbio.c:381-390`):
+   [x] Manglende fil giver `ENOENT` og forbliver fraværende; eksisterende fil
+   og kombinationen `O_CREAT|O_TRUNC` er også dækket af regressionstesten.
+2. **PCH/DWARF-reference** (`bld/dwarf/dw/c/dwmakeab.c:84`):
+   opret 16-bit DWARF med PCH, læs `DW_AT_base_types` gennem Watcoms reader,
+   og kontroller en ikke-PCH samt en 32-bit positiv kontrol. Fastslå den
+   korrekte reference-form, før en formændring overvejes.
+   **Blokeret på fixture:** to 16-bit `wcc`-forsøg med `-fh=pch.pch` sluttede
+   uden fejl, men skabte ingen PCH (heller ikke med `-fi=pch.h`). Ingen
+   konklusion om `dwmakeab.c`. Genprobe 2026-12-20: en minimal header-fixture
+   kompilerede med exit 0 både gennem `owcc` og direkte `wcc`, men `pch.pch`
+   blev ikke oprettet, også med `-fi=pch.h`. Driveren alene er derfor ikke
+   forklaringen; create-gaten er endnu ikke sporet. Ingen produktionskode
+   ændret.
+3. **Negativ `sbrk`** (`bld/clib/cpm86/c/sbrkcpm.c:64-86`):
+   [x] Målte nul/positiv/negativ/overflow-adfærd i s/m/c/l/h. CP/M-86 er
+   ikke nævnt i `liblist7.gml`, så den generiske ikke-DOS-begrænsning giver
+   ikke en mål-specifik kontrakt for negativ reduktion; ingen fejl fastslået.
+4. **`hfree`/`__FreeSeg`** (`bld/clib/cpm86/c/farheap.c:192-195, 276-279`):
+   [x] M_ALLOC/M_FREE-kontrakten er læst i Concurrent CP/M-86-guiden og
+   verificeret i emu2. `hfree` kalder nu M_FREE for dynamisk allokerede
+   segmenter og lader loaderens Extra-gruppe være urørt. `hfree` og
+   `_fheapshrink`-proberne består i alle fem modeller.
+5. **Teksttilstand for handle-I/O** (`bld/clib/cpm86/c/fcbio.c:499-510,
+   567-596`): test offentlige `read`/`write` med LF/CRLF i teksttilstand,
+   `O_BINARY` som rå-byte-kontrol, og stdio separat. Reviewfundet gælder
+   direkte handle-I/O; det gælder ikke den generiske stdio-konvertering.
+   [x] Konverteringen ligger i offentlige `read`/`write`; q-funktionerne
+   forbliver rå for stdio. CRLF over både kald- og recordgrænser, binær
+   byte-identitet og stdio-kontrol består i alle fem modeller.
+
+### Fase 3 — auditer aux-libens linkdækning
+
+- [x] Sammenlign `cgsupp/objects.mif`'s `d16`-liste med
+  `cpm86/objects.mif` og den reelle `owcc -bcpm86`-linksti. Aux-libben
+  injicerer kun `pia/ptc/pts`; WLINKs kort viser, at normal driverlinkning
+  finder modeltilsvarende DOS CRTL-arkiver bagefter.
+- [x] Kør signed/unsigned 32-bit multiplikation og division samt `ldiv`
+  gennem `owcc -bcpm86` i s/m/c/l/h. Alle resultater matcher Python-
+  beregnede konstanter; linkkortene viser `i4m`, `i4d` og `ldiv086` fra
+  `lib286/dos/clib*.lib` i alle fem modeller.
+- [x] Kør 32-bit venstre-, logisk højre- og aritmetisk højreskift i alle
+  fem modeller. De består; WDIS viser inline skifteloops uden referencer til
+  `__SHLD`, `__SHRD` eller `__SARD`. Der er derfor ikke belæg for at injicere
+  disse objekter i cpm86-aux-libben på den normale owcc-sti.
+- [ ] Direkte ABI-test af de ikke-emitterede `sard/shld/shrd`-symboler er
+  ikke udført; genåbn kun hvis en reel compiler-callsite dukker op.
+
+### Fase 4 — rettelser og verificering
+
+Når hver regressionstest fejler på baseline, håndtér ét punkt pr. ændring:
+rettelse, målrettet test, relevante clibtest/build-targets og aux-lib runtime
+oracle. Kør derefter hele aux-lib-modelmatricen. Verificér at legacy-testen
+stadig er adskilt, og opdatér build-/statusdokumentation, så den præcist
+angiver hvilket bibliotek og hvilken modelmatrix der faktisk er testet.
+
+- [x] Genkør de tre bekræftede baselinefejl i s/m/c/l/h.
+- [x] Opret `contrib/ravn/cpm86-auxlib-tests/` med fire målrettede
+  regressionstests og en rigtig `owcc -bcpm86`-matrixrunner. Baseline er rød
+  i alle 20 test/model-celler; fejlene er hfree (9/20 runder), `_fheapshrink`
+  (`-1`), tekst-handle-I/O (read/write fejler), og `O_TRUNC` på manglende fil.
+- [x] Test-only baseline blev commitet som `cea8d542e6`, før produktionskoden
+  blev ændret. Efter rettelserne består alle fire tests i s/m/c/l/h (20/20).
+  Tekst-I/O-testen dækker også CRLF ved record- og kaldgrænser.
+- [x] Implementér og verificér de tre bekræftede fejl: M_FREE-baseret
+  `hfree`, korrekt `O_TRUNC` på manglende filer og `O_TEXT` for direkte
+  handle-I/O. `builder -i ... rel` returnerede stadig fejl på uafhængige
+  targets, men alle fem CP/M-86 leaf-builds/-installationer blev gennemført.
+  Produktionsrettelser, regressionstests og release-note blev commitet som
+  `open-watcom-v2` `3dd64ab777`.
+
+**Kvalitetsgate:** ingen uforklarede testfejl; alle bekræftede
+regressionstests grønne; de fem review-fund enten reproduceret og rettet eller
+afvist med evidens; cgsupp-scope og eventuelle bevidste begrænsninger tydeligt
+angivet; aux-lib bekræftet gennem den reelle build/link/runtime-sti; ikke-testede
+modeller tydeligt dokumenteret. Ingen upstream-PR uden ny, eksplicit instruktion.
+
+## CP/M-86 DWARF stack-verifikation (2026-12-20)
+
+- [x] Rebuild WLINK native arm64 fra den committede DWARF-fix-kilde; brug
+  `open-watcom-v2/bld/wl/osxa64/wlink.exe` direkte. `rel/armo64/wlink` er
+  fortsat gammel.
+- [x] Frisk `crash_test`-linkning og emu2-core i
+  `scratch/tmp/cpm86-dwarf-stack-2026-12-20/`. `.sym` er gyldig ELF; alle 34
+  `.debug_info`- og 34 `.debug_aranges`-enheder er DWARF v2 `addr_size=2`.
+- [x] `analyze-core.py` genfinder `inner` -> `main`, argumenterne `10`/`32`,
+  lokalerne `sum=42`, `magic=0x1234`, `x=10`, `y=32`.
+- [x] `cpm86-core2elf.py` laver `.debug.elf`/`.debug.core`; LLDB backtrace
+  viser nu frame #0 `inner(a=10,b=32)` og frame #1 `main`. Variablerne kan
+  læses i begge frames (`sum=42`, `magic=0x1234`, `x=10`, `y=32`).
+- [x] Konverteren udelader FDE'en for den yderste genkendte frame, så LLDB
+  stopper ved `main` i stedet for at forkaste den, når runtime-parenten ikke
+  har en kompatibel unwind-frame. Regressionstesten fejlede før ændringen.
+- [x] `make -C emu2-cpm86 check` passerer; ASM86 no-truncate-testen blev
+  sprunget over, fordi Makefile sætter `root=emu2-cpm86`, mens testen søger
+  `root/share/cpm/asm86.cmd` og to gamle `$HOME`-stier. Den staged kopi findes
+  ved `cpm86-crossdev/share/cpm/asm86.cmd`. Kørte testen eksplicit med det
+  korrekte `root` under PTY: PASS, inputfilen forblev 240 bytes.
+- Bemærkning: WLINK meldte `W1008: cannot open cpm86l.lib`; link, emu2-run
+  og begge analyser lykkedes alligevel med den eksplicit linkede `clibl.lib`.
+
 ## Mål: brugbar CP/M-86 DWARF-debugging (2026-12-20)
 
 **Ønsket resultat:** kunne undersøge et WLINK/DWARF-bygget CP/M-86-program
@@ -2952,14 +3132,18 @@ umiddelbare leverance og et robust post-mortem-alternativ.
    begrænset/eksplicit, ikke stiltiende flades ud til `int`.
 4. Genudsend de samme typer i `cpm86-core2elf.py`, så LLDB/CLion kan vise de
    oprindelige aggregates, ikke kun scalar locals.
-5. Bevar funktioners faktiske returtyper fra DWARF i konverteringen, inklusive
-   `void`; konverteren udsender aktuelt `int` for alle funktioner. Tilføj en
-   fixture med forskellige returtyper og kontrollér den konverterede DWARF
-   mod kildekoden.
-6. Bevar leksikale blokke og deres adresseområder, så lokale variable kun
-   vises i det rigtige scope. Undersøg først, hvilke blok- og lokationsdata
-   Watcom faktisk udsender; test derefter indlejrede scopes og ens variabelnavne
-   i forskellige blokke mod kildekodens forventede synlighed.
+5. **Verificeret:** bevar funktioners faktiske returtyper fra DWARF i
+   konverteringen, inklusive `void`. Tests dækker fixturens `void inspect`
+   og `int main`, en returtype der kun bruges af en funktion, samt en ukendt
+   returtype. LLDB viser `void` for `inspect` og 16-bit-typen som `short`
+   for `main` i den flade i386-repræsentation.
+6. **Delvist verificeret:** konverteringen bevarer Watcoms leksikale blokke
+   og adresseområder. En fixture med tre indlejrede blokke og to `value`-navne
+   viser korrekte scopes og navneopslag i LLDB ved fire adresser. Ved BDOS-exit
+   bruges en syntetisk PC lige før den fundne returadresse, så en lokal ikke
+   fejlagtigt falder uden for sin blok. `analyze-core.py` filtrerer også
+   locals efter scope og udelader scoped locals, når PC er ukendt. CLion og
+   øvrige scope-former er ikke særskilt verificeret.
 
 **Accept:** analyzeren og LLDB viser forventede felter, arrayelementer og
 pointermål for kendte værdier både på stack og i global memory. Layout-oraklet

@@ -234,22 +234,20 @@ group is present the loader points ES at it automatically — no crt0 code neede
 ## 7. Note for our wlink emitter (`loadcpm86.c` is OURS, not upstream Watcom)
 
 `bld/wl/c/loadcpm86.c` is a **project (ravn) contribution** (ravn/open-watcom-v2
-#10), not stock Open Watcom code. Two of its current assumptions are ours to
-revise for Stage B:
+#10), not stock Open Watcom code. The current implementation:
 
-1. It appends debug info after the group images via `DBIWrite()` (line 159-162)
-   on the premise *"the CMD loader ignores trailing bytes."* That premise holds
-   only while byte 127 bit 7 is **clear**. Once we set bit 7 (Stage B fixups),
-   the loader DOES read the trailing record `ch_fixrec` names — so the layout
-   must be: header, images, **fixup table at exactly `ch_fixrec`**, then any
-   debug info, and appending debug info must never shift the fixup record number.
-2. It currently emits `ch_fixrec`/byte-127 = 0 (no fixups). Stage B must set
-   byte 127 bit 7, write `ch_fixrec`, and emit the 4-byte fixup records in the
-   format above. DR C's model is dual: the loader applies these IF it relocates
-   (guard set nonzero → crt0 self-reloc skipped), else a CLEARL-style crt0
-   walker self-relocates (guard=0). See
-   `[[reference_drc_cpm86_reloc_mechanism_VERIFIED]]`; pick ONE coherent Stage B
-   model (self-reloc runs on emu2 AND genuine loaders).
+1. `DBIWrite()` appends debug info after group images and the fixup table.
+   CCP/M-86 3.1 `D1/LOAD.SUP:218-222,381-385,440-485` copies only the
+   descriptor-specified group lengths and, when bit 7 is set, reads fixups
+   starting at `ch_fixrec` until `fix_grp == 0` or EOF. Therefore trailing
+   bytes are not applied as fixups if a zero terminator precedes them; a table
+   relying only on EOF must acquire a terminator before appending data.
+   `loadcpm86.c:cpm86WriteFixups` emits one. This is a source-derived property
+   of that loader, not a standardized debug segment or a runtime test of RC759.
+2. `cpm86WriteFixups` sets byte 127 bit 7 and `ch_fixrec` when it emits
+   fixups; when there are none it emits no table. DR C's separate dual
+   loader/self-relocation model is described in
+   `[[reference_drc_cpm86_reloc_mechanism_VERIFIED]]`.
 
 See also: `[[reference_cpm86_cmd_header]]`,
 `[[reference_drc_cpm86_reloc_format]]`, `[[reference_cpm_dri_source_archive]]`,
