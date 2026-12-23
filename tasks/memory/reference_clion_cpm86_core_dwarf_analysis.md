@@ -1,11 +1,75 @@
 ---
 name: reference-clion-cpm86-core-dwarf-analysis
-description: Hvorfor CLion/LLDB/GDB viser 0 frames og 0 variable på emu2 ELF32-coredump + Watcom 16-bit DWARF .sym, plus konstateret UTF-8 korruption i crash_test.sym
+description: CP/M-86 emu2-core til LLDB med Watcom DWARF, typer, near/far-unwind og kendte begrænsninger
 metadata:
   type: reference
 ---
 
-# CLion / LLDB / GDB på CP/M-86 coredump + Watcom `.sym` (0 frames, 0 variable)
+# CLion / LLDB / GDB på CP/M-86 coredump + Watcom `.sym`
+
+## CLion-forsøg med far-pointer (2026-12-23)
+
+- Brugeren åbnede det konverterede `.debug.elf`/`.debug.core`-par i
+  CLion. Efter `.text`-mappingen viste LLDB-konsollens `bt` begge frames
+  `inspect -> main`, og lokale structs samt `global_node` som watch virkede.
+  CLions grafiske stackvisning viste derimod ikke begge frames; årsagen er
+  uafklaret. Genåbning af core kræver mappingen igen.
+- `local.next` indeholder 16:16-pointeren `0372:0380`, som LLDB ellers
+  læser som den flade `0x03720380`. En fixture-specifik LLDB synthetic
+  provider viser et `target` ved `0x100000 + 0x03aa0 = 0x103aa0` uden at
+  ændre core-hukommelsen. Brugeren så `target.id=17767` i variabelvisningen;
+  det er `global_node`, ikke `local` (`id=4660`). `global_node.next` peger
+  på `global_node` selv.
+- Den gemte forsøgsformatter er `tasks/tools/cpm86_node_demo.py`. Den er
+  kun registreret for `Node *` i denne fixture og må ikke bruges som generel
+  near/far-pointerløsning. I en session med de samme debugfiler:
+  ```text
+  target modules load --file /Users/ravn/z80/scratch/clion-cpm86-test/typed_test.debug.elf .text 0x100000
+  frame select 0
+  command script import /Users/ravn/z80/tasks/tools/cpm86_node_demo.py
+  frame variable -P 1 local.next
+  ```
+  Scratch-fixturen og det tilhørende emu2-arbejde er ikke del af denne
+  workspace-commit. Formatteren ændrer visning, ikke verificeret semantik
+  for C-udtryk som `local.next->id`. Near-pointere, andre typer, generel
+  segmentmapping og null/boundary-tilfælde er ikke verificeret.
+
+## Verificeret arbejdsvej og begrænsninger (2026-12-21)
+
+- `EMU2_COREDUMP=foo.core emu2 foo.cmd` gemmer rå 1 MB gæstehukommelse og
+  16-bit registerværdier. Konvertér med
+  `python3 emu2-cpm86/tools/cpm86-core2elf.py foo.core --sym foo.sym --map foo.map -o foo`.
+  I LLDB: `target create foo.debug.elf --core foo.debug.core`, derefter
+  `target modules load --file foo.debug.elf .text 0x100000` og `bt`.
+  Den eksplicitte `.text`-mapping var nødvendig for at forbinde frames med
+  kildekode og lokale variabler i den afprøvede macOS-LLDB.
+- En faktisk emu2-core fra `emu2-cpm86/tests/fixtures/typed_test.c` viste
+  `inspect -> main`, og `frame variable local` viste den indlejrede `Node`
+  med `id=0x1234`, `inner.count=17`, arrayet `3,5,8` og unionens
+  `wide=0x12345678`. `global_node` viste `id=0x4567` og `count=29`.
+  `analyze-core.py` viste også den afprøvede far-pointer som `0372:0380`.
+  LLDB-dereferering uden formatter er ikke understøttet for denne pointer.
+- WLINK-map'ens DGROUP-offset er relativ til runtime `DS`, ikke den udledte
+  code-base: i fixturen er `DS=0372`, og global `0003:0380` ligger ved fysisk
+  `0x03AA0`. Ikke-DGROUP globals er ikke generelt mappet og meldes umappede
+  eller udelades med advarsel. Map og symbols skal svare til core-programmet.
+- Syntetisk CFI skal skelne returtype: for den målte `inspect` er
+  `DW_AT_address_class=0` og returadressen kun en 16-bit offset; callee og
+  caller deler CS. I `inner`-kontrollen er klassen 2 og returadressen `IP:CS`.
+  `open-watcom-v2/bld/cg/c/dfsyms.c` sætter far16-flag for far calls.
+  `emu2-cpm86/tests/test_core2elf_cfi.py` tester begge repræsentationer,
+  ukendt adresseklasse og tvetydig frame-identifikation.
+- Ved BDOS-exit ligger det faktiske `CS:IP` i emulatorens interrupt-stub.
+  Konverteren kan udlede en C-frame fra stacken, men den syntetiske PC er
+  ikke den observerede stopinstruktion; et tail-call-tilfælde advares særskilt.
+  BP-kæde og logisk segmentmapping er antagelser. Rekursion, optimerede/
+  usædvanlige frames, live-debugging og generel segmentmapping er ikke
+  verificeret. GDB er ikke end-to-end-verificeret med den typed fixture.
+- Status og resterende acceptkriterier findes i `tasks/todo.md`; kommandoer og
+  yderligere begrænsninger i `emu2-cpm86/docs/DEBUGGING.md`. `make -C
+  emu2-cpm86 check` passerede med ASM86-testen sprunget over pga. dens sti.
+
+## Historisk fejlanalyse (2026-12-10)
 
 **Observeret (2026-12-10):** `crash_test.core` + `crash_test.sym` kan åbnes i CLion, men viser 0 stack-frames og 0 variable.
 
