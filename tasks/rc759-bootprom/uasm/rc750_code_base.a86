@@ -895,8 +895,9 @@ beep_speaker_tone_ax PROC NEAR
     RETN
 beep_speaker_tone_ax ENDP
 
-; --- Dataomraade: dataomraade (1A9Bh - 1AB7h) ---
-    DB  003h, 000h, 0E0h, 000h, 0E0h, 000h, 0E0h, 002h  ; ubrugt blok (28 B efter RETN)
+; --- RAM-stoerrelsestabel (1A9Bh - 1AB7h, laest via CS:BX i RAM-detektering) ---
+tbl_ram_size_probe:
+    DB  003h, 000h, 0E0h, 000h, 0E0h, 000h, 0E0h, 002h
     DB  000h, 0E0h, 000h, 0D0h, 000h, 0B0h, 001h, 000h
     DB  0B0h, 000h, 090h, 000h, 070h, 000h, 000h, 070h
     DB  000h, 050h, 000h, 030h
@@ -1279,7 +1280,7 @@ L1DF5:
     NOT      AL
     MOV      CL, 00006h
     SHR      AL, CL
-    MOV      BX, 0058Bh
+    MOV      BX, tbl_ram_size_probe
 L1E26:
     MOV      CL, CS:BYTE PTR [BX+ZERO_DISP]
     CMP      CL, AL
@@ -1313,7 +1314,7 @@ L1E62:
     MOV      DI, 03004h
     MOV      AX, CS:cs_prom_data_seg
     MOV      ES, AX
-    MOV      SI, 0065Ch
+    MOV      SI, str_rc750_test_hdr
     MOV      CX, 00015h
     XOR      AH, AH
 L1E7E:
@@ -2138,7 +2139,7 @@ snooper_main_loop PROC NEAR
     PUSH     BP
     PUTS     str_snooper_hdr, 12
 L24A3:
-    MOV      BX, 005B4h
+    MOV      BX, str_snooper_menu
 L24A6:
     MOV      AL, ES:[BX]
     CMP      AL, 000FFh
@@ -2551,7 +2552,7 @@ L2829:
 L2830:
     CMP      AL, 00030h
     JZ       L285C
-    MOV      BX, 0078Eh
+    MOV      BX, str_selftest_menu
 L2837:
     MOV      AL, ES:[BX]
     CMP      AL, 000FFh
@@ -3528,6 +3529,7 @@ L3011:
     MOV      ram_selftest_expected_word, BX
     MOV      ram_selftest_actual_word, AX
     JMP SHORT     L2FE9
+isr_lan_selftest::
     PUSH     AX
     PUSH     DS
     MOV      DS, CS:cs_ram_seg
@@ -3651,7 +3653,7 @@ L3108:
     XOR      AX, AX
     MOV      ES, AX
     MOV      DI, IVT_INT25_LAN
-    MOV      AX, 01B0Eh
+    MOV      AX, isr_lan_selftest
     STOSW
     MOV      AX, CS
     STOSW

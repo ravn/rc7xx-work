@@ -140,6 +140,7 @@ str_snooper_hdr:
     DB  '>> Snooper', CR, LF
 str_snooper_end:
     DB  '>> End of snooper', CR, LF
+str_snooper_menu:
     DB  CR, LF
     DB  '<O> : output to port', CR, LF
     DB  '<I> : input from port', CR, LF
@@ -153,7 +154,9 @@ str_prompt_port:
 str_prompt_data:
     DB  ' data :'
 str_prompt_segm:
-    DB  'segm.:RC750 *** ', 080h
+    DB  'segm.:RC750 '
+str_rc750_test_hdr:
+    DB  '*** ', 080h
     DB  ' TEST, '
     DB  'V.', VER_MAJOR, '.', VER_MINOR, ' **'
     DB  '*'
@@ -203,7 +206,9 @@ err_test_no_too_big:
 str_halted_crlf:
     DB  '--HALTED--', CR, LF
 str_pass_hdr:
-    DB  '**** pass :', CR, LF
+    DB  '**** pass :'
+str_selftest_menu:
+    DB  CR, LF
     DB  '---- MENU ----', CR, LF
     DB  '<0>: proceed test', CR, LF
     DB  '<1>: '
@@ -388,11 +393,11 @@ tbl_lan_test_cfg_cb:                    ; 18 B -> RAM 641Ah (EL|S|I|CONFIGURE + 
     DB  00Ch, 008h, 000h, 066h, 000h, 060h, 000h, 0F2h, 001h, 000h, 010h, 000h
 tbl_lan_test_tx_cb:                     ; 16 B -> RAM 641Ah (EL|S|I|TRANSMIT, broadcast MAC)
     I82586_CB <0, 0E004h, 0>
-    DW  06438h                          ; TBD offset
+    DW  OFFSET ram_lan_test_tbd         ; TBD offset
     DB  6 DUP (0FFh)                    ; broadcast destination MAC
     DW  00000h                          ; length/type
 tbl_lan_test_tbd:                       ; 8 B -> RAM 6438h (EOF|16 B, TX buf 00000400h)
-    DW  08010h, 06438h, 00400h, 00000h
+    DW  08010h, OFFSET ram_lan_test_tbd, 00400h, 00000h
 tbl_lan_test_rfa:                       ; 32 B -> RAM 644Ch (22 B RFD + 10 B RBD, RX buf 00002400h)
     I82586_RFD <0, 0C000h, 0, 06462h, <0,0,0,0,0,0>, <0,0,0,0,0,0>, 0>
     I82586_RBD <0, 06462h, 02400h, 0, 08010h>
