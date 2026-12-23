@@ -1,5 +1,13 @@
 # Z80 Code Density Optimization Todo
 
+## Udestående submodule-oprydning (2026-12-24)
+
+- [x] **RC750 v4.3/v6.0 uasm + MAME `rc750v6`:** Færdig og pushet på `main` (`23c516e` uasm byte-eksakt; `mame` `f312a2db0c4` -> `696163b`).
+- [ ] **`open-watcom-v2` (`cpm86-aux-lib`):** 1 ucommittet 3-linjers ændring i `bld/clib/cpm86/objects.mif` (fuld `$(clib_dir)/cgsupp/library/...`-sti til `pia.obj`, `ptc.obj`, `pts.obj`). Beslut om den skal committes eller kasseres.
+- [ ] **`infozip-av` (`corner-test`):** 4 untracked mapper (`build-cpm86/`, `cpm86/`, `scratch/`, `tasks/`). Afklar om noget i `cpm86/`/`tasks/` skal committes eller ignoreres/slettes.
+- [ ] **`ccache` (detached HEAD):** 1 malplaceret untracked mappe `z88dk-update-20261101/`. Tjek og flyt/slet.
+- [ ] **`z88dk` (detached HEAD):** Kun untracked fil inde i nested submodule `ext/regex` (`? ext/regex`). Harmløs; tjek med `git -C z88dk/ext/regex status` ved lejlighed.
+
 ## Plan: Packet-Parser Codegen-Optimeringer (#431, #432, #433, #434) (2026-11-15)
 
 Plan fil: `tasks/plan-packet-parser-codegen-full-2026-11-15.md`

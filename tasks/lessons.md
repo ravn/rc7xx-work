@@ -632,3 +632,12 @@ using the CS-derived segment silently displayed a zeroed object. For LLDB
 core inspection, also load `.text` at `0x100000` before evaluating locals.
 Verify both the decoded value and the target address against the raw core.
 
+## 2026-12-23 — Resolve skipped ASM86 checks against the workspace
+
+Before reporting ASM86 unavailable, check the actual workspace path:
+`cpm86-crossdev/share/cpm/asm86.cmd`. The emu2 Makefile passes its own
+directory as `root`; the test now also checks the sibling crossdev path.
+The original LF-only fixture with `END start` reports an assembler error;
+byte-preservation success does not prove a clean assembly. Use a PTY,
+workspace scratch, and a separate CRLF/`END` control.
+

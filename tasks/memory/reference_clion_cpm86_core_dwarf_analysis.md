@@ -131,7 +131,10 @@ tasks/memory/reference_clion_cpm86_core_dwarf_analysis.md`.
   verificeret. GDB er ikke end-to-end-verificeret med den typed fixture.
 - Status og resterende acceptkriterier findes i `tasks/todo.md`; kommandoer og
   yderligere begrænsninger i `emu2-cpm86/docs/DEBUGGING.md`. `make -C
-  emu2-cpm86 check` passerede med ASM86-testen sprunget over pga. dens sti.
+  emu2-cpm86 check` sprang tidligere ASM86-testen over pga. dens sti. Den
+  rettede test fandt workspace-assembleren og passerede 2026-12-23: den
+  oprindelige 240-byte fixture var uændret, og en gyldig ASM86-kontrol gav
+  nul fejl.
 
 ## Historisk fejlanalyse (2026-12-10)
 

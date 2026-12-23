@@ -2546,3 +2546,7 @@ venter på ordre.
   normal exit og signal-snapshot samt kørsel -> konvertering -> LLDB.
 - "gem din nye viden i projektet herunde hvordan vi kan finde den igen" —
   opdaterede den eksisterende CLion/LLDB-hukommelsesnote og dens indeks.
+- "asm86 findes i projektet" — fandt `cpm86-crossdev/share/cpm/asm86.cmd`;
+  prøvede no-truncate-fixturen og en gyldig ASM86-kontrol via PTY-harnessen.
+- "ret det" — rettede ASM86-testens søgning og PTY-kørsel; `make check`
+  kører nu testen i stedet for at springe den over.
