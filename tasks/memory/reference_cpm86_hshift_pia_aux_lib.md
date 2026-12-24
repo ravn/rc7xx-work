@@ -56,6 +56,27 @@ Den 2026-12-24 blev de fem modelbiblioteker genbygget, og alle 20 aux-lib
 runtimekontroller passerede mod de friskbyggede arkiver. Rettelsen er merget
 til forkens `master` i `ae9663e6bf`.
 
+### Genfind build- og runtimekontrollen (2026-12-24)
+
+`wmake` finder projektets `build/makeinit` via `PATH`; den sætter søgestien
+til `build/mif`. Kun at sætte `INCLUDE` er ikke nok til de almindelige
+`!include`-direktiver. `OWTOOLSVER` skal også være sat: her var
+`OWTOOLS=CLANG`, `OWTOOLSVER=21`, `OWBLDVER=20`, `OWBLDVERSTR=2.0`,
+`OWBLDVERTOOL=1300` og `OWOBJDIR=binbuild`.
+
+De fem `wmake -a` leaf-builds blev kørt fra
+`bld/clib/cpm86/library/msdos.086/{ms,mm,mc,ml,mh}` med `OWROOT` som
+checkout-roden, `WATCOM=$OWROOT/rel`,
+`PATH=$OWROOT/build/binbuild:$OWROOT/build:$OWROOT/rel/armo64:$PATH` og
+`clib_dir=$OWROOT/bld/clib` som make-argument. De friskbyggede arkiver var
+ikke byte-identiske med de installerede, så runtime-testen brugte en
+midlertidig `OW`-rod i workspace-scratch: øvrige `rel/`-filer var symlinks
+til den installerede toolchain, mens de fem `rel/lib286/cpm86/cpm86?.lib`
+pegede på de friskbyggede leaf-arkiver. Kør
+`contrib/ravn/cpm86-auxlib-tests/run.sh` med `OW` sat til denne rod og
+`OW_TOOLBIN`/`EMU2` til de faktiske værktøjer. Alle 20 tilfælde passerede;
+de installerede biblioteker blev ikke overskrevet.
+
 ## Manglende cgsupp-objekter
 
 Kun 3 af ~30 cgsupp d16-objekter er injiceret. Resten (sard, shld, shrd, ldiv,

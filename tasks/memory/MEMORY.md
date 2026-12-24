@@ -170,6 +170,7 @@
 - **[emu2 /dev/tty fatal headless](reference_emu2_tty_fatal_headless.md) — init_keyboard→print_error→exit(1) på første BDOS fn 11 i headless run; fix: graceful skip + warning; fandt via ramdump.cpu + exit-site stderr-trace**
 - [CP/M-86 _HShift + pia.obj krav til huge model](reference_cpm86_hshift_pia_aux_lib.md) — `_HShift db 12` i cstrtcpm.asm + pia.obj inject; mangler = link-fejl for -mh programmer
 - **[CP/M-86 infozip WSIZE overflow → CRC=0](feedback_cpm86_wsize_overflow.md) — USE_DEFLATE64 → WSIZE=65536 → zcalloc 16-bit overflow → NULL slide → CRC=0; fix: #define WSIZE 0x8000 i cpm86cfg.h**
+- **[CP/M-86 Info-ZIP corner-orakel](reference_infozip_cpm86_corner_oracle.md) — 16 filer byte-tjekket mod zipfile; `W8K+1.DAT` -> `W8K_1.DAT`.**
 - **[Watcom WLINK DWARF addr_size hårdkodet til 4](reference_watcom_dwarf_addr_size_cpm86.md) — rodårsag: `typedef unsigned_32 offset` i taddr.h; Stage 1-patch skrevet, PARKERET 2026-12-09 pga. pre-existing fork-source-bugs ved native arm64-build (loadfile.c lastgrp, obj2supp.c tgt_addr); fortsættes under Linux**
 - **[CP/M-86 core i CLion/LLDB](reference_clion_cpm86_core_dwarf_analysis.md) — 2 frames rapporteret i GUI; fixture-far-pointer, `.lldbinit`-forsøg og Natvis; ingen generel pointer-dereference.**
 
