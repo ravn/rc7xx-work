@@ -62,11 +62,14 @@ The RAM dump itself was not what cracked it — the exit-site instrumentation
 was. Keep both in reserve: dump for structural guest state (FCB tables,
 heap, buffers), sidecar for the "where did the trap fire" question.
 
-## Fix (not yet committed)
+## Fix
 
-`init_keyboard` should degrade to "no keyboard" when `/dev/tty` won't
-open, not call `print_error`. Local patch in `src/keyb.c` guards with a
-`tty_open_failed` flag; subsequent `kbhit()` returns "no key ready":
+The headless fix is committed as `4416e08` and is included in
+`emu2-cpm86`'s `local/cpm86` branch.
+
+`init_keyboard` degrades to "no keyboard" when `/dev/tty` won't open.
+The original patch in `src/keyb.c` guarded with a `tty_open_failed` flag;
+subsequent `kbhit()` returns "no key ready":
 
 ```c
 static int tty_open_failed = 0;

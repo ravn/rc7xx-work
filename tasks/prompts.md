@@ -2550,3 +2550,6 @@ venter på ordre.
   prøvede no-truncate-fixturen og en gyldig ASM86-kontrol via PTY-harnessen.
 - "ret det" — rettede ASM86-testens søgning og PTY-kørsel; `make check`
   kører nu testen i stedet for at springe den over.
+- "jeg vil gerne nå til at alt relevant arbejde er merget til main og pushet" —
+  mergede og pushede emu2, Open Watcom og Info-ZIP til deres respektive
+  standardgrene; verificerede emu2, fem Watcom-modeller og Info-ZIP-udtræk.

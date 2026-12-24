@@ -3,10 +3,12 @@
 ## Udestående submodule-oprydning (2026-12-24)
 
 - [x] **RC750 v4.3/v6.0 uasm + MAME `rc750v6`:** Færdig og pushet på `main` (`23c516e` uasm byte-eksakt; `mame` `f312a2db0c4` -> `696163b`).
-- [ ] **`open-watcom-v2` (`cpm86-aux-lib`):** 1 ucommittet 3-linjers ændring i `bld/clib/cpm86/objects.mif` (fuld `$(clib_dir)/cgsupp/library/...`-sti til `pia.obj`, `ptc.obj`, `pts.obj`). Beslut om den skal committes eller kasseres.
-- [ ] **`infozip-av` (`corner-test`):** 4 untracked mapper (`build-cpm86/`, `cpm86/`, `scratch/`, `tasks/`). Afklar om noget i `cpm86/`/`tasks/` skal committes eller ignoreres/slettes.
+- [x] **`emu2-cpm86`:** typed core-debugging og ASM86-test merget til `local/cpm86` (`758de73`) og pushet; `make check` passerer med ASM86-testen aktiv.
+- [x] **`open-watcom-v2`:** `cpm86-aux-lib` og rettelsen af modelstier i `objects.mif` merget til forkens `master` (`ae9663e6bf`) og pushet. Alle fem modelbiblioteker blev genbygget; runtime-oraklet passerede 20/20 mod de friskbyggede biblioteker.
+- [x] **`infozip-av`:** `corner-test` merget til standardgrenen `pkav` og pushet. Den byggede CP/M-86 UnZip testede arkivet og udtrak alle 16 filer bytekorrekt mod Python `zipfile`; `W8K+1.DAT` mappes til `W8K_1.DAT`.
+- [ ] **`infozip-av`:** Fire untracked mapper (`build-cpm86/`, `cpm86/`, `scratch/`, `tasks/`) er bevaret. `tasks/` indeholder en historisk plan, hvis udtræksfejl siden er dokumenteret i `tasks/memory/reference_emu2_tty_fatal_headless.md`.
 - [ ] **`ccache` (detached HEAD):** 1 malplaceret untracked mappe `z88dk-update-20261101/`. Tjek og flyt/slet.
-- [ ] **`z88dk` (detached HEAD):** Kun untracked fil inde i nested submodule `ext/regex` (`? ext/regex`). Harmløs; tjek med `git -C z88dk/ext/regex status` ved lejlighed.
+- [ ] **`z88dk` (detached HEAD):** `ext/regex` har fire untracked afhængighedsfiler: `regcomp.d`, `regerror.d`, `regexec.d` og `regfree.d`.
 
 ## Plan: Packet-Parser Codegen-Optimeringer (#431, #432, #433, #434) (2026-11-15)
 
@@ -3200,8 +3202,8 @@ variabelkortlægning.
   fixture-specifik LLDB-formatter viser et far-pointermål i CLion; generel
   far- og near-pointer-dereference er ikke verificeret.
 - **Fase B delvist verificeret:** normal CP/M-86-exit -> core -> konverteret
-  ELF/core -> LLDB virker; `make -C emu2-cpm86 check` passerer. ASM86-testen
-  skipper fortsat, fordi `asm86.cmd` ikke findes i testens forventede sti.
+  ELF/core -> LLDB virker; `make -C emu2-cpm86 check` passerer, inklusive
+  ASM86-testen, der finder assembleren i `cpm86-crossdev`.
   Fejlsti og fuld automatisering af den ægte-core-test mangler.
 - **Fase C ikke startet:** live RSP-debugging er fortsat en separat fase.
 

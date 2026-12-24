@@ -7,6 +7,10 @@ metadata:
 
 Status pr. 2026-12-20 (genverificeret mod træet, ikke fra hukommelse):
 
+**Lokal fork 2026-12-24:** `cpm86-aux-lib` er merget til forkens `master`
+som `ae9663e6bf` og den gamle featuregren er slettet. Dette er ikke en
+upstream-PR; planen nedenfor kræver fortsat særskilt brugergodkendelse.
+
 - **Upstream-issue åben:** open-watcom/open-watcom-v2#1699 "CP/M-86
   support" (ravn, OPEN). jmalak kommenterede 2026-12-06: (1) anbefaler
   **auxiliary library**-mønsteret (pc98/doslfn/win10) linket FØR OW CRTL;
