@@ -7,6 +7,10 @@ metadata:
 
 # CLion / LLDB / GDB på CP/M-86 coredump + Watcom `.sym`
 
+**2026-12-24:** Typed core-debugging og ASM86-testrettelsen er merget til
+`emu2-cpm86`'s standardgren `local/cpm86` i `758de73` og pushet. `make check`
+passerede efter merget, inklusive ASM86-testen.
+
 ## Find igen: CLion, far-pointer, Natvis og .lldbinit (2026-12-23)
 
 Denne note er indekseret i `tasks/memory/MEMORY.md` under "CP/M-86 core i

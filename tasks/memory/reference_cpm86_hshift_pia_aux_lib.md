@@ -39,9 +39,9 @@ link med `__PIA is an undefined reference`.
 
 `bld/clib/cpm86/objects.mif`:
 ```
-!inject pia.obj         d16   ; __PIA/__PIS (huge far-pointer add/sub)
-!inject ptc.obj         d16   ; __PTC (pointer-to-code conversions)
-!inject pts.obj         d16   ; __PTS/__PTC (pointer compare/subtract)
+!inject "$(clib_dir)/cgsupp/library/$(system).$(processor)/$(model)/pia.obj" d16
+!inject "$(clib_dir)/cgsupp/library/$(system).$(processor)/$(model)/ptc.obj" d16
+!inject "$(clib_dir)/cgsupp/library/$(system).$(processor)/$(model)/pts.obj" d16
 ```
 
 MIF'en deklarerer disse objekter, men de kræver eksplicitte modelstier til
@@ -52,6 +52,9 @@ Før rettelsen fejlede builden med F38. `cpm86/objects.mif` injicerer nu
 Alle fem cpm86 leaf-builds lykkes, og hvert arkiv indeholder `__PIA`, `__PIS`,
 `__PTC` og `__PTS`. Den samlede `builder rel`-kørsel passerer cpm86, men
 stopper senere i et separat Linux POSIX-target (`readdir.c`, E1031).
+Den 2026-12-24 blev de fem modelbiblioteker genbygget, og alle 20 aux-lib
+runtimekontroller passerede mod de friskbyggede arkiver. Rettelsen er merget
+til forkens `master` i `ae9663e6bf`.
 
 ## Manglende cgsupp-objekter
 
