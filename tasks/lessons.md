@@ -641,3 +641,8 @@ The original LF-only fixture with `END start` reports an assembler error;
 byte-preservation success does not prove a clean assembly. Use a PTY,
 workspace scratch, and a separate CRLF/`END` control.
 
+## 2026-12-24 — Account for target filename mapping
+
+Before calling an extraction oracle a failure, check the target port's
+documented filename mapping. CP/M-86 UnZip maps `W8K+1.DAT` to
+`W8K_1.DAT`; compare the extracted bytes independently under that name.

@@ -2553,3 +2553,7 @@ venter på ordre.
 - "jeg vil gerne nå til at alt relevant arbejde er merget til main og pushet" —
   mergede og pushede emu2, Open Watcom og Info-ZIP til deres respektive
   standardgrene; verificerede emu2, fem Watcom-modeller og Info-ZIP-udtræk.
+- "hvis du ikke kan slette den så noter i projektet den kan slettes og fortsæt" —
+  slettede den allerede mergede lokale `docs/finish-cpm86-merges`-gren.
+- "gem din nye viden i projektet og gør klar til handover" — opdaterede
+  memory, testlektier og handover for CP/M-86-arbejdet.
